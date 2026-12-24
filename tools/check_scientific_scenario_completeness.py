@@ -3,22 +3,18 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import json
-import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from pydantic import ValidationError  # noqa: E402
-from raes_conformance.conformance import validate_contract_payload  # noqa: E402
-from raes_contracts.contract_seals import seal_contract_fixture  # noqa: E402
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-from raes_contracts.scientific_completeness import (  # noqa: E402
+from pydantic import ValidationError
+from raes_conformance.conformance import validate_contract_payload
+from raes_contracts.contract_seals import seal_contract_fixture
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
+from raes_contracts.scientific_completeness import (
     DeliveryStatus,
     ProfileCompletenessResult,
     ScientificCompletenessAssessmentModel,
@@ -28,8 +24,9 @@ from raes_contracts.scientific_completeness import (  # noqa: E402
     load_scientific_completeness_taxonomy,
 )
 
-from tools.check_schema_publication import load_schema_publication_catalog  # noqa: E402
-from tools.policy.common import PolicyFailure, safe_repo_path  # noqa: E402
+from tools import REPO_ROOT
+from tools.check_schema_publication import load_schema_publication_catalog
+from tools.policy.common import PolicyFailure, safe_repo_path
 
 _EXPECTED_PROFILE_IDS = {
     "valid-sdl-fragment",

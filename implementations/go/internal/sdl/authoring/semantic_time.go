@@ -11,10 +11,11 @@ func (m *semanticModel) checkTime(c *semanticCollector) {
 	for _, name := range m.keys("clocks") {
 		reference := fieldValue(clocks[name].TimeDomainRef)
 		if !m.definitions["time_domains"][reference] {
-			c.report(semanticOwner{"clocks", name}, fmt.Sprintf("Clock '%s' time_domain_ref '%s' does not reference a declared time domain", name, reference))
+			c.report(semanticOwner{clocksSection, name}, fmt.Sprintf("Clock '%s' time_domain_ref '%s' does not reference a declared time domain", name, reference))
 		}
 	}
 	m.checkTimeMappings(c)
+	m.checkGuestWallClocks(c)
 	m.checkTimePolicies(c)
 	constraints, _ := m.transport.TemporalConstraints.Value()
 	workflowSteps := map[string]bool{}

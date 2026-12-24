@@ -20,16 +20,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": [
-          "payload"
-        ],
-        "nodes": [
-          "primary"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

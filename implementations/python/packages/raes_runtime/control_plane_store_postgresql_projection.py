@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from psycopg import Connection, Cursor
     from raes_contracts.runtime_state import RuntimeSnapshot
 
     from .control_plane_store import ControlPlaneOperationRecord
     from .control_plane_store_postgresql import PostgreSQLControlPlaneStore
+    from .control_plane_store_postgresql_session import PostgreSQLLedgerRows as Cursor
+    from .control_plane_store_postgresql_session import PostgreSQLLedgerSession as Connection
 
 
 from raes_contracts.errors import EvidenceIntegrityError
@@ -48,17 +49,17 @@ def ledger_operation_from_row(row: tuple[object, ...]) -> ControlPlaneOperationR
 class HistoryConnection:
     """Adapt the fixed private history SQL, with every value still parameterized."""
 
-    def __init__(self, connection: Connection[tuple[object, ...]]) -> None:
+    def __init__(self, connection: Connection) -> None:
         self.connection = connection
 
-    def execute(self, sql: str, parameters: tuple[object, ...] = ()) -> Cursor[tuple[object, ...]]:
+    def execute(self, sql: str, parameters: tuple[object, ...] = ()) -> Cursor:
         sql = sql.replace("snapshot_history_streams", "raes_ledger_history_streams")
         sql = sql.replace("snapshot_history", "raes_ledger_history")
         sql = sql.replace("metadata", "raes_ledger_metadata").replace("?", "%s")
         return self.connection.execute(sql, parameters)
 
 
-def generation(connection: Connection[tuple[object, ...]]) -> int:
+def generation(connection: Connection) -> int:
     from .control_plane_store_local_invocations import LocalInvocationStoreMixin
 
     row = connection.execute(
@@ -69,7 +70,7 @@ def generation(connection: Connection[tuple[object, ...]]) -> int:
     return LocalInvocationStoreMixin._generation(row[0])
 
 
-def load_snapshot(store: PostgreSQLControlPlaneStore, connection: Connection[tuple[object, ...]]) -> SnapshotState:
+def load_snapshot(store: PostgreSQLControlPlaneStore, connection: Connection) -> SnapshotState:
     from raes_contracts.runtime_state import RuntimeSnapshot
     from raes_contracts.snapshot_histories import snapshot_history_roots, snapshot_history_roots_match
 
@@ -97,7 +98,7 @@ def load_snapshot(store: PostgreSQLControlPlaneStore, connection: Connection[tup
 
 def save_history(
     store: PostgreSQLControlPlaneStore,
-    connection: Connection[tuple[object, ...]],
+    connection: Connection,
     snapshot: RuntimeSnapshot,
     revision: int,
 ) -> SnapshotState:
@@ -126,7 +127,7 @@ def save_history(
 
 
 def operation_changes(
-    store: PostgreSQLControlPlaneStore, connection: Connection[tuple[object, ...]], cursor: int | None
+    store: PostgreSQLControlPlaneStore, connection: Connection, cursor: int | None
 ) -> OperationChanges:
     require_change_cursor(cursor)
     latest = connection.execute("SELECT COALESCE(MAX(sequence), 0) FROM raes_ledger_changes").fetchone()[0]
@@ -149,12 +150,12 @@ def operation_changes(
     return OperationChanges(latest, records)
 
 
-def stored_record(connection: Connection[tuple[object, ...]], identity: str) -> ControlPlaneOperationRecord | None:
+def stored_record(connection: Connection, identity: str) -> ControlPlaneOperationRecord | None:
     row = connection.execute(SELECT_LEDGER_OPERATIONS + "WHERE operation_id=%s", (identity,)).fetchone()
     return None if row is None else ledger_operation_from_row(row)
 
 
-def claim_guard_records(connection: Connection[tuple[object, ...]]) -> tuple[ControlPlaneOperationRecord, ...]:
+def claim_guard_records(connection: Connection) -> tuple[ControlPlaneOperationRecord, ...]:
     rows = connection.execute(
         "WITH parents AS (SELECT operation_id, payload, digest FROM raes_ledger_operations "
         "WHERE (payload::jsonb #>> '{status,state}') IN ('accepted', 'running', 'indeterminate') "

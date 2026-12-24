@@ -3,22 +3,25 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import gzip
-import hashlib
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
+from raes._source_profile import DEFAULT_PARSER_LIMITS
+from raes_contracts.digests import sha256_hasher
+
+from tools.parity_authoring_vectors import read_semantic_vectors, semantic_input
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "implementations/python/packages")]
-from parity_authoring_vectors import read_semantic_vectors, semantic_input  # noqa: E402
-from raes._source_profile import DEFAULT_PARSER_LIMITS  # noqa: E402
 
 
 def record() -> dict[str, Any]:
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     package = ROOT / "implementations/python/packages/raes"
     for path in sorted(package.rglob("*.py")):
         digest.update(path.relative_to(package).as_posix().encode())

@@ -12,7 +12,7 @@
   ],
   "command": "semantic transform",
   "files": {
-    "input.yaml": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec"
+    "input.yaml": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d"
   },
   "name": "examples/scenarios/techvault-guest-certified.sdl/transform-format",
   "result": {
@@ -24,7 +24,7 @@
       "normalization_profile": "raes-sdl-semantic/v2",
       "operation": "transform",
       "payload": {
-        "content": "name: techvault-guest-certified\ndescription: 'Minimal guest-certified realization scenario. One bounded appliance\n  node boots through the production apply path and is certified from inside the guest\n  - resource allocation, network addressing, file content, and service state are read\n  back from the realized guest, freshness-bound to a per-run challenge, with verified\n  teardown. RAES 7.0.0 used it for the removed libvirt guest certification; a backend\n  distribution can use it for its own proof.\n\n  '\nnodes:\n  guest-net:\n    type: switch\n  guest-vm:\n    type: compute\n    resources:\n      ram: 134217728\n      cpu: 1\n    os: linux\n    services:\n    - port: 9000\n      protocol: tcp\n      name: beacon\ninfrastructure:\n  guest-net:\n    properties:\n      cidr: 192.0.2.0/24\n      gateway: 192.0.2.1\n      internal: true\n  guest-vm:\n    links:\n    - guest-net\ncontent:\n  guest-marker:\n    type: file\n    target: guest-vm\n    path: /etc/raes/marker\n    text: 'guest-certified realization marker\n\n      '\n    sensitive: false\n",
+        "content": "name: techvault-guest-certified\ndescription: 'Minimal guest-certified realization scenario. One bounded appliance\n  node boots through the production apply path and is certified from inside the guest\n  - resource allocation, network addressing, file content, and service state are read\n  back from the realized guest, freshness-bound to a per-run challenge, with verified\n  teardown. OpenRAE 7.0.0 used it for the removed libvirt guest certification; a backend\n  distribution can use it for its own proof.\n\n  '\nnodes:\n  guest-net:\n    type: switch\n  guest-vm:\n    type: compute\n    resources:\n      ram: 134217728\n      cpu: 1\n    os: linux\n    services:\n    - port: 9000\n      protocol: tcp\n      name: beacon\ninfrastructure:\n  guest-net:\n    properties:\n      cidr: 192.0.2.0/24\n      gateway: 192.0.2.1\n      internal: true\n  guest-vm:\n    links:\n    - guest-net\ncontent:\n  guest-marker:\n    type: file\n    target: guest-vm\n    path: /etc/raes/marker\n    text: 'guest-certified realization marker\n\n      '\n    sensitive: false\n",
         "phase": "transformed",
         "root_type": "object"
       },

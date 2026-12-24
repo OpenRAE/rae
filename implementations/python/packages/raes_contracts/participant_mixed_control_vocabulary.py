@@ -8,12 +8,14 @@ the SDL and the occurrence carriers share one target vocabulary.
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, StrictInt, field_validator, model_validator
 
 from raes_contracts.sdl_model import SDLModel
+
+from ._validation import require_distinct, require_non_blank
 
 MIXED_CONTROL_COORDINATE_LIMIT = 1_000_000
 """MC-08 range bound shared with API-424 ``ControlCount`` (a test pins the two)."""
@@ -36,13 +38,13 @@ def omit_property_titles(schema: dict[str, Any]) -> None:
                 del value["default"]
 
 
-class MixedControlOrderStrategy(str, Enum):
+class MixedControlOrderStrategy(StrEnum):
     """Portable ordering strategies for authored control decisions."""
 
     TOTAL_EFFECTIVE_ORDER = "total-effective-order"
 
 
-class MixedControlTransitionKind(str, Enum):
+class MixedControlTransitionKind(StrEnum):
     """Control-owned facts kept distinct from admission and execution."""
 
     PROPOSAL = "proposal"
@@ -55,26 +57,26 @@ class MixedControlTransitionKind(str, Enum):
     CANCELLATION = "cancellation"
 
 
-class MixedControlAuthorityStatus(str, Enum):
+class MixedControlAuthorityStatus(StrEnum):
     """Authored authority state for one controller binding."""
 
     ACTIVE = "active"
     REVOKED = "revoked"
 
 
-class MixedControlDuplicateDisposition(str, Enum):
+class MixedControlDuplicateDisposition(StrEnum):
     """Disposition for a repeated decision identity."""
 
     IDEMPOTENT_IF_EQUIVALENT = "idempotent-if-equivalent"
 
 
-class MixedControlRejectDisposition(str, Enum):
+class MixedControlRejectDisposition(StrEnum):
     """Fail-closed disposition that preserves the current state."""
 
     REJECT_NO_STATE_CHANGE = "reject-no-state-change"
 
 
-class MixedControlConcurrentDisposition(str, Enum):
+class MixedControlConcurrentDisposition(StrEnum):
     """Disposition for decisions that share a control-state revision."""
 
     ORDER_THEN_REVALIDATE = "order-then-revalidate"
@@ -106,18 +108,14 @@ class MixedControlControllerState(SDLModel):
     @field_validator("controller_ref", "policy_revision")
     @classmethod
     def _require_non_empty(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("mixed-control controller-state fields must be non-empty")
-        return value
+        return require_non_blank(value, "mixed-control controller-state fields must be non-empty")
 
     @field_validator("authority_basis_refs", "scope_refs", "evidence_refs")
     @classmethod
     def _require_unique_non_empty_refs(cls, values: list[str]) -> list[str]:
         if not values or any(not value.strip() for value in values):
             raise ValueError("mixed-control controller-state refs must be non-empty")
-        if len(set(values)) != len(values):
-            raise ValueError("mixed-control controller-state refs must be unique")
-        return values
+        return require_distinct(values, "mixed-control controller-state refs must be unique")
 
     @model_validator(mode="after")
     def _validate_interval(self) -> MixedControlControllerState:
@@ -126,7 +124,7 @@ class MixedControlControllerState(SDLModel):
         return self
 
 
-class ParticipantControlTargetKind(str, Enum):
+class ParticipantControlTargetKind(StrEnum):
     """Closed kinds for typed API-409 target relations."""
 
     PROPOSAL = "proposal"

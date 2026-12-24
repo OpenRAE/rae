@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "VALIDATION ERRORS": [
-          "Relationship 'work' target participant endpoint must resolve unambiguously to a declared agent"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

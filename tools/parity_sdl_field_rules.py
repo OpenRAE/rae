@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import ast
 import inspect
@@ -14,35 +17,36 @@ from types import FunctionType
 from typing import Any
 
 from pydantic import BaseModel
-
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from parity_authoring_layout import scalar_plan  # noqa: E402
-from parity_sdl_constructors import model_fields_schema, reference_definitions  # noqa: E402
-from raes._runtime_datastore_support import (  # noqa: E402
+from raes._runtime_datastore_support import (
     _require_object_name as datastore_object_name,
 )
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.runtime_database import _db_listen_address_or_var, _require_object_name  # noqa: E402
-from raes.runtime_mail_service._elements import (  # noqa: E402
+from raes.materialization import MaterializedScenario
+from raes.runtime_database import _db_listen_address_or_var, _require_object_name
+from raes.runtime_mail_service._elements import (
     _domain_name_or_var,
     _mail_address_or_var,
 )
-from raes.scenario import Scenario  # noqa: E402
-from raes.stateful_resources import _validate_relative_path, validate_mount_destination  # noqa: E402
-from raes_contracts.identifiers import (  # noqa: E402
+from raes.scenario import Scenario
+from raes.stateful_resources import _validate_relative_path, validate_mount_destination
+from raes_contracts._validation import require_distinct, require_non_blank
+from raes_contracts.identifiers import (
     require_portable_identifier,
     require_qualified_identifier,
 )
-from raes_contracts.runtime_values import (  # noqa: E402
+from raes_contracts.runtime_values import (
     absolute_path_or_var,
     control_interface_path_or_var,
     require_non_empty,
     require_symbol,
 )
 
+from tools.parity_authoring_layout import scalar_plan
+from tools.parity_sdl_constructors import model_fields_schema, reference_definitions
+
+ROOT = Path(__file__).resolve().parents[1]
+
 HELPERS = {
+    require_non_blank: "nonblank",
     require_non_empty: "nonblank",
     _require_object_name: "nonblank",
     datastore_object_name: "nonblank",
@@ -70,6 +74,38 @@ def refusal_guard(guard: ast.stmt) -> bool:
         and isinstance(raised.exc.func, ast.Name)
         and raised.exc.func.id == "ValueError"
     )
+
+
+def shared_helper(value: ast.expr | None, helper: object, namespace: dict[str, Any]) -> str | None:
+    """Return the checked name when a statement calls one shared value helper."""
+    if (
+        isinstance(value, ast.Call)
+        and isinstance(value.func, ast.Name)
+        and namespace.get(value.func.id) is helper
+        and len(value.args) == 2
+        and not value.keywords
+        and isinstance(value.args[0], ast.Name)
+    ):
+        return value.args[0].id
+    return None
+
+
+def expand_shared_helpers(body: list[ast.stmt], namespace: dict[str, Any]) -> list[ast.stmt]:
+    """Write shared helper calls as the guards that those helpers contain."""
+    result: list[ast.stmt] = []
+    for node in body:
+        if isinstance(node, ast.For) and len(node.body) == 1 and isinstance(node.body[0], ast.Expr):
+            name = shared_helper(node.body[0].value, require_non_blank, namespace)
+            if name is not None:
+                guard = ast.parse(f"if not {name}.strip(): raise ValueError()").body
+                node = ast.For(target=node.target, iter=node.iter, body=guard, orelse=node.orelse)
+        name = shared_helper(node.value, require_distinct, namespace) if isinstance(node, ast.Return) else None
+        if name is None:
+            result.append(node)
+        else:
+            result.extend(ast.parse(f"if len(set({name})) != len({name}): raise ValueError()").body)
+            result.append(ast.Return(value=ast.Name(id=name, ctx=ast.Load())))
+    return result
 
 
 def argument_loop(node: ast.stmt, argument: str) -> bool:
@@ -251,6 +287,7 @@ def declaration_rule(declaration: ast.FunctionDef | ast.Lambda, namespace: dict[
     body = [ast.Return(value=declaration.body)] if isinstance(declaration, ast.Lambda) else declaration.body
     if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
         body = body[1:]
+    body = expand_shared_helpers(body, namespace)
     if operation := optional_helper_rule(body, argument, namespace):
         result = "optional-" + operation
     elif len(body) == 1 and isinstance(body[0], ast.Return):

@@ -65,8 +65,8 @@ func TestToolingPolicyCases(t *testing.T) {
 }
 
 // TestToolingPolicyLiveParity compares the Go check with the retained Python
-// check on each state. The Python-closure rules stay with the Python gate and
-// are removed before the comparison.
+// check on each state. The Python-closure rules and the license evaluation stay
+// with the Python gate and are removed before the comparison.
 func TestToolingPolicyLiveParity(t *testing.T) {
 	interpreter := os.Getenv("GOVERNANCE_REFERENCE_TOOLING_PYTHON")
 	if interpreter == "" {
@@ -110,7 +110,7 @@ func pythonToolingFindings(t *testing.T, interpreter, script, root string) []Fin
 	}
 	kept := []Finding{}
 	for _, item := range findings {
-		if !strings.HasPrefix(item.RuleID, "tooling-python-") {
+		if !strings.HasPrefix(item.RuleID, "tooling-python-") && !strings.HasPrefix(item.RuleID, "license-") {
 			kept = append(kept, item)
 		}
 	}

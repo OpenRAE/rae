@@ -148,7 +148,7 @@ func TestSDLReleaseBuildsAndVerifiesWithoutTheRuntime(t *testing.T) {
 
 func copySDLReleasePolicies(t *testing.T, checkout, destination string) {
 	t.Helper()
-	for _, pattern := range []string{profilePath, "implementations/tooling/*.json", "implementations/tooling/profiles/*.json", "implementations/tooling/schemas/*.json", ".github/workflows/*.yml"} {
+	for _, pattern := range []string{profilePath, "implementations/tooling/*.json", "implementations/tooling/licenses/*.json", "implementations/tooling/profiles/*.json", "implementations/tooling/schemas/*.json", ".github/workflows/*.yml"} {
 		names, err := filepath.Glob(filepath.Join(checkout, pattern))
 		if err != nil || len(names) == 0 {
 			t.Fatalf("release policy %s is absent: %v", pattern, err)

@@ -222,7 +222,7 @@ def test_ci_participant_replay_uses_the_source_selected_capture(monkeypatch):
     releases = load_release_bundles(ROOT)
     selected = load_retest_bundle(ROOT)[0]
     calls = []
-    monkeypatch.setattr(gate, "_participant_test_refs", lambda protocol: ["selected-protocol"])
+    monkeypatch.setattr(gate, "participant_test_refs", lambda protocol: ["selected-protocol"])
     failures = gate._participant_replay_failures(
         ROOT, releases, lambda root, refs: (calls.append(refs) or False, "bounded failure")
     )

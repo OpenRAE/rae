@@ -191,20 +191,22 @@ func (state *compilerState) compileComputeNode(resource *Resource, wire nodeWire
 	}
 	kind := string(fieldValue(node.Type))
 	count := state.nodeCount(name, true)
-	resource.Node = &NodeCapabilities{Kind: kind, OSFamily: osFamily, OSDistribution: distribution, OSVersion: version, Architecture: architecture, Count: count, NetworkNamespaceTarget: namespaceTarget}
+	guestWallClock := state.guestWallClockRequest(fieldValue(node.GuestWallClock))
+	resource.Node = &NodeCapabilities{GuestWallClock: guestWallClock != nil, Kind: kind, OSFamily: osFamily, OSDistribution: distribution, OSVersion: version, Architecture: architecture, Count: count, NetworkNamespaceTarget: namespaceTarget}
 	resource.Payload = state.payload(struct {
-		Name                   string       `json:"name"`
-		Spec                   nodeWireSpec `json:"spec"`
-		NodeName               string       `json:"node_name"`
-		NodeKind               string       `json:"node_kind"`
-		OSFamily               string       `json:"os_family"`
-		OSDistribution         *string      `json:"os_distribution"`
-		OSVersion              string       `json:"os_version"`
-		Architecture           *string      `json:"architecture"`
-		Count                  *json.Number `json:"count"`
-		NetworkNamespaceTarget string       `json:"network_namespace_target"`
-		DomainTopology         any          `json:"domain_topology"`
-	}{name, wire, name, kind, osFamily, state.suppliedIdentity(name, "os_distribution", fieldValue(node.OsDistribution)), version, state.suppliedIdentity(name, "architecture", fieldValue(node.Architecture)), count, namespaceTarget, topologyWire(resource.Topology)})
+		Name                   string              `json:"name"`
+		Spec                   nodeWireSpec        `json:"spec"`
+		NodeName               string              `json:"node_name"`
+		NodeKind               string              `json:"node_kind"`
+		OSFamily               string              `json:"os_family"`
+		OSDistribution         *string             `json:"os_distribution"`
+		OSVersion              string              `json:"os_version"`
+		Architecture           *string             `json:"architecture"`
+		Count                  *json.Number        `json:"count"`
+		NetworkNamespaceTarget string              `json:"network_namespace_target"`
+		DomainTopology         any                 `json:"domain_topology"`
+		GuestWallClock         *guestWallClockWire `json:"guest_wall_clock,omitempty"`
+	}{name, wire, name, kind, osFamily, state.suppliedIdentity(name, "os_distribution", fieldValue(node.OsDistribution)), version, state.suppliedIdentity(name, "architecture", fieldValue(node.Architecture)), count, namespaceTarget, topologyWire(resource.Topology), guestWallClock})
 }
 
 // suppliedIdentity keeps an absent or null optional node identity null in the operation payload.

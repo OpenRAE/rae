@@ -66,62 +66,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/argaqkq1ek2hvrrb30/services/2/port",
-            "range": {
-              "end": {
-                "column": 14,
-                "line": 15
-              },
-              "start": {
-                "column": 13,
-                "line": 15
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          },
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/r0/services/2/port",
-            "range": {
-              "end": {
-                "column": 14,
-                "line": 30
-              },
-              "start": {
-                "column": 13,
-                "line": 30
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          },
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/r9o5v0tbw/services/1/port",
-            "range": {
-              "end": {
-                "column": 18,
-                "line": 42
-              },
-              "start": {
-                "column": 13,
-                "line": 42
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

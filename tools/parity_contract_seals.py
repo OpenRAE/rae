@@ -3,20 +3,22 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes_contracts.canonical import canonical_json_digest  # noqa: E402
-from raes_contracts.contract_seals import (  # noqa: E402
+from raes_contracts.canonical import canonical_json_digest
+from raes_contracts.contract_seals import (
     SEALED_FIXTURE_KINDS,
     seal_contract_fixture,
     sealed_contract_ids,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 FIXTURES = ROOT / "contracts/fixtures"
 OUTPUT = ROOT / "implementations/go/contract/admission/testdata/contract-seal-reference.json"

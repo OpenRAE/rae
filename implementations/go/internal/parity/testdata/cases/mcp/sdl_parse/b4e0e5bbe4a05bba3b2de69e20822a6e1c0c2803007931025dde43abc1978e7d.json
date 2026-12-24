@@ -29,25 +29,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "objective-dependency-agreement",
-          "populated_sections": {
-            "conditions": 2,
-            "entities": 1,
-            "nodes": 1,
-            "objectives": 2
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

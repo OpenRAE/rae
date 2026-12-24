@@ -131,7 +131,7 @@ func printVersion(out io.Writer, version string) int {
 
 func rootHelp(out io.Writer, prefix []string, status int) int {
 	var lines strings.Builder
-	fmt.Fprintf(&lines, "Usage: raes %s[OPTIONS] COMMAND [ARGS]...\n\n  RAES SDL and runtime CLI.\n\nOptions:\n", strings.Join(append(slices.Clone(prefix), ""), " "))
+	fmt.Fprintf(&lines, "Usage: raes %s[OPTIONS] COMMAND [ARGS]...\n\n  OpenRAE SDL and runtime CLI.\n\nOptions:\n", strings.Join(append(slices.Clone(prefix), ""), " "))
 	if len(prefix) == 0 {
 		lines.WriteString("  --version, -V  Show version and exit.\n  --log-level [DEBUG|INFO|WARNING|ERROR|CRITICAL]\n  --install-completion  Install completion for the current shell.\n  --show-completion  Show completion for the current shell.\n")
 	}

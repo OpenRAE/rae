@@ -29,25 +29,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "kypo-ctf-training",
-          "populated_sections": {
-            "conditions": 3,
-            "entities": 2,
-            "infrastructure": 3,
-            "nodes": 3
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

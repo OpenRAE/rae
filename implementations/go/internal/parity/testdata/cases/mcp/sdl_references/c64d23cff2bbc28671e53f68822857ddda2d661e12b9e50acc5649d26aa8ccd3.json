@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_references",
   "files": {
-    "arguments.json": "sha256:171e07e118e2e4b68cae5e1dafd19ea75b352a6e11c03757b38a26c1e9119e4c"
+    "arguments.json": "sha256:000299a5ace12694876be951e7592806a748447f8c1cec2421be7f76eef2040a"
   },
   "name": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml",
   "result": {
@@ -18,14 +18,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [],
-        "occurrences": [],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -36,9 +36,9 @@
     },
     {
       "path": "implementations/go/internal/adapter/mcp/testdata/registry.json",
-      "source_revision": "94bda4061fb7e426c8e5786a5eea2106626ce449",
+      "source_revision": "d4b83ba85831e16b27f96501b24957c993b648fe",
       "source_path": "implementations/go/internal/parity/testdata/cases/mcp-schema/registry/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json",
-      "sha256": "450f0dbc55ac61919d75918640f227e488f91b1f539a0c680c878b469f5be699"
+      "sha256": "b018e85fbce3f6082247888378475aaf5a50911c56dbe02999ad58bc3eb6ada8"
     },
     {
       "path": "implementations/go/processor/analysis/testdata/exploit-path/0480e3541ff9f48e8d13cce52415ec9c69dfa02515efad4651080627a78772bf.json",

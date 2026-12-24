@@ -35,31 +35,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "library-run-template",
-          "populated_sections": {
-            "agents": 1,
-            "conditions": 1,
-            "entities": 1,
-            "events": 1,
-            "injects": 1,
-            "nodes": 1,
-            "objectives": 1,
-            "scripts": 1,
-            "stories": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

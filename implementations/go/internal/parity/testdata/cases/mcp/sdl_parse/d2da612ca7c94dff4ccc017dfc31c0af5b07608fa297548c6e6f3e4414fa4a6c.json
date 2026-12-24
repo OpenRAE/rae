@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "workflow",
-          "populated_sections": {
-            "conditions": 1,
-            "entities": 1,
-            "nodes": 1,
-            "objectives": 1,
-            "workflows": 2
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

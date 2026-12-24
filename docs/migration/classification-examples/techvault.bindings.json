@@ -71,7 +71,7 @@
         "source_locator": "https://github.com/OpenRAE/rae/blob/a717cc2295ba6e67cd1723613171b93bba07bef5/examples/scenarios/techvault.sdl.yaml"
       },
       "subject": {
-        "artifact_digest": "sha256:df592c035531a75f822657afc6245700af9b5a95c36a0136a028c34612fb18b4",
+        "artifact_digest": "sha256:e2b66b915fd1f9574d04af1a9c1a7bd92c99d44cf390eb516e08fcee90fc4b6f",
         "canonical_ref": "nodes.techvault-webapp.runtime.applications.techvault-webapp.routes.file-upload",
         "lifecycle_phase": "normalized-authoring",
         "owning_contract_id": "sdl-authoring-input-v1",
@@ -148,7 +148,7 @@
         "source_locator": "https://github.com/OpenRAE/rae/blob/a717cc2295ba6e67cd1723613171b93bba07bef5/examples/scenarios/techvault.sdl.yaml"
       },
       "subject": {
-        "artifact_digest": "sha256:df592c035531a75f822657afc6245700af9b5a95c36a0136a028c34612fb18b4",
+        "artifact_digest": "sha256:e2b66b915fd1f9574d04af1a9c1a7bd92c99d44cf390eb516e08fcee90fc4b6f",
         "canonical_ref": "nodes.techvault-webapp.runtime.applications.techvault-webapp.routes.diagnostics",
         "lifecycle_phase": "normalized-authoring",
         "owning_contract_id": "sdl-authoring-input-v1",
@@ -225,7 +225,7 @@
         "source_locator": "https://github.com/OpenRAE/rae/blob/a717cc2295ba6e67cd1723613171b93bba07bef5/examples/scenarios/techvault.sdl.yaml"
       },
       "subject": {
-        "artifact_digest": "sha256:df592c035531a75f822657afc6245700af9b5a95c36a0136a028c34612fb18b4",
+        "artifact_digest": "sha256:e2b66b915fd1f9574d04af1a9c1a7bd92c99d44cf390eb516e08fcee90fc4b6f",
         "canonical_ref": "nodes.techvault-webapp",
         "lifecycle_phase": "normalized-authoring",
         "owning_contract_id": "sdl-authoring-input-v1",
@@ -302,7 +302,7 @@
         "source_locator": "https://github.com/OpenRAE/rae/blob/a717cc2295ba6e67cd1723613171b93bba07bef5/examples/scenarios/techvault.sdl.yaml"
       },
       "subject": {
-        "artifact_digest": "sha256:df592c035531a75f822657afc6245700af9b5a95c36a0136a028c34612fb18b4",
+        "artifact_digest": "sha256:e2b66b915fd1f9574d04af1a9c1a7bd92c99d44cf390eb516e08fcee90fc4b6f",
         "canonical_ref": "nodes.techvault-webapp",
         "lifecycle_phase": "normalized-authoring",
         "owning_contract_id": "sdl-authoring-input-v1",

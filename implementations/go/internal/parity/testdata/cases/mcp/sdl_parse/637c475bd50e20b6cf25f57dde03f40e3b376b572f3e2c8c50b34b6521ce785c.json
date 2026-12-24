@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/bu0/services/4/port",
-            "range": {
-              "end": {
-                "column": 14,
-                "line": 21
-              },
-              "start": {
-                "column": 13,
-                "line": 21
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

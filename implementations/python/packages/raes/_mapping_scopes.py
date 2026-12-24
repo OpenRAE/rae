@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 
-class MappingScope(str, Enum):
+class MappingScope(StrEnum):
     """Key interpretation for one mapping node."""
 
     STRUCTURAL = "structural"

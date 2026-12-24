@@ -1,4 +1,4 @@
-"""Live runtime control surfaces for RAES SDL, loaded at their public boundary.
+"""Live runtime control surfaces for OpenRAE SDL, loaded at their public boundary.
 
 Lazy exports keep deterministic delivery workers from initializing backend,
 contract-corpus and state-owner integrations merely by importing their package.

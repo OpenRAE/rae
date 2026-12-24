@@ -18,6 +18,14 @@ type ExperimentCaptureSpecV1 struct {
 	ValidityNotes       Field[[]d532f86acf4699807b1c5d1]          "json:\"validity_notes,omitzero\""
 }
 
+type d532f86acf41419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type d532f86acf42f1666a3ff60 d532f86acf484ce1123027e
 
 type d532f86acf43d3f57126c1f struct {
@@ -26,19 +34,11 @@ type d532f86acf43d3f57126c1f struct {
 	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
 
-type d532f86acf446b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
-}
-
 type d532f86acf4596eb51a6523 d532f86acf4a5c057000715
 
 type d532f86acf4699807b1c5d1 d532f86acf4f75d0643adce
 
-type d532f86acf47309c63d7f9b d532f86acf446b39e3a7b83
+type d532f86acf47309c63d7f9b d532f86acf41419e6f495f0
 
 type d532f86acf484ce1123027e struct {
 	Algorithm Field[string] "json:\"algorithm,omitzero\""

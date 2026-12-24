@@ -53,7 +53,7 @@ func (w *importConstraintWalk) scalar(value any, path []string, runtime bool) {
 		return
 	}
 	w.seen[pointer] = true
-	w.facts.constraints = append(w.facts.constraints, importConstraint{Kind: "allowed-values", Pointer: pointer, Parameter: []string{name}, Allowed: slices.Clone(allowed)})
+	w.facts.constraints = append(w.facts.constraints, importConstraint{Kind: "allowed-values", Pointer: pointer, Parameter: variableIdentity(name), Allowed: slices.Clone(allowed)})
 }
 
 func (w *importConstraintWalk) derivation(text string, path, names []string) {
@@ -73,7 +73,7 @@ func (w *importConstraintWalk) derivation(text string, path, names []string) {
 		}
 		name := text[match[2]:match[3]]
 		definition := object(w.variables[name])
-		segments = append(segments, map[string]any{kindField: variationParameterKind, variationParameterKind: []any{name}, "variable_type": definition[termType], allowedValuesField: append([]any{}, array(definition[allowedValuesField])...)})
+		segments = append(segments, map[string]any{kindField: variationParameterKind, variationParameterKind: variableReference(name), "variable_type": definition[termType], allowedValuesField: append([]any{}, array(definition[allowedValuesField])...)})
 		offset = match[1]
 	}
 	if offset < len(text) {

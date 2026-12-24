@@ -81,6 +81,7 @@ type Reconciliation struct {
 }
 
 func Plan(compilation processor.Compilation, manifest validation.Value, options Options) (Result, error)
+func CopyTarget(scope *Scope, availability []ArtifactAvailability) (*Scope, []ArtifactAvailability, error)
 func PlanWithManifest(compilation processor.Compilation, manifest binding.BackendManifestV2, options Options) (Result, error)
 func IsPlannerProduced(plan ExecutionPlan) bool
 func Reconcile(baseline, candidate processor.Compilation, manifest binding.BackendManifestV2, options Options) (Reconciliation, error)

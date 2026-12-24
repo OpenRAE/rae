@@ -23,19 +23,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: abstract-participant-relationships\nentities:\n  team-a:\n    role: red\n  team-b:\n    role: blue\nrelationships:\n  work:\n    type: participant\n    source: agents.alice\n    target: entities.team-b\n    participant:\n      kind: coordination\nagents:\n  alice:\n    affiliations:\n    - team-a\n  bob:\n    affiliations:\n    - team-b\n",
-        "diagnostics": [
-          {
-            "code": "sdl.semantic",
-            "severity": "error",
-            "stage": "semantic_validation"
-          }
-        ],
-        "status": "formatted_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

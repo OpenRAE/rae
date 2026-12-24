@@ -71,7 +71,7 @@ The P2 host retains request size and concurrency limits, fixed response envelope
 
 ## Evidence and scope
 
-The implementation design needs `implementations/architecture.json`, typed API intent and hashes, and `docs/develop/go-architecture.md`. See [ADR-124](adrs/adr-124-go-architecture-model.md).
+The implementation design needs `implementations/architecture.json`, typed API intent and hashes, and `docs/develop/go-architecture.md`. See [ADR-126](adrs/adr-126-go-architecture-model.md).
 Use the existing planned `runtime/temporal` declarations. Record any required additions to existing execution, owner, or ledger APIs before code.
 Pass `archcheck -design` on the resulting design. Keep all import edges valid after #1894 moves the runtime.
 

@@ -173,7 +173,7 @@ Independent corpus and defect-case tests address that risk.
 
 ## Checks and supporting artifacts
 
-ADR-060, ADR-070, ADR-115, ADR-123, and ADR-124 retain their decisions.
+ADR-060, ADR-070, ADR-115, ADR-125, and ADR-126 retain their decisions.
 No new ADR is needed.
 The architecture model and planned API declarations change with this port.
 Existing policy, architecture, lint, parity, and CI gates apply.
@@ -243,9 +243,9 @@ The delivery still runs the commit checks and CI.
 
 The verification record is [issue-1790-backend-verification.md](issue-1790-backend-verification.md).
 
-<!-- go-api implementations/go/backend 0dffd271c93f66c80c83b49e6e9cea03641ec0f4c1192667e40a6a9d2b1ec746 -->
+<!-- go-api implementations/go/backend 70302b701dcb70c5f47c6e80785c4d3425a32e8dc6120790e53970b3a2252cbd -->
 
-<!-- go-api implementations/go/backend/stub bc564c367098bb077e97fef38151af55bfeab0908ce12303410339b0f0d32074 -->
+<!-- go-api implementations/go/backend/stub 8fd13fb563359676a535ccc17cbc0fc42aacb280ad94f5e9ba3d4399acd11ee9 -->
 
 `CheckSnapshotResults` checks workflow and evaluation results in a schema-checked snapshot.
 It uses the shared runtime-state rules before the runtime admits a backend result.

@@ -3,7 +3,7 @@
 The Go cutover removes the Python import API.
 There is no replacement Python distribution.
 Use the [Go library guide](go.md), [command-line guide](cli.md), or [HTTP guide](control-plane.md) for the corresponding Go surface.
-The [migration reference](https://github.com/OpenRAE/rae/blob/go-cutover/docs/migration/go-cutover.md) records publisher and persistence boundaries.
+The [migration reference](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/migration/go-cutover.md) records publisher and persistence boundaries.
 This page retains the published Python guide address.
 
 ## Before you start

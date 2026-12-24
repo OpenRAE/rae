@@ -29,25 +29,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "abstract-participant-relationships",
-          "populated_sections": {
-            "agents": 3,
-            "entities": 2,
-            "objectives": 1,
-            "relationships": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

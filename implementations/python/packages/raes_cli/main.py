@@ -1,6 +1,6 @@
-"""Typer application and command registry for the RAES CLI."""
+"""Typer application and command registry for the OpenRAE CLI."""
 
-from enum import Enum
+from enum import StrEnum
 
 import typer
 from raes_contracts.operational_logging import set_application_log_level
@@ -10,7 +10,7 @@ from raes_cli.entrypoint import _distribution_version
 
 app = typer.Typer(
     name="raes",
-    help="RAES SDL and runtime CLI",
+    help="OpenRAE SDL and runtime CLI",
     no_args_is_help=True,
 )
 
@@ -21,7 +21,7 @@ app.add_typer(semantic.app, name="semantic")
 app.add_typer(runtime.app, name="runtime")
 
 
-class LogLevel(str, Enum):
+class LogLevel(StrEnum):
     """Minimum level of the operational log records on standard error."""
 
     DEBUG = "DEBUG"
@@ -54,6 +54,6 @@ def main(
         help="Minimum level of the operational log records on standard error.",
     ),
 ) -> None:
-    """RAES SDL and runtime CLI."""
+    """OpenRAE SDL and runtime CLI."""
 
     set_application_log_level(log_level.value)

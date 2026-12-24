@@ -23,19 +23,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "replayer"
-        ],
-        "entities": [
-          "blue-team"
-        ],
-        "nodes": [
-          "siem"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

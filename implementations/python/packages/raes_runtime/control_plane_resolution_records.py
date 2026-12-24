@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.errors import AuthorizationError
 from raes_contracts.operation_lifecycle import OperationAdmissionContext
@@ -12,7 +12,7 @@ from .mixed_runtime_recovery import has_mixed_resolution_cut
 from .operation_reconciliation_ledger import _matches_resolution_parent, valid_reconciliation_child
 
 
-class IndeterminateResolutionDisposition(str, Enum):
+class IndeterminateResolutionDisposition(StrEnum):
     """Closed administrative acceptance of the currently stored state cut."""
 
     ACCEPT_CURRENT_SNAPSHOT = "accept-current-snapshot"

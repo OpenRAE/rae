@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "g",
-          "populated_sections": {
-            "accounts": 4,
-            "features": 2,
-            "infrastructure": 6,
-            "nodes": 6,
-            "relationships": 3
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

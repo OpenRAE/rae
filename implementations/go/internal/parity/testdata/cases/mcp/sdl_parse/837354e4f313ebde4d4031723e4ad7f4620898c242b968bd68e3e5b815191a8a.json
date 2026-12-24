@@ -35,31 +35,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [
-            "Node 'dc-0-0' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'dc-0-1' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'member-0' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'dc-1-0' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'dc-1-1' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults.",
-            "Node 'member-1' is compute without 'resources'. This is valid SDL, but may be undeployable unless the backend supplies defaults."
-          ],
-          "description_present": false,
-          "name": "controller-placement",
-          "populated_sections": {
-            "accounts": 4,
-            "nodes": 6,
-            "relationships": 6
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

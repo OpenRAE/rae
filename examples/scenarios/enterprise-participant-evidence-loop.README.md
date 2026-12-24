@@ -6,9 +6,10 @@ A runtime/backend binding is a later step.
 It declares a red workbench, DMZ portal, and internal database.
 It also declares Wazuh evidence and optional participant policy provenance.
 
-Local parsing and compilation need RAES.
+Local parsing and compilation need OpenRAE.
 Native execution needs a backend.
-That backend must supply a participant implementation, realize the application, and produce evidence.
+That backend must supply a participant implementation.
+It must also realize the application and produce evidence.
 The file supplies no coding-agent runner.
 It includes no private APTL scenario or TechVault benchmark.
 
@@ -74,7 +75,7 @@ It establishes neither Wazuh effectiveness nor model-defense robustness.
 
 ## Runtime binding
 
-`OpenRAE/rae` owns this scenario, portable processing, and runtime contracts.
+`OpenRAE/sdl` owns this scenario, portable processing, and runtime contracts.
 A backend owns native realization and produces evidence.
 [ADR-115](../../docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) assigns that role.
 For example, [OpenRAE/lilrae](https://github.com/OpenRAE/lilrae) owns the separate PyPI distribution `lilrae`.
@@ -89,10 +90,10 @@ It must not require backend-private keys in this scenario.
 
 ## Historical libvirt evidence artifact (#615)
 
-RAES 7.0.0 and earlier bundled `raes libvirt evidence validate` for this scenario.
+OpenRAE 7.0.0 and earlier bundled `raes libvirt evidence validate` for this scenario.
 Issue #967 removed the producer with the bundled libvirt backend.
 See the [concrete-backend migration](../../docs/migration/concrete-backends.md).
-RAES now ships no producer for that historical artifact.
+OpenRAE now ships no producer for that historical artifact.
 A realizing backend distribution owns its artifact and claims.
 
 The historical artifact covered compilation and deterministic execution of the participant contract.
@@ -106,11 +107,11 @@ It established no full semantic equivalence.
 These links identify the original evidence work.
 They give no current support guarantee:
 
-- RAES scenario: [OpenRAE/rae#598](https://github.com/OpenRAE/rae/issues/598).
-- Participant binding: [OpenRAE/rae#599](https://github.com/OpenRAE/rae/issues/599).
-- Two-backend proof: [OpenRAE/rae#600](https://github.com/OpenRAE/rae/issues/600), formerly associated with `examples/corpus/reference-demonstration/`.
-- Libvirt participant runtime: [OpenRAE/rae#614](https://github.com/OpenRAE/rae/issues/614).
-- Libvirt evaluator readback: [OpenRAE/rae#615](https://github.com/OpenRAE/rae/issues/615).
+- OpenRAE scenario: [OpenRAE/sdl#598](https://github.com/OpenRAE/sdl/issues/598).
+- Participant binding: [OpenRAE/sdl#599](https://github.com/OpenRAE/sdl/issues/599).
+- Two-backend proof: [OpenRAE/sdl#600](https://github.com/OpenRAE/sdl/issues/600), formerly associated with `examples/corpus/reference-demonstration/`.
+- Libvirt participant runtime: [OpenRAE/sdl#614](https://github.com/OpenRAE/sdl/issues/614).
+- Libvirt evaluator readback: [OpenRAE/sdl#615](https://github.com/OpenRAE/sdl/issues/615).
 - APTL realization work: Brad-Edwards/aptl#556, Brad-Edwards/aptl#557, and Brad-Edwards/aptl#558.
 
 ## Limitations

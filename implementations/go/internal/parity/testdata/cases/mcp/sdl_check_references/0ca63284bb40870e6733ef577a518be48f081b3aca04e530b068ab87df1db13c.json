@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "content.payload -> primary"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -46,7 +46,7 @@ def test_scorecard_workflow_is_pinned_least_privilege_and_publishes_sarif() -> N
     scorecard_step = next(
         step for step in analysis["steps"] if step.get("uses", "").startswith("ossf/scorecard-action@")
     )
-    assert scorecard_step["uses"] == ("ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e")
+    assert scorecard_step["uses"] == ("ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5")
     assert scorecard_step["with"] == {
         "results_file": "results.sarif",
         "results_format": "sarif",
@@ -74,7 +74,7 @@ def test_scorecard_badge_is_backed_by_recorded_live_evidence() -> None:
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
     evidence = (REPO_ROOT / "docs" / "decisions" / "issue-839-scorecard-evidence.md").read_text(encoding="utf-8")
 
-    badge = "https://api.securityscorecards.dev/projects/github.com/OpenRAE/rae/badge"
+    badge = "https://api.securityscorecards.dev/projects/github.com/OpenRAE/sdl/badge"
     assert badge in readme
     assert "https://github.com/OpenRAE/rae/actions/runs/34099892356" in evidence
     assert "056fe65c57d1489489cff978019011f284106ba9" in evidence
@@ -84,7 +84,7 @@ def test_scorecard_badge_is_backed_by_recorded_live_evidence() -> None:
 def test_best_practices_proposal_is_factual_about_single_maintainer_limits() -> None:
     proposal = json.loads((REPO_ROOT / ".bestpractices.json").read_text(encoding="utf-8"))
 
-    assert proposal["repo_url"] == "https://github.com/OpenRAE/rae"
+    assert proposal["repo_url"] == "https://github.com/OpenRAE/sdl"
     assert proposal["license"] == "MIT"
     assert proposal["bus_factor_status"] == "Unmet"
     assert proposal["two_person_review_status"] == "Unmet"

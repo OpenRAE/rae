@@ -1,4 +1,4 @@
-"""Offline, read-only command surface for RAES semantic operations."""
+"""Offline, read-only command surface for OpenRAE semantic operations."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from ._semantic_result import (
 from ._semantic_sdl import TransformProfile, execute_sdl
 
 app = typer.Typer(
-    help="Parse, validate, normalize, resolve, compile, transform, inspect, and check RAES artifacts.",
+    help="Parse, validate, normalize, resolve, compile, transform, inspect, and check OpenRAE artifacts.",
     no_args_is_help=True,
 )
 
@@ -205,7 +205,7 @@ def transform_command(
     output: OutputFormat = typer.Option(OutputFormat.HUMAN, "--output"),
     migration_policy: SDLMigrationPolicy = typer.Option(SDLMigrationPolicy.REJECT, "--migration-policy"),
 ) -> None:
-    """Apply one explicitly selected RAES-owned transformation."""
+    """Apply one explicitly selected OpenRAE-owned transformation."""
 
     _run("transform", source, contract, output, migration_policy, transform=transform)
 
@@ -229,6 +229,6 @@ def conformance_command(
     output: OutputFormat = typer.Option(OutputFormat.HUMAN, "--output"),
     migration_policy: SDLMigrationPolicy = typer.Option(SDLMigrationPolicy.REJECT, "--migration-policy"),
 ) -> None:
-    """Run RAES-owned local conformance checks without invoking a target."""
+    """Run OpenRAE-owned local conformance checks without invoking a target."""
 
     _run("conformance", source, contract, output, migration_policy)

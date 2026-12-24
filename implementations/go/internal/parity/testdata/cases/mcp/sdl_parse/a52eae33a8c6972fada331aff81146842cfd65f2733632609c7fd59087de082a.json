@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "<<",
-              "<<"
-            ],
-            "code": "sdl.noncanonical_merge",
-            "path": "/nodes/second/resources",
-            "range": {
-              "end": {
-                "column": 9,
-                "line": 11
-              },
-              "start": {
-                "column": 7,
-                "line": 11
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -4,9 +4,8 @@ from pathlib import Path
 
 from raes_contracts.errors import InvalidInputError
 
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
-from tools.specification_coverage._keys import _MAX_FILE_BYTES
-from tools.specification_coverage._primitives import _failure, _sha256
+from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path, sha256_file
+from tools.specification_coverage._keys import MAX_FILE_BYTES
 
 _BASELINE_PATH = (
     "docs/research/specification-coverage/bundles/" + "a" + "ces-standardized-specification-coverage-9347f64-v1.json"
@@ -22,14 +21,14 @@ def _baseline_snapshot(repo_root: Path, baseline: object) -> dict[str, object]:
     if baseline["release_revision"] != "1.1.0":
         raise InvalidInputError("current coverage capture must retain baseline 1.1.0")
     path = safe_repo_path(repo_root, _BASELINE_PATH)
-    if path is None or _sha256(path) != baseline["release_sha256"]:
+    if path is None or sha256_file(path) != baseline["release_sha256"]:
         raise InvalidInputError("stale baseline release pin")
-    manifest = load_bounded_json_object(repo_root, _BASELINE_PATH, max_bytes=_MAX_FILE_BYTES)
+    manifest = load_bounded_json_object(repo_root, _BASELINE_PATH, max_bytes=MAX_FILE_BYTES)
     snapshot_path = manifest.get("snapshot_path")
     path = safe_repo_path(repo_root, snapshot_path) if isinstance(snapshot_path, str) else None
-    if path is None or _sha256(path) != manifest.get("snapshot_sha256"):
+    if path is None or sha256_file(path) != manifest.get("snapshot_sha256"):
         raise InvalidInputError("stale baseline snapshot pin")
-    return load_bounded_json_object(repo_root, snapshot_path, max_bytes=_MAX_FILE_BYTES)
+    return load_bounded_json_object(repo_root, snapshot_path, max_bytes=MAX_FILE_BYTES)
 
 
 def _artifacts_by_path(document: dict[str, object]) -> dict[str, dict[str, object]]:
@@ -65,7 +64,7 @@ def validate_current_deviations(
             seen.add(artifact)
     except OSError, InvalidInputError:
         return [
-            _failure(
+            PolicyFailure(
                 "specification-coverage-baseline-drift",
                 "current source deviations do not join the exact historical baseline",
                 path,

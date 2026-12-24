@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/generated_artifacts/access/consumers/0/selected_outputs",
-            "range": {
-              "end": {
-                "column": 29,
-                "line": 16
-              },
-              "start": {
-                "column": 27,
-                "line": 16
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

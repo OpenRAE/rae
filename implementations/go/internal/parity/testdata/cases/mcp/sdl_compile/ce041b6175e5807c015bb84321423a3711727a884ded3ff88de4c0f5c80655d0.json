@@ -22,18 +22,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "severity": "error",
-            "stage": "parameter_parsing"
-          }
-        ],
-        "stage": "parameter_parsing",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

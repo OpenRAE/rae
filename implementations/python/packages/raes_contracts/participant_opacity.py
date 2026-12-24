@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
@@ -41,6 +41,7 @@ from ._participant_opacity_model_check import (
     participant_opacity_model_check_counterexample_digest,
 )
 from ._sealing import sealing_active
+from ._validation import require_distinct, require_sorted_unique
 from .canonical import canonical_json_digest
 from .diagnostics import DiagnosticModel
 from .versions import (
@@ -49,7 +50,7 @@ from .versions import (
 )
 
 
-class ParticipantOpacityOutcome(str, Enum):
+class ParticipantOpacityOutcome(StrEnum):
     """Closed bounded-analysis outcomes."""
 
     NO_COUNTEREXAMPLE = "no-counterexample-within-declared-finite-bounds"
@@ -120,8 +121,7 @@ class ParticipantOpacityAnalysisInputModel(ContractModel):
         point_refs = [point.point_ref for point in self.points]
         if len(ordinals) != len(set(ordinals)) or set(ordinals) != set(range(len(self.points))):
             raise ValueError("point ordinals must uniquely and contiguously cover the point count")
-        if len(point_refs) != len(set(point_refs)):
-            raise ValueError("possible point refs must be unique")
+        require_distinct(point_refs, "possible point refs must be unique")
         realized = {
             "points": len(self.points),
             "runs": len({point.run_ref for point in self.points}),
@@ -188,8 +188,7 @@ class UnsupportedParticipantOpacityAnalysisModel(ContractModel):
     def _validate_reasons(
         self,
     ) -> UnsupportedParticipantOpacityAnalysisModel:
-        if self.reason_codes != tuple(sorted(set(self.reason_codes))):
-            raise ValueError("unsupported reason codes must be unique and sorted")
+        require_sorted_unique(self.reason_codes, "unsupported reason codes must be unique and sorted")
         return self
 
 

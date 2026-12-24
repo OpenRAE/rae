@@ -31,27 +31,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "act-607-typed-ref-collisions",
-          "populated_sections": {
-            "accounts": 1,
-            "agents": 1,
-            "conditions": 1,
-            "content": 3,
-            "entities": 1,
-            "nodes": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

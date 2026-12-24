@@ -9,8 +9,8 @@ Issue #1801 owns the migration of the canonical workflow to the native graph.
 
 ## Review against the branch implementation
 
-Revision `a3778d6128` already contains the native command, a design record, and proposed ADR-125.
-The design record reports that the ADR-124 design check passed before source edits.
+Revision `a3778d6128` already contains the native command, a design record, and proposed ADR-127.
+The design record reports that the ADR-126 design check passed before source edits.
 Treat the following as admission conditions for the design and for its later use in CI.
 
 | Boundary | Admission condition |
@@ -137,15 +137,15 @@ Keep #1891's runtime split independent. Build with pinned published dependencies
 This tooling change adds no product API, runtime service, database, public contract, or release path.
 
 Before writing engine code, declare the package ownership, exact imports, typed API, and entry in `implementations/architecture.json`.
-Run the ADR-124 design check on that changed model. Record the result with the delivery design.
+Run the ADR-126 design check on that changed model. Record the result with the delivery design.
 The preflight leaves the model and all executable surfaces untouched.
 Record the native graph in the implementation's proposed successor ADR. Apply ADR-059's supersession and index changes at cutover.
 
 ## References
 
 - [ADR-014, current verification graph](adrs/adr-014-nox-as-canonical-verification-graph.md)
-- [ADR-123, Go engineering standards](adrs/adr-123-go-engineering-standards.md)
-- [ADR-124, Go architecture model](adrs/adr-124-go-architecture-model.md)
+- [ADR-125, Go engineering standards](adrs/adr-125-go-engineering-standards.md)
+- [ADR-126, Go architecture model](adrs/adr-126-go-architecture-model.md)
 - [Complete Go module verification](issue-1858-go-verification-inventory-preflight.md)
 - [Native governance](issue-1799-go-governance-design.md) and [development artifact admission](issue-2080-development-artifact-admission-design.md)
 - [Go `os/exec` path and process behavior](https://pkg.go.dev/os/exec)

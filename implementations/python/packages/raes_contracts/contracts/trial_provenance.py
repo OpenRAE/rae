@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from .base import ContractModel, NonEmptyString, PrefixedDigestString
 from .experiment_references import ExperimentReferenceModel
 from .random_stream import TrialCoordinateModel
@@ -49,8 +50,7 @@ class TrialExecutionAttemptReferenceModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_attempt(self) -> TrialExecutionAttemptReferenceModel:
-        if len(self.operation_refs) != len(set(self.operation_refs)):
-            raise ValueError("execution attempt operation_refs must be unique")
+        require_distinct(self.operation_refs, "execution attempt operation_refs must be unique")
         return self
 
 
@@ -74,11 +74,9 @@ class TrialRunProvenanceModel(ContractModel):
         if set(plan_kinds) != set(_PROCESSOR_PLAN_CONTRACTS) or len(plan_kinds) != len(set(plan_kinds)):
             raise ValueError("trial run provenance must reference each processor plan kind exactly once")
         attempt_ids = [attempt.execution_attempt_id for attempt in self.execution_attempts]
-        if len(attempt_ids) != len(set(attempt_ids)):
-            raise ValueError("trial run execution_attempt_id values must be unique")
+        require_distinct(attempt_ids, "trial run execution_attempt_id values must be unique")
         receipt_refs = [attempt.cleanup_receipt_ref for attempt in self.execution_attempts]
-        if len(receipt_refs) != len(set(receipt_refs)):
-            raise ValueError("trial run cleanup_receipt_ref values must be unique")
+        require_distinct(receipt_refs, "trial run cleanup_receipt_ref values must be unique")
         if self.terminal_attempt_id not in set(attempt_ids):
             raise ValueError("terminal_attempt_id must resolve to an execution attempt")
         if self.admitted_run_id in set(attempt_ids):

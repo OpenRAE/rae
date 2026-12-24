@@ -44,40 +44,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "conditions": [
-          "health"
-        ],
-        "entities": [
-          "blue"
-        ],
-        "events": [
-          "kickoff"
-        ],
-        "infrastructure": [
-          "lab",
-          "web",
-          "database",
-          "retired"
-        ],
-        "nodes": [
-          "lab",
-          "web",
-          "database",
-          "retired"
-        ],
-        "objectives": [
-          "initial"
-        ],
-        "scripts": [
-          "timeline"
-        ],
-        "workflows": [
-          "flow"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

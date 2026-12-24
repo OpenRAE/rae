@@ -1,0 +1,23 @@
+{
+  "args": [],
+  "command": "sdl_diagnostics",
+  "files": {
+    "arguments.json": "sha256:b0dfdb3b2db9c237a2a0041060e57441df1f0f7d27c3ad2fe490624b3dbd52ce"
+  },
+  "name": "guest-clock/second-offset",
+  "result": {
+    "content": [
+      {
+        "text": {
+          "diagnostics": [],
+          "stage": "semantic_validation",
+          "status": "valid"
+        },
+        "type": "text"
+      }
+    ],
+    "is_error": false,
+    "structured_content": null
+  },
+  "surface": "mcp"
+}

@@ -6,7 +6,7 @@
 
 Source: `Tool-free processor/backend v2 manifests with omitted optional tool blocks`.
 Target: `Explicit participant-tool-profile/v1 support and capacity declarations`.
-This reference applies to Python RAES 11.0.2.
+This reference applies to Python OpenRAE 11.0.2.
 Each contract keeps its own identity and rules.
 This page supplies no converter. It installs nothing.
 

@@ -5,16 +5,16 @@ from __future__ import annotations
 from graphlib import CycleError, TopologicalSorter
 from typing import Annotated, Literal, NotRequired, Self, TypedDict, Unpack
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from .base import ContractModel
+from .base import FrozenContractModel
 from .participant_control_coordinates import (
     ControlArtifactReferenceModel,
     ControlRef,
     ControlRefs,
     Evidence,
     require_kind,
-    require_unique,
+    require_unique_control_identities,
 )
 from .participant_control_effect_composition import _effect_subject, _same_subject_conflicts
 from .participant_control_effects import (
@@ -51,10 +51,9 @@ class _EffectPlanOptions(TypedDict):
     ]
 
 
-class ControlParentDecisionV2Model(ContractModel):
+class ControlParentDecisionV2Model(FrozenContractModel):
     """A decision about the exact parent, never a scheduled operation."""
 
-    model_config = ConfigDict(frozen=True)
     decision_id: ControlRef
     disposition: Literal["permit", "deny", "withhold"]
     rule: ControlArtifactReferenceModel
@@ -79,7 +78,7 @@ class ControlEffectRequestV2Model(ControlEffectRequestModel):
     @model_validator(mode="after")
     def _phase(self) -> Self:
         require_kind(self.trigger, "trigger")
-        require_unique(self.allowed_parent_dispositions)
+        require_unique_control_identities(self.allowed_parent_dispositions)
         if any(item not in {"permit", "deny", "withhold"} for item in self.allowed_parent_dispositions):
             raise ValueError("independent consequence has an unknown parent disposition")
         _validate_effect_phase(self)
@@ -119,10 +118,10 @@ def _decision_and_runnable(
     parent_admission_receipt: ControlArtifactReferenceModel | None,
     parent_application_receipt: ControlArtifactReferenceModel | None,
 ) -> tuple[str, tuple[str, ...]]:
-    require_unique(tuple(item.decision_id for item in decisions))
-    require_unique(tuple(item.effect_id for item in effects))
-    require_unique(tuple(item.key for item in effects))
-    require_unique(realized_effect_ids)
+    require_unique_control_identities(tuple(item.decision_id for item in decisions))
+    require_unique_control_identities(tuple(item.effect_id for item in effects))
+    require_unique_control_identities(tuple(item.key for item in effects))
+    require_unique_control_identities(realized_effect_ids)
     _validate_parent_receipts(parent_applied, parent_admission_receipt, parent_application_receipt)
     _validate_realized_effects(effects, realized_effect_ids)
     graph = _effect_graph(effects)
@@ -230,8 +229,7 @@ def _effect_is_runnable(
     return runnable
 
 
-class ControlEffectPlanV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlEffectPlanV2Model(FrozenContractModel):
     parent_crossing: ControlArtifactReferenceModel
     decisions: Annotated[tuple[ControlParentDecisionV2Model, ...], Field(max_length=256)]
     effects: Annotated[tuple[ControlEffectRequestV2Model, ...], Field(max_length=256)]
@@ -247,7 +245,7 @@ class ControlEffectPlanV2Model(ContractModel):
     @model_validator(mode="after")
     def _derived(self) -> Self:
         require_kind(self.parent_crossing, "crossing")
-        require_unique(tuple(item.effect_id for item in self.effect_outcomes))
+        require_unique_control_identities(tuple(item.effect_id for item in self.effect_outcomes))
         if {item.effect_id for item in self.effect_outcomes} - {item.effect_id for item in self.effects}:
             raise ValueError("effect outcome names an absent request")
         if {item.effect_id for item in self.effect_outcomes if item.disposition == "applied"} != set(

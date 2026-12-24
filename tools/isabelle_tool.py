@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import os
 import platform
@@ -14,18 +16,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_digest
+from raes_contracts.errors import OperationalError
+from raes_contracts.json_serialization import sorted_json_text_unicode
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import OperationalError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools import isabelle_sandbox  # noqa: E402
-from tools.tool_versions import ISABELLE_VERSION  # noqa: E402
-from tools.verified_tool_installation import ToolInstallationError  # noqa: E402
+from tools import REPO_ROOT, isabelle_sandbox
+from tools.tool_versions import ISABELLE_VERSION
+from tools.verified_tool_installation import ToolInstallationError
 
 if TYPE_CHECKING:
     from tools.tooling_policy_gate import LockedArtifactSelection
@@ -244,8 +242,8 @@ def expected_isabelle_result() -> dict[str, object]:
         "locale": ISABELLE_LOCALE,
         "platform_boundary": "linux-x86_64",
     }
-    encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    result["result_digest"] = f"sha256:{hashlib.sha256(encoded).hexdigest()}"
+    encoded = sorted_json_text_unicode(result).encode("utf-8")
+    result["result_digest"] = sha256_digest(encoded)
     return result
 
 

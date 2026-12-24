@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [],
-        "occurrences": [
-          {
-            "kind": "mapping_key",
-            "path": "/body/nodes/web",
-            "range": {
-              "end": {
-                "column": 8,
-                "line": 19
-              },
-              "start": {
-                "column": 5,
-                "line": 19
-              }
-            },
-            "value": "web"
-          }
-        ],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

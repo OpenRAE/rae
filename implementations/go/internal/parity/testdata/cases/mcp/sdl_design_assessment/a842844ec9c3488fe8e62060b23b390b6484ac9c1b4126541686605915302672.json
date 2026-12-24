@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_design_assessment",
   "files": {
-    "arguments.json": "sha256:7bec7f7d9a55ac98345aea337a4ade21705bcd8bc12bab0208e9516f017c784c"
+    "arguments.json": "sha256:b88797a698267b6bdbbe32b70c2b2fec2748c52185b348384dd7b55176fa851c"
   },
   "name": "examples/scenarios/techvault.sdl.yaml",
   "result": {
@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "severity": "error",
-            "stage": "instantiation"
-          },
-          {
-            "severity": "error",
-            "stage": "instantiation"
-          },
-          {
-            "severity": "error",
-            "stage": "instantiation"
-          },
-          {
-            "severity": "error",
-            "stage": "instantiation"
-          },
-          {
-            "severity": "error",
-            "stage": "instantiation"
-          }
-        ],
-        "stage": "instantiation",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

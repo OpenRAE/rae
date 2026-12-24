@@ -1,8 +1,8 @@
 // Package mcp provides the raes-mcp server: the authoring tools over the
-// Model Context Protocol on stdio. The official MCP Go SDK owns the session.
-// This package binds tool arguments by the reference rules, calls one
-// authoring service per tool and shapes each result. Tool input is text only:
-// the server reads no files and starts no processes.
+// Model Context Protocol on stdio. This package owns the released session
+// rules, binds tool arguments, calls one authoring service per tool and shapes
+// each result. Tool input is text only: the server reads no files and starts no
+// processes.
 package mcp
 
 import (
@@ -12,11 +12,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"strings"
-
-	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/OpenRAE/rae/implementations/go/internal/app/authoring"
 	"github.com/OpenRAE/rae/implementations/go/internal/base/logrecord"
@@ -25,11 +22,11 @@ import (
 // Name is the server identity that clients see.
 const Name = "raes"
 
-// maxFrameBytes bounds one inbound JSON-RPC frame before it is buffered. A
-// tool input holds at most 64 KiB of text, and JSON escaping can make each
-// byte six bytes long, so the bound keeps a wide margin. A larger tool input
-// below the bound still reaches the tool, which refuses it as too large.
-const maxFrameBytes = 16 << 20
+// maxFrameBytes bounds one inbound JSON-RPC frame with its line end. A tool
+// input holds at most 64 KiB of text, and JSON escaping can make each byte six
+// bytes long. A larger tool input below the bound still reaches the tool, which
+// refuses it as too large.
+const maxFrameBytes = 1_000_000
 
 // internalError is the fixed result of an unexpected tool failure (ADR-116).
 const internalError = "the tool failed with an internal error; the server log records the failure"
@@ -44,7 +41,7 @@ var instructionsFile string
 var instructions = strings.TrimSuffix(instructionsFile, "\n") //nolint:gochecknoglobals // Immutable embedded text.
 
 // toolsJSON holds the published tool definitions: names, descriptions and
-// the input and output schemas.
+// input schemas.
 //
 //go:embed tools.json
 var toolsJSON []byte
@@ -63,10 +60,9 @@ type Result struct {
 }
 
 type definition struct {
-	Name         string          `json:"name"`
-	Description  string          `json:"description"`
-	InputSchema  json.RawMessage `json:"inputSchema"`
-	OutputSchema json.RawMessage `json:"outputSchema"`
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	InputSchema json.RawMessage `json:"inputSchema"`
 }
 
 type tool struct {
@@ -82,7 +78,6 @@ type Server struct {
 	tools   []tool
 	byName  map[string]*tool
 	logger  *slog.Logger
-	release string
 }
 
 // New loads the authoring service and the tool registry.
@@ -99,7 +94,7 @@ func New(options Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	server := &Server{service: service, tools: tools, byName: make(map[string]*tool, len(tools)), logger: logger, release: options.Release}
+	server := &Server{service: service, tools: tools, byName: make(map[string]*tool, len(tools)), logger: logger}
 	for i := range server.tools {
 		server.byName[server.tools[i].Name] = &server.tools[i]
 	}
@@ -174,9 +169,9 @@ func (s *Server) Call(ctx context.Context, name string, raw json.RawMessage) (re
 	if !ok {
 		return Result{Text: "Unknown tool: " + name, IsError: true}
 	}
-	bound, refused, codes := bind(entry.properties, raw)
-	if bound == nil || len(refused) > 0 {
-		return Result{Text: argumentError(name, entry.properties, refused, codes), IsError: true}
+	bound, codes := bind(entry.properties, raw)
+	if bound == nil {
+		return Result{Text: argumentError(name, entry.properties, codes), IsError: true}
 	}
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -193,54 +188,4 @@ func (s *Server) Call(ctx context.Context, name string, raw json.RawMessage) (re
 func (s *Server) unexpected(ctx context.Context, name string, err error) Result {
 	s.logger.ErrorContext(ctx, "MCP tool stopped after an unexpected error", slog.String("tool", name), slog.String("failure", logrecord.Describe(err)))
 	return Result{Text: internalError, IsError: true}
-}
-
-// Serve runs one MCP session on the streams until the client closes it or
-// ctx ends. Only protocol messages go to out.
-func (s *Server) Serve(ctx context.Context, in io.ReadCloser, out io.WriteCloser) error {
-	return s.session().Run(ctx, &sdk.IOTransport{Reader: in, Writer: out, MaxLineLength: maxFrameBytes})
-}
-
-func (s *Server) session() *sdk.Server {
-	// The capabilities match the reference: a fixed tool list, and empty
-	// prompt and resource lists.
-	capabilities := &sdk.ServerCapabilities{
-		Experimental: map[string]any{},
-		Prompts:      &sdk.PromptCapabilities{},
-		Resources:    &sdk.ResourceCapabilities{},
-		Tools:        &sdk.ToolCapabilities{},
-	}
-	server := sdk.NewServer(&sdk.Implementation{Name: Name, Version: s.release}, &sdk.ServerOptions{Instructions: instructions, Logger: s.logger, Capabilities: capabilities})
-	for i := range s.tools {
-		entry := &s.tools[i]
-		server.AddTool(&sdk.Tool{Name: entry.Name, Description: entry.Description, InputSchema: entry.InputSchema, OutputSchema: entry.OutputSchema},
-			func(ctx context.Context, request *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-				return wire(s.Call(ctx, entry.Name, request.Params.Arguments)), nil
-			})
-	}
-	server.AddReceivingMiddleware(s.unknownTool)
-	return server
-}
-
-// unknownTool answers a call to an undeclared tool with an error result, as
-// the reference does, instead of a protocol error.
-func (s *Server) unknownTool(next sdk.MethodHandler) sdk.MethodHandler {
-	return func(ctx context.Context, method string, request sdk.Request) (sdk.Result, error) {
-		if call, ok := request.(*sdk.CallToolRequest); ok && method == "tools/call" && call.Params != nil {
-			if _, known := s.byName[call.Params.Name]; !known {
-				return wire(s.Call(ctx, call.Params.Name, nil)), nil
-			}
-		}
-		return next(ctx, method, request)
-	}
-}
-
-// wire shapes a result: one text item, and for a success the same text in
-// structuredContent.result.
-func wire(result Result) *sdk.CallToolResult {
-	shaped := &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: result.Text}}, IsError: result.IsError}
-	if !result.IsError {
-		shaped.StructuredContent = map[string]string{"result": result.Text}
-	}
-	return shaped
 }

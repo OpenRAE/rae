@@ -160,7 +160,7 @@ The 43-entry authority matrix in `test_issue_1359_runtime_api_trust_boundary.py`
 The body boundary matrix is `test_issue_1091_request_limit_boundary.py`.
 Also inspect the #1093 audit/saturation cases, runtime API tests, #1186 recovery cases,
 and #1187 process-loss/profile/security cases for each affected behavior.
-Preserve defect assertions in Go using ADR-123's regression naming and merge-base checks where applicable.
+Preserve defect assertions in Go using ADR-125's regression naming and merge-base checks where applicable.
 Keep expected outputs independent of the production route description.
 
 `internal/parity/participant_http*.go` and `runtime_http.go` currently simulate transport around real runtime calls.
@@ -181,7 +181,7 @@ Before code, declare exact packages, imports, exported identifiers, and external
 Update the applicable consumer declarations and API pins when a service seam changes.
 Run `archcheck -design` on that model; this note does not substitute for the check.
 
-Keep `.ground-control.yaml`, `.gc/plan-rules.md`, and ADR-123/124 in scope.
+Keep `.ground-control.yaml`, `.gc/plan-rules.md`, and ADR-125/126 in scope.
 The host checks include `.github/workflows/canonical-verification.yml`, `.pre-commit-config.yaml`,
 `implementations/.golangci.yml`, and `implementations/.gremlins.yaml`.
 Keep the reviewed tools from `implementations/tooling/artifacts.lock.json`.

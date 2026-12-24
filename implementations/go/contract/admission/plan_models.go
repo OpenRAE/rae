@@ -7,7 +7,7 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/internal/base/value"
 )
 
-func planModel(v any, domain string) error {
+func (e *Validator) planModel(v any, domain string) error {
 	index, err := indexPlanOperations(v, domain)
 	if err != nil {
 		return err
@@ -16,6 +16,9 @@ func planModel(v any, domain string) error {
 
 	if domain != termProvisioning {
 		return require(fieldsUnique(v, "startup_order") && subset(stringsOf(at(v, "startup_order")), addresses))
+	}
+	if err := e.guestClockOperations(array(at(v, "operations"))); err != nil {
+		return err
 	}
 	constraints, authorities := array(at(v, "realization_constraints")), array(at(v, "realization_authority"))
 	if len(rowTupleSet(constraints, "address", "concern")) != len(constraints) || len(rowTupleSet(authorities, "address", "requirement_kind")) != len(authorities) || len(rowTupleSet(authorities, "address", "payload_pointer")) != len(authorities) {

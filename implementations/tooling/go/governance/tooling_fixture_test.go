@@ -21,12 +21,9 @@ type toolingFixture struct {
 
 func baseToolingPaths(t *testing.T) []string {
 	t.Helper()
-	paths := []string{
-		artifactLockPath, artifactAdmissionPath, artifactProfilesPath, selectorBindingsPath,
-		containerDockerfilePath, devcontainerConfigPath,
-	}
+	paths := []string{licenseSnapshotPath, containerDockerfilePath, devcontainerConfigPath}
 	for _, name := range toolingPolicyPaths {
-		paths = append(paths, toolingSchemas[name])
+		paths = append(paths, name, toolingSchemas[name])
 	}
 	paths = append(paths, checkoutWorkflowPaths(t)...)
 	paths = append(paths, selectorConsumerPaths(t)...)

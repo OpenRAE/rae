@@ -23,21 +23,21 @@ func TestBindBooleansFollowTheReferenceRules(t *testing.T) {
 		{`"true"`, true, ""}, {`"TRUE"`, true, ""}, {`"Yes"`, true, ""}, {`"oFf"`, false, ""}, {`"1"`, true, ""}, {`"0"`, false, ""},
 		{`"t"`, true, ""}, {`"f"`, false, ""}, {`"y"`, true, ""}, {`"n"`, false, ""},
 		{`" true"`, nil, codeBoolParsing}, {`"maybe"`, nil, codeBoolParsing}, {`""`, nil, codeBoolParsing}, {`"2"`, nil, codeBoolParsing}, {`"1.0"`, nil, codeBoolParsing}, {`"\"true\""`, nil, codeBoolParsing},
-		{`"[1]"`, nil, codeBoolType}, {`"{}"`, nil, codeBoolType}, {`"null"`, nil, codeBoolType},
+		{`"[1]"`, nil, codeBoolParsing}, {`"{}"`, nil, codeBoolParsing}, {`"null"`, nil, codeBoolParsing},
 		{`null`, nil, codeBoolType}, {`[]`, nil, codeBoolType}, {`{}`, nil, codeBoolType},
 	}
 	properties := []property{{name: "flag", kind: "boolean", fallback: false}}
 	for _, c := range cases {
 		t.Run(c.raw, func(t *testing.T) {
-			bound, refused, codes := bind(properties, json.RawMessage(`{"flag":`+c.raw+`}`))
+			bound, codes := bind(properties, json.RawMessage(`{"flag":`+c.raw+`}`))
 			if c.code != "" {
-				if len(refused) != 1 || codes["flag"] != c.code {
+				if bound != nil || len(codes) != 1 || codes["flag"] != c.code {
 					t.Fatalf("codes = %v, want %s", codes, c.code)
 				}
 				return
 			}
-			if len(refused) != 0 || bound["flag"] != c.want {
-				t.Fatalf("bound = %v (refused %v), want %v", bound["flag"], refused, c.want)
+			if bound == nil || bound["flag"] != c.want {
+				t.Fatalf("bound = %v (codes %v), want %v", bound, codes, c.want)
 			}
 		})
 	}
@@ -57,22 +57,25 @@ func TestLargeExponentBindsWithoutALargeInteger(t *testing.T) {
 }
 
 // TestBindStringsDefaultsAndUnknownArguments checks required, default,
-// type and unknown-argument handling.
+// type and undeclared-argument handling.
 func TestBindStringsDefaultsAndUnknownArguments(t *testing.T) {
 	properties := []property{{name: "text", kind: "string", required: true}, {name: "flag", kind: "boolean", fallback: false}, {name: "mode", kind: "string", fallback: "basic"}}
-	bound, refused, _ := bind(properties, json.RawMessage(`{"text":"x","unknown":5}`))
-	if len(refused) != 0 || !cmp.Equal(map[string]any(bound), map[string]any{"text": "x", "flag": false, "mode": "basic"}) {
-		t.Fatalf("bound = %v, refused = %v", bound, refused)
+	bound, codes := bind(properties, json.RawMessage(`{"text":"x"}`))
+	if !cmp.Equal(map[string]any(bound), map[string]any{"text": "x", "flag": false, "mode": "basic"}) {
+		t.Fatalf("bound = %v, codes = %v", bound, codes)
+	}
+	if bound, codes := bind(properties, json.RawMessage(`{"text":"x","unknown":5}`)); bound != nil || len(codes) != 0 {
+		t.Fatalf("an undeclared argument was bound: %v, codes = %v", bound, codes)
 	}
 	for _, raw := range []string{`{"text":5}`, `{"text":null}`, `{"text":true}`, `{"text":[]}`} {
-		if _, refused, codes := bind(properties, json.RawMessage(raw)); len(refused) != 1 || codes["text"] != codeStringType {
+		if bound, codes := bind(properties, json.RawMessage(raw)); bound != nil || codes["text"] != codeStringType {
 			t.Errorf("%s: codes = %v", raw, codes)
 		}
 	}
-	if _, refused, codes := bind(properties, nil); len(refused) != 1 || codes["text"] != codeMissing {
+	if bound, codes := bind(properties, nil); bound != nil || codes["text"] != codeMissing {
 		t.Errorf("absent arguments: codes = %v", codes)
 	}
-	if bound, _, _ := bind(properties, json.RawMessage(`[1]`)); bound != nil {
+	if bound, _ := bind(properties, json.RawMessage(`[1]`)); bound != nil {
 		t.Error("an array of arguments was bound")
 	}
 }
@@ -81,13 +84,13 @@ func TestBindStringsDefaultsAndUnknownArguments(t *testing.T) {
 // text: fields in schema order, declared types and codes, never values.
 func TestArgumentErrorTextNamesFieldsInSchemaOrder(t *testing.T) {
 	properties := []property{{name: "a", kind: "string", required: true}, {name: "b", kind: "boolean"}}
-	_, refused, codes := bind(properties, json.RawMessage(`{"b":"do-not-disclose-42"}`))
-	got := argumentError("probe", properties, refused, codes)
+	_, codes := bind(properties, json.RawMessage(`{"b":"do-not-disclose-42"}`))
+	got := argumentError("probe", properties, codes)
 	want := "Invalid arguments for tool probe: a: expected string (missing); b: expected boolean (bool_parsing)"
 	if got != want {
 		t.Fatalf("argumentError = %q, want %q", got, want)
 	}
-	if argumentError("probe", properties, nil, nil) != "Invalid arguments for tool probe: arguments do not match the tool input schema" {
+	if argumentError("probe", properties, nil) != "Invalid arguments for tool probe: arguments do not match the tool input schema" {
 		t.Fatal("unmatched arguments text differs")
 	}
 }

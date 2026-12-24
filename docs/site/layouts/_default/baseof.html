@@ -20,7 +20,7 @@
   <main id="main">
     {{ if hasPrefix (.Params.route | default "") "api/" }}
     {{ $build := hugo.Data.build }}
-    <p>Unpublished Go API reference for RAES {{ $build.version }}.
+    <p>Unpublished Go API reference for OpenRAE {{ $build.version }}.
       Source revision <code>{{ $build.revision }}</code>{{ if $build.modified }} with local changes{{ end }}.</p>
     {{ end }}
     {{ block "main" . }}{{ .Content }}{{ end }}

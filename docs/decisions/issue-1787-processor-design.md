@@ -475,7 +475,7 @@ Update the exact typed snapshots and owning-design commitments with the model.
 Review the generated system view and the authored trust explanation together.
 The existing architecture, policy, lint, contract, and regression gates still enforce these rules.
 No new policy gate or service is introduced.
-ADR-008, ADR-036, ADR-123, and ADR-124 already govern these changes.
+ADR-008, ADR-036, ADR-125, and ADR-126 already govern these changes.
 No new ADR is needed because ownership and published behavior remain unchanged.
 
 ## Verification boundary
@@ -500,7 +500,7 @@ Keep Python source, published schemas, and recorded expectations unchanged.
 - [Public Go API](issue-1825-public-go-api.md): fixed consumer declarations and delivery owners.
 - [Architecture preflight](issue-1787-processor-semantics-preflight.md): missing inputs and binding protections.
 - [ADR-008](adrs/adr-008-processor-layer-and-execution-artifact-boundaries.md): compilation and planning ownership.
-- [ADR-124](adrs/adr-124-go-architecture-model.md): design and architecture checks.
+- [ADR-126](adrs/adr-126-go-architecture-model.md): design and architecture checks.
 - [Effective Go](https://go.dev/doc/effective_go): explicit interfaces and error handling.
 - [Google Go best practices](https://google.github.io/styleguide/go/best-practices): small interfaces and direct dependencies.
 
@@ -520,11 +520,11 @@ Issue #2079 adds the behavior-history entry points that the conformance fixture 
 `ParticipantSnapshotHistoryViolations` reads action contracts and observation boundaries from snapshot entries.
 `ParticipantHistoryViolations` and `CheckParticipantHistoryEvent` check a history stream and one event.
 
-<!-- go-api implementations/go/processor cf10e5b09ca5ea5b538cffc5c6b1e452cb53c6398311e6bacecf198390aa25f7 -->
+<!-- go-api implementations/go/processor e83668057f2929bc7b7ce89ab5437859c0de1a052b56040a09c8e699991f9772 -->
 
-<!-- go-api implementations/go/processor/realization 221eb6dcce12c91448327698c337c009d8da99af1ca923bae1e30024c0bfcd65 -->
+<!-- go-api implementations/go/processor/realization 5e872f0190527eb07f118304c55fceea3b0269a0bc183106c4916672a4f0c3b3 -->
 
-<!-- go-api implementations/go/processor/planning 12f2f4a9c6dfde4b18205e383641d1ce7b54ba0557b68e99077db49f06523757 -->
+<!-- go-api implementations/go/processor/planning 5fad48ec89846f652e4aeece828476d81c3aca2ffe9b3f117edb4a8b45d16e51 -->
 
 ### Participant resource measures
 
@@ -1092,7 +1092,7 @@ Published and construction schemas keep separate indexes, and copied rule regist
 Each call still parses and validates fresh bounded input, applies the current rules and returns fresh values.
 The public API, package imports and trust boundaries do not change.
 
-Normal Go jobs have the 25-minute limit required by ADR-123.
+Normal Go jobs have the 25-minute limit required by ADR-125.
 Product race tests use four package groups: shared contracts and primitives, native authoring, parity adapters, and processor with public SDL.
 The tooling module has one test group.
 Each package keeps its 20-minute test timeout.

@@ -13,6 +13,7 @@ import pytest
 from paths import EXAMPLES_DIR
 from raes_contracts.errors import InvalidInputError
 from raes_mcp.server import create_server
+from raes_mcp.stdio import StdioServer
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -244,6 +245,13 @@ class TestReferenceTools:
         text = _call(server, "sdl_section_reference", {"section": section})
         assert "Unknown section" not in text
         assert "not found" not in text
+
+    def test_every_mapped_section_name_resolves_to_a_heading(self, server):
+        from raes_mcp.tools.reference import _SECTION_NAMES
+
+        for section in _SECTION_NAMES:
+            text = _call(server, "sdl_section_reference", {"section": section})
+            assert "not found" not in text, section
 
     def test_sdl_section_reference_valid(self, server):
         text = _call(server, "sdl_section_reference", {"section": "nodes"})
@@ -916,7 +924,7 @@ class TestOperationTools:
 
         for module in (reference, experiment_authoring):
             installed_location = _InstalledLocation(tmp_path)
-            with pytest.raises(OperationalError, match="could not locate RAES repo root"):
+            with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
                 module._find_repo_root(installed_location)
 
 
@@ -971,7 +979,8 @@ class TestExampleScenarios:
 class TestServerConstruction:
     def test_server_has_all_tools(self):
         server = create_server()
-        # Ground truth: the tools actually registered on the FastMCP server.
+        assert isinstance(server, StdioServer)
+        # Ground truth: the tools actually registered on the StdioServer registry.
         # Using the real registration surface (rather than a hand-copied
         # literal) means a drift between what the server exposes and what
         # raes_tool_surface advertises cannot pass silently.

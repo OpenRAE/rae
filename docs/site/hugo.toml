@@ -1,11 +1,11 @@
-baseURL = "https://openrae.github.io/rae/"
-title = "RAES Documentation"
+baseURL = "https://openrae.github.io/sdl/"
+title = "OpenRAE Documentation"
 locale = "en"
 relativeURLs = true
 disableKinds = ["section", "taxonomy", "term", "rss", "404"]
 
 [params]
-project = "Reproducible Agentic Environments System"
+project = "Open Reproducible Agentic Environments"
 
 [markup.goldmark.renderer]
 unsafe = false

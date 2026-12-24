@@ -102,6 +102,9 @@ func nodeCapabilityDiagnostics(resource processor.Resource, domains *capabilityD
 	if node.Kind != "" && !slices.Contains(fieldValue(p.SupportedNodeTypes), node.Kind) {
 		add("provisioner.unsupported-node-type", resource.Address, "Provisioner does not support node kind '"+node.Kind+"'.")
 	}
+	if node.GuestWallClock && !fieldValue(p.SupportsGuestWallClock) {
+		add("provisioner.guest-wall-clock-unsupported", resource.Address, "Guest wall clock binding requires provisioner capability supports_guest_wall_clock.")
+	}
 	result = append(result, domains.scalarSupport(resource, termOsFamily, "nodes.os", node.OSFamily, fieldValue(p.SupportedOsFamilies), false)...)
 	if domains.hasOSRequirements[resource.Address] {
 		result = append(result, operatingSystemDiagnostics(resource, domains, manifest)...)

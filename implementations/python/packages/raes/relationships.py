@@ -10,7 +10,7 @@ features describe *what provides auth*, and relationships describe
 *how they connect*.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
@@ -49,7 +49,7 @@ def _participant_detail_schema(schema: JsonSchemaValue) -> None:
     )
 
 
-class RelationshipType(str, Enum):
+class RelationshipType(StrEnum):
     """How two scenario elements relate to each other."""
 
     AUTHENTICATES_WITH = "authenticates_with"

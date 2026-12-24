@@ -1,6 +1,6 @@
 # Versioning, deprecation, and migration governance
 
-This specification sets the rules for RAES ecosystem evolution.
+This specification sets the rules for OpenRAE ecosystem evolution.
 It implements the joint design for GOV-901, GOV-902, and GOV-903.
 
 ## Scope
@@ -37,7 +37,7 @@ Both backward and forward compatibility hold.
 The consumer accepts that shape.
 
 **Semantic equivalence** concerns input that is accepted.
-It preserves the same RAES meaning.
+It preserves the same OpenRAE meaning.
 
 **Behavioral compatibility** concerns runtime, CLI, API, validation, or conformance behavior.
 That behavior stays within the documented contract.
@@ -52,7 +52,7 @@ It also owns its compatibility rule.
 
 | Surface class | Authority | Identifier syntax | Compatibility relation | Lifecycle record | Migration evidence |
 |---|---|---|---|---|---|
-| Python distribution | `implementations/python/pyproject.toml`, release-please config, Git tag, PyPI artifact | SemVer package version and matching `vX.Y.Z` tag | Consumer code imports installed package APIs for the documented release | Release PR, GitHub Release, generated `CHANGELOG.md` | Release notes and package/API docs |
+| Python distribution | `implementations/python/pyproject.toml`, release-please config, Git tag, GitHub Release artifact | SemVer package version and matching `vX.Y.Z` tag | Consumer code imports installed package APIs for the documented release | Release PR, GitHub Release, generated `CHANGELOG.md` | Release notes and package/API docs |
 | Published JSON Schema | ADR-061, `contracts/schema-publication-manifest.json`, and `contracts/schema-publication/` | Contract id such as `backend-manifest-v2`; wire discriminator such as `backend-manifest/v2` | Schema lineage and stability-specific structural compatibility | Per-contract identity, schema path, and `stability`; Git schema history; independent removal tombstones | Schema diff, fixtures, checker output, and contract docs |
 | Closed contract DTO and wire envelope | `raes_contracts.versions`, contract models, manifest authority | Exact discriminator such as `workflow-step-state/v1` | Exact payload-shape selection by owning reader | Contract ADR/spec and release notes | Reader validation tests and conformance fixtures |
 | Processor/backend support declaration | Manifest models and manifest authority allowlists | Exact governed contract ids, not version ranges | Declared support for named counterpart contract ids | Manifest contract lineage and conformance result | Manifest update, fixture, and conformance report |
@@ -186,7 +186,7 @@ A surface can use a more specific checker instead.
 The gates cover these checks:
 
 - Release classification and version bumps use the PR title guard, release-please config and release PR.
-  The Git tag, GitHub Release and PyPI artifact also give evidence.
+  The Git tag and GitHub Release artifact also give evidence.
 - The docs build, CLI `--version`, and control-plane OpenAPI descriptions derive versions from installed distribution metadata.
   Release-please owns this source of truth.
   Without an installed distribution, they use the PEP 440 `0.0.0+unknown` sentinel.

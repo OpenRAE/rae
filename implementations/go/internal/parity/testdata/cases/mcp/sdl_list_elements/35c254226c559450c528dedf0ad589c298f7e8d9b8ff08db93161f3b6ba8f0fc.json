@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_list_elements",
   "files": {
-    "arguments.json": "sha256:981d6c61fb6713319a31f0a81d47ca92ba2d0e7d457d9ffd2a5fd46bb000725b"
+    "arguments.json": "sha256:8ca82daf0f0509af9d79c0dc5fa0afba20b7f90e8c747c3737c44ab63dfdacc6"
   },
   "name": "examples/scenarios/techvault-operational.sdl.yaml",
   "result": {
@@ -93,89 +93,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "conditions": [
-          "wazuh-manager-health"
-        ],
-        "features": [
-          "techvault-webapp-service",
-          "techvault-defensive-stack"
-        ],
-        "infrastructure": [
-          "security-net",
-          "dmz-net",
-          "internal-net",
-          "redteam-net",
-          "wazuh-manager",
-          "wazuh-indexer",
-          "wazuh-dashboard",
-          "suricata",
-          "misp",
-          "misp-db",
-          "misp-redis",
-          "misp-suricata-sync",
-          "thehive",
-          "thehive-cassandra",
-          "thehive-es",
-          "cortex",
-          "shuffle-backend",
-          "shuffle-frontend",
-          "shuffle-orborus",
-          "shuffle-opensearch",
-          "wazuh-sidecar-db",
-          "wazuh-sidecar-suricata",
-          "webapp",
-          "ad",
-          "db",
-          "workstation",
-          "fileshare",
-          "dns",
-          "victim",
-          "kali",
-          "kali-capture",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ],
-        "nodes": [
-          "security-net",
-          "dmz-net",
-          "internal-net",
-          "redteam-net",
-          "wazuh-manager",
-          "wazuh-indexer",
-          "wazuh-dashboard",
-          "suricata",
-          "misp",
-          "misp-db",
-          "misp-redis",
-          "misp-suricata-sync",
-          "thehive",
-          "thehive-cassandra",
-          "thehive-es",
-          "cortex",
-          "shuffle-backend",
-          "shuffle-frontend",
-          "shuffle-orborus",
-          "shuffle-opensearch",
-          "wazuh-sidecar-db",
-          "wazuh-sidecar-suricata",
-          "webapp",
-          "ad",
-          "db",
-          "workstation",
-          "fileshare",
-          "dns",
-          "victim",
-          "kali",
-          "kali-capture",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

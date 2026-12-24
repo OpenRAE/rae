@@ -22,6 +22,7 @@ Exit `0` creates `.cache/raes-mcp`.
 Configure the client to launch that executable by its absolute path, with no arguments.
 The client starts the process, initializes the MCP session, and requests the tool list.
 The server waits for protocol messages on standard input.
+Each message is one line of at most 1,000,000 bytes.
 Standard output carries only protocol messages; logs go to standard error.
 
 Choose `sdl_overview` to read the authoring overview.

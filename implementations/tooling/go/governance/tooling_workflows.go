@@ -11,9 +11,6 @@ import (
 const (
 	keyRunsOn          = "runs-on"
 	canonicalWorkflow  = ".github/workflows/canonical-verification.yml"
-	ggshieldWorkflow   = ".github/workflows/secret-scan.yml"
-	ggshieldCredential = "${{ secrets.GITGUARDIAN_API_KEY }}" // #nosec G101 -- A GitHub Actions expression that names a secret; it holds no credential.
-	ggshieldImage      = "docker://gitguardian/ggshield@"
 	phaseEWorkflow     = ".github/workflows/ground-control-phase-e.yml"
 	phaseECredential   = "${{ secrets.GROUND_CONTROL_READ_TOKEN }}" // #nosec G101 -- A GitHub Actions expression that names a secret; it holds no credential.
 	queueLabelWorkflow = ".github/workflows/merge-queue-removed.yml"
@@ -278,27 +275,6 @@ func jobSteps(job *mapping) []*mapping {
 	return steps
 }
 
-// secretScanBoundary admits the GitGuardian key only in the pinned ggshield
-// step of the reviewed scan job, which runs no repository code.
-func secretScanBoundary(name, jobName string, job *mapping) bool {
-	if name != ggshieldWorkflow || jobName != "ggshield" {
-		return false
-	}
-	steps := jobSteps(job)
-	holders := []*mapping{}
-	for _, step := range steps {
-		if len(secretExpressions(step)) > 0 {
-			holders = append(holders, step)
-		}
-		if step.has("run") {
-			return false
-		}
-	}
-	return publicationEqual(job.get("permissions"), mappingOf("contents", "read")) && onlySecrets(job, ggshieldCredential) &&
-		len(holders) == 1 && strings.HasPrefix(pythonStr(lookup(holders[0], "uses", "")), ggshieldImage) &&
-		onlySecrets(holders[0].get("env"), ggshieldCredential)
-}
-
 // releaseDownloadBoundary admits the Ground Control read token only in the
 // merged finalizer's release download, which precedes every checkout.
 func releaseDownloadBoundary(name, jobName string, job *mapping, triggers any) bool {
@@ -476,7 +452,7 @@ func permissionFindings(name string, permissions any, untrusted, mergedIssue, qu
 func credentialFindings(name, jobName string, job, workflow *mapping, workflows map[string]*mapping, untrusted bool) []Finding {
 	findings := []Finding{}
 	exposed := len(secretExpressions(workflow.get("env"))) > 0 || len(secretExpressions(job)) > 0 &&
-		!sonarBoundary(name, jobName, job, workflows) && !secretScanBoundary(name, jobName, job) &&
+		!sonarBoundary(name, jobName, job, workflows) &&
 		!releaseDownloadBoundary(name, jobName, job, triggerValue(workflow, newMapping()))
 	if untrusted && exposed {
 		findings = append(findings, finding(ruleActionCreds, "PR job exposes a credential outside its reviewed boundary", name))

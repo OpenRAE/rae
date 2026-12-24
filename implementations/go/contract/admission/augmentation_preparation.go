@@ -226,6 +226,9 @@ func (a *augmentationAdmission) content(original, prospective MaterializationCom
 	if err := difference.walk(materializationOperand{value: source.full, present: true}, materializationOperand{value: selected.full, present: true}); err != nil {
 		return err
 	}
+	if guestClockGranted(difference.origins) {
+		return invalid()
+	}
 	a.differences = difference.origins
 	a.policy = at(source.full, "augmentation_scope")
 	for _, rule := range array(at(a.policy, termScopes)) {

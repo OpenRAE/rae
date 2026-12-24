@@ -35,7 +35,7 @@ const (
 	supersededStatus = "superseded"
 )
 
-// Subject is the exact, digest-pinned coordinate of one RAES subject.
+// Subject is the exact, digest-pinned coordinate of one OpenRAE subject.
 type Subject struct{ SubjectKind, OwningContractID, LifecyclePhase, CanonicalRef, ArtifactDigest string }
 
 // SnapshotTerm is one concept of a scheme snapshot. A current term has no
@@ -208,12 +208,12 @@ func resolveSubject(id string, asserted subjectWire, subjects []Subject, address
 		return BindingResolution{}, false
 	}
 	if exact > 1 {
-		return result(id, Ambiguous, address, "the exact RAES subject coordinate resolves to multiple supplied candidates", nil), true
+		return result(id, Ambiguous, address, "the exact OpenRAE subject coordinate resolves to multiple supplied candidates", nil), true
 	}
 	if sameCoordinate {
-		return result(id, Stale, address, "the supplied RAES subject digest does not match the asserted artifact digest", nil), true
+		return result(id, Stale, address, "the supplied OpenRAE subject digest does not match the asserted artifact digest", nil), true
 	}
-	return result(id, SubjectNotFound, address, "the exact RAES subject coordinate is unavailable in the supplied local subject index", nil), true
+	return result(id, SubjectNotFound, address, "the exact OpenRAE subject coordinate is unavailable in the supplied local subject index", nil), true
 }
 
 func resolveScheme(id string, scheme schemeWire, snapshots []SchemeSnapshot, address string) BindingResolution {

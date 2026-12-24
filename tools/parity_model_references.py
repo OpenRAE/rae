@@ -11,27 +11,26 @@ digest, and a case that changes a replaced field is dropped.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import gzip
-import hashlib
 import json
 import shutil
 import sys
 from pathlib import Path
 
 from pydantic import ValidationError
+from raes_contracts.digests import sha256_hex
+
+from tools.parity_contract_models import contract_validator, contract_validators
+from tools.parity_storage import INLINE_BYTES, read_blob
+from tools.parity_support import encode
+from tools.parity_trial_references import reseal_plan
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from parity_contract_models import contract_validator, contract_validators  # noqa: E402
-from parity_trial_references import reseal_plan  # noqa: E402
-
-from tools.parity_storage import INLINE_BYTES, read_blob  # noqa: E402
-from tools.parity_support import encode  # noqa: E402
 
 TESTDATA = ROOT / "implementations/go/contract/admission/testdata"
 RETAINED = TESTDATA / "retained-model-inputs"
@@ -77,7 +76,7 @@ class Retained:
         if changed == document:
             return identity
         content = encode(changed)
-        new_identity = hashlib.sha256(content).hexdigest()
+        new_identity = sha256_hex(content)
         self.inputs[new_identity] = content
         return new_identity
 
@@ -206,12 +205,10 @@ def _manifest() -> dict[str, object]:
     """Describe the retained tree; ``files_sha256`` digests the ``sha256sum`` listing of every other file."""
     manifest = json.loads((RETAINED / MANIFEST).read_text(encoding="utf-8"))
     files = sorted(path for path in RETAINED.rglob("*") if path.is_file() and path.name != MANIFEST)
-    listing = "".join(
-        f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(RETAINED).as_posix()}\n" for path in files
-    )
+    listing = "".join(f"{sha256_hex(path.read_bytes())}  {path.relative_to(RETAINED).as_posix()}\n" for path in files)
     manifest["case_count"] = len(list((RETAINED / CASES).iterdir()))
     manifest["file_count"] = len(files)
-    manifest["files_sha256"] = hashlib.sha256(listing.encode()).hexdigest()
+    manifest["files_sha256"] = sha256_hex(listing.encode())
     return manifest
 
 

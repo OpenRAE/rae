@@ -7,7 +7,7 @@ source_refs:
   - docs/explain/reference/canonical-reference-map.md
 description: >
   This library supplies non-normative examples, templates, and patterns for
-  domain-neutral agentic environment authoring with RAES.
+  domain-neutral agentic environment authoring with OpenRAE.
   The current examples mainly cover cyber.
   Other domains need their own profiles, assets, backends, and evidence requirements.
   The Python reference implementation parses and semantically validates SDL bodies.

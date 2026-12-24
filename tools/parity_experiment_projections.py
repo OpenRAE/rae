@@ -3,19 +3,21 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import inspect
 import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-sys.path.insert(0, str(ROOT / "tools"))
+from raes_contracts.contract_seals import seal_contract_fixture
+from raes_contracts.digests import sha256_hex
 
-from parity_contract_models import contract_model  # noqa: E402
-from raes_contracts.contract_seals import seal_contract_fixture  # noqa: E402
+from tools.parity_contract_models import contract_model
+
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/contract/admission/testdata/experiment-constructor-projections.json"
 
@@ -39,7 +41,7 @@ def records(current: dict[str, object]) -> dict[str, object]:
             }
         )
         source = Path(inspect.getfile(model)).resolve().relative_to(ROOT).as_posix()
-        sources[source] = hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
+        sources[source] = sha256_hex((ROOT / source).read_bytes())
     return {"cases": cases, "sources": dict(sorted(sources.items()))}
 
 

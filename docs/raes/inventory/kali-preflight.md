@@ -1,43 +1,46 @@
-# Kali RAES Inventory Preflight
+# Kali OpenRAE inventory preflight
 
-This is a historical APTL TechVault validation note imported into RAES as a
-reference example. It is not the methodology authority; the canonical RAES
-methodology is `docs/raes/inventory/asset-inventory-methodology.md`.
+This is an old APTL TechVault validation note. OpenRAE keeps it as a reference
+example. It is not the authority for the method. The canonical OpenRAE method
+is in `docs/raes/inventory/asset-inventory-methodology.md`.
 
 This note is the architecture preflight for SCN-010 / issue #339. It is a
-binding guardrail for the Kali steady-state inventory, not a replacement for
-downstream APTL ADR-035, RAES ADR-033, RAES ADR-029, or the RAES
-asset-inventorying methodology.
+binding guardrail for the inventory of Kali in a steady state. It does not
+replace downstream APTL ADR-035, OpenRAE ADR-033, OpenRAE ADR-029, or the
+OpenRAE asset inventory method.
 
-## Architecture Decisions
+## Architecture decisions
 
-- The completion artifact is an RAES inventory bundle under
-  `docs/raes/inventory/kali/`, using the existing `mapping-ledger.yaml`
-  schema, `aptl raes-inventory validate`, and the evidence/checksum shape
-  already used by `shuffle-backend` and `webapp`.
-- The inventory describes the realized `aptl-kali` container at one
-  post-`aptl lab start` steady-state snapshot. If the capture is not from a
-  destructive clean reset, record that boundary explicitly and do not claim
-  clean-lab reproducibility or byte-identical rebuildability.
-- `scenarios/techvault.sdl.yaml` remains an RAES SDL document whose authority
-  is the sibling RAES parser and runtime compiler. Do not validate Kali
-  additions through `aptl.core.sdl`, `aptl.core.scenarios`, or a local mirror
-  of RAES models.
-- Keep three concepts separate: the RAES red-side node/agent surface, the APTL
-  Docker Compose realization, and ADR-033 experimental capture/runstore data.
-  Participant-visible Kali facts must be captured and mapped; run archive and
-  harvest mechanics stay owned by ADR-033, `LocalRunStore`, and the MCP common
-  capture boundary.
+- The completion file is an OpenRAE inventory bundle under
+  `docs/raes/inventory/kali/`. It uses the current `mapping-ledger.yaml`
+  schema and `aptl raes-inventory validate`. It uses the same evidence and
+  checksum shape as `shuffle-backend` and `webapp`.
+- The inventory describes the realized `aptl-kali` container at one snapshot.
+  The snapshot is in a steady state after `aptl lab start`. The capture can
+  come from a lab that was not destroyed and reset first. In that case, record
+  this boundary explicitly. Do not claim that a clean lab can reproduce it. Do
+  not claim that a rebuild gives identical bytes.
+- `scenarios/techvault.sdl.yaml` stays an OpenRAE SDL document. The OpenRAE
+  parser and runtime compiler in the sibling repository are its authority. Do
+  not validate Kali additions through `aptl.core.sdl`, `aptl.core.scenarios`,
+  or a local copy of the OpenRAE models.
+- Keep three concepts separate:
+  - The OpenRAE node and agent surface for the red side.
+  - The APTL Docker Compose realization.
+  - The ADR-033 experimental capture and run-store data.
+- Capture and map the Kali facts that participants can see. ADR-033,
+  `LocalRunStore`, and the common MCP capture boundary own the run archive and
+  the harvest mechanics.
 - Kali is not a target host for declared scenario weaknesses. Scanner CVEs and
-  patch state belong in runtime/package inventory evidence unless RAES has a
-  more specific non-target weakness surface.
-- Missing RAES expressivity must be represented as an upstream RAES blocker.
-  APTL backend consumption gaps do not justify leaving an observable fact as
-  evidence-only for this inventory issue.
+  patch state go in the runtime and package inventory evidence. A more specific
+  OpenRAE weakness surface for hosts that are not targets would change this.
+- If OpenRAE cannot express a fact, record this as an upstream OpenRAE blocker.
+  Gaps in how the APTL backend uses facts are not a reason to keep an
+  observable fact as evidence only for this inventory issue.
 
-## Cross-Cutting Concerns To Reuse
+## Cross-cutting concerns to reuse
 
-- Inventory methodology and ledger validation:
+- Inventory method and ledger validation:
   `docs/raes/inventory/asset-inventory-methodology.md`,
   `src/aptl/core/raes_inventory.py`, `src/aptl/cli/raes_inventory.py`, and
   `tests/test_raes_inventory_methodology.py`.
@@ -46,7 +49,7 @@ asset-inventorying methodology.
   `docs/raes/inventory/webapp/`,
   `docs/raes/inventory/webapp-preflight.md`, and
   `tests/test_webapp_inventory.py`.
-- RAES adoption and parity routing:
+- OpenRAE adoption and parity routing:
   downstream APTL ADR-035, `docs/raes/parity-inventory.yaml`,
   `docs/raes/parity-inventory.md`, and `tests/test_parity_inventory.py`.
 - Kali realization owners:
@@ -60,96 +63,113 @@ asset-inventorying methodology.
   `_LAB_START_STEPS`, `DeploymentBackend`, `LabResult`,
   `StartupDiagnostic`, `RangeSnapshot.to_dict()`, `LocalRunStore`, and the
   MCP run/capture helpers mirrored under `mcp/aptl-mcp-common`.
-- Shared safety helpers and policies: RAES ADR-028, RAES ADR-029, RAES
-  ADR-033, downstream APTL ADR-036, downstream APTL ADR-037,
-  `aptl.utils.redaction.redact`, and `aptl.utils.curl_safe` when commands
-  would otherwise put credentials in process argv.
+- Shared safety helpers and policies: OpenRAE ADR-028, OpenRAE ADR-029, OpenRAE
+  ADR-033, downstream APTL ADR-036, downstream APTL ADR-037, and
+  `aptl.utils.redaction.redact`. Also use `aptl.utils.curl_safe` when a command
+  would otherwise put credentials in the process argv.
 
-## Security And Validation Layers
+## Security and validation layers
 
-- **RAES SDL shape:** Kali SDL additions must parse with
-  `raes.parse_sdl_file` and compile through the RAES runtime compiler.
-  Do not add local structural validators for RAES fields.
-- **Inventory ledger:** every captured fact needs an existing
-  `RaesSurface` mapping, caveat, or linked RAES issue in
-  `mapping-ledger.yaml`. No `needs_gap_triage` rows should remain at review.
-- **Secret classification:** ADR-057 is canonical for scenario-target values,
-  with ADR-029 still governing operator/control-plane handling. Preserve
-  participant-discoverable target credentials, keys, tokens, generated service
-  config, and hashes as source evidence. Withhold only operator secrets,
-  private host SSH keys, control-plane bearer tokens, cookies, and arbitrary
-  prior-run transcripts that are not facts of the Kali target; record the
-  boundary in `capture-limits.txt`.
-- **Kali capture data:** ADR-033 capture surfaces can contain full argv, hidden
-  PTY input, raw pcap bytes, and prior experiment data. A non-empty
-  `kali_captures` volume is evidence to account for, but it is not safe to
-  commit wholesale. Prefer fresh-volume capture for this inventory; otherwise
-  record contamination and redact or checksum sensitive content.
-- **Config and env binding:** durable toggles remain in strict `AptlConfig`.
-  `.env` parsing and placeholder rejection remain in `EnvVars` /
-  `find_placeholder_env_values`. Do not add RAES-specific environment parsing
-  for Kali. Compose `VICTIM_IP` and SSH `APTL_*` session env vars are
-  different surfaces and must not be collapsed.
-- **OS/process exposure:** inventory capture commands must not place
-  operator/out-of-scenario private keys, passwords, hashes, tokens, or
-  replayable IDs in argv, logs, or exception text. Store command provenance,
-  not operator-secret command lines.
-- **Runtime isolation:** preserve ADR-033 non-contamination. No Wazuh agent,
-  rsyslog forwarding, or red-to-SIEM pipe belongs in Kali evidence or future
-  fixes unless a later ADR explicitly overrides ADR-033.
-- **Container security shape:** encode the difference between Compose
-  `cap_add`, `seccomp:unconfined`, Docker `init: true`, the entrypoint's
-  `capsh --drop=cap_audit_control` behavior, and healthcheck degraded
-  subsystem reporting. Do not flatten them into one generic privilege flag.
-- **Error envelopes and observability:** any new CLI/test helper must report
-  narrow diagnostics and reuse redaction. Raw Docker, scanner, SSH, or RAES
-  exception payloads must not cross CLI, log, API, snapshot, or runstore
-  boundaries unfiltered.
+- **OpenRAE SDL shape:** Kali SDL additions must parse with
+  `raes.parse_sdl_file`. They must compile through the OpenRAE runtime
+  compiler. Do not add local structural validators for OpenRAE fields.
+- **Inventory ledger:** Each captured fact needs a current `RaesSurface`
+  mapping, a caveat, or a linked OpenRAE issue in `mapping-ledger.yaml`. No
+  `needs_gap_triage` rows should stay at review.
+- **Secret classification:** ADR-057 is canonical for scenario-target values.
+  ADR-029 still governs how the operator and the control plane handle secrets.
+  Keep these target items that participants can find as source evidence:
+  credentials, keys, tokens, generated service configuration, and hashes. Hold
+  back only these items:
+  - Operator secrets.
+  - Private SSH keys of the host.
+  - Bearer tokens of the control plane.
+  - Cookies.
+  - Transcripts of earlier runs that are not facts of the Kali target.
 
-## Extensibility Seam
+  Record the boundary in `capture-limits.txt`.
+- **Kali capture data:** ADR-033 capture surfaces can have the full argv,
+  hidden PTY input, raw pcap bytes, and data from earlier experiments. A
+  `kali_captures` volume that is not empty is evidence that you must account
+  for. But it is not safe to commit all of it. Use a capture from a new volume
+  for this inventory, if possible. If not, record the contamination. Redact the
+  sensitive content, or record only its checksum.
+- **Configuration and environment binding:** Durable toggles stay in the
+  strict `AptlConfig`. `.env` parsing and placeholder rejection stay in
+  `EnvVars` / `find_placeholder_env_values`. Do not add environment parsing
+  for Kali that is specific to OpenRAE. The Compose `VICTIM_IP` and the SSH
+  `APTL_*` session variables are different surfaces. Do not merge them.
+- **OS and process exposure:** Inventory capture commands must not put these
+  items in argv, logs, or exception text: private keys, passwords, hashes,
+  tokens, or IDs that someone can replay. This applies to items of the operator
+  and items outside the scenario. Store the provenance of commands. Do not
+  store command lines that have operator secrets.
+- **Runtime isolation:** Keep the ADR-033 rule of no contamination. Kali
+  evidence and future fixes must not have a Wazuh agent, rsyslog forwarding,
+  or a pipe from the red side to the SIEM. Only a later ADR that explicitly
+  overrides ADR-033 can change this.
+- **Container security shape:** Encode each of these items separately:
+  - The Compose `cap_add`.
+  - `seccomp:unconfined`.
+  - The Docker `init: true`.
+  - The `capsh --drop=cap_audit_control` behavior of the entrypoint.
+  - The healthcheck report of degraded subsystems.
 
-The seam is the versioned inventory ledger plus RAES runtime fields for one
-asset id, source class, and Compose service. A future red-side asset or custom
-build should reuse the same schema and test fixture pattern by changing asset
-parameters, not by extending the validator with Kali-specific branches.
+  Do not merge them into one generic privilege flag.
+- **Error envelopes and observability:** Each new CLI or test helper must
+  report narrow diagnostics. It must use the current redaction. Raw exception
+  payloads from Docker, scanners, SSH, or OpenRAE must not cross these
+  boundaries without a filter: CLI, log, API, snapshot, or run store.
 
-For the SDL, parameterization belongs in RAES-native node, source, runtime,
-agent, relationship, content, and account fields. Backend realization remains
-behind the RAES backend profile and existing APTL owners.
+## Extensibility seam
 
-## Gotchas And Anti-Patterns
+The seam is the versioned inventory ledger and the OpenRAE runtime fields. The
+fields are for one asset ID, source class, and Compose service. A future asset
+on the red side, or a custom build, should use the same schema and test fixture
+pattern again. Change the asset parameters for it. Do not add branches for Kali
+to the validator.
 
-- Do not reuse a "representative paths only" filesystem claim silently. This
-  issue asks for participant/agent-observable steady-state facts, including
-  logs, caches, generated state, and volume contents. If a full enumeration is
-  not done, record the exact claim boundary and leave remaining facts encoded
-  later or blocked by RAES expressivity.
-- Do not encode stale public SSH port assumptions. Current Compose declares no
-  host port for `kali`; the control plane reaches it by container IP.
-- Do not treat `kalilinux/kali-last-release:latest` as immutable. Pair the
-  mutable base tag and local image tag with observed digests, layers, package
-  manifests, and scanner versions.
-- Do not confuse scanner findings with authored vulnerabilities on a target
+In the SDL, put parameters in the native OpenRAE fields for nodes, sources,
+runtime, agents, relationships, content, and accounts. The backend realization
+stays behind the OpenRAE backend profile and the current APTL owners.
+
+## Gotchas and anti-patterns
+
+- Do not quietly use a filesystem claim of "representative paths only" again.
+  This issue asks for steady-state facts that participants and agents can
+  observe. These include logs, caches, generated state, and volume contents.
+  If you do not list everything, record the exact boundary of the claim. Then
+  encode the other facts later, or mark them as blocked by OpenRAE
+  expressivity.
+- Do not encode old assumptions about a public SSH port. The current Compose
+  file declares no host port for `kali`. The control plane gets to it by the
+  container IP.
+- Do not think that `kalilinux/kali-last-release:latest` cannot change. Record
+  the base tag and the local image tag, which can change. Record them with the
+  observed digests, layers, package manifests, and scanner versions.
+- Do not mix up scanner findings with authored vulnerabilities on a target
   host.
-- Do not model auditd/procacct as fully available unless the readiness marker
-  and health log show those subsystems as `ok`; healthy Kali can still be
-  capture-degraded.
-- Do not hide missing RAES expressivity in `metadata`, `x-aptl-*`, comments,
-  evidence-only ledgers, or TechVault-name dispatch.
-- Do not create a second scenario schema, second inventory validator, second
-  secret taxonomy, second readiness taxonomy, or new exception hierarchy.
-- Do not repair Kali inventory findings by changing Docker Compose,
-  container startup, capture plumbing, or red/blue visibility in this issue.
+- Do not model auditd/procacct as fully available, unless the readiness marker
+  and health log show those subsystems as `ok`. A healthy Kali can still have
+  degraded capture.
+- Do not hide missing OpenRAE expressivity in `metadata`, `x-aptl-*`,
+  comments, ledgers that are only evidence, or dispatch by the TechVault name.
+- Do not make a second scenario schema, inventory validator, secret taxonomy,
+  or readiness taxonomy. Do not make a new exception hierarchy.
+- In this issue, do not repair Kali inventory findings through changes to
+  Docker Compose, container startup, capture plumbing, or red/blue visibility.
 
-## Non-Goals
+## Non-goals
 
-- Do not implement the inventory, capture evidence, edit TechVault SDL, or add
-  tests from this preflight.
-- Do not run `aptl lab stop -v && aptl lab start` unless the user explicitly
-  authorizes destroying the current lab state.
-- Do not implement the RAES backend interpreter, default-scenario flip,
-  legacy SDL deletion, scenario archive move, or Phase B cutover.
-- Do not redesign ADR-033 capture ownership, close the Kali tamper-resistance
-  follow-up, redesign run archives, or add a red-to-SIEM path.
-- Do not use APTL runtime consumption gaps as a substitute for RAES SDL
-  expression or RAES expressivity blockers.
+- From this preflight, do not implement the inventory or capture evidence. Do
+  not edit the TechVault SDL or add tests.
+- Do not run `aptl lab stop -v && aptl lab start`, unless the user explicitly
+  lets you destroy the current lab state.
+- Do not implement the OpenRAE backend interpreter or the change of the default
+  scenario. Do not delete the legacy SDL, move the scenario archive, or do the
+  Phase B cutover.
+- Do not change the design of ADR-033 capture ownership. Do not close the
+  follow-up about Kali tamper resistance. Do not change the design of run
+  archives. Do not add a path from the red side to the SIEM.
+- Gaps in how the APTL runtime uses facts do not replace OpenRAE SDL
+  expression. They also do not replace OpenRAE expressivity blockers.

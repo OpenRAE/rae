@@ -77,11 +77,17 @@ func (p *Parser) instantiate(document *Document, parameters map[string]any, prof
 	if err != nil {
 		return nil, err
 	}
+	if messages := timeMappingOffsetMessages(value, input.semanticOrder(), values); len(messages) != 0 {
+		return nil, instantiationRefusal(messages...)
+	}
 	payload, facts, err := p.boundInstantiation(input, value, values)
 	if err != nil {
 		return nil, err
 	}
 	provenance := instantiationProvenance(value, facts, identity, bindings, profile, trial)
+	if err = placeImportedBindings(provenance); err != nil {
+		return nil, err
+	}
 	for _, field := range []string{variablesSection, variationPointsField, importsField, "module", "realization", "expansion_provenance"} {
 		delete(payload, field)
 	}
@@ -217,7 +223,7 @@ func resolveInstantiation(value map[string]any, order map[string][]string, param
 			continue
 		}
 		values[name] = candidate
-		bindings = append(bindings, map[string]any{variationParameterKind: []any{name}, "origin": origin, valueField: candidate})
+		bindings = append(bindings, map[string]any{variationParameterKind: variableReference(name), originField: origin, valueField: candidate})
 	}
 	for _, name := range slices.Sorted(maps.Keys(parameters)) {
 		if _, declared := variables[name]; !declared {
@@ -312,12 +318,12 @@ func instantiatedExplicitness(model *semanticModel, payload map[string]any) ([]a
 		section, _, _ := strings.Cut(path, ".")
 		_, retained := payload[section]
 		phaseContainer := path == variablesSection || path == variationPointsField
-		if !retained && !phaseContainer {
+		if !retained && !phaseContainer || !retainedVariable(path, payload) {
 			continue
 		}
 		parameters := []any{}
 		for _, name := range record.Variables {
-			parameters = append(parameters, []any{name})
+			parameters = append(parameters, variableReference(name))
 		}
 		if len(parameters) > 0 {
 			record.Provenance = "processor-derived"
@@ -326,6 +332,20 @@ func instantiatedExplicitness(model *semanticModel, payload map[string]any) ([]a
 		result = append(result, map[string]any{"model_path": path, "classification": record.Classification, "provenance": record.Provenance, "reason": record.Reason, "parameters": parameters})
 	}
 	return mergeExpandedExplicitness(result, model.root), nil
+}
+
+// retainedVariable reports whether a path is outside the variable declarations
+// or belongs to a variable that the payload keeps.
+func retainedVariable(path string, payload map[string]any) bool {
+	if !strings.HasPrefix(path, variablesSection+".") {
+		return true
+	}
+	for name := range object(payload[variablesSection]) {
+		if modelPathWithin(path, variablesSection+"."+name) {
+			return true
+		}
+	}
+	return false
 }
 
 // AdmitInstantiated checks untrusted serialized phase data and reruns semantics.

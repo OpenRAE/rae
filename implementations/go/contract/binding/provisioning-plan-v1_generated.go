@@ -124,9 +124,21 @@ type d3bfe9001a73ed4097480ae struct {
 
 type d3bfe9001a74195a35fd7ac d3bfe9001a77b3ba20f079b
 
+type d3bfe9001a7451ab07daa8b struct {
+	Action                Field[string]                     "json:\"action,omitzero\""
+	Address               Field[string]                     "json:\"address,omitzero\""
+	ExecutionPolicy       Field[json.RawMessage]            "json:\"execution_policy,omitzero\""
+	ExecutionPolicyScopes Field[[]d3bfe9001a7bce3ffde7cc6]  "json:\"execution_policy_scopes,omitzero\""
+	OrderingDependencies  Field[[]string]                   "json:\"ordering_dependencies,omitzero\""
+	Payload               Field[map[string]json.RawMessage] "json:\"payload,omitzero\""
+	ProfileBindings       Field[[]d3bfe9001a79d2ed71cb85b]  "json:\"profile_bindings,omitzero\""
+	RefreshDependencies   Field[[]string]                   "json:\"refresh_dependencies,omitzero\""
+	ResourceType          Field[string]                     "json:\"resource_type,omitzero\""
+}
+
 type d3bfe9001a74c98369e1237 d3bfe9001a75579b9f06d23
 
-type d3bfe9001a74d25904e889e d3bfe9001a75e65c47f1429
+type d3bfe9001a74d25904e889e d3bfe9001a7451ab07daa8b
 
 type d3bfe9001a752852f08c56d string
 
@@ -139,18 +151,6 @@ type d3bfe9001a75579b9f06d23 struct {
 	Names           Field[[]string]        "json:\"names,omitzero\""
 	SemanticScope   Field[string]          "json:\"semantic_scope,omitzero\""
 	WindowRefs      Field[[]string]        "json:\"window_refs,omitzero\""
-}
-
-type d3bfe9001a75e65c47f1429 struct {
-	Action                Field[string]                     "json:\"action,omitzero\""
-	Address               Field[string]                     "json:\"address,omitzero\""
-	ExecutionPolicy       Field[json.RawMessage]            "json:\"execution_policy,omitzero\""
-	ExecutionPolicyScopes Field[[]d3bfe9001a7bce3ffde7cc6]  "json:\"execution_policy_scopes,omitzero\""
-	OrderingDependencies  Field[[]string]                   "json:\"ordering_dependencies,omitzero\""
-	Payload               Field[map[string]json.RawMessage] "json:\"payload,omitzero\""
-	ProfileBindings       Field[[]d3bfe9001a79d2ed71cb85b]  "json:\"profile_bindings,omitzero\""
-	RefreshDependencies   Field[[]string]                   "json:\"refresh_dependencies,omitzero\""
-	ResourceType          Field[string]                     "json:\"resource_type,omitzero\""
 }
 
 type d3bfe9001a7682f932361fc struct {

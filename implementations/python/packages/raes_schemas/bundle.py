@@ -121,7 +121,7 @@ def schema_bundle() -> dict[str, dict[str, Any]]:
     """Return an isolated copy of the repo-published external contract schemas.
 
     Generating the complete bundle is expensive because it traverses every
-    Pydantic contract model and attaches the governed RAES annotations.  The
+    Pydantic contract model and attaches the governed OpenRAE annotations.  The
     generated template is process-stable, so build it once while preserving the
     public function's historical fresh-dictionary semantics for callers.
     """
@@ -130,7 +130,7 @@ def schema_bundle() -> dict[str, dict[str, Any]]:
 
 
 def validate_raes_semantic_invariant_annotations(contract_id: str, json_schema: dict[str, Any]) -> None:
-    """Validate RAES semantic-invariant metadata on a published JSON Schema."""
+    """Validate OpenRAE semantic-invariant metadata on a published JSON Schema."""
 
     _validate_raes_semantic_invariant_annotations(
         contract_id=contract_id,

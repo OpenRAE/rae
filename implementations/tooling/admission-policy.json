@@ -54,9 +54,9 @@
     {
       "producer_id": "github-actions-release-please",
       "issuer": "https://token.actions.githubusercontent.com",
-      "repository": "OpenRAE/rae",
-      "workflow_ref": "OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
-      "signer_workflow": "OpenRAE/rae/.github/workflows/release-please.yml",
+      "repository": "OpenRAE/sdl",
+      "workflow_ref": "OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
+      "signer_workflow": "OpenRAE/sdl/.github/workflows/release-please.yml",
       "reviewer_roles": ["Maintainer"]
     }
   ],

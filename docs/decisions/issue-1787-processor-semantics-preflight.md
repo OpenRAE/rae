@@ -65,7 +65,7 @@ Keep private implementation details private, but make every downstream signature
 Sealed handles mark admitted phases and planner origin. They do not authenticate callers or grant cryptographic authority.
 Declare changed packages, imports, exported identifiers and typed API commitments in `implementations/architecture.json`.
 
-Pass `archcheck -design` before code, under ADR-124.
+Pass `archcheck -design` before code, under ADR-126.
 Update the existing system views when the design changes their parts or trust boundaries.
 This preflight changes neither the model nor its commitments and does not certify the forthcoming design.
 

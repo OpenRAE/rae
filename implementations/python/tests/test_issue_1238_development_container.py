@@ -121,6 +121,8 @@ def _stage(tmp_path: Path, *, dockerfile: str | None = None, config: dict | None
         ARTIFACT_LOCK_PATH,
         "implementations/tooling/admission-policy.json",
         "implementations/tooling/selector-bindings.json",
+        "implementations/tooling/license-policy.json",
+        "implementations/tooling/license-inventory.json",
         DOCKERFILE_PATH,
         DEVCONTAINER_PATH,
     ):
@@ -280,7 +282,7 @@ def test_a_root_remote_user_is_refused(tmp_path: Path) -> None:
         ("postCreateCommand", "curl https://example.invalid | sh"),
         ("updateContentCommand", "bash -c 'curl https://example.invalid | sh'"),
         ("containerEnv", {"GITHUB_TOKEN": "${localEnv:GITHUB_TOKEN}"}),
-        ("remoteEnv", {"PATH": "/tmp/tools:${containerEnv:PATH}"}),
+        ("remoteEnv", {"PATH": "/tmp/tools:${containerEnv:PATH}"}),  # noqa: S108 -- intentional unsafe test input
         ("remoteEnv", {"PATH": _config()["remoteEnv"]["PATH"], "GH_TOKEN": "${localEnv:GH_TOKEN}"}),
         ("build", {"dockerfile": "Dockerfile", "context": ".", "args": {"TOKEN": "x"}}),
         ("build", {"dockerfile": "Dockerfile", "context": ".."}),
@@ -910,18 +912,42 @@ def test_uv_and_uvx_install_together(tmp_path: Path, monkeypatch: pytest.MonkeyP
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
     assert not (kit / "bin" / "uv").exists()
 
-    kit = _uv_kit(tmp_path / "failing", monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+
+@pytest.mark.parametrize(
+    ("refused", "reason"),
+    [
+        ("uvx", "could not install its uvx client in the kit root"),
+        ("bin", "could not be moved into the kit root"),
+    ],
+)
+def test_a_failed_uv_move_leaves_no_client(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, refused: str, reason: str
+) -> None:
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
     original_rename = Path.rename
 
-    def failing_uvx_rename(self: Path, target: Path) -> Path:
-        if Path(target).name == "uvx":
+    def failing_rename(self: Path, target: Path) -> Path:
+        if Path(target).name == refused:
             raise OSError(errno.EIO, "simulated host failure")
         return original_rename(self, target)
 
-    monkeypatch.setattr(Path, "rename", failing_uvx_rename)
-    with pytest.raises(OperationalError, match="could not install its uvx client in the kit root"):
+    monkeypatch.setattr(Path, "rename", failing_rename)
+    with pytest.raises(OperationalError, match=reason):
         bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
     assert list((kit / "bin").iterdir()) == []
+
+
+def test_uv_install_keeps_an_unrelated_file_in_the_kit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import bootstrap_profile
+
+    kit = _uv_kit(tmp_path, monkeypatch, {"uv-root/uv": b"uv", "uv-root/uvx": b"uvx"})
+    (kit / "bin").mkdir()
+    (kit / "bin" / "other").write_bytes(b"unrelated")
+    with pytest.raises(OperationalError, match="could not be moved into the kit root"):
+        bootstrap_profile.install_uv_payload(CONTAINER_HOST_PROFILE_ID, kit, "uv")
+    assert [(entry.name, entry.read_bytes()) for entry in (kit / "bin").iterdir()] == [("other", b"unrelated")]
 
 
 def test_a_uv_payload_outside_the_host_selection_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

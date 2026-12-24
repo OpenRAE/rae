@@ -10,7 +10,7 @@
   ],
   "command": "semantic normalize",
   "files": {
-    "input.yaml": "sha256:f4d3651bc1a5c743b3cdabfefef82c4eb9c0f2740e77d190795d1e2114fb8b15"
+    "input.yaml": "sha256:da57a0fbb5c205840aeceb87ca5ba331b7c37eae5113e7c9b0f18c284185b13a"
   },
   "name": "examples/library/catalog",
   "result": {

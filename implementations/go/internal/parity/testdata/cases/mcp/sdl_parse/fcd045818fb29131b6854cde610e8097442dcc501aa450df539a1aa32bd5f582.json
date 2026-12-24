@@ -36,32 +36,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "multi-domain-ad-trust",
-          "populated_sections": {
-            "accounts": 4,
-            "conditions": 1,
-            "entities": 2,
-            "events": 1,
-            "features": 3,
-            "infrastructure": 6,
-            "nodes": 6,
-            "objectives": 1,
-            "relationships": 7,
-            "scripts": 1,
-            "stories": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

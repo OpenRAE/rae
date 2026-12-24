@@ -18,6 +18,26 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/sdl"
 )
 
+// clockSnapshotSource binds a guest clock. An open concern selects the second
+// snapshot version.
+const clockSnapshotSource = `name: guest-clock
+variables:
+  guest_offset: {type: integer, default: -120}
+nodes:
+  workstation:
+    type: compute
+    guest_wall_clock: {clock_ref: guest, mapping_ref: real-to-guest}
+time_domains:
+  real: {kind: wall_clock, tick_period_seconds: {numerator: 1, denominator: 1}, epoch: unix, visibility: runtime_only, description: Real time}
+  guest: {kind: wall_clock, tick_period_seconds: {numerator: 1, denominator: 1}, epoch: unix, visibility: participant_visible, description: Guest time}
+clocks:
+  guest: {time_domain_ref: guest, authority_kind: backend, authority_ref: apparatus.guest-clock, monotonicity: non_decreasing, description: Guest clock}
+time_domain_mappings:
+  real-to-guest: {source_domain_ref: real, target_domain_ref: guest, mapping_kind: affine_rational, scale: {numerator: 1, denominator: 1}, offset_ticks: "${guest_offset}", description: Boot offset}
+time_progression_policies:
+  guest-policy: {clock_ref: guest, advancement_mode: real_time, synchronization_mode: authority, reset_behavior: unsupported, replay_behavior: unsupported, description: Real time}
+`
+
 const plainSnapshotSource = "name: plain\nnodes: {server: {type: compute}}\n"
 
 // emittedSnapshot is the exact artifact that the writer ships.
@@ -122,6 +142,15 @@ func TestEmittedSnapshotReadback(t *testing.T) {
 				"/instantiation_provenance/bindings": `[]`,
 			},
 			references: map[string]string{"server": "nodes.server"},
+		},
+		{
+			name:   "guest-wall-clock",
+			source: textSource(clockSnapshotSource),
+			values: map[string]string{
+				"/nodes/workstation/guest_wall_clock":              `{"clock_ref":"guest","mapping_ref":"real-to-guest"}`,
+				"/time_domain_mappings/real-to-guest/offset_ticks": `-120`,
+			},
+			references: map[string]string{"workstation": "nodes.workstation"},
 		},
 		{
 			name:   "workflow-branch",
@@ -235,6 +264,8 @@ func TestChangedSnapshotFailsTheOwningCheck(t *testing.T) {
 		{name: "wrong-wire-name", source: workflowSource(t), before: `"then":"execute"`, after: `"then_step":"execute"`, schema: "contract-schema-mismatch", admission: "sdl-model-invalid"},
 		{name: "inconsistent-derivation", source: composedSource(), before: `"model":"model-1.5-1.5"`, after: `"model":"model-1.5-2"`, admission: "sdl-model-invalid"},
 		{name: "undeclared-branch-target", source: workflowSource(t), before: `"then":"execute"`, after: `"then":"absent"`, admission: "sdl-semantic-invalid"},
+		{name: "foreign-clock", source: textSource(clockSnapshotSource), before: `"clock_ref":"guest","mapping_ref"`, after: `"clock_ref":"absent","mapping_ref"`, admission: "sdl-semantic-invalid"},
+		{name: "clock-mapping-stale-digest", source: textSource(clockSnapshotSource), before: `"clock_ref":"guest","mapping_ref":"real-to-guest"`, after: `"clock_ref":"guest"`, staleDigest: true, admission: "sdl-scenario-invalid"},
 		{name: "stale-digest", source: textSource(plainSnapshotSource), before: `"name":"plain"`, after: `"name":"other"`, staleDigest: true, admission: "sdl-scenario-invalid"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

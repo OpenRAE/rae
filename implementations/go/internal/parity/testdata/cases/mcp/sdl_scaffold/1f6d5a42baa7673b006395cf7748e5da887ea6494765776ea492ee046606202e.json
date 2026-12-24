@@ -60,56 +60,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "description": "desc with {curly} braces",
-        "features": {
-          "my-service": {
-            "source": "my-package",
-            "type": "Service"
-          }
-        },
-        "infrastructure": {
-          "net-switch": {
-            "count": 1,
-            "properties": {
-              "cidr": "10.0.0.0/24",
-              "gateway": "10.0.0.1"
-            }
-          },
-          "server-01": {
-            "count": 1,
-            "links": [
-              "net-switch"
-            ]
-          }
-        },
-        "name": "test{oops}",
-        "nodes": {
-          "net-switch": {
-            "description": "Main network",
-            "type": "Switch"
-          },
-          "server-01": {
-            "features": [
-              "my-service"
-            ],
-            "os": "linux",
-            "resources": {
-              "cpu": 1,
-              "ram": "2 GiB"
-            },
-            "services": [
-              {
-                "name": "https",
-                "port": 443
-              }
-            ],
-            "type": "compute"
-          }
-        }
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

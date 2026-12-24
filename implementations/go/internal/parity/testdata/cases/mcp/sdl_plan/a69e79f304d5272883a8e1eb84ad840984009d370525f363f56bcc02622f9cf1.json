@@ -58,54 +58,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "fixed-payload-path",
-              "fixed_payload_path"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/run_plan/selection_policies/fixed_payload_path",
-            "range": {
-              "end": {
-                "column": 23,
-                "line": 29
-              },
-              "start": {
-                "column": 5,
-                "line": 29
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          },
-          {
-            "authored_keys": [
-              "enumerate-payload-host",
-              "enumerate_payload_host"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/run_plan/selection_policies/enumerate_payload_host",
-            "range": {
-              "end": {
-                "column": 27,
-                "line": 38
-              },
-              "start": {
-                "column": 5,
-                "line": 38
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

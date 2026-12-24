@@ -2,6 +2,9 @@
 # ruff: noqa: E402, I001
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import os
@@ -9,20 +12,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
+from tools.policy.checker_cli import add_json_option
+from tools.policy.checker_cli import report_failures as emit_failures
 from tools.policy.common import (
     PolicyFailure,
     apply_exceptions,
     changed_paths,
-    failures_to_json,
     git_paths,
     load_exceptions,
     run_git,
@@ -43,6 +41,7 @@ from tools.policy.repository_requirements import (
 )
 from tools.policy.requirement_scope import RequirementScope, RequirementScopeError, evaluate_requirement_scope
 from tools.requirement_context import current_requirement_branch, resolve_requirement_context
+from tools import REPO_ROOT
 
 GOVERNED_ROOTS = ("implementations/", "contracts/", "specs/", "docs/")
 REQUIREMENT_CONTEXT_EXEMPT_PATHS = {
@@ -74,7 +73,7 @@ def parse_args() -> argparse.Namespace:
         help="Check staged changes instead of working tree changes.",
     )
     parser.add_argument("--base-rev", help="Compare against a specific git revision.")
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_json_option(parser)
     parser.add_argument("--requirement-uid", help="Explicit requirement UID override.")
     parser.add_argument(
         "--require-governance",
@@ -183,18 +182,6 @@ def classify_ground_control_error(exc: GroundControlError) -> tuple[str, str]:
             f"Ground Control requires authentication ({exc})",
         )
     return "ground-control-unavailable", str(exc)
-
-
-def emit_failures(failures: list[PolicyFailure], *, as_json: bool) -> int:
-    """Print governance failures and return 1 when any remain, else 0."""
-    if not failures:
-        return 0
-    if as_json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render(), file=sys.stderr)
-    return 1
 
 
 def evaluate_against_ground_control(

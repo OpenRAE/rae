@@ -20,16 +20,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "autonomous-service"
-        ],
-        "entities": [
-          "automation-team"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

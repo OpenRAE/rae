@@ -7,14 +7,14 @@ import re
 _PACKAGES_PREFIX = "implementations/python/packages/"
 MANIFEST_PATH = "docs/research/dsl-language-evaluation/bundle-manifest.json"
 _RETIRED_PACKAGE_PREFIX = _PACKAGES_PREFIX + "a" + "ces_sdl"
-_HISTORICAL_PACKAGE_MOVES: tuple[tuple[str, str], ...] = (
+HISTORICAL_PACKAGE_MOVES: tuple[tuple[str, str], ...] = (
     (_RETIRED_PACKAGE_PREFIX, "implementations/python/packages/raes"),
     (_PACKAGES_PREFIX + "a" + "ces_cli", "implementations/python/packages/raes_cli"),
     (_PACKAGES_PREFIX + "a" + "ces_mcp", "implementations/python/packages/raes_mcp"),
 )
-_MAX_FILE_BYTES = 2 * 1024 * 1024
-_MAX_CATALOG_ITEMS = 128
-_MAX_EXECUTION_RECORDS = 20_000
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_CATALOG_ITEMS = 128
+MAX_EXECUTION_RECORDS = 20_000
 
 REQUIRED_DIMENSION_IDS = {
     "expressiveness",
@@ -48,7 +48,7 @@ EVIDENCE_STATUSES = {"untested", "partial", "demonstrated", "refuted"}
 ATTEMPT_OUTCOMES = {"completed", "failed", "abandoned", "tool_failed", "missing", "withdrawn"}
 OBSERVATION_OUTCOMES = {"completed", "failed", "abandoned", "tool_failed", "missing"}
 
-_MANIFEST_KEYS = {
+MANIFEST_KEYS = {
     "bundle_id",
     "revision",
     "protocol_path",
@@ -57,9 +57,9 @@ _MANIFEST_KEYS = {
     "claim_binding",
     "supplemental_bundles",
 }
-_BUNDLE_ENTRY_KEYS = _MANIFEST_KEYS - {"supplemental_bundles"}
-_CLAIM_BINDING_KEYS = {"claim_id", "scope", "strata"}
-_STRATUM_GROUP_KEYS = {
+BUNDLE_ENTRY_KEYS = MANIFEST_KEYS - {"supplemental_bundles"}
+CLAIM_BINDING_KEYS = {"claim_id", "scope", "strata"}
+STRATUM_GROUP_KEYS = {
     "group_id",
     "role",
     "partition_by",
@@ -67,9 +67,9 @@ _STRATUM_GROUP_KEYS = {
     "experience_band_ids",
     "tooling_condition_ids",
 }
-_STRATUM_PARTITION_AXES = {"persona_id", "experience_band", "tooling_condition_id"}
-_STRATUM_ROLES = {"gating", "comparison"}
-_PROTOCOL_KEYS = {
+STRATUM_PARTITION_AXES = {"persona_id", "experience_band", "tooling_condition_id"}
+STRATUM_ROLES = {"gating", "comparison"}
+PROTOCOL_KEYS = {
     "protocol_id",
     "revision",
     "registered_at",
@@ -94,11 +94,11 @@ _PROTOCOL_KEYS = {
     "analysis_plan",
     "amendment_log",
 }
-_DIMENSION_KEYS = {"dimension_id", "label", "construct", "pass_rule", "fail_rule"}
-_PERSONA_KEYS = {"persona_id", "label", "qualification", "minimum_completed_subjects"}
-_CONDITION_KEYS = {"condition_id", "label", "allowed_surface", "assistance"}
-_STAGE_KEYS = {"stage_id", "label", "canonical_entrypoint"}
-_SOURCE_KEYS = {
+DIMENSION_KEYS = {"dimension_id", "label", "construct", "pass_rule", "fail_rule"}
+PERSONA_KEYS = {"persona_id", "label", "qualification", "minimum_completed_subjects"}
+CONDITION_KEYS = {"condition_id", "label", "allowed_surface", "assistance"}
+STAGE_KEYS = {"stage_id", "label", "canonical_entrypoint"}
+SOURCE_KEYS = {
     "source_id",
     "kind",
     "title",
@@ -110,7 +110,7 @@ _SOURCE_KEYS = {
     "artifact_path",
     "primary",
 }
-_TASK_KEYS = {
+TASK_KEYS = {
     "task_id",
     "title",
     "kind",
@@ -124,8 +124,8 @@ _TASK_KEYS = {
     "success_rule",
     "failure_rule",
 }
-_VARIANT_KEYS = {"variant_id", "task_id", "kind", "expected_relation", "description"}
-_MEASURE_KEYS = {
+VARIANT_KEYS = {"variant_id", "task_id", "kind", "expected_relation", "description"}
+MEASURE_KEYS = {
     "measure_id",
     "task_ids",
     "dimension_ids",
@@ -135,15 +135,15 @@ _MEASURE_KEYS = {
     "direction",
     "capture_rule",
 }
-_STAGE_APPLICABILITY_KEYS = {"task_id", "variant_ids", "artifact_stage_ids"}
-_SAMPLING_KEYS = {
+STAGE_APPLICABILITY_KEYS = {"task_id", "variant_ids", "artifact_stage_ids"}
+SAMPLING_KEYS = {
     "target_total",
     "minimum_per_persona",
     "experience_bands",
     "inclusion_rule",
     "exclusion_rule",
 }
-_EXECUTION_PLAN_KEYS = {
+EXECUTION_PLAN_KEYS = {
     "unit_of_analysis",
     "attempts_per_subject",
     "subject_task_requirements",
@@ -153,27 +153,27 @@ _EXECUTION_PLAN_KEYS = {
     "missing_data_rule",
     "withdrawal_rule",
 }
-_SUBJECT_TASK_REQUIREMENT_KEYS = {
+SUBJECT_TASK_REQUIREMENT_KEYS = {
     "requirement_id",
     "minimum_assigned_attempts",
     "task_kinds",
 }
-_THRESHOLD_KEYS = {"dimension_id", "logic", "conditions"}
-_THRESHOLD_CONDITION_KEYS = {"measure_id", "operator", "target"}
-_ETHICS_KEYS = {
+THRESHOLD_KEYS = {"dimension_id", "logic", "conditions"}
+THRESHOLD_CONDITION_KEYS = {"measure_id", "operator", "target"}
+ETHICS_KEYS = {
     "review_status_required",
     "consent_required",
     "committed_data_rule",
     "prohibited_data",
 }
 
-_HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
-_SNAPSHOT_KEYS = {
+HISTORICAL_REVISION_FIELD = "a" + "ces_revision"
+SNAPSHOT_KEYS = {
     "snapshot_id",
     "protocol_revision",
     "captured_at",
     "execution_status",
-    _HISTORICAL_REVISION_FIELD,
+    HISTORICAL_REVISION_FIELD,
     "public_surface",
     "ethics_review",
     "subjects",
@@ -184,15 +184,15 @@ _SNAPSHOT_KEYS = {
     "withdrawals",
     "disagreements",
 }
-_SURFACE_KEYS = {"surface_id", "kind", "artifact", "version", "parameters"}
-_ETHICS_REVIEW_KEYS = {
+SURFACE_KEYS = {"surface_id", "kind", "artifact", "version", "parameters"}
+ETHICS_REVIEW_KEYS = {
     "status",
     "protocol_identifier",
     "approved_population",
     "approved_data_boundary",
 }
-_SUBJECT_KEYS = {"subject_id", "persona_id", "experience_band", "consent_status"}
-_ATTEMPT_KEYS = {
+SUBJECT_KEYS = {"subject_id", "persona_id", "experience_band", "consent_status"}
+ATTEMPT_KEYS = {
     "attempt_id",
     "study_run_id",
     "task_id",
@@ -205,7 +205,7 @@ _ATTEMPT_KEYS = {
     "started_at",
     "ended_at",
 }
-_OBSERVATION_KEYS = {
+OBSERVATION_KEYS = {
     "observation_id",
     "protocol_revision",
     "study_run_id",
@@ -222,7 +222,7 @@ _OBSERVATION_KEYS = {
     "outcome",
     "evidence_refs",
 }
-_REVIEW_KEYS = {
+REVIEW_KEYS = {
     "review_id",
     "attempt_id",
     "reviewer_subject_id",
@@ -233,9 +233,9 @@ _REVIEW_KEYS = {
     "rationale_code",
     "fixed_at",
 }
-_DEVIATION_KEYS = {"deviation_id", "scope", "severity", "disposition", "rationale"}
-_WITHDRAWAL_KEYS = {"subject_id", "recorded_at", "retained_aggregate_only"}
-_DISAGREEMENT_KEYS = {
+DEVIATION_KEYS = {"deviation_id", "scope", "severity", "disposition", "rationale"}
+WITHDRAWAL_KEYS = {"subject_id", "recorded_at", "retained_aggregate_only"}
+DISAGREEMENT_KEYS = {
     "disagreement_id",
     "review_ids",
     "status",
@@ -243,7 +243,7 @@ _DISAGREEMENT_KEYS = {
     "originals_preserved",
 }
 
-_ANALYSIS_KEYS = {
+ANALYSIS_KEYS = {
     "analysis_id",
     "protocol_revision",
     "snapshot_id",
@@ -257,20 +257,20 @@ _ANALYSIS_KEYS = {
     "plain_language_outcome",
     "limitations",
 }
-_STRATUM_RESULT_KEYS = {
+STRATUM_RESULT_KEYS = {
     "stratum_id",
     "role",
     "measure_results",
     "dimension_results",
 }
-_DIMENSION_RESULT_KEYS = {
+DIMENSION_RESULT_KEYS = {
     "dimension_id",
     "status",
     "threshold_result",
     "condition_results",
     "supporting_observation_ids",
 }
-_MEASURE_RESULT_KEYS = {
+MEASURE_RESULT_KEYS = {
     "measure_id",
     "status",
     "statistic",
@@ -285,7 +285,7 @@ _MEASURE_RESULT_KEYS = {
     "value",
     "supporting_observation_ids",
 }
-_CLAIM_KEYS = {
+CLAIM_KEYS = {
     "claim_id",
     "statement",
     "threats_to_validity",
@@ -297,7 +297,7 @@ _CLAIM_KEYS = {
     "evidence_artifacts",
     "scope",
 }
-_CLAIM_SCOPE_KEYS = {
+CLAIM_SCOPE_KEYS = {
     "persona_ids",
     "task_ids",
     "tooling_condition_ids",
@@ -307,9 +307,8 @@ _CLAIM_SCOPE_KEYS = {
     "measure_ids",
 }
 
-_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
-_SENSITIVE_QUERY_KEYS = {
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+SENSITIVE_QUERY_KEYS = {
     "access_token",
     "api_key",
     "apikey",

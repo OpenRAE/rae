@@ -3,7 +3,7 @@
 ## Before you start
 
 Source: SDL references accepted by the pre-1339 exclusion-based `targetable` rule.
-Target: purpose-specific eligibility in RAES 11.0.2.
+Target: purpose-specific eligibility in OpenRAE 11.0.2.
 Retain the original SDL and identify the intended declaration for each refused reference.
 Only the author can resolve an ambiguous intended subject.
 There is no compatibility reader or automatic converter.

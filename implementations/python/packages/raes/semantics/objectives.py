@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 from raes_contracts.identifiers import QualifiedName
 
 
-class ObjectiveWindowReferenceKind(str, Enum):
+class ObjectiveWindowReferenceKind(StrEnum):
     """Normalized objective-window reference kinds."""
 
     STORY = "story"
@@ -19,7 +19,7 @@ class ObjectiveWindowReferenceKind(str, Enum):
     WORKFLOW_STEP = "workflow_step"
 
 
-class ObjectiveDependencyRole(str, Enum):
+class ObjectiveDependencyRole(StrEnum):
     """Semantic dependency roles derived from objective/window references.
 
     ``ORDERING`` constrains evaluation order (the dependent is computed after

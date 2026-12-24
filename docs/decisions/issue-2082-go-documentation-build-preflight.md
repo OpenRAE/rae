@@ -79,7 +79,7 @@ Reuse the existing documentation regressions for a refused read on repeat builds
 
 Check the native entry point in a clean environment with no Python. Keep full verification in CI.
 Keep the existing public-boundary obligations and valid traceability when an enforcement file moves.
-Ground Control treats #2082 as requirement-free. The Go tooling design follows ADR-124 before code changes.
+Ground Control treats #2082 as requirement-free. The Go tooling design follows ADR-126 before code changes.
 
 Keep Python product code, normative specifications and contract schemas outside this change.
 Avoid a second validation hierarchy, duplicate page and schema inventories, a new public service or a wider workflow migration.

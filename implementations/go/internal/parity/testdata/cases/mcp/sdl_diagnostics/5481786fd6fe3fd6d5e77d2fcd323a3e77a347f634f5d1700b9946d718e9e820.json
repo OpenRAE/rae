@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [],
-        "stage": "semantic_validation",
-        "status": "valid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

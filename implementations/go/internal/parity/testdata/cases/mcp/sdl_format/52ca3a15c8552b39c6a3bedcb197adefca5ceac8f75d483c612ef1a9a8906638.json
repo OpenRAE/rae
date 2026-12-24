@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: wazuh-third-party-repository\nnodes:\n  manager:\n    type: compute\n    resources:\n      ram: 1073741824\n      cpu: 1\n    os: linux\n    runtime:\n      packages:\n      - manager: apt\n        name: wazuh-agent\n        version: 4.12.0-1\n        repository:\n          repository_profile: apt\n          profile_version: '1'\n          uri: https://packages.wazuh.com/4.x/apt/\n          suite: stable\n          components:\n          - main\n          signing_key:\n            uri: https://packages.wazuh.com/key/GPG-KEY-WAZUH\n            format: openpgp-ascii-armored\n            digest: sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
-        "diagnostics": [],
-        "status": "formatted"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

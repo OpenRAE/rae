@@ -59,7 +59,7 @@ awk '$1 != "mode:" { print $1, $2 }' cover.out |
 diff -u "${RUNNER_TEMP}/expected-go-statements.txt" "${RUNNER_TEMP}/actual-go-statements.txt"
 total="$(go tool cover -func=cover.out | awk '/^total:/ { sub(/%/, "", $3); print $3 }')"
 if ! awk -v total="${total}" 'BEGIN { exit !(total >= 90) }'; then
-  echo "Go statement coverage ${total}% is below the 90% floor (ADR-123)" >&2
+  echo "Go statement coverage ${total}% is below the 90% floor (ADR-125)" >&2
   exit 1
 fi
 echo "Go module statement coverage ${total}%"

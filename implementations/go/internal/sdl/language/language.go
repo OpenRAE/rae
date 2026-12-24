@@ -141,9 +141,14 @@ func parseRefusal(err error) error {
 	}
 	rows := source.Diagnostics(err)
 	if len(rows) == 0 {
-		return &RefusalError{Stage: termParse, Findings: []Finding{{Stage: termParse, Severity: termError, Code: "sdl.parse", Message: "SDL input was rejected at the parse stage."}}}
+		return emptyRefusal()
 	}
 	return &RefusalError{Stage: termParse, Findings: sourceFindings(rows)}
+}
+
+// emptyRefusal is the parse refusal that has no source position.
+func emptyRefusal() *RefusalError {
+	return &RefusalError{Stage: termParse, Findings: []Finding{{Stage: termParse, Severity: termError, Code: "sdl.parse", Message: "SDL input was rejected at the parse stage."}}}
 }
 
 func sourceFindings(rows []source.Diagnostic) []Finding {

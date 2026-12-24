@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: parity\nnodes:\n  web:\n    type: compute\n",
-        "diagnostics": [],
-        "status": "formatted"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

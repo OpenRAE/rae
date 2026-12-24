@@ -41,7 +41,7 @@ Each package thus keeps its own small binding and returns its own errors.
 
 Windows has no `O_NOFOLLOW`, no owner identifier in its file data, and no permission bits for other users.
 The storage controls need these facts, so Windows storage is refused.
-[ADR-124](adrs/adr-124-go-architecture-model.md) also requires the declared Linux build to cover each production file.
+[ADR-126](adrs/adr-126-go-architecture-model.md) also requires the declared Linux build to cover each production file.
 
 ## Failure behavior
 
@@ -103,7 +103,7 @@ It builds all packages for `linux/amd64`, `darwin/arm64` and `windows/amd64` wit
 It also names `./sdl` and `./processor/trial`, so a build constraint cannot remove them without an error.
 The step uses the locked Linux toolchain, and it has no secret.
 
-ADR-123 and ADR-124 already govern the required Go gates and the architecture model.
+ADR-125 and ADR-126 already govern the required Go gates and the architecture model.
 This change needs no new decision record, schema or policy rule.
 
 ## References

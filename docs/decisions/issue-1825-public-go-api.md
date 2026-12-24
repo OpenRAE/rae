@@ -20,7 +20,7 @@ Realization designation queries use retained expansion metadata before instantia
 It remains the single product module in this repository.
 For example, `RAE/contract/admission` expands to `github.com/OpenRAE/rae/implementations/go/contract/admission`.
 `RUNTIME` identifies the execution side of the original extraction plan.
-The [SDL consumer boundary](adrs/adr-124-go-architecture-model.md#sdl-consumer-boundary-for-1897) excludes these entries from the SDL API.
+The [SDL consumer boundary](adrs/adr-126-go-architecture-model.md#sdl-consumer-boundary-for-1897) excludes these entries from the SDL API.
 They do not select a runtime.
 
 All package suffixes below are fixed.
@@ -320,6 +320,7 @@ Both return `Compilation`, preserving the compiled document, diagnostics and res
 `planning.Plan` retains ordinary planning with an already admitted manifest.
 Compilation and planning remain separate operations and perform no execution.
 Both planning functions take explicit `planning.Options`.
+`planning.CopyTarget` checks and copies a scope and its artifact availability.
 The snapshot is the predecessor for reconciliation; nil retains the existing empty-snapshot default.
 `Scope` retains optional target, run and instantiation IDs.
 
@@ -529,6 +530,7 @@ Services admit, configure, observe, capture, clean up, stop and verify.
 Retry preparation remains a separately checked optional protocol.
 They do not allocate runs, choose retries or drive phases.
 `trial.RealizeEntry` retains the pure single-entry realization and its planner-issued plan; it imports no runtime code.
+`trial.NewBatchInstantiator` and `trial.NewBatchRealizer` admit one plan and its family, then accept only an entry identifier.
 
 `BindSequence` accepts run/experiment kind, owned scope, execution ID, worker ID, state queue and bounded delivery timing.
 A run requires its exact valid planner artifact and matching target manifest.

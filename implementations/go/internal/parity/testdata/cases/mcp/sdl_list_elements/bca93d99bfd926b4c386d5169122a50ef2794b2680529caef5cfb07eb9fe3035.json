@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "red-agent"
-        ],
-        "content": [
-          "briefing"
-        ],
-        "entities": [
-          "red-team"
-        ],
-        "events": [
-          "briefing-event"
-        ],
-        "injects": [
-          "briefing-inject"
-        ],
-        "nodes": [
-          "web"
-        ],
-        "scripts": [
-          "briefing-script"
-        ],
-        "stories": [
-          "briefing-story"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

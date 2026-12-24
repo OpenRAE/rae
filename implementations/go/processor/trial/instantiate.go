@@ -1,6 +1,7 @@
 package trial
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -32,39 +33,94 @@ type instantiationProvenance struct {
 	Bindings     []bindingProvenance   `json:"bindings"`
 }
 
+// sealedPlan is one admitted plan that a batch owns. Batch calls only read it.
+type sealedPlan struct {
+	owner    *admission.Validator
+	document trialPlan
+}
+
+// planInstantiator holds the plan-wide facts of one admitted plan and family.
+type planInstantiator struct {
+	sealedPlan
+
+	family       sdl.Scenario
+	name, digest string
+}
+
+// NewBatchInstantiator admits a complete plan and its family one time. The
+// returned function instantiates one entry and is safe for concurrent calls.
+// A later change to the plan by the caller does not change a result.
+func NewBatchInstantiator(plan binding.AdmittedTrialPlanV1, family sdl.Scenario) (func(entryID string) (sdl.InstantiatedScenario, error), error) {
+	sealed, err := sealPlan(plan)
+	if err != nil {
+		return nil, err
+	}
+	batch, err := newPlanInstantiator(sealed, family)
+	if err != nil {
+		return nil, err
+	}
+	return batch.instantiate, nil
+}
+
 // InstantiateEntry consumes recorded outcomes only after whole-plan admission.
 //
 //nolint:ireturn // The native SDL owner issues the opaque concrete scenario.
 func InstantiateEntry(plan binding.AdmittedTrialPlanV1, entryID string, family sdl.Scenario) (sdl.InstantiatedScenario, error) {
-	admitted, err := admitPlan(plan)
+	instantiate, err := NewBatchInstantiator(plan, family)
 	if err != nil {
 		return nil, err
+	}
+	return instantiate(entryID)
+}
+
+func sealPlan(plan binding.AdmittedTrialPlanV1) (sealedPlan, error) {
+	admitted, err := admitPlan(plan)
+	if err != nil {
+		return sealedPlan{}, err
 	}
 	owner, err := trialOwner()
 	if err != nil {
-		return nil, err
+		return sealedPlan{}, err
 	}
 	raw, err := admission.TrialPlanProjection(owner, admitted, trialIngress())
 	if err != nil {
-		return nil, err
+		return sealedPlan{}, err
 	}
-	var document trialPlan
-	if decode(raw, &document) != nil {
-		return nil, trialInvalid()
+	sealed := sealedPlan{owner: owner}
+	if decode(raw, &sealed.document) != nil {
+		return sealedPlan{}, trialInvalid()
 	}
+	return sealed, nil
+}
+
+func (p sealedPlan) entry(id string) (trialEntry, error) {
+	entry, present := p.document.Entries[id]
+	if !present {
+		return trialEntry{}, fault.New(fault.NotFound, "trial-entry-not-found", nil)
+	}
+	return entry, nil
+}
+
+func newPlanInstantiator(sealed sealedPlan, family sdl.Scenario) (planInstantiator, error) {
 	var refs inputReferences
-	if decode(document.Refs, &refs) != nil {
-		return nil, trialInvalid()
+	if decode(sealed.document.Refs, &refs) != nil {
+		return planInstantiator{}, trialInvalid()
 	}
-	name, digest, err := instantiationFamily(refs.Family, family)
+	name, digest, err := instantiationFamily(refs.Family, sealed.document.Parallelism, family)
+	if err != nil {
+		return planInstantiator{}, err
+	}
+	return planInstantiator{sealedPlan: sealed, family: family, name: name, digest: digest}, nil
+}
+
+//nolint:ireturn // The native SDL owner issues the opaque concrete scenario.
+func (p planInstantiator) instantiate(entryID string) (sdl.InstantiatedScenario, error) {
+	entry, err := p.entry(entryID)
 	if err != nil {
 		return nil, err
 	}
-	entry, present := document.Entries[entryID]
-	if !present {
-		return nil, fault.New(fault.NotFound, "trial-entry-not-found", nil)
-	}
-	provenance := instantiationProvenance{FamilyID: name, FamilyDigest: digest, PlanID: document.ID, PlanDigest: document.Digest, EntryID: entry.ID, EntryDigest: entry.Digest, RunID: entry.RunID, Coordinate: entry.Coordinate, Selections: []selectionProvenance{}, Bindings: []bindingProvenance{}}
+	document, owner, family := p.document, p.owner, p.family
+	provenance := instantiationProvenance{FamilyID: p.name, FamilyDigest: p.digest, PlanID: document.ID, PlanDigest: document.Digest, EntryID: entry.ID, EntryDigest: entry.Digest, RunID: entry.RunID, Coordinate: entry.Coordinate, Selections: []selectionProvenance{}, Bindings: []bindingProvenance{}}
 	outcomes, err := recordEntryProvenance(owner, family, entry, &provenance)
 	if err != nil {
 		return nil, err
@@ -80,7 +136,7 @@ func InstantiateEntry(plan binding.AdmittedTrialPlanV1, entryID string, family s
 	return sdl.Select(family, selected, trial)
 }
 
-func instantiationFamily(ref reference, family sdl.Scenario) (string, string, error) {
+func instantiationFamily(ref reference, parallelism json.RawMessage, family sdl.Scenario) (string, string, error) {
 	digest, err := sdl.CanonicalDigest(family)
 	if err != nil {
 		return "", "", err
@@ -90,7 +146,8 @@ func instantiationFamily(ref reference, family sdl.Scenario) (string, string, er
 		return "", "", err
 	}
 	var metadata struct {
-		Name string `json:"name"`
+		Name        string          `json:"name"`
+		Parallelism json.RawMessage `json:"trial_parallelism"`
 	}
 	if decode(raw, &metadata) != nil {
 		return "", "", trialInvalid()
@@ -98,8 +155,29 @@ func instantiationFamily(ref reference, family sdl.Scenario) (string, string, er
 	if ref.ID != metadata.Name || text(ref.Digest) != digest {
 		return "", "", trialInvalid()
 	}
+	same, err := sameParallelism(parallelism, metadata.Parallelism)
+	if err != nil {
+		return "", "", err
+	}
+	if !same {
+		return "", "", trialInvalid()
+	}
 	return metadata.Name, digest, nil
 }
+
+// sameParallelism compares two authored values. An absent value equals null.
+func sameParallelism(plan, family json.RawMessage) (bool, error) {
+	if isNull(plan) || isNull(family) {
+		return isNull(plan) == isNull(family), nil
+	}
+	left, err := canonical(plan)
+	if err != nil {
+		return false, err
+	}
+	right, err := canonical(family)
+	return bytes.Equal(left, right), err
+}
+
 func recordEntryProvenance(owner *admission.Validator, family sdl.Scenario, entry trialEntry, provenance *instantiationProvenance) (map[string]selectionOutcome, error) {
 	outcomes := map[string]selectionOutcome{}
 	for _, selection := range entry.Selections {

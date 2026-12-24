@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/behavior_specifications/red-scan-behavior/extensions",
-            "range": {
-              "end": {
-                "column": 1,
-                "line": 124
-              },
-              "start": {
-                "column": 7,
-                "line": 122
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

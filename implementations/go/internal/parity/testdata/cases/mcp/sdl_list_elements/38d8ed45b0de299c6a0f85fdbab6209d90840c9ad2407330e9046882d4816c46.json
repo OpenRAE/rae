@@ -26,22 +26,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "infrastructure": [
-          "security-net",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ],
-        "nodes": [
-          "security-net",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -39,7 +39,10 @@ func connect(t *testing.T, s *Server) *sdk.ClientSession {
 	serverIn, clientOut := io.Pipe()
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- s.Serve(ctx, serverIn, serverOut) }()
+	go func() {
+		err := s.Serve(ctx, serverIn, serverOut)
+		done <- errors.Join(err, serverOut.Close())
+	}()
 	client := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil)
 	session, err := client.Connect(ctx, &sdk.IOTransport{Reader: clientIn, Writer: clientOut}, nil)
 	if err != nil {
@@ -62,7 +65,7 @@ func connect(t *testing.T, s *Server) *sdk.ClientSession {
 	return session
 }
 
-func text(t *testing.T, result *sdk.CallToolResult) string {
+func content(t *testing.T, result *sdk.CallToolResult) string {
 	t.Helper()
 	if len(result.Content) != 1 {
 		t.Fatalf("content items = %d", len(result.Content))
@@ -79,7 +82,7 @@ func text(t *testing.T, result *sdk.CallToolResult) string {
 func TestSessionInitializationKeepsTheServerIdentity(t *testing.T) {
 	session := connect(t, server(t))
 	init := session.InitializeResult()
-	if init.ServerInfo.Name != "raes" || init.ServerInfo.Version != "12.0.0" {
+	if init.ServerInfo.Name != "raes" || init.ServerInfo.Version != serverVersion {
 		t.Fatalf("server info = %+v", init.ServerInfo)
 	}
 	if init.Instructions != instructions || !strings.HasSuffix(init.Instructions, "to check it.") || !strings.Contains(init.Instructions, "agentic environments") || !strings.Contains(init.Instructions, "authored scenario") {
@@ -93,13 +96,13 @@ func TestSessionInitializationKeepsTheServerIdentity(t *testing.T) {
 	if err = json.Unmarshal(caps, &advertised); err != nil {
 		t.Fatal(err)
 	}
-	if !cmp.Equal(advertised, map[string]any{"prompts": map[string]any{}, "resources": map[string]any{}, "tools": map[string]any{}}) {
+	if !cmp.Equal(advertised, map[string]any{"tools": map[string]any{}}) {
 		t.Fatalf("capabilities = %s", caps)
 	}
 }
 
 // TestToolListMatchesTheRecordedRegistry compares discovery with the frozen
-// mcp-schema registry: names, input schemas and output schemas.
+// mcp-schema registry: names and input schemas.
 func TestToolListMatchesTheRecordedRegistry(t *testing.T) {
 	raw, err := os.ReadFile("testdata/registry.json")
 	if err != nil {
@@ -119,7 +122,7 @@ func TestToolListMatchesTheRecordedRegistry(t *testing.T) {
 	}
 	got := map[string]any{}
 	for _, tool := range listed.Tools {
-		encoded, err := json.Marshal(map[string]any{"name": tool.Name, "inputSchema": tool.InputSchema, "outputSchema": tool.OutputSchema})
+		encoded, err := json.Marshal(map[string]any{"name": tool.Name, "inputSchema": tool.InputSchema})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,6 +131,9 @@ func TestToolListMatchesTheRecordedRegistry(t *testing.T) {
 			t.Fatal(err)
 		}
 		got[tool.Name] = withoutProse(value)
+		if tool.OutputSchema != nil {
+			t.Errorf("%s has an output schema", tool.Name)
+		}
 		if tool.Description == "" {
 			t.Errorf("%s has no description", tool.Name)
 		}
@@ -168,15 +174,14 @@ func withoutProse(value any) any {
 	return value
 }
 
-// TestToolCallCarriesTheTextTwice checks the success shape: one text item
-// and the same text in structuredContent.result.
-func TestToolCallCarriesTheTextTwice(t *testing.T) {
+// TestToolCallCarriesOnlyText checks the success shape: one text item and no
+// structured content.
+func TestToolCallCarriesOnlyText(t *testing.T) {
 	result, err := connect(t, server(t)).CallTool(t.Context(), &sdk.CallToolParams{Name: "sdl_overview"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	structured, _ := result.StructuredContent.(map[string]any)
-	if result.IsError || structured["result"] != text(t, result) || !strings.Contains(text(t, result), "SDL") {
+	if result.IsError || result.StructuredContent != nil || content(t, result) == "" || !strings.Contains(content(t, result), "SDL") {
 		t.Fatalf("result = %+v", result)
 	}
 }
@@ -194,14 +199,15 @@ func TestArgumentErrorsNameFieldsWithoutValues(t *testing.T) {
 		{"sdl_validate", map[string]any{"sdl_content": secret}, "Invalid arguments for tool sdl_validate: sdl_content: expected string (string_type)"},
 		{"experiment_validate", map[string]any{"spec_content": secret}, "Invalid arguments for tool experiment_validate: spec_content: expected string (string_type)"},
 		{"sdl_validate", map[string]any{"unexpected": sentinel}, "Invalid arguments for tool sdl_validate: sdl_content: expected string (missing)"},
+		{"sdl_validate", map[string]any{"sdl_content": "name: a", sentinel: sentinel}, "Invalid arguments for tool sdl_validate: arguments do not match the tool input schema"},
 	}
 	for _, c := range cases {
 		result, err := session.CallTool(t.Context(), &sdk.CallToolParams{Name: c.tool, Arguments: c.arguments})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !result.IsError || text(t, result) != c.want {
-			t.Errorf("%s: %q", c.tool, text(t, result))
+		if !result.IsError || content(t, result) != c.want {
+			t.Errorf("%s: %q", c.tool, content(t, result))
 		}
 	}
 	for _, tool := range server(t).tools {
@@ -223,7 +229,7 @@ func checkValueFreeArgumentError(t *testing.T, session *sdk.ClientSession, tool 
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := text(t, result)
+	got := content(t, result)
 	if !result.IsError || !strings.HasPrefix(got, "Invalid arguments for tool "+tool.Name+": ") {
 		t.Errorf("%s: %q", tool.Name, got)
 	}
@@ -246,7 +252,7 @@ func TestUnknownToolIsAToolError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !result.IsError || !strings.Contains(text(t, result), "Unknown tool: no_such_tool") {
+	if !result.IsError || !strings.Contains(content(t, result), "Unknown tool: no_such_tool") {
 		t.Fatalf("result = %+v", result)
 	}
 }
@@ -333,11 +339,11 @@ func TestDecoderLimitsAreInvalidJSON(t *testing.T) {
 // TestLargeFrameReachesTheToolLimit checks that a frame below the transport
 // bound reaches the tool, which refuses the oversized input as text.
 func TestLargeFrameReachesTheToolLimit(t *testing.T) {
-	result, err := connect(t, server(t)).CallTool(t.Context(), &sdk.CallToolParams{Name: "sdl_summarize", Arguments: map[string]any{"sdl_content": strings.Repeat("\x01", 1<<20)}})
+	result, err := connect(t, server(t)).CallTool(t.Context(), &sdk.CallToolParams{Name: "sdl_summarize", Arguments: map[string]any{"sdl_content": strings.Repeat("\x01", 160_000)}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.IsError || !strings.Contains(text(t, result), "INPUT TOO LARGE") || maxFrameBytes < 6*(1<<20) {
+	if result.IsError || !strings.Contains(content(t, result), "INPUT TOO LARGE") {
 		t.Fatalf("result = %+v", result)
 	}
 }

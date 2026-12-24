@@ -8,6 +8,9 @@ reports, so the Go owner needs the same ordered labels.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
@@ -15,11 +18,10 @@ import types
 import typing
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+from pydantic import BaseModel, TypeAdapter, ValidationError
+from raes.scenario import Scenario
 
-from pydantic import BaseModel, TypeAdapter, ValidationError  # noqa: E402
-from raes.scenario import Scenario  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 SCHEMA = ROOT / "contracts/schemas/sdl/sdl-authoring-input-v1.json"
 OUTPUT = ROOT / "implementations/go/contract/validation/sdl-union-labels.json"

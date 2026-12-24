@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/action_contracts/scan/preconditions/0/precondition_class",
-            "range": {
-              "end": {
-                "column": 42,
-                "line": 21
-              },
-              "start": {
-                "column": 29,
-                "line": 21
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

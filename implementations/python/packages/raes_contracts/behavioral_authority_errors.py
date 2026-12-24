@@ -1,6 +1,6 @@
 """Typed failures of the packaged behavioral-relation profile and catalog authorities (ADR-116).
 
-A request can name a profile, a profile revision or a catalog revision that RAES
+A request can name a profile, a profile revision or a catalog revision that OpenRAE
 does not package. The caller can correct that request, so it is an input refusal.
 A packaged profile or catalog that does not load is a damaged installation. The
 loaders check strict JSON, the contract and the registry identity of the

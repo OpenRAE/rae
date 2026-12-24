@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from pydantic import ConfigDict, model_validator
+from pydantic import model_validator
 
-from .base import ContractModel
+from .._validation import require_sorted_unique
+from .base import FrozenContractModel
 from .participant_control_applicability import ParticipantControlRequestV2Model, control_digest
-from .participant_control_coordinates import ControlRefs, require_unique
+from .participant_control_coordinates import ControlRefs, require_unique_control_identities
 from .participant_control_decisions_v2 import ControlEffectPlanV2Model, base_parent_disposition_v2
 from .participant_control_invocation import (
     ControlLostAdviceV2Model,
@@ -21,8 +22,7 @@ from .participant_control_support_v2 import ControlSupportAssessmentV2Model, adm
 _INPUT_PREFIX = "input:"
 
 
-class ControlCompositionV2Model(ContractModel):
-    model_config = ConfigDict(frozen=True)
+class ControlCompositionV2Model(FrozenContractModel):
     rule_revision: Literal["participant-control-applicability/rev1"]
     disposition: Literal["eligible", "deny", "withhold", "unsupported", "stale", "weakened", "failed", "conflict"]
     blockers: ControlRefs
@@ -32,8 +32,7 @@ class ControlCompositionV2Model(ContractModel):
     @model_validator(mode="after")
     def _canonical(self) -> Self:
         for values in (self.blockers, self.contributing_result_ids, self.lost_advice_slot_ids):
-            if values != tuple(sorted(set(values))):
-                raise ValueError("composition evidence must be canonical and unique")
+            require_sorted_unique(values, "composition evidence must be canonical and unique")
         return self
 
 
@@ -65,9 +64,9 @@ def derive_control_composition_v2(
     results = tuple(ControlMechanismResultV2Model.model_validate(item) for item in results)
     support = tuple(ControlSupportAssessmentV2Model.model_validate(item) for item in support)
     lost_advice = tuple(ControlLostAdviceV2Model.model_validate(item) for item in lost_advice)
-    require_unique(tuple(item.slot_id for item in results))
-    require_unique(tuple((item.obligation_id, item.instance_id) for item in support))
-    require_unique(tuple(item.slot_id for item in lost_advice))
+    require_unique_control_identities(tuple(item.slot_id for item in results))
+    require_unique_control_identities(tuple((item.obligation_id, item.instance_id) for item in support))
+    require_unique_control_identities(tuple(item.slot_id for item in lost_advice))
     validate_control_support_v2(request, support)
     failed_optional = _validate_lost_advice(request, results, lost_advice)
     blockers, causes = _composition_causes(request, results, support, effect_plan)
@@ -92,7 +91,7 @@ def validate_control_support_v2(
     request: ParticipantControlRequestV2Model, support: tuple[ControlSupportAssessmentV2Model, ...]
 ) -> None:
     """Validate total required support before any provider consumes an input."""
-    require_unique(tuple((item.obligation_id, item.instance_id) for item in support))
+    require_unique_control_identities(tuple((item.obligation_id, item.instance_id) for item in support))
     if {(item.obligation_id, item.instance_id) for item in support} != _required_support_keys(request):
         raise ValueError("participant control required support coverage is incomplete")
     _validate_support_bindings(request, support)

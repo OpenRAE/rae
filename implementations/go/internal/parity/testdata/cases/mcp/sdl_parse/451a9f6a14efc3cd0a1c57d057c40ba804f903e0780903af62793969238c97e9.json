@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "wxfvt3mm",
-          "populated_sections": {
-            "accounts": 4,
-            "features": 2,
-            "infrastructure": 4,
-            "nodes": 4,
-            "relationships": 2
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

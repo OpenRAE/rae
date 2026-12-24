@@ -12,7 +12,7 @@ import (
 const relatedWorkStart = "<!-- related-work-comparison:start -->"
 const relatedWorkEnd = "<!-- related-work-comparison:end -->"
 
-var relatedWorkFormerName = regexp.MustCompile(`\bA` + `CES\b`)
+var relatedWorkFormerName = regexp.MustCompile(`\b(?:A` + `CES|RAES)\b`)
 
 func (b *relatedWorkBundle) render() (string, error) {
 	systems, systemsOK := scientificRows(b.protocol.get("systems"))
@@ -35,7 +35,7 @@ func (b *relatedWorkBundle) render() (string, error) {
 	lines := []string{
 		relatedWorkStart,
 		"Frozen snapshot: `" + scientificString(b.snapshot, "snapshot_id") + "` under protocol `" + scientificString(b.protocol, "revision") + "`.",
-		"Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong;",
+		"Scores are axis-specific ordinal evidence levels: 0 absent, 1 limited, 2 substantial, 3 strong.",
 		"`oos` means the axis is outside the system's declared scope and is never treated as zero.",
 		"",
 		relatedWorkRow(headings),
@@ -59,8 +59,12 @@ func (b *relatedWorkBundle) render() (string, error) {
 	lines = append(lines, "", "### Evidence-bounded findings", "")
 	title := cases.Title(language.English)
 	for _, claim := range claims {
+		statement, err := relatedWorkStatement(claim, names)
+		if err != nil {
+			return "", err
+		}
 		kind := title.String(strings.ReplaceAll(scientificString(claim, researchKindField), "-", " "))
-		line := "- **" + kind + ".** Evidence status: `" + scientificString(claim, researchEvidenceStatusField) + "`. " + relatedWorkCurrentName(scientificString(claim, "statement"))
+		line := "- **" + kind + ".** Evidence status: `" + scientificString(claim, researchEvidenceStatusField) + "`. " + statement
 		lines = append(lines, line)
 	}
 	lines = append(lines, "", "### Sensitivity of scenario-authoring rankings", "", "| Weight profile | First-ranked system | Recorded totals |", "| --- | --- | --- |")
@@ -69,11 +73,69 @@ func (b *relatedWorkBundle) render() (string, error) {
 		return "", err
 	}
 	lines = append(lines, weights...)
-	lines = append(lines, "", "### RAES delivery limits retained in the matrix", "")
+	lines = append(lines, "", "### OpenRAE delivery limits retained in the matrix", "")
 	lines = append(lines, relatedWorkRenderLimits(observations, labels)...)
 	lines = append(lines, "", "Cell rationales, exact source locators, task walkthroughs, and source digests are in the",
 		"[frozen extraction snapshot](../../research/related-work-comparison/extraction-snapshot-2026-07-13.json).", relatedWorkEnd)
 	return strings.Join(lines, "\n"), nil
+}
+
+// relatedWorkStatement gives two frozen derivations in short sentences. The
+// analysis check binds each frozen statement to the same derivation.
+func relatedWorkStatement(claim *mapping, names map[string]string) (string, error) {
+	switch scientificString(claim, researchKindField) {
+	case "maturity-governance":
+		return relatedWorkMaturityStatement(object(claim.get("derivation")), names)
+	case "sensitivity":
+		return relatedWorkSensitivityStatement(object(claim.get("derivation")), names)
+	default:
+		return relatedWorkCurrentName(scientificString(claim, "statement")), nil
+	}
+}
+
+func relatedWorkMaturityStatement(derivation *mapping, names map[string]string) (string, error) {
+	rows, _ := scientificRows(derivation.get("comparisons"))
+	comparisons := map[string]*mapping{}
+	for _, row := range rows {
+		comparisons[scientificString(row, "left_system_id")] = row
+	}
+	left := map[string]string{}
+	for _, id := range []string{relatedWorkCACAOV2, "cyber-fom", relatedWorkCybORG, "ocr-sdl"} {
+		row, present := comparisons[id]
+		if !present {
+			return "", errors.New("publication requires each recorded maturity comparison")
+		}
+		left[id] = relatedWorkSystemName(id, names) + " records level " + pythonStr(row.get("left_score"))
+	}
+	right := func(id string) string {
+		row := comparisons[id]
+		return relatedWorkSystemName(scientificString(row, "right_system_id"), names) + " records level " + pythonStr(row.get("right_score"))
+	}
+	return right(relatedWorkCACAOV2) + " for governance and community. " + left[relatedWorkCACAOV2] + " and " + left["cyber-fom"] + " on that axis. " +
+		right(relatedWorkCybORG) + " for implementation maturity. " + left[relatedWorkCybORG] + " and " + left["ocr-sdl"] + " on that axis. " +
+		"These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.", nil
+}
+
+func relatedWorkSensitivityStatement(derivation *mapping, names map[string]string) (string, error) {
+	winners := object(derivation.get("profile_winners"))
+	first := map[string]string{}
+	for _, profile := range []string{"breadth-and-composition", "formal-rigor", "maturity-and-governance"} {
+		id := scientificString(winners, profile)
+		if id == "" {
+			return "", errors.New("publication requires each recorded profile winner")
+		}
+		first[profile] = relatedWorkSystemName(id, names)
+	}
+	return "Across the declared scenario-authoring profiles, breadth and composition ranks " + first["breadth-and-composition"] +
+		" first, formal rigor ranks " + first["formal-rigor"] + " first, and maturity and governance ranks " + first["maturity-and-governance"] +
+		" first. This observed reversal prohibits a weight-independent winner claim.", nil
+}
+
+func relatedWorkSystemName(id string, names map[string]string) string {
+	if name, known := names[id]; known {
+		return name
+	}
+	return id
 }
 
 func relatedWorkRenderWeights(profiles []*mapping, names map[string]string) ([]string, error) {
@@ -128,5 +190,5 @@ func relatedWorkDisplayScore(raw any) string {
 }
 
 func relatedWorkCurrentName(text string) string {
-	return relatedWorkFormerName.ReplaceAllString(text, "RAES")
+	return relatedWorkFormerName.ReplaceAllString(text, "OpenRAE")
 }

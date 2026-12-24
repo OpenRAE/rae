@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from tools import REPO_ROOT
 from tools import verified_tool_installation as installation
 from tools.maintained_client_acquisition import acquire_locked_bytes
 from tools.tool_versions import DOC_TOOLS_VERSION, STE_VERSION
@@ -15,8 +16,6 @@ from tools.tooling_policy_gate import (
     host_platform_id,
     load_tooling_artifact_selection,
 )
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _ensure_dependency(repo_root: Path, artifact_id: str, version: str, local_input: Path | None) -> Path:

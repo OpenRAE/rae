@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Hashable, Iterable
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, model_serializer, model_validator
@@ -96,7 +96,7 @@ class TrialInstantiationProvenance(FrozenPhaseModel):
         return self
 
 
-class BindingOrigin(str, Enum):
+class BindingOrigin(StrEnum):
     """Why a concrete parameter value was selected."""
 
     PROVIDED = "provided"

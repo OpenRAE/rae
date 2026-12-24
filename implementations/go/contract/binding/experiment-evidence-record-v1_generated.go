@@ -28,7 +28,7 @@ type ExperimentEvidenceRecordV1 struct {
 	TypedDescription      Field[json.RawMessage]           "json:\"typed_description,omitzero\""
 }
 
-type d8e8bc266e546b39e3a7b83 struct {
+type d8e8bc266e51419e6f495f0 struct {
 	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
 	RefId      Field[string]          "json:\"ref_id,omitzero\""
 	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
@@ -36,7 +36,7 @@ type d8e8bc266e546b39e3a7b83 struct {
 	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
 }
 
-type d8e8bc266e57309c63d7f9b d8e8bc266e546b39e3a7b83
+type d8e8bc266e57309c63d7f9b d8e8bc266e51419e6f495f0
 
 type d8e8bc266e5772e8ff1c093 d8e8bc266e5b656335ed92d
 

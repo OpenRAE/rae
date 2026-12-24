@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Invalid JSON in parameters_json": "the document exceeds the decoder limits."
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -2,7 +2,7 @@
   "args": [],
   "command": "sdl_get_element",
   "files": {
-    "arguments.json": "sha256:6fd157a6851c2dcd95108937e59db7a53b43ffd11e2ad05b05e567e8cfdeb1a2"
+    "arguments.json": "sha256:e305cd9409976323047e5bf7dac8043d460112ea1ee4524c01f9998d6edeaa40"
   },
   "name": "examples/scenarios/techvault-guest-certified.sdl.yaml",
   "result": {
@@ -13,9 +13,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": null
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

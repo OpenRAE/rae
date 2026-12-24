@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.identifier.invalid",
-            "path": "/nodes/techvault-kali/runtime/ssh_servers/0/ssh_server_id",
-            "range": {
-              "end": {
-                "column": 38,
-                "line": 16
-              },
-              "start": {
-                "column": 26,
-                "line": 16
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -1,0 +1,89 @@
+{
+  "schema_version": "raes-native-build-review/v1",
+  "component_id": "cffi",
+  "version": "2.0.0",
+  "target": "linux-x86_64-cp314",
+  "status": "reviewed",
+  "inspection": "Inspect all RECORD-owned ELF files without loading them. Verify RECORD hashes and sizes; record readelf -d for each file. Preserve exact supplier metadata, license files and supplied SBOMs.",
+  "readelf_version": "GNU readelf (GNU Binutils for Ubuntu) 2.42",
+  "supplier_metadata": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/cffi-2.0.0.dist-info/METADATA",
+    "sha256": "b98ce7e3417af089bc12d5c73412d9b3b1683ccf8ec73c986c35ac8c9be1ba39",
+    "size": 2559,
+    "record_sha256_verified": true,
+    "text": "Metadata-Version: 2.4\nName: cffi\nVersion: 2.0.0\nSummary: Foreign Function Interface for Python calling C code.\nAuthor: Armin Rigo, Maciej Fijalkowski\nMaintainer: Matt Davis, Matt Clay, Matti Picus\nLicense-Expression: MIT\nProject-URL: Documentation, https://cffi.readthedocs.io/\nProject-URL: Changelog, https://cffi.readthedocs.io/en/latest/whatsnew.html\nProject-URL: Downloads, https://github.com/python-cffi/cffi/releases\nProject-URL: Contact, https://groups.google.com/forum/#!forum/python-cffi\nProject-URL: Source Code, https://github.com/python-cffi/cffi\nProject-URL: Issue Tracker, https://github.com/python-cffi/cffi/issues\nClassifier: Programming Language :: Python\nClassifier: Programming Language :: Python :: 3\nClassifier: Programming Language :: Python :: 3.9\nClassifier: Programming Language :: Python :: 3.10\nClassifier: Programming Language :: Python :: 3.11\nClassifier: Programming Language :: Python :: 3.12\nClassifier: Programming Language :: Python :: 3.13\nClassifier: Programming Language :: Python :: 3.14\nClassifier: Programming Language :: Python :: Free Threading :: 2 - Beta\nClassifier: Programming Language :: Python :: Implementation :: CPython\nRequires-Python: >=3.9\nDescription-Content-Type: text/markdown\nLicense-File: LICENSE\nLicense-File: AUTHORS\nRequires-Dist: pycparser; implementation_name != \"PyPy\"\nDynamic: license-file\n\n[![GitHub Actions Status](https://github.com/python-cffi/cffi/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/python-cffi/cffi/actions/workflows/ci.yaml?query=branch%3Amain++)\n[![PyPI version](https://img.shields.io/pypi/v/cffi.svg)](https://pypi.org/project/cffi)\n[![Read the Docs](https://img.shields.io/badge/docs-latest-blue.svg)][Documentation]\n\n\nCFFI\n====\n\nForeign Function Interface for Python calling C code.\n\nPlease see the [Documentation] or uncompiled in the `doc/` subdirectory.\n\nDownload\n--------\n\n[Download page](https://github.com/python-cffi/cffi/releases)\n\nSource Code\n-----------\n\nSource code is publicly available on\n[GitHub](https://github.com/python-cffi/cffi).\n\nContact\n-------\n\n[Mailing list](https://groups.google.com/forum/#!forum/python-cffi)\n\nTesting/development tips\n------------------------\n\nAfter `git clone` or `wget && tar`, we will get a directory called `cffi` or `cffi-x.x.x`. we call it `repo-directory`. To run tests under CPython, run the following in the `repo-directory`:\n\n    pip install pytest\n    pip install -e .  # editable install of CFFI for local development\n    pytest src/c/ testing/\n\n[Documentation]: http://cffi.readthedocs.org/\n"
+  },
+  "supplier_record": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/cffi-2.0.0.dist-info/RECORD",
+    "sha256": "fb4226fc50dc257b45d5a7cc9a1bf49cde9ae4d701405402a5c4033477007ec7",
+    "text": "_cffi_backend.cpython-314-x86_64-linux-gnu.so,sha256=IC779uqgG6Lc-DPt98a_lEnFmcODSBaaWDhkt5YCnYc,344664\ncffi-2.0.0.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2\ncffi-2.0.0.dist-info/METADATA,sha256=uYzn40F68Im8EtXHNBLZs7FoPM-OxzyYbDWsjJvhujk,2559\ncffi-2.0.0.dist-info/RECORD,,\ncffi-2.0.0.dist-info/REQUESTED,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0\ncffi-2.0.0.dist-info/WHEEL,sha256=89M_z4WU4NdsrUE_fycOqZb9IBH4u1jBOWPYOzOuUsU,151\ncffi-2.0.0.dist-info/entry_points.txt,sha256=y6jTxnyeuLnL-XJcDv8uML3n6wyYiGRg8MTp_QGJ9Ho,75\ncffi-2.0.0.dist-info/licenses/AUTHORS,sha256=KmemC7-zN1nWfWRf8TG45ta8TK_CMtdR_Kw-2k0xTMg,208\ncffi-2.0.0.dist-info/licenses/LICENSE,sha256=W6JN3FcGf5JJrdZEw6_EGl1tw34jQz73Wdld83Cwr2M,1123\ncffi-2.0.0.dist-info/top_level.txt,sha256=rE7WR3rZfNKxWI9-jn6hsHCAl7MDkB-FmuQbxWjFehQ,19\ncffi/__init__.py,sha256=-ksBQ7MfDzVvbBlV_ftYBWAmEqfA86ljIzMxzaZeAlI,511\ncffi/_cffi_errors.h,sha256=zQXt7uR_m8gUW-fI2hJg0KoSkJFwXv8RGUkEDZ177dQ,3908\ncffi/_cffi_include.h,sha256=Exhmgm9qzHWzWivjfTe0D7Xp4rPUkVxdNuwGhMTMzbw,15055\ncffi/_embedding.h,sha256=Ai33FHblE7XSpHOCp8kPcWwN5_9BV14OvN0JVa6ITpw,18786\ncffi/_imp_emulation.py,sha256=RxREG8zAbI2RPGBww90u_5fi8sWdahpdipOoPzkp7C0,2960\ncffi/_shimmed_dist_utils.py,sha256=Bjj2wm8yZbvFvWEx5AEfmqaqZyZFhYfoyLLQHkXZuao,2230\ncffi/api.py,sha256=alBv6hZQkjpmZplBphdaRn2lPO9-CORs_M7ixabvZWI,42169\ncffi/backend_ctypes.py,sha256=h5ZIzLc6BFVXnGyc9xPqZWUS7qGy7yFSDqXe68Sa8z4,42454\ncffi/cffi_opcode.py,sha256=JDV5l0R0_OadBX_uE7xPPTYtMdmpp8I9UYd6av7aiDU,5731\ncffi/commontypes.py,sha256=7N6zPtCFlvxXMWhHV08psUjdYIK2XgsN3yo5dgua_v4,2805\ncffi/cparser.py,sha256=QUTfmlL-aO-MYR8bFGlvAUHc36OQr7XYLe0WLkGFjRo,44790\ncffi/error.py,sha256=v6xTiS4U0kvDcy4h_BDRo5v39ZQuj-IMRYLv5ETddZs,877\ncffi/ffiplatform.py,sha256=avxFjdikYGJoEtmJO7ewVmwG_VEVl6EZ_WaNhZYCqv4,3584\ncffi/lock.py,sha256=l9TTdwMIMpi6jDkJGnQgE9cvTIR7CAntIJr8EGHt3pY,747\ncffi/model.py,sha256=W30UFQZE73jL5Mx5N81YT77us2W2iJjTm0XYfnwz1cg,21797\ncffi/parse_c_type.h,sha256=OdwQfwM9ktq6vlCB43exFQmxDBtj2MBNdK8LYl15tjw,5976\ncffi/pkgconfig.py,sha256=LP1w7vmWvmKwyqLaU1Z243FOWGNQMrgMUZrvgFuOlco,4374\ncffi/recompiler.py,sha256=78J6lMEEOygXNmjN9-fOFFO3j7eW-iFxSrxfvQb54bY,65509\ncffi/setuptools_ext.py,sha256=0rCwBJ1W7FHWtiMKfNXsSST88V8UXrui5oeXFlDNLG8,9411\ncffi/vengine_cpy.py,sha256=oyQKD23kpE0aChUKA8Jg0e723foPiYzLYEdb-J0MiNs,43881\ncffi/vengine_gen.py,sha256=DUlEIrDiVin1Pnhn1sfoamnS5NLqfJcOdhRoeSNeJRg,26939\ncffi/verifier.py,sha256=oX8jpaohg2Qm3aHcznidAdvrVm5N4sQYG0a3Eo5mIl4,11182\n"
+  },
+  "supplier_wheel": {
+    "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/cffi-2.0.0.dist-info/WHEEL",
+    "sha256": "f3d33fcf8594e0d76cad413f7f270ea996fd2011f8bb58c13963d83b33ae52c5",
+    "size": 151,
+    "record_sha256_verified": true,
+    "text": "Wheel-Version: 1.0\nGenerator: setuptools (80.9.0)\nRoot-Is-Purelib: false\nTag: cp314-cp314-manylinux_2_17_x86_64\nTag: cp314-cp314-manylinux2014_x86_64\n\n"
+  },
+  "licenses": [
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/cffi-2.0.0.dist-info/licenses/LICENSE",
+      "sha256": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63",
+      "size": 1123,
+      "record_sha256_verified": true,
+      "member": "licenses/LICENSE",
+      "text": "\nExcept when otherwise stated (look for LICENSE files in directories or\ninformation at the beginning of each file) all software and\ndocumentation is licensed as follows: \n\n    MIT No Attribution\n\n    Permission is hereby granted, free of charge, to any person \n    obtaining a copy of this software and associated documentation \n    files (the \"Software\"), to deal in the Software without \n    restriction, including without limitation the rights to use, \n    copy, modify, merge, publish, distribute, sublicense, and/or \n    sell copies of the Software, and to permit persons to whom the \n    Software is furnished to do so.\n\n    THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS \n    OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, \n    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL \n    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER \n    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING \n    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER \n    DEALINGS IN THE SOFTWARE.\n\n"
+    }
+  ],
+  "sboms": [],
+  "binaries": [
+    {
+      "installed_path": "implementations/python/.venv/lib/python3.14/site-packages/_cffi_backend.cpython-314-x86_64-linux-gnu.so",
+      "record_member": "_cffi_backend.cpython-314-x86_64-linux-gnu.so",
+      "sha256": "202efbf6eaa01ba2dcf833edf7c6bf9449c599c38348169a583864b796029d87",
+      "size": 344664,
+      "record_sha256_verified": true,
+      "dt_needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "readelf_dynamic": "\nDynamic section at offset 0x45c68 contains 26 entries:\n  Tag        Type                         Name/Value\n 0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]\n 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]\n 0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]\n 0x000000000000000c (INIT)               0x8000\n 0x000000000000000d (FINI)               0x36554\n 0x0000000000000019 (INIT_ARRAY)         0x466f0\n 0x000000000000001b (INIT_ARRAYSZ)       8 (bytes)\n 0x000000000000001a (FINI_ARRAY)         0x466f8\n 0x000000000000001c (FINI_ARRAYSZ)       8 (bytes)\n 0x000000006ffffef5 (GNU_HASH)           0x298\n 0x0000000000000005 (STRTAB)             0x1d68\n 0x0000000000000006 (SYMTAB)             0x3a0\n 0x000000000000000a (STRSZ)              4431 (bytes)\n 0x000000000000000b (SYMENT)             24 (bytes)\n 0x0000000000000003 (PLTGOT)             0x47000\n 0x0000000000000002 (PLTRELSZ)           5136 (bytes)\n 0x0000000000000014 (PLTREL)             RELA\n 0x0000000000000017 (JMPREL)             0x6988\n 0x0000000000000007 (RELA)               0x3160\n 0x0000000000000008 (RELASZ)             14376 (bytes)\n 0x0000000000000009 (RELAENT)            24 (bytes)\n 0x000000006ffffffe (VERNEED)            0x30e0\n 0x000000006fffffff (VERNEEDNUM)         3\n 0x000000006ffffff0 (VERSYM)             0x2eb8\n 0x000000006ffffff9 (RELACOUNT)          532\n 0x0000000000000000 (NULL)               0x0\n"
+    }
+  ],
+  "dynamic_link_review": {
+    "standard_os_runtime_libraries": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libpthread.so.0"
+    ],
+    "non_os_dt_needed": [],
+    "scope": "DT_NEEDED establishes dynamic requirements only. OS runtime libraries are external environment inputs, not bundled wheel components. libz3.so and its versioned copy are recorded above as bundled MIT Z3 binaries."
+  },
+  "upstream_review_basis": "Primary embedded component grants supplied by the caller for implementation Batch 2b; exact versions, expressions and source digests taken from installed supplier SBOMs when present. An embedded-in version identifies the containing distribution when a separate upstream version is not supplied; it does not assert an upstream release version.",
+  "scope_limitations": [
+    "Local installed Linux x86_64 wheel review; this inspection does not attest macOS or arm64 binary contents.",
+    "A package MIT/Apache license or standard OS dynamic links alone does not establish a grant for every statically linked dependency. Full supplier SBOM contents are preserved as supplemental evidence."
+  ],
+  "native_inputs": [
+    {
+      "component_id": "native:cffi:libffi",
+      "name": "libffi",
+      "upstream_version": null,
+      "expression": "MIT",
+      "selected": "MIT",
+      "upstream_sha256": null,
+      "containing_binaries_sha256": "9d613d859ad46ece13729c4f7b7550958e625d4abba3ac321b114105596568a8",
+      "basis": "Caller component review; distribution metadata, notices and RECORD-verified containing binaries"
+    }
+  ],
+  "findings": [],
+  "wheel_artifact": {
+    "filename": "cffi-2.0.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "name": "cffi",
+    "sha256": "afb8db5439b81cf9c9d0c80404b60c3cc9c3add93e114dcae767f1477cb53775",
+    "size": 219244,
+    "url": "https://files.pythonhosted.org/packages/47/d9/d83e293854571c877a92da46fdec39158f8d7e68da75bf73581225d28e90/cffi-2.0.0-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+    "version": "2.0.0"
+  }
+}

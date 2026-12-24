@@ -23,19 +23,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: invalid-family\nnodes:\n  primary:\n    type: compute\n    resources:\n      ram: 1073741824\n      cpu: 1\ncontent:\n  payload:\n    type: file\n    target: primary\n    path: /opt/payload\nvariation_points:\n  payload-host:\n    kind: alternative\n    target:\n      kind: reference\n      owner: payload\n      slot: content.target\n    alternatives:\n      missing-host:\n        reference: undeclared-host\n",
-        "diagnostics": [
-          {
-            "code": "sdl.semantic",
-            "severity": "error",
-            "stage": "semantic_validation"
-          }
-        ],
-        "status": "formatted_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

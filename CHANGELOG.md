@@ -8,6 +8,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 PRs do **not** edit this file directly. release-please maintains it from the
 Conventional Commit history on `main` (#684).
 
+## [0.15.0](https://github.com/OpenRAE/rae/compare/v0.14.0...v0.15.0) (2026-12-18)
+
+
+### Features
+
+* support required whole-file evidence capture ([#2168](https://github.com/OpenRAE/rae/issues/2168)) ([ba39e24](https://github.com/OpenRAE/rae/commit/ba39e24d0c5ddc4af64a69a0a2d2bd0ccb0ff1ab))
+
+
+### Bug Fixes
+
+* use the names OpenRAE and BigRAE and fix the Dependabot alerts ([#2159](https://github.com/OpenRAE/rae/issues/2159)) ([1021290](https://github.com/OpenRAE/rae/commit/102129029e4d5fe104a6e0038325c56b3223eb02)), closes [#2158](https://github.com/OpenRAE/rae/issues/2158)
+
+## [0.14.0](https://github.com/OpenRAE/rae/compare/v0.13.0...v0.14.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **runtime:** replace the PostgreSQL ledger driver with pg8000 ([#2139](https://github.com/OpenRAE/rae/issues/2139))
+
+### Bug Fixes
+
+* **ci:** enforce promotion-only mutation policy on dev ([#2145](https://github.com/OpenRAE/rae/issues/2145)) ([e0e4911](https://github.com/OpenRAE/rae/commit/e0e49110afef2b172a82f19f5afe4008aa1d0bf2))
+* **ci:** enforce promotion-only mutation workflow policy ([e0e4911](https://github.com/OpenRAE/rae/commit/e0e49110afef2b172a82f19f5afe4008aa1d0bf2))
+* **runtime:** replace the PostgreSQL ledger driver with pg8000 ([#2139](https://github.com/OpenRAE/rae/issues/2139)) ([9822a1c](https://github.com/OpenRAE/rae/commit/9822a1c5ce5e93e0dd7a7e2311296868222d24d0))
+
+## [13.0.0](https://github.com/OpenRAE/rae/compare/v12.0.0...v13.0.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **contracts:** str() and format() of a migrated enum member now give its value, not ClassName.MEMBER. This also applies where code uses the result as data. Decoders now accept an equal-valued member of another enum. Text built from enum inputs, sort keys and the realization metadata budget use the value.
+* **runtime:** validate the admitted trial plan once for each batch ([#2072](https://github.com/OpenRAE/rae/issues/2072))
+
+### Features
+
+* **sdl:** bind guest wall clocks to declared clocks ([#2097](https://github.com/OpenRAE/rae/issues/2097)) ([e8fe047](https://github.com/OpenRAE/rae/commit/e8fe047b3ad3e4e748d26489b1ae9ee1557cb5a8))
+* **sdl:** make episode structure a first-class member of participant behavior ([#1465](https://github.com/OpenRAE/rae/issues/1465)) ([c1093ef](https://github.com/OpenRAE/rae/commit/c1093ef180f4c46f372347b769dfeaeb8be7fd46))
+
+
+### Bug Fixes
+
+* **ci:** run bootstrap qualification on every pull request into dev ([#2087](https://github.com/OpenRAE/rae/issues/2087)) ([6bb8482](https://github.com/OpenRAE/rae/commit/6bb84822bcdae48fcec95e15e7d6b8dfdef00ca8))
+* **runtime:** allow tools without a call-count limit ([#2051](https://github.com/OpenRAE/rae/issues/2051)) ([253cd3b](https://github.com/OpenRAE/rae/commit/253cd3b4bb7acaca647724292ee4f2a3b89b4152))
+
+
+### Performance Improvements
+
+* **runtime:** validate the admitted trial plan once for each batch ([#2072](https://github.com/OpenRAE/rae/issues/2072)) ([6642b7b](https://github.com/OpenRAE/rae/commit/6642b7b032e3c6dc875699134693a00e3842026b))
+
+
+### Code Refactoring
+
+* **contracts:** share contract model mechanics and use StrEnum ([#2076](https://github.com/OpenRAE/rae/issues/2076)) ([5c7c6dd](https://github.com/OpenRAE/rae/commit/5c7c6ddb748337c2643aa41c87f9b5d147038465)), closes [#1712](https://github.com/OpenRAE/rae/issues/1712)
+
 ## [12.0.0](https://github.com/OpenRAE/rae/compare/v11.0.2...v12.0.0) (2026-11-15)
 
 

@@ -78,74 +78,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: x\nnodes:\n  sw:\n    type: switch\n",
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "Name",
-              "name"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/name",
-            "range": {
-              "end": {
-                "column": 5,
-                "line": 1
-              },
-              "start": {
-                "column": 1,
-                "line": 1
-              }
-            },
-            "severity": "warning",
-            "stage": "parse"
-          },
-          {
-            "authored_keys": [
-              "Nodes",
-              "nodes"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/nodes",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 2
-              },
-              "start": {
-                "column": 1,
-                "line": 2
-              }
-            },
-            "severity": "warning",
-            "stage": "parse"
-          },
-          {
-            "authored_keys": [
-              "Type",
-              "type"
-            ],
-            "code": "sdl.noncanonical_field",
-            "path": "/nodes/sw/type",
-            "range": {
-              "end": {
-                "column": 12,
-                "line": 3
-              },
-              "start": {
-                "column": 8,
-                "line": 3
-              }
-            },
-            "severity": "warning",
-            "stage": "parse"
-          }
-        ],
-        "status": "formatted_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

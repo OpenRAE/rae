@@ -33,7 +33,7 @@ from tools.verified_tool_installation import ToolInstallationError
 ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _BEYOND_DIGIT_LIMIT = "1" * 5000
-_SECRET = "SECRET-DEFECT-DETAIL"
+_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 # The C JSON decoder and the Python compiler stop deep input at a depth that depends on the stack
 # size of the host, so a fixed fixture depth does not fail on every host. These markers identify
 # the deep fixtures below, which the stack-limited decoders refuse on every host.
@@ -127,7 +127,7 @@ def test_crossing_cli_keeps_a_build_defect_out_of_the_refusal(tmp_path, monkeypa
     def defect(*_args):
         raise ValueError(_SECRET)
 
-    monkeypatch.setattr(export, "_validate_graph", defect)
+    monkeypatch.setattr(export, "validate_graph", defect)
     monkeypatch.setattr(export, "check", lambda _root: check(root))
 
     assert run_application(lambda: __main__.main([])) == 1
@@ -552,25 +552,25 @@ def test_schema_coverage_embedded_source_with_a_non_index_token_is_unresolved_ev
 
 @pytest.mark.parametrize("token", _NON_INDEX_TOKENS, ids=["superscript", "arabic-indic", "digit-limit"])
 def test_specification_coverage_pointer_with_a_non_index_token_resolves_to_nothing(token):
-    from tools.specification_coverage._primitives import _json_pointer_get
+    from tools.specification_coverage._primitives import json_pointer_get
 
-    assert _json_pointer_get({"items": [0, 1, 2, 3]}, f"/items/{token}") == (False, None)
+    assert json_pointer_get({"items": [0, 1, 2, 3]}, f"/items/{token}") == (False, None)
 
 
 def test_specification_coverage_pointer_keeps_ascii_list_indexes():
-    from tools.specification_coverage._primitives import _json_pointer_get
+    from tools.specification_coverage._primitives import json_pointer_get
 
     document = {"items": [0, 1, 2], "pair": (5, 6)}
-    assert _json_pointer_get(document, "/items/2") == (True, 2)
-    assert _json_pointer_get(document, "/items/0002") == (False, None)
-    assert _json_pointer_get(document, "/pair/1") == (True, 6)
-    assert _json_pointer_get(document, "/items/3") == (False, None)
-    assert _json_pointer_get(document, "/items/-1") == (False, None)
+    assert json_pointer_get(document, "/items/2") == (True, 2)
+    assert json_pointer_get(document, "/items/0002") == (False, None)
+    assert json_pointer_get(document, "/pair/1") == (True, 6)
+    assert json_pointer_get(document, "/items/3") == (False, None)
+    assert json_pointer_get(document, "/items/-1") == (False, None)
 
 
 # Installer and toolchain tools.
 
-_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS_BEYOND_DIGIT_LIMIT = "1" * 5000
 _INSTALLERS_TREE_INTEGRITY_FAILURE = "tool-installation: tree-integrity-failure"
 
@@ -800,7 +800,7 @@ def test_curl_preflight_refuses_a_version_banner_that_is_not_text(tmp_path: Path
 # Nox, policy, pull request and release evidence tools.
 
 _NOX_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX_LONG_INTEGER = "1" * 5000
 # PyYAML's safe constructor raises ValueError, KeyError or AttributeError, not a
 # YAMLError, for these scalars: an impossible date, an integer beyond the digit
@@ -973,7 +973,7 @@ def test_identity_cutover_reports_a_manifest_integer_beyond_the_digit_limit(tmp_
 
     _nox_write(tmp_path / cutover.MANIFEST_PATH, f'{{"note": "{_NOX_SENTINEL}", "records": {_NOX_LONG_INTEGER}}}')
 
-    records, bindings, generated, failures = cutover._load_historical_records(tmp_path)
+    records, bindings, generated, failures = cutover.load_historical_records(tmp_path)
 
     assert (records, bindings, generated) == ({}, {}, {})
     assert [failure.rule_id for failure in failures] == [cutover.RULE_MANIFEST]
@@ -1003,7 +1003,7 @@ def test_requirement_scope_reports_a_scope_integer_beyond_the_digit_limit(tmp_pa
 REPO_ROOT = Path(__file__).resolve().parents[3]
 # int() refuses a decimal string beyond the interpreter digit limit (4300 digits by default).
 _RESEARCH_HUGE_REVISION = "1" * 5000 + ".0.0"
-_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"
+_RESEARCH_DEFECT_SENTINEL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _RESEARCH_RETAINED_EVIDENCE = "docs/research/formal-semantic-validation/evidence/finite-domain-satisfiable-v2.json"
 
 
@@ -1280,7 +1280,7 @@ def test_research_coverage_artifact_with_an_invalid_sdl_source_is_an_execution_f
 _TOOLING_ROOT = Path(__file__).resolve().parents[3]
 # Python refuses to convert an integer literal with more digits than its default limit (4300).
 _TOOLING_BEYOND_DIGIT_LIMIT = "1" * 5000
-_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"
+_TOOLING_SECRET = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING_INVALID_AUTHORITY = "tooling authority is missing, unsafe, or malformed"
 
 
@@ -1744,6 +1744,8 @@ def test_example_library_reports_an_unreadable_catalog(tmp_path, content):
 @_YAML_CASES
 def test_assurance_policy_reports_unreadable_yaml_authorities(tmp_path, content):
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.classification import check_fm_classification_ledger
+    from tools.assurance_policy.fulfillment import check_assurance_fulfillment
 
     for relative in (
         gate.ASSURANCE_POLICY_RELATIVE_PATH,
@@ -1755,10 +1757,10 @@ def test_assurance_policy_reports_unreadable_yaml_authorities(tmp_path, content)
     assert _rules(gate.evaluate_assurance_policy(tmp_path)) == [
         ("assurance-policy-parse", gate.ASSURANCE_POLICY_RELATIVE_PATH)
     ]
-    assert _rules(gate._check_fm_classification_ledger(tmp_path, [])) == [
+    assert _rules(check_fm_classification_ledger(tmp_path, [])) == [
         ("fm-classification-ledger-parse", gate.FM_CLASSIFICATION_LEDGER_RELATIVE_PATH)
     ]
-    assert _rules(gate._check_assurance_fulfillment(tmp_path, [])) == [
+    assert _rules(check_assurance_fulfillment(tmp_path, [])) == [
         ("assurance-fulfillment-parse", gate.ASSURANCE_FULFILLMENT_RELATIVE_PATH)
     ]
 
@@ -1850,7 +1852,7 @@ def test_vocabulary_gate_refuses_an_undecodable_source(tmp_path, monkeypatch, ca
     with pytest.raises(InvalidInputError, match="source.json"):
         load_json(path)
 
-    monkeypatch.setattr(gate.sys, "argv", [module_name])
+    monkeypatch.setattr(sys, "argv", [module_name])
     monkeypatch.setattr(gate, "_load_json", lambda _path: load_json(path))
     assert gate.main() == 1
     assert _BEYOND_DIGIT_LIMIT not in capsys.readouterr().err
@@ -1921,8 +1923,8 @@ def test_public_docs_guard_refuses_a_url_that_urllib_cannot_parse():
 @pytest.mark.parametrize(
     ("module_name", "function_name", "rule_id"),
     [
-        ("dsl_language_evaluation._shape", "_validate_https_locator", "dsl-evaluation-source-locator"),
-        ("check_related_work_comparison", "_validate_locator", "related-work-source-locator"),
+        ("dsl_language_evaluation._shape", "validate_https_locator", "dsl-evaluation-source-locator"),
+        ("related_work_comparison.protocol", "validate_locator", "related-work-source-locator"),
     ],
 )
 def test_source_locator_that_urllib_cannot_parse_is_a_locator_failure(module_name, function_name, rule_id):
@@ -1942,24 +1944,26 @@ def test_source_locator_that_urllib_cannot_parse_is_a_locator_failure(module_nam
 )
 def test_assurance_policy_reports_a_malformed_level_id(level_id):
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.levels import check_levels
 
     policy = yaml.safe_load((ROOT / gate.ASSURANCE_POLICY_RELATIVE_PATH).read_text(encoding="utf-8"))
     levels = [*policy["levels"], {**policy["levels"][-1], "id": level_id}]
 
-    failures = gate._check_levels(levels, gate.ASSURANCE_POLICY_RELATIVE_PATH)
+    failures = check_levels(levels, gate.ASSURANCE_POLICY_RELATIVE_PATH)
     assert _rules(failures) == [("assurance-policy-level-id", gate.ASSURANCE_POLICY_RELATIVE_PATH)]
     assert failures[0].message == f"level {len(levels) - 1} id must be FM followed by ASCII digits"
 
 
 def test_assurance_policy_orders_a_long_fm_level_id_without_converting_it():
     from tools import check_assurance_policy as gate
+    from tools.assurance_policy.levels import check_levels
 
     policy = yaml.safe_load((ROOT / gate.ASSURANCE_POLICY_RELATIVE_PATH).read_text(encoding="utf-8"))
     canonical = policy["levels"]
     long_level = {**canonical[-1], "id": "FM" + _BEYOND_DIGIT_LIMIT}
 
-    assert gate._check_levels([*canonical, long_level], gate.ASSURANCE_POLICY_RELATIVE_PATH) == []
-    out_of_order = gate._check_levels([long_level, *canonical], gate.ASSURANCE_POLICY_RELATIVE_PATH)
+    assert check_levels([*canonical, long_level], gate.ASSURANCE_POLICY_RELATIVE_PATH) == []
+    out_of_order = check_levels([long_level, *canonical], gate.ASSURANCE_POLICY_RELATIVE_PATH)
     assert [failure.rule_id for failure in out_of_order] == ["assurance-policy-level-order"]
 
 
@@ -2039,7 +2043,7 @@ def test_adr_amendment_check_keeps_distinct_bytes_of_a_revision_that_is_not_utf8
     assert gate.content_hash(texts[0]) != gate.content_hash(texts[1])
     assert (
         gate.content_hash("# ADR\nvalid\n")
-        == gate.hashlib.sha256(gate.canonical_content("# ADR\nvalid\n").encode("utf-8")).hexdigest()
+        == hashlib.sha256(gate.canonical_content("# ADR\nvalid\n").encode("utf-8")).hexdigest()
     )
 
 
@@ -2051,7 +2055,18 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
     monkeypatch.setattr(release_evidence, "operator_path", unresolvable)
 
-    arguments = ["--distribution-dir", "dist", "--evidence-dir", "evidence", "--signer-workflow", "release.yml"]
+    arguments = [
+        "--distribution-dir",
+        "dist",
+        "--evidence-dir",
+        "evidence",
+        "--signer-workflow",
+        "release.yml",
+        "--release-sha",
+        "a" * 40,
+        "--test-subject-dir",
+        "subjects",
+    ]
     assert release_evidence.main(["verify", *arguments, "--release-tag", "v1.0.0", "--repo-root", "relative"]) == 1
     assert capsys.readouterr().err == (
         "release evidence refused: repository root cannot be resolved without a working directory\n"
@@ -2060,7 +2075,7 @@ def test_release_evidence_refuses_an_operator_path_the_host_cannot_resolve(monke
 
 # Installer and toolchain tools: input crashes that existed before the branch.
 
-_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"
+_INSTALLERS2_DEFECT_DETAIL = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _INSTALLERS2_DEEP_TOML = "revision = " + "[" * 5000 + "]" * 5000 + "\n"
 _INSTALLERS2_DEEP_JSON = "[" * 100_000 + "]" * 100_000
 _INSTALLERS2_UNSAFE_MEMBER = "tool-installation: unsafe-archive-member"
@@ -2543,7 +2558,7 @@ def test_closure_destination_that_is_a_file_is_refused(tmp_path: Path) -> None:
 def test_closure_candidate_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
     from tools.python_closure_wheelhouse import candidate_digest
 
-    candidate = tmp_path / "raes-1.0.tar.gz"
+    candidate = tmp_path / "openrae_sdl-1.0.tar.gz"
     candidate.write_bytes(b"candidate")
     unreadable = _installers2_unreadable(candidate)
     with pytest.raises(InvalidInputError, match="candidate distribution is unreadable"):
@@ -2665,7 +2680,7 @@ def test_bootstrap_fetch_refuses_a_payload_it_cannot_read_back(tmp_path: Path, m
 
     _installers2_fetch_selection(monkeypatch)
     monkeypatch.setattr(bootstrap_profile, "run_curl_transfer", _installers2_transfer("passed", b"payload"))
-    monkeypatch.setattr(bootstrap_profile, "_sha256", _installers2_host_failure)
+    monkeypatch.setattr(bootstrap_profile, "sha256_file", _installers2_host_failure)
     with pytest.raises(OperationalError, match="^bootstrap payload raw payload failed exact verification$"):
         bootstrap_profile.fetch_bootstrap_payloads("host", tmp_path, ["payload"])
     assert not (tmp_path / "archives" / "payload" / "payload.tar.gz").exists()
@@ -3144,7 +3159,7 @@ def test_private_directories_report_a_cleanup_failure_and_keep_body_defects(
 
 _NOX2_LONG_INTEGER = "1" * 5000
 _NOX2_SENTINEL = "SECRET-SENTINEL-VALUE"
-_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"
+_NOX2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _NOX2_DIGIT_LIMIT_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + _NOX2_LONG_INTEGER + "}"
 _NOX2_DEEP_JSON = '{"note": "' + _NOX2_SENTINEL + '", "value": ' + "[" * 100_000 + "]" * 100_000 + "}"
 _NOX2_UNDECODABLE_JSON = pytest.mark.parametrize(
@@ -3295,15 +3310,15 @@ def test_latency_report_keeps_aware_and_naive_runs_that_are_each_consistent() ->
 
 @_NOX2_UNDECODABLE_JSON
 def test_release_evidence_index_the_decoder_cannot_read_is_unparsable(tmp_path: Path, payload: bytes) -> None:
-    from tools.release_evidence import INDEX_FILENAME, ReleaseEvidenceError, _load_index
+    from tools.release_evidence_admission import INDEX_FILENAME, AdmissionError, read_evidence_index
 
     _nox2_write(tmp_path / INDEX_FILENAME, payload)
 
-    with pytest.raises(ReleaseEvidenceError) as refused:
-        _load_index(tmp_path)
+    with pytest.raises(AdmissionError) as refused:
+        read_evidence_index(tmp_path)
 
-    assert refused.value.code == "evidence-index-unparsable"
-    assert str(refused.value) == "release evidence index could not be parsed"
+    assert refused.value.code == "admission-evidence-unparsable"
+    assert str(refused.value) == f"{INDEX_FILENAME} could not be parsed"
 
 
 @pytest.mark.skipif(
@@ -3334,11 +3349,11 @@ def test_release_evidence_verifier_output_that_is_not_utf8_is_unparsable() -> No
 def test_runtime_closure_refuses_a_wheel_metadata_field_it_cannot_parse(tmp_path: Path, field: str) -> None:
     from tools.release_evidence_sbom import RuntimeClosureError, wheel_metadata
 
-    header = "Metadata-Version: 2.3\nName: raes\n"
+    header = "Metadata-Version: 2.3\nName: openrae-sdl\n"
     version = "" if field.startswith("Version:") else "Version: 1.2.3\n"
-    wheel = tmp_path / "raes-1.2.3-py3-none-any.whl"
+    wheel = tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl"
     with zipfile.ZipFile(wheel, "w") as archive:
-        archive.writestr("raes-1.2.3.dist-info/METADATA", f"{header}{version}{field}\n")
+        archive.writestr("openrae_sdl-1.2.3.dist-info/METADATA", f"{header}{version}{field}\n")
 
     with pytest.raises(RuntimeClosureError) as refused:
         wheel_metadata(wheel)
@@ -3628,7 +3643,7 @@ def test_identity_cutover_record_with_an_unhashable_class_is_a_manifest_failure(
     }
     _nox2_write(tmp_path / cutover.MANIFEST_PATH, json.dumps(manifest))
 
-    records, bindings, generated, failures = cutover._load_historical_records(tmp_path)
+    records, bindings, generated, failures = cutover.load_historical_records(tmp_path)
 
     assert (records, bindings, generated) == ({}, {}, {})
     assert [failure.rule_id for failure in failures] == [cutover.RULE_MANIFEST]
@@ -3941,10 +3956,10 @@ def _nox2_wheel(tmp_path: Path, *, compress_type: int = zipfile.ZIP_DEFLATED) ->
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        info = zipfile.ZipInfo("raes-1.2.3.dist-info/METADATA")
+        info = zipfile.ZipInfo("openrae_sdl-1.2.3.dist-info/METADATA")
         info.compress_type = compress_type
-        archive.writestr(info, b"Metadata-Version: 2.3\nName: raes\nVersion: 1.2.3\n" * 20)
-    return tmp_path / "raes-1.2.3-py3-none-any.whl", bytearray(buffer.getvalue())
+        archive.writestr(info, b"Metadata-Version: 2.3\nName: openrae-sdl\nVersion: 1.2.3\n" * 20)
+    return tmp_path / "openrae_sdl-1.2.3-py3-none-any.whl", bytearray(buffer.getvalue())
 
 
 def _nox2_member_data_start(data: bytearray) -> int:
@@ -4245,10 +4260,10 @@ def test_research2_fixture_with_an_unhashable_schema_version_carries_no_contract
 
 @pytest.mark.parametrize("locator", ["https://[::1", "https://[not-an-address]/x"])
 def test_research2_malformed_https_locator_is_an_invalid_locator(locator):
-    from tools.specification_coverage._primitives import _validate_https_locator
+    from tools.specification_coverage._primitives import validate_https_locator
 
-    assert _validate_https_locator(locator) is False
-    assert _validate_https_locator("https://example.org/spec?draft=1") is True
+    assert validate_https_locator(locator) is False
+    assert validate_https_locator("https://example.org/spec?draft=1") is True
 
 
 def test_research2_coverage_source_with_a_malformed_locator_reports_the_locator_failure(tmp_path):
@@ -4506,11 +4521,11 @@ def test_research2_malformed_historical_corpus_fails_retention(tmp_path, cases):
 
 
 def test_research2_participant_test_reference_to_non_utf8_source_is_invalid(tmp_path):
-    from tools.formal_semantic_validation._replay import _validate_test_ref
+    from tools.formal_semantic_validation._replay import validate_test_ref
 
     (tmp_path / "test_fixture.py").write_bytes(b"def test_case():\n    pass\n\xff\n")
 
-    assert _validate_test_ref(tmp_path, "test_fixture.py::test_case") is False
+    assert validate_test_ref(tmp_path, "test_fixture.py::test_case") is False
 
 
 _RESEARCH2_MALFORMED_SCHEMAS = {
@@ -4540,7 +4555,7 @@ def test_research2_fixture_checked_against_a_malformed_published_schema_is_refus
 
 _TOOLING2_ROOT = Path(__file__).resolve().parents[3]
 _TOOLING2_LONG_INTEGER = "1" * 5000
-_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"
+_TOOLING2_DEFECT = "SECRET-DEFECT-DETAIL"  # noqa: S105 -- synthetic diagnostic sentinel
 _TOOLING2_WORKFLOW = ".github/workflows/sweep.yml"
 _TOOLING2_UNCONSTRUCTABLE_YAML = {
     "integer-beyond-digit-limit": f"value: {_TOOLING2_LONG_INTEGER}\n",
@@ -5329,7 +5344,11 @@ def test_tooling_policy_reports_a_document_too_deep_for_a_recursive_schema_as_a_
     assert ("tooling-schema", "policy document nests too deeply to validate", ARTIFACT_LOCK_PATH) in failures
 
 
-def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path) -> None:
+def test_tooling_policy_keeps_valid_documents_under_the_schema_checks(tmp_path: Path, monkeypatch) -> None:
+    from tools import license_runtime
+    from tools.release_evidence_sbom import ReconciledClosure
+
+    monkeypatch.setattr(license_runtime, "reviewed_runtime_closure", lambda *_: ReconciledClosure())
     shallow = _sweep_t_tooling_failures(
         tmp_path, _sweep_t_recursive_schema, lambda lock: lock.update({"deep": _sweep_t_deep_value(3)})
     )

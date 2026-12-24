@@ -261,7 +261,7 @@ The parity tests run their corpus cases and language vectors in parallel.
 The CI product job runs the language vector recorder check.
 The fuzz steps build only the packages that declare a fuzz target, with the same targets and fuzz time.
 
-ADR-116, ADR-121, ADR-122, ADR-123 and ADR-124 apply without change.
+ADR-116, ADR-121, ADR-122, ADR-125 and ADR-126 apply without change.
 No new ADR is needed: the decisions follow the existing layer and ownership rules.
 No policy gate changes.
 
@@ -281,7 +281,7 @@ The architecture model holds the reviewed API snapshots.
 
 <!-- go-api implementations/go/sdl/language c54e5983f784d4926907c9357e574b33687691a45ef3ce052a98f27769070a6f -->
 
-<!-- go-api implementations/go/internal/app/pipeline ebecc7a9befa30c26136d50f3edb6bb0b162413b11271752104ec47f892d98b3 -->
+<!-- go-api implementations/go/internal/app/pipeline 832dcf4787f49b9d3e9fcb6ec639c8f49d347852e8ba8e915ed666845f7fa3b3 -->
 
 <!-- go-api implementations/go/internal/app/semantic c4fa2e4eb23a8faba06549b67dbb86182dd323b9488f0456555305bff5f34e7a -->
 

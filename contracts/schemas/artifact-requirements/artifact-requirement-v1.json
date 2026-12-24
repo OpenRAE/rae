@@ -645,7 +645,7 @@
     },
     "DockerfileInstruction": {
       "additionalProperties": false,
-      "description": "A structured record of one container build-recipe instruction.\n\nThe instruction is kept as a typed kind plus tokenized ``arguments``\nrather than raw recipe text: raw Dockerfile/shell syntax can contain\n``${...}`` strings that collide with RAES variable substitution.",
+      "description": "A structured record of one container build-recipe instruction.\n\nThe instruction is kept as a typed kind plus tokenized ``arguments``\nrather than raw recipe text: raw Dockerfile/shell syntax can contain\n``${...}`` strings that collide with OpenRAE variable substitution.",
       "properties": {
         "arguments": {
           "items": {

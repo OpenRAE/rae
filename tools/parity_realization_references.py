@@ -9,46 +9,48 @@ its diagnostics and provenance. It changes no input.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from pydantic import TypeAdapter  # noqa: E402
-from raes_backend_protocols.manifest import (  # noqa: E402
+from pydantic import TypeAdapter
+from raes_backend_protocols.manifest import (
     backend_manifest_from_v2_model,
     backend_manifest_from_v2_model_with_envelope,
 )
-from raes_contracts.contracts import ProvisioningPlanModel  # noqa: E402
-from raes_contracts.contracts.participant_manifests import BackendManifestV2Model  # noqa: E402
-from raes_contracts.realization_envelope import BackendRealizationEnvelopeModel  # noqa: E402
-from raes_contracts.realization_structure import (  # noqa: E402
+from raes_contracts.contracts import ProvisioningPlanModel
+from raes_contracts.contracts.participant_manifests import BackendManifestV2Model
+from raes_contracts.realization_envelope import BackendRealizationEnvelopeModel
+from raes_contracts.realization_structure import (
     RealizationConstraintDocument,
     RealizationConstraintLimits,
     evaluate_realization_constraint,
 )
-from raes_processor.planner.realization_authority import (  # noqa: E402
+from raes_processor.planner.realization_authority import (
     realization_authority_diagnostics,
     realization_authority_disclosure,
 )
-from raes_processor.planner.realization_cleanup import realization_cleanup_diagnostics  # noqa: E402
-from raes_processor.semantics.realization import (  # noqa: E402
+from raes_processor.planner.realization_cleanup import realization_cleanup_diagnostics
+from raes_processor.semantics.realization import (
     realization_disclosure,
     realization_envelope_diagnostics,
 )
-from raes_processor.semantics.realization_requirement import (  # noqa: E402
+from raes_processor.semantics.realization_requirement import (
     CompiledRealizationRequirement,
 )
-from raes_processor.semantics.realization_support import realization_support_diagnostics  # noqa: E402
-from raes_runtime.control_plane_api_models import _provisioning_plan  # noqa: E402
-from raes_runtime.snapshot_contract import (  # noqa: E402
+from raes_processor.semantics.realization_support import realization_support_diagnostics
+from raes_runtime.control_plane_api_models import _provisioning_plan
+from raes_runtime.snapshot_contract import (
     RuntimeSnapshotEnvelopeModel,
     runtime_snapshot_from_contract,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 TESTDATA = ROOT / "implementations/go/processor/realization/testdata"
 FAMILIES = {

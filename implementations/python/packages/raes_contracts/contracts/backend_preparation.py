@@ -15,7 +15,7 @@ from ..diagnostics import Diagnostic, DiagnosticModel, portable_diagnostic_paylo
 from ..planning import ChangeAction, ProvisioningPlan, ProvisionOp, RuntimeDomain, require_plan_operation_identity
 from ..realization_structure import validate_realization_value
 from ..runtime_value_limits import RUNTIME_SNAPSHOT_VALUE_LIMITS
-from .base import ContractModel
+from .base import ContractModel, Sha256DigestString
 from .realization_plans import PlanOperationModel
 
 
@@ -38,8 +38,8 @@ class BackendPreparationResponseModel(ContractModel):
     """One supported choice, never proof of delivery or independent observation."""
 
     contract_id: Literal["backend-realization-preparation-v1"] = BACKEND_PREPARATION_CONTRACT
-    request_digest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
-    predecessor_digest: str = Field(pattern=r"^sha256:[a-f0-9]{64}$")
+    request_digest: Sha256DigestString
+    predecessor_digest: Sha256DigestString
     success: StrictBool = True
     operations: list[PreparationOperationModel] = Field(max_length=16384)
     diagnostics: list[DiagnosticModel] = Field(default_factory=list, max_length=1024)

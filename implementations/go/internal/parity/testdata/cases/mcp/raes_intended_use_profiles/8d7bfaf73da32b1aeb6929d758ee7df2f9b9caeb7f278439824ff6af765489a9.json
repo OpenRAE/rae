@@ -26,7 +26,7 @@
           "profile_family": "scientific-scenario-completeness",
           "scenario_assessment": {
             "performed": false,
-            "reason": "This tool reports whether RAES delivers the concerns required by an intended-use profile. It does not inspect or certify an individual scenario, experiment, backend, or run.",
+            "reason": "This tool reports whether OpenRAE delivers the concerns required by an intended-use profile. It does not inspect or certify an individual scenario, experiment, backend, or run.",
             "status": "not-assessed"
           },
           "scope": "raes-delivery-capability",
@@ -37,33 +37,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "assessed_on": "2026-10-31",
-        "assessment_revision": "2026-10-31",
-        "diagnostics": [
-          {
-            "available_profile_ids": [
-              "valid-sdl-fragment",
-              "deployable-scenario-intent",
-              "participant-evaluation-scenario",
-              "controlled-experiment-scenario",
-              "reproducible-benchmark-study-input"
-            ],
-            "code": "raes.intended_use_profile.unknown"
-          }
-        ],
-        "profile_family": "scientific-scenario-completeness",
-        "scenario_assessment": {
-          "performed": false,
-          "reason": "This tool reports whether RAES delivers the concerns required by an intended-use profile. It does not inspect or certify an individual scenario, experiment, backend, or run.",
-          "status": "not-assessed"
-        },
-        "scope": "raes-delivery-capability",
-        "status": "invalid",
-        "taxonomy_revision": "rev1"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

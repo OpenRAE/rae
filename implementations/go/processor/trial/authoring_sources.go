@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"maps"
 	"slices"
+
+	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 )
 
 func authoringSelections(request Request, input compilationInputs, plan trialPlan) error {
@@ -42,13 +44,39 @@ func authoringSelections(request Request, input compilationInputs, plan trialPla
 	}
 	records := map[string][]selectionRecord{}
 	for i, c := range coordinates {
-		raw, err := canonical(c)
-		if err != nil {
-			return err
+		raw, encodeErr := canonical(c)
+		if encodeErr != nil {
+			return encodeErr
 		}
 		records[string(raw)] = rows[i].selections
 	}
-	return checkAuthoringEntries(plan, records, input.descriptors)
+	descriptors, err := planDescriptors(request, input, plan)
+	if err != nil {
+		return err
+	}
+	return checkAuthoringEntries(plan, records, descriptors)
+}
+
+// planDescriptors resolves the binding descriptors against the participant
+// manifests that any entry selects and against all supplied apparatus manifests.
+func planDescriptors(request Request, input compilationInputs, plan trialPlan) ([]admittedDescriptor, error) {
+	participants := map[ParticipantManifestKey]binding.ParticipantImplementationManifestV1{}
+	checked := map[string]bool{}
+	for _, id := range slices.Sorted(maps.Keys(plan.Entries)) {
+		apparatus := plan.Entries[id].Apparatus
+		if checked[string(apparatus)] {
+			continue
+		}
+		checked[string(apparatus)] = true
+		input.apparatusJSON = apparatus
+		selected, err := participantAuthorities(request, input)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(participants, selected)
+	}
+	input.participants, input.manifests = participants, request.ApparatusManifests
+	return admittedDescriptors(request, input)
 }
 func checkAuthoringEntries(plan trialPlan, records map[string][]selectionRecord, descriptors []admittedDescriptor) error {
 	for _, entryID := range slices.Sorted(maps.Keys(plan.Entries)) {

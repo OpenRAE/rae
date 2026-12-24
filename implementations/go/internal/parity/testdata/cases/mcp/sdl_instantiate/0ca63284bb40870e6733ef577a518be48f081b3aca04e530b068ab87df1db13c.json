@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "VALIDATION ERRORS": [
-          "Variation point 'payload-host' candidate reference is undefined or has the wrong type"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import importlib
 import inspect
 import json
@@ -12,13 +14,12 @@ import pkgutil
 import sys
 from pathlib import Path
 
+import raes_contracts
 from pydantic import BaseModel, TypeAdapter
+from raes_contracts.digests import sha256_hex
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ROOT / "implementations/python/packages"
-sys.path.insert(0, str(PACKAGES))
-
-import raes_contracts  # noqa: E402
 
 OUTPUT = ROOT / "implementations/go/contract/admission/testdata/experiment-factories-reference.json"
 
@@ -54,7 +55,7 @@ def records(inventory: list[str]) -> dict[str, object]:
                 defaults[field.alias or field_name] = TypeAdapter(field.annotation).dump_python(value, mode="json")
         factories[name] = defaults
         source = _source(model)
-        sources[source] = hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
+        sources[source] = sha256_hex((ROOT / source).read_bytes())
     return {"factories": factories, "sources": dict(sorted(sources.items()))}
 
 

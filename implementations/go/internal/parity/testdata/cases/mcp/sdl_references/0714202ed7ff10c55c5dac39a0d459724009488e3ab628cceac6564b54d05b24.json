@@ -51,47 +51,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [
-          {
-            "name": "web",
-            "path": "/nodes/web",
-            "qualified_name": "nodes.web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 3
-              },
-              "start": {
-                "column": 3,
-                "line": 3
-              }
-            },
-            "section": "nodes"
-          }
-        ],
-        "occurrences": [
-          {
-            "kind": "mapping_key",
-            "path": "/nodes/web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 3
-              },
-              "start": {
-                "column": 3,
-                "line": 3
-              }
-            },
-            "value": "web"
-          }
-        ],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

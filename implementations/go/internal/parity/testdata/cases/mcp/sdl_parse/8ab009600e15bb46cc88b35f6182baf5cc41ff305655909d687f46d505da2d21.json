@@ -32,28 +32,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "guided-web-probe",
-          "populated_sections": {
-            "action_contracts": 1,
-            "agents": 1,
-            "conditions": 1,
-            "entities": 2,
-            "infrastructure": 3,
-            "nodes": 3,
-            "objectives": 2
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

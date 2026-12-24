@@ -165,7 +165,7 @@ def _backend_request(
                 deepcopy(working),
             )
         )
-    # Isolation: the binding method is backend code that RAES does not own; log only RAES frames.
+    # Isolation: the binding method is backend code that OpenRAE does not own; log only OpenRAE frames.
     except Exception as exc:
         _LOGGER.exception("backend autonomous action binding failed", exc_info=foreign_failure_record(exc))
     # Raised after the handler, so the failure carries no backend exception as its context.

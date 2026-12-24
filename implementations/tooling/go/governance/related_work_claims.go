@@ -14,6 +14,7 @@ import (
 const (
 	relatedWorkOCRSDL         = "ocr-sdl"
 	relatedWorkCACAOV2        = "cacao-v2"
+	relatedWorkCybORG         = "cyborg"
 	relatedWorkClaimShapeRule = "claim-shape"
 )
 
@@ -220,7 +221,7 @@ func (b *relatedWorkBundle) maturityClaim() relatedWorkClaim {
 	const governance, maturity = "governance-community", "implementation-maturity"
 	comparisons := make([]map[string]any, 0, 4)
 	systems := map[string]bool{relatedWorkRAES: true}
-	for _, row := range []relatedWorkPair{{relatedWorkCACAOV2, governance}, {"cyber-fom", governance}, {"cyborg", maturity}, {relatedWorkOCRSDL, maturity}} {
+	for _, row := range []relatedWorkPair{{relatedWorkCACAOV2, governance}, {"cyber-fom", governance}, {relatedWorkCybORG, maturity}, {relatedWorkOCRSDL, maturity}} {
 		comparisons = append(comparisons, map[string]any{
 			"axis_id": row.second, "left_system_id": row.first, "left_score": b.scores[row],
 			researchOperatorField: "greater-than", "right_system_id": relatedWorkRAES, "right_score": b.scores[relatedWorkPair{relatedWorkRAES, row.second}],
@@ -230,7 +231,7 @@ func (b *relatedWorkBundle) maturityClaim() relatedWorkClaim {
 	statement := fmt.Sprintf("Against %s's recorded level %s, %s and %s each record level %s for governance and community, while %s records level %s and %s level %s for implementation maturity. These are axis-specific evidence comparisons, not cross-scope overall rankings or adoption claims.",
 		b.systemName(relatedWorkRAES), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkRAES, governance}]),
 		b.systemName(relatedWorkCACAOV2), b.systemName("cyber-fom"), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkCACAOV2, governance}]),
-		b.systemName("cyborg"), relatedWorkClaimScore(b.scores[relatedWorkPair{"cyborg", maturity}]),
+		b.systemName(relatedWorkCybORG), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkCybORG, maturity}]),
 		b.systemName(relatedWorkOCRSDL), relatedWorkClaimScore(b.scores[relatedWorkPair{relatedWorkOCRSDL, maturity}]))
 	return relatedWorkClaim{
 		facts:   map[string]any{researchKindField: "cell-comparisons", "comparisons": comparisons},

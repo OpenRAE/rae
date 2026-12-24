@@ -33,29 +33,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": true,
-          "name": "reconciliation-demo",
-          "populated_sections": {
-            "conditions": 1,
-            "entities": 1,
-            "events": 1,
-            "infrastructure": 4,
-            "nodes": 4,
-            "objectives": 1,
-            "scripts": 1,
-            "workflows": 1
-          },
-          "source_diagnostics": [],
-          "version": "1.0.0"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -63,7 +63,7 @@ It needs no backend account, provider service, or credentials.
 
 ```sh
 PYTHONPATH=.:implementations/python/tests RAES_REQUIREMENT_UID=ASR-536 \
-  uv run --project implementations/python --extra dev --frozen \
+  uv run --project implementations/python --group dev --frozen \
   python -m issue_1008_harness_publication collect /tmp/rae-control-evaluation-first
 ```
 
@@ -73,7 +73,7 @@ Pass the two printed paths to `compare`:
 
 ```sh
 PYTHONPATH=.:implementations/python/tests \
-  uv run --project implementations/python --extra dev --frozen \
+  uv run --project implementations/python --group dev --frozen \
   python -m issue_1008_harness_publication compare FIRST_CAPTURE SECOND_CAPTURE
 ```
 

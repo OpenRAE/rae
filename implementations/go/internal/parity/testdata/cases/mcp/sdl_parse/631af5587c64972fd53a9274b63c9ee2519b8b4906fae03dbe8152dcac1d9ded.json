@@ -47,43 +47,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "merge-disjoint",
-          "populated_sections": {
-            "nodes": 2
-          },
-          "source_diagnostics": [
-            {
-              "authored_keys": [
-                "<<",
-                "<<"
-              ],
-              "code": "sdl.noncanonical_merge",
-              "path": "/nodes/second/resources",
-              "range": {
-                "end": {
-                  "column": 9,
-                  "line": 11
-                },
-                "start": {
-                  "column": 7,
-                  "line": 11
-                }
-              },
-              "severity": "warning",
-              "stage": "parse"
-            }
-          ],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

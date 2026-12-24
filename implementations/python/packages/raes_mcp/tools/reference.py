@@ -9,10 +9,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
 from raes_contracts.errors import OperationalError
 
+from raes_mcp.stdio import StdioServer
+
 # Docs / examples on disk — allowlisted filenames only
+
+
+_VALIDATION_DOC = "validation.md"
 
 
 def _find_repo_root(start: Path) -> Path:
@@ -24,15 +28,19 @@ def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
         if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
             return candidate
-    # An installed distribution has no repository checkout, so the reference documents are unavailable.
-    raise OperationalError(f"could not locate RAES repo root from {start}")
+    raise OperationalError("could not locate OpenRAE repo root")
 
 
-_REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
-_DOCS_DIR = _REPO_ROOT / "docs" / "explain" / "sdl"
-_EXAMPLES_DIR = _REPO_ROOT / "examples" / "scenarios"
+try:
+    _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
+except OperationalError:
+    # Installed distributions can start without the optional repository documents.
+    _REPO_ROOT = None
 
-_ALLOWED_DOCS = frozenset({"sections.md", "parser.md", "validation.md"})
+_DOCS_DIR = _REPO_ROOT / "docs" / "explain" / "sdl" if _REPO_ROOT else None
+_EXAMPLES_DIR = _REPO_ROOT / "examples" / "scenarios" if _REPO_ROOT else None
+
+_ALLOWED_DOCS = frozenset({"sections.md", "parser.md", _VALIDATION_DOC})
 _ALLOWED_EXAMPLES = frozenset(
     {
         "hospital-ransomware-surgery-day.sdl.yaml",
@@ -43,7 +51,7 @@ _ALLOWED_EXAMPLES = frozenset(
 
 
 def _read_doc(name: str) -> str:
-    if name not in _ALLOWED_DOCS:
+    if name not in _ALLOWED_DOCS or _DOCS_DIR is None:
         return f"Documentation file not available: {name}"
     path = _DOCS_DIR / name
     if not path.exists():
@@ -52,7 +60,7 @@ def _read_doc(name: str) -> str:
 
 
 def _read_example(name: str) -> str:
-    if name not in _ALLOWED_EXAMPLES:
+    if name not in _ALLOWED_EXAMPLES or _EXAMPLES_DIR is None:
         return f"Example file not available: {name}"
     path = _EXAMPLES_DIR / name
     if not path.exists():
@@ -113,13 +121,20 @@ def _extract_section(doc_text: str, heading: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def register(mcp: FastMCP) -> None:
-    """Register SDL reference/learning tools on the MCP server."""
+def register(mcp: StdioServer) -> None:
+    """Register SDL reference/learning tools."""
+    _register_1(mcp)
+    _register_2(mcp)
+    _register_3(mcp)
+    _register_4(mcp)
+    _register_5(mcp)
 
+
+def _register_1(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_overview",
         description=(
-            "Get a comprehensive overview of the RAES Scenario Description "
+            "Get a comprehensive overview of the OpenRAE Scenario Description "
             "Language (SDL). Returns what the SDL is, its authoring sections, how "
             "parsing/validation works, the variable system, and a complete "
             "minimal example. Start here if you have never seen the SDL before."
@@ -128,6 +143,8 @@ def register(mcp: FastMCP) -> None:
     def sdl_overview() -> str:
         return _OVERVIEW_TEXT
 
+
+def _register_2(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_section_reference",
         description=(
@@ -154,18 +171,17 @@ def register(mcp: FastMCP) -> None:
         extracted = _extract_section(doc_text, heading)
 
         # Append relevant validation rules
-        validation_text = _read_doc("validation.md")
+        validation_text = _read_doc(_VALIDATION_DOC)
         verify_tag = f"verify_{key}"
         # Try to find the matching validation pass description
-        val_lines: list[str] = []
-        for line in validation_text.splitlines():
-            if verify_tag in line.lower().replace("-", "_"):
-                val_lines.append(line)
+        val_lines = _validation_lines(validation_text, verify_tag)
         if val_lines:
             extracted += "\n\n### Validation Rules\n\n" + "\n".join(val_lines)
 
         return extracted
 
+
+def _register_3(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_get_example",
         description=(
@@ -181,16 +197,25 @@ def register(mcp: FastMCP) -> None:
         name: str,
     ) -> str:
         key = name.lower().strip()
-        if key in ("hospital", "hospital-ransomware", "ransomware"):
-            return _read_example("hospital-ransomware-surgery-day.sdl.yaml")
-        if key in ("satcom", "satellite", "supply-chain", "release-poisoning"):
-            return _read_example("satcom-release-poisoning.sdl.yaml")
-        if key in ("port", "port-authority", "ot", "surge"):
-            return _read_example("port-authority-surge-response.sdl.yaml")
-        if key in ("minimal", "simple", "small", "pentest", "lab"):
-            return _MINIMAL_EXAMPLE
-        return f"Unknown example '{name}'. Available: 'hospital', 'satcom', 'port', 'minimal'"
+        examples = {
+            **dict.fromkeys(
+                ("hospital", "hospital-ransomware", "ransomware"), "hospital-ransomware-surgery-day.sdl.yaml"
+            ),
+            **dict.fromkeys(
+                ("satcom", "satellite", "supply-chain", "release-poisoning"), "satcom-release-poisoning.sdl.yaml"
+            ),
+            **dict.fromkeys(("port", "port-authority", "ot", "surge"), "port-authority-surge-response.sdl.yaml"),
+        }
+        if key in examples:
+            result = _read_example(examples[key])
+        elif key in ("minimal", "simple", "small", "pentest", "lab"):
+            result = _MINIMAL_EXAMPLE
+        else:
+            result = f"Unknown example '{name}'. Available: 'hospital', 'satcom', 'port', 'minimal'"
+        return result
 
+
+def _register_4(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_parser_reference",
         description=(
@@ -203,6 +228,8 @@ def register(mcp: FastMCP) -> None:
     def sdl_parser_reference() -> str:
         return _read_doc("parser.md")
 
+
+def _register_5(mcp: StdioServer) -> None:
     @mcp.tool(
         name="sdl_validation_reference",
         description=(
@@ -212,7 +239,7 @@ def register(mcp: FastMCP) -> None:
         ),
     )
     def sdl_validation_reference() -> str:
-        return _read_doc("validation.md")
+        return _read_doc(_VALIDATION_DOC)
 
 
 # ---------------------------------------------------------------------------
@@ -334,18 +361,18 @@ variables:
 """
 
 _OVERVIEW_TEXT = """\
-# RAES Scenario Description Language (SDL) Overview
+# OpenRAE Scenario Description Language (SDL) Overview
 
 ## What is the SDL?
 
-Reproducible Agentic Environments System (RAES) supports agentic environments \
-across non-exhaustive application areas. RAES SDL is the **YAML-based, \
+Open Reproducible Agentic Environments (OpenRAE) supports agentic environments \
+across non-exhaustive application areas. OpenRAE SDL is the **YAML-based, \
 backend-agnostic authored scenario language** within that system. It defines \
 what authored scenarios mean — not how to deploy them. Backend implementations \
 produce realized environments through runtime contracts.
 
 Its topology and exercise-narrative core descends from the Open Cyber Range
-(OCR) SDL. RAES adds composition, participant, evidence, objective, workflow,
+(OCR) SDL. OpenRAE adds composition, participant, evidence, objective, workflow,
 and runtime-inventory semantics; the exact live surface is governed by the
 normative section catalog rather than a historical count.
 
@@ -491,3 +518,7 @@ All three derive from `InvalidInputError` and the root `RaesError` (`raes_contra
 Use `sdl_section_reference` for details, `sdl_get_example` for scenarios, and
 `sdl_validate` to validate SDL YAML.
 """
+
+
+def _validation_lines(text: str, tag: str) -> list[str]:
+    return [line for line in text.splitlines() if tag in line.lower().replace("-", "_")]

@@ -2,29 +2,25 @@
 # ruff: noqa: E402, I001
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import importlib.util
 from pathlib import Path
 import subprocess
 import sys
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application
 
+from tools.policy.checker_cli import add_json_option, apply_repository_waivers, run_failure_check
 from tools.policy.common import (
-    apply_exceptions,
     changed_paths,
-    failures_to_json,
-    load_exceptions,
 )
 from tools.policy.repo_policy import evaluate_repo_policy
 from tools.policy.structural_baseline import validate_git_revision
+from tools import REPO_ROOT
 
 # The policy gate needs these modules from the locked tooling environment: filelock for the
 # Conftest lock, and import-linter with grimp for the ADR-117 structural checks.
@@ -46,7 +42,7 @@ def parse_args() -> argparse.Namespace:
         help="Check staged changes instead of working tree changes.",
     )
     parser.add_argument("--base-rev", type=_git_revision, help="Compare against a specific git revision.")
-    parser.add_argument("--json", action="store_true", help="Emit JSON failures.")
+    add_json_option(parser)
     parser.add_argument(
         "--check-set",
         choices=("full", "file-local", "structural"),
@@ -64,22 +60,16 @@ def main() -> int:
         if args.paths
         else changed_paths(REPO_ROOT, staged=args.staged, base_rev=args.base_rev)
     )
-    try:
-        failures = evaluate_repo_policy(REPO_ROOT, paths, check_set=args.check_set, base_rev=args.base_rev)
-        failures = apply_exceptions(failures, load_exceptions(REPO_ROOT))
-    except (InvalidInputError, OperationalError) as exc:
-        # An unparseable ADR, a malformed policy exception, or a conftest or tool
-        # provisioning failure is reported as a message, not a traceback.
-        print(f"repo-policy: {exc}", file=sys.stderr)
-        return 1
-    if failures:
-        if args.json:
-            print(failures_to_json(failures))
-        else:
-            for failure in failures:
-                print(failure.render(), file=sys.stderr)
-        return 1
-    return 0
+    # An unparseable ADR, a malformed policy exception, or a conftest or tool
+    # provisioning failure is reported as a message, not a traceback.
+    return run_failure_check(
+        lambda: apply_repository_waivers(
+            evaluate_repo_policy(REPO_ROOT, paths, check_set=args.check_set, base_rev=args.base_rev), REPO_ROOT
+        ),
+        label="repo-policy",
+        as_json=args.json,
+        expected_errors=(InvalidInputError, OperationalError),
+    )
 
 
 def _run_from_frozen_tooling_environment() -> int | None:

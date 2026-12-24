@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 from raes_contracts.canonical import canonical_contract_digest
 
+from .._validation import require_distinct
+
 if TYPE_CHECKING:
     from .participant_decision_surface_exposure_v2 import ParticipantDecisionSurfaceExposureBindingV2Model
     from .participant_decision_surface_v2 import (
@@ -57,8 +59,7 @@ def _validate_exposure_binding_coverage(
     assurance: ParticipantDecisionSurfaceAssuranceV2Model,
 ) -> None:
     item_refs = [binding.item_ref for binding in assurance.exposure_bindings]
-    if len(item_refs) != len(set(item_refs)):
-        raise ValueError("exposure_bindings.item_ref must not contain duplicates")
+    require_distinct(item_refs, "exposure_bindings.item_ref must not contain duplicates")
     actual = set(item_refs)
     expected = _view_exposed_refs(view)
     if actual == expected:

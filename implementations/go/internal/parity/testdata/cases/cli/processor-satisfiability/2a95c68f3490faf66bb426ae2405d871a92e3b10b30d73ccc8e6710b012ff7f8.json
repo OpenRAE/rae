@@ -6,7 +6,7 @@
   ],
   "command": "processor satisfiability",
   "files": {
-    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec"
+    "repo/examples/scenarios/techvault-guest-certified.sdl.yaml": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d"
   },
   "name": "examples/scenarios/techvault-guest-certified.sdl.yaml",
   "result": {
@@ -16,7 +16,7 @@
       "authored_digest": {
         "algorithm": "sha256",
         "profile": "raes-sdl-semantic/v2",
-        "value": "sha256:4cc818c5698a62c6092253820f175b2a6fdd774c6b83ea83daf47e84663d9ef7"
+        "value": "sha256:b32355ebb26003a8d256130858341245c40efb2f4adbb9be4e808982e15da28b"
       },
       "diagnostics": [],
       "imports": [],
@@ -24,16 +24,16 @@
         "authored_digest": {
           "algorithm": "sha256",
           "profile": "raes-sdl-semantic/v2",
-          "value": "sha256:4cc818c5698a62c6092253820f175b2a6fdd774c6b83ea83daf47e84663d9ef7"
+          "value": "sha256:b32355ebb26003a8d256130858341245c40efb2f4adbb9be4e808982e15da28b"
         },
         "clauses": [],
         "profile": "raes-finite-domain-constraints/v1",
-        "source_digest": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec",
+        "source_digest": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d",
         "symbols": [],
         "theory_profile": "raes-finite-domain-theory/v1",
         "translation_profile": "raes-sdl-authoring-translation/v1"
       },
-      "normalized_model_digest": "sha256:63b68bc9d6da1bde69eacdadf34ca1f693fd9b0b4d1b1c58d73eb5224517ff3c",
+      "normalized_model_digest": "sha256:7352ff7acdcc06044fff01223443dd95c1fb985eb02bad20a1d8cd20e4dfe62d",
       "outcome": "satisfiable",
       "profile": "scenario-satisfiability-evidence/v2",
       "solver_configuration": {
@@ -54,7 +54,7 @@
       },
       "solver_configuration_digest": "sha256:1204635e17e759e9ad3bd6be2ecb28c6de05c07ead6dfdd15936ed5d3d5b81b2",
       "source": {
-        "byte_digest": "sha256:99c69fd34eb13f8633818c9a78341d351e2dc942e5ff51d5925a36ee02387eec",
+        "byte_digest": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d",
         "source_id": "techvault-guest-certified.sdl.yaml"
       },
       "unsat_core": null,
@@ -89,7 +89,7 @@
             },
             "deployment_cells": {},
             "deployment_tenants": {},
-            "description": "Minimal guest-certified realization scenario. One bounded appliance node boots through the production apply path and is certified from inside the guest - resource allocation, network addressing, file content, and service state are read back from the realized guest, freshness-bound to a per-run challenge, with verified teardown. RAES 7.0.0 used it for the removed libvirt guest certification; a backend distribution can use it for its own proof.\n",
+            "description": "Minimal guest-certified realization scenario. One bounded appliance node boots through the production apply path and is certified from inside the guest - resource allocation, network addressing, file content, and service state are read back from the realized guest, freshness-bound to a per-run challenge, with verified teardown. OpenRAE 7.0.0 used it for the removed libvirt guest certification; a backend distribution can use it for its own proof.\n",
             "entities": {},
             "events": {},
             "evidence_requirements": {},
@@ -128,7 +128,7 @@
               "authored_digest": {
                 "algorithm": "sha256",
                 "profile": "raes-sdl-semantic/v2",
-                "value": "sha256:4cc818c5698a62c6092253820f175b2a6fdd774c6b83ea83daf47e84663d9ef7"
+                "value": "sha256:b32355ebb26003a8d256130858341245c40efb2f4adbb9be4e808982e15da28b"
               },
               "bindings": [],
               "capability_constraints": [],
@@ -428,7 +428,7 @@
             "workflows": {}
           }
         },
-        "snapshot_digest": "sha256:f4c25b91fa3f596ff86dd3c0540fef6d7bd62b06bf01877f05d7501b0510e95e"
+        "snapshot_digest": "sha256:d4c601e60c361a7a8b3ea01ce7685048b34fcb57b4ecfeadf309cc1625ddfe1d"
       }
     }
   },

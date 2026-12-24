@@ -31,27 +31,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "test",
-          "populated_sections": {
-            "accounts": 1,
-            "conditions": 1,
-            "entities": 1,
-            "infrastructure": 2,
-            "nodes": 2,
-            "objectives": 1
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/outcome_interpretation_rules/scan-evidence-objective/source_bindings/2",
-            "range": {
-              "end": {
-                "column": 5,
-                "line": 132
-              },
-              "start": {
-                "column": 9,
-                "line": 128
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

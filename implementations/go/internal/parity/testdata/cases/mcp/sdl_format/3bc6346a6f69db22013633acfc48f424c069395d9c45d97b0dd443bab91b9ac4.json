@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: techvault-bounded-native\nversion: 1.0.0\ndescription: Bounded TechVault libvirt substrate used to certify exact VM/network\n  realization without guest image, placement, service, ACL, or SOC claims.\nnodes:\n  lab:\n    type: switch\n  demo:\n    type: compute\n    resources:\n      ram: 134217728\n      cpu: 1\n    os: linux\n    services: []\ninfrastructure:\n  lab:\n    properties:\n      cidr: 192.0.2.0/24\n      gateway: 192.0.2.1\n      internal: true\n  demo:\n    links:\n    - lab\n",
-        "diagnostics": [],
-        "status": "formatted"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

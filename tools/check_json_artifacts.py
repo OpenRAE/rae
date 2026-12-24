@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-# ruff: noqa: E402, I001
+# ruff: noqa: I001
 from __future__ import annotations
+
+if __spec__ is None:
+    import direct_launch  # noqa: F401
 
 import argparse
 from collections import defaultdict
@@ -13,22 +16,14 @@ import subprocess
 import sys
 import tempfile
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
 from raes_contracts.contract_seals import seal_contract_fixture
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
-from tools.policy.common import REPO_ROOT as POLICY_REPO_ROOT, changed_paths
+from tools.policy.common import changed_paths
 from tools.tooling_artifact_policy_common import is_regular_repo_file
 from tools.python_closure_profiles import frozen_tool_command
-
-
-REPO_ROOT = POLICY_REPO_ROOT
+from tools import REPO_ROOT
 
 
 SCHEMA_DRIVER_PATHS = (

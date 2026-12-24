@@ -10,7 +10,7 @@ from typing import Annotated, Union, get_args, get_origin
 from pydantic import BaseModel
 from raes.scenario import Scenario
 
-from tools.sdl_catalog_parity._paths import _MARKDOWN_LINK_RE, REFERENCES_PATH
+from tools.sdl_catalog_parity._paths import MARKDOWN_LINK_RE, REFERENCES_PATH
 
 
 def _annotation_members(annotation: object) -> tuple[object, ...]:
@@ -69,7 +69,7 @@ def _advance_annotations(annotations: tuple[object, ...], segment: str) -> tuple
     return advanced
 
 
-def _reference_source_path_exists(source_path: str) -> bool:
+def reference_source_path_exists(source_path: str) -> bool:
     annotations: tuple[object, ...] = (Scenario,)
     segments = source_path.split(".")
     for index, segment in enumerate(segments):
@@ -96,8 +96,8 @@ def _link_target_relative_path(target: str, repo_root: Path) -> str | None:
     return relative
 
 
-def _is_normative_reference_owner(owner: str, repo_root: Path) -> bool:
-    targets = [match.group("target").strip() for match in _MARKDOWN_LINK_RE.finditer(owner)]
+def is_normative_reference_owner(owner: str, repo_root: Path) -> bool:
+    targets = [match.group("target").strip() for match in MARKDOWN_LINK_RE.finditer(owner)]
     if len(targets) != 1:
         return False
     relative = _link_target_relative_path(targets[0], repo_root)

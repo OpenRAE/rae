@@ -9,7 +9,7 @@ It gives no implementation plan or parity claim.
 
 Analysis and its claims stay in `rae` under the [runtime split](issue-1891-runtime-repository-boundary.md).
 Runtime witnesses use versioned public APIs. They cannot change an analysis claim.
-The [current architecture](../develop/go-architecture.md), [ADR-123](adrs/adr-123-go-engineering-standards.md), and [ADR-124](adrs/adr-124-go-architecture-model.md) already govern this work.
+The [current architecture](../develop/go-architecture.md), [ADR-125](adrs/adr-125-go-engineering-standards.md), and [ADR-126](adrs/adr-126-go-architecture-model.md) already govern this work.
 No new ADR or parallel architecture model is needed for these guardrails.
 
 Paths in this table are relative to `implementations/go/`.
@@ -281,7 +281,7 @@ Do not invent a formal requirement UID for this requirement-free issue.
 Local verification uses explicit cases and changed-path prose/policy checks.
 
 CI owns full test, race, coverage, mutation, fuzz, corpus, and regression gates under their existing scheduling rules.
-Regression naming retains ADR-123's merge-base failure rule.
+Regression naming retains ADR-125's merge-base failure rule.
 Port parity tests are not automatically new-defect regressions.
 
 ## Non-goals

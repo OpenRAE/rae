@@ -103,7 +103,7 @@ Workflow steps consume verified paths and bounded result records. An observed ve
 
 Before Go code changes, the implementation design must declare package owners, imports and typed interfaces in `implementations/architecture.json`.
 Its owning design and generated view must match those declarations. Pass `archcheck -design` on that changed model before coding.
-Apply the [Go engineering standards](adrs/adr-123-go-engineering-standards.md) and [architecture model rules](adrs/adr-124-go-architecture-model.md).
+Apply the [Go engineering standards](adrs/adr-125-go-engineering-standards.md) and [architecture model rules](adrs/adr-126-go-architecture-model.md).
 This preflight records constraints. It does not declare or approve the future Go API.
 
 Keep release tooling and release workflows with #1802. Keep Python gate changes and removals with the stated cutover boundaries.

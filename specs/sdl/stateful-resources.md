@@ -146,7 +146,7 @@ A generated-artifact output reaches a consumer through one of four portable
   `nodes.<node>.runtime.environment[]` with a value-free `value_from`
   reference to a generated-artifact output *instead of* a literal `value`.
 - `env_file` — an opaque env-file input, declared on
-  `nodes.<node>.runtime.environment_files[]` with a `value_from` reference. RAES
+  `nodes.<node>.runtime.environment_files[]` with a `value_from` reference. OpenRAE
   treats the file as one runtime environment input and does not parse or compare
   its individual key/value entries.
 - `content_text` — a generated value rendered into a content placement's text at

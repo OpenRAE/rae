@@ -24,7 +24,7 @@ controlled wire vocabulary or new manifest binding scope.
 | Participant identity and affected cyber objects | Existing `identities`, `assets`, `tools-and-artifacts` and their narrower bindings; a control mechanism does not redefine them. |
 | Inject, transformed proposal, handoff and lifecycle occurrence | `actions-and-events` for occurrences; DSL-111/142, API-409/423 and RUN-310 retain their typed meanings. |
 | Participant episode and memory scope | `episodes` for identity/lifecycle, SEM-230 for memory and prior delivered knowledge. Reset does not remove provenance or causal budgets. |
-| Experimental treatment influence | `tasks-runs-studies` for experimental intent and `provenance-and-evidence` for recorded influence/derivation. The teaching domain is a native RAES semantic construction, not an extension to UCO or SEM-233. |
+| Experimental treatment influence | `tasks-runs-studies` for experimental intent and `provenance-and-evidence` for recorded influence/derivation. The teaching domain is a native OpenRAE semantic construction, not an extension to UCO or SEM-233. |
 | Resolution, conflict, admission and realization evidence | `provenance-and-evidence` for records; `realization-and-disclosure` for effective support/loss. A record does not make its subject a claim of successful execution. |
 | Noninterference or behavioral comparison | `behavioral-relations`, retaining the existing `policy-noninterference` catalog relation and exact SEM-230/233 quantifiers. Modular composition supplies no new equivalence relation. |
 

@@ -53,6 +53,9 @@ func materializationNodeCapabilities(entry, provisioner any) error {
 	if stringAt(entry, "resource_type") == termNetwork {
 		return nil
 	}
+	if _, _, bound := guestClockMembers(payload); bound && !boolean(at(provisioner, fieldSupportsGuestWallClock)) {
+		return invalid()
+	}
 	for field, supported := range map[string]string{termOsFamily: "supported_os_families", termArchitecture: "supported_node_architectures"} {
 		if selected := stringAt(payload, field); selected != "" && !set(at(provisioner, supported))[selected] {
 			return invalid()
@@ -92,7 +95,7 @@ func (r *materializationInventory) addedNode(entry any, available, live map[stri
 }
 func materializationNodeIdentity(entry, node any) error {
 	payload, spec := at(entry, "payload"), at(entry, "payload", "spec")
-	if !equalSet(keySet(spec), map[string]bool{termNode: true, "infrastructure": true}) {
+	if _, _, bound := guestClockMembers(payload); bound || !equalSet(keySet(spec), map[string]bool{termNode: true, "infrastructure": true}) {
 		return invalid()
 	}
 	kind := stringAt(node, "type")

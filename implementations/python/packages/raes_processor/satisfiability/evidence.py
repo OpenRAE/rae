@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
@@ -30,7 +30,7 @@ SymbolId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9._:-]*$", max_length=256)
 _LEGACY_VARIABLE_PATTERN = r"^[A-Za-z][A-Za-z0-9_-]*$"
 
 
-class ConstraintSort(str, Enum):
+class ConstraintSort(StrEnum):
     """Closed scalar sorts admitted by the v1 finite-domain theory."""
 
     STRING = "string"
@@ -38,14 +38,14 @@ class ConstraintSort(str, Enum):
     BOOLEAN = "boolean"
 
 
-class ConstraintClauseKind(str, Enum):
+class ConstraintClauseKind(StrEnum):
     """Meaning of a normalized finite-domain membership clause."""
 
     DECLARED_DOMAIN = "declared-domain"
     TARGET_DOMAIN = "target-domain"
 
 
-class SatisfiabilityOutcome(str, Enum):
+class SatisfiabilityOutcome(StrEnum):
     """Completed outcomes exposed by the governed analysis boundary."""
 
     SATISFIABLE = "satisfiable"
@@ -109,7 +109,7 @@ class ConstraintClauseModel(ContractModel):
 
 
 class NormalizedConstraintModel(ContractModel):
-    """Solver-neutral normalized RAES finite-domain constraint model."""
+    """Solver-neutral normalized OpenRAE finite-domain constraint model."""
 
     profile: Literal["raes-finite-domain-constraints/v1"]
     theory_profile: Literal["raes-finite-domain-theory/v1"]

@@ -3,7 +3,7 @@
 Status: **normative**.
 
 This specification defines the REV1 intended-use scope contract required by
-GOV-942. It identifies required, underspecified, or excluded semantic concerns for a stated scenario-use claim. It joins that stable taxonomy to a separately versioned assessment of what RAES delivers.
+GOV-942. It identifies required, underspecified, or excluded semantic concerns for a stated scenario-use claim. It joins that stable taxonomy to a separately versioned assessment of what OpenRAE delivers.
 
 It does not change ordinary SDL validity. A document containing only `name` may
 be a valid SDL fragment while being unsuitable for deployment, participant

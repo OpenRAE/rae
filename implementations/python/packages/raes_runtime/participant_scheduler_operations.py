@@ -51,7 +51,7 @@ def _try_bound_action_request(
             address=context.participant_address,
             message="Backend action binding does not match the compiled execution and observation context.",
         )
-    # The binding boundary already logged the backend failure with only the RAES frames.
+    # The binding boundary already logged the backend failure with only the OpenRAE frames.
     except OperationalError:
         diagnostic = Diagnostic(
             code="runtime.participant-autonomous-binding-failed",

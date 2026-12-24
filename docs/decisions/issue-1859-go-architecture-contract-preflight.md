@@ -2,7 +2,7 @@
 
 [Issue #1859](https://github.com/OpenRAE/rae/issues/1859) defines this work.
 This note guides the design. It does not claim that checks already exist.
-[ADR-124](adrs/adr-124-go-architecture-model.md) remains the decision owner.
+[ADR-126](adrs/adr-126-go-architecture-model.md) remains the decision owner.
 
 ## Current state
 
@@ -126,7 +126,7 @@ Keep the existing toolchain locks, lint settings, mutation setup and CI graph.
 Do not add a second workflow. Keep `GOTOOLCHAIN=local` and read-only module flags in CI.
 No runtime schema or release/version changes are needed.
 
-An ADR-124 edit needs an amendment and a matching ADR index pin.
+An ADR-126 edit needs an amendment and a matching ADR index pin.
 Update the rule registry and its fixtures with the rule table.
 Use MOD-001 and maintain code/test trace links.
 

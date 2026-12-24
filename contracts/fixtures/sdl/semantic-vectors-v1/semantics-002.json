@@ -2416,7 +2416,7 @@
     "accepted": false,
     "findings": [
       {
-        "message": "Behavior specification 'spec' evaluation-authority proof_producer_refs ref 'proof' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority proof_producer_refs ref 'proof' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "owner": [
           "behavior_specifications",
           "spec"
@@ -2424,7 +2424,7 @@
         "pointer": null
       },
       {
-        "message": "Behavior specification 'spec' evaluation-authority score_authority_refs ref 'score' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority score_authority_refs ref 'score' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "owner": [
           "behavior_specifications",
           "spec"
@@ -2432,7 +2432,7 @@
         "pointer": null
       },
       {
-        "message": "Behavior specification 'spec' evaluation-authority receipt_authority_refs ref 'receipt' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority receipt_authority_refs ref 'receipt' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "owner": [
           "behavior_specifications",
           "spec"
@@ -2445,7 +2445,7 @@
         "stage": "semantic_validation",
         "severity": "error",
         "code": "sdl.semantic",
-        "message": "Behavior specification 'spec' evaluation-authority proof_producer_refs ref 'proof' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority proof_producer_refs ref 'proof' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "path": "/behavior_specifications/spec",
         "range": {
           "start": {
@@ -2465,7 +2465,7 @@
         "stage": "semantic_validation",
         "severity": "error",
         "code": "sdl.semantic",
-        "message": "Behavior specification 'spec' evaluation-authority score_authority_refs ref 'score' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority score_authority_refs ref 'score' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "path": "/behavior_specifications/spec",
         "range": {
           "start": {
@@ -2485,7 +2485,7 @@
         "stage": "semantic_validation",
         "severity": "error",
         "code": "sdl.semantic",
-        "message": "Behavior specification 'spec' evaluation-authority receipt_authority_refs ref 'receipt' cannot resolve because RAES SDL declares no such authority namespace",
+        "message": "Behavior specification 'spec' evaluation-authority receipt_authority_refs ref 'receipt' cannot resolve because OpenRAE SDL declares no such authority namespace",
         "path": "/behavior_specifications/spec",
         "range": {
           "start": {

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
 from raes_contracts.contracts.plan_projection import runtime_plan_digest
 from raes_contracts.contracts.realization_preparation import preparation_snapshot_digest
 
-from ._base import ContractModel
+from ._base import FrozenContractModel
 from .canonical import canonical_json_digest
 from .json_ingress import StrictJsonIngressError, parse_bounded_json_object
 from .materialization import (
@@ -33,19 +33,17 @@ RequirementReference = Annotated[
 ]
 
 
-class AugmentationEffect(ContractModel):
+class AugmentationEffect(FrozenContractModel):
     """Explain an existing materialization difference, never duplicate world values."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     field_pointer: SemanticScope
     requirement_refs: tuple[RequirementReference, ...] = Field(min_length=1, max_length=64)
     affected_scopes: tuple[SemanticScope, ...] = Field(min_length=1, max_length=256)
 
 
-class AugmentationPreparation(ContractModel):
+class AugmentationPreparation(FrozenContractModel):
     """Read-only complete prospective common SDL content, not an attestation."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
     contract_id: Literal["backend-augmentation-scope-v1"] = "backend-augmentation-scope-v1"
     coverage_profile: Literal["raes-materialization-effects/v1"] = "raes-materialization-effects/v1"
     binding_digest: MaterializationDigest

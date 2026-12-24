@@ -1,6 +1,6 @@
 # Reference case inventory
 
-The [machine-readable inventory](../../../implementations/tooling/release/reference-cases.json) names every test function in the #1226, #1227 and #1414 release modules and `test_release_workflows.py` at `8cf8d43153d163931df00c6cc78ef3fa139d678c`.
+The [machine-readable inventory](../../../implementations/tooling/release/reference-cases.json) names every test function in the #1226, #1227 and #1414 release modules and `test_release_workflows.py` at `d4b83ba85831e16b27f96501b24957c993b648fe`.
 It also names each case added to those modules after that revision.
 It groups the cases by applicable contract and lists the native checks for that group.
 A group maps an invariant family; it does not claim that a Go archive has Python wheel semantics.
@@ -15,8 +15,9 @@ A group maps an invariant family; it does not claim that a Go archive has Python
 | Workflows and recovery | Protected tooling; exact-SHA canonical verifier; explicit producer success; separate signing and publication; original-byte retries |
 | Repository naming (#1414) | Checkout-free publisher uses repository-qualified GitHub API endpoints |
 
-Python extras, markers, CPython target selection, site-packages, uv, Hatch, wheel projection and PyPI publication remain Python controls.
+Python extras, markers, CPython target selection, site-packages, uv, Hatch, and wheel projection remain Python controls.
 Their active release gates remain in place until #1804.
+The release no longer publishes to PyPI (#2177).
 Go release support is explicitly Linux amd64 with CGO disabled and the reviewed toolchain.
 The runtime repository's release configuration belongs to #1895.
 

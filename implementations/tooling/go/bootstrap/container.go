@@ -377,7 +377,7 @@ func runSetup(ctx context.Context, root string, environment, argv []string) erro
 func syncProjects(ctx context.Context, root, kit string) error {
 	uv := filepath.Join(kit, "bin", "uv")
 	environment := append(os.Environ(), "UV_PYTHON="+filepath.Join(kit, "python", currentLink, "bin", "python3"), "UV_PYTHON_DOWNLOADS=never")
-	for _, project := range [][]string{{"implementations/python", "--all-extras", frozenFlag}, {toolingProject, frozenFlag, "--no-default-groups"}} {
+	for _, project := range [][]string{{"implementations/python", "--group", "dev", "--group", "docs", "--extra", "distributed", frozenFlag}, {toolingProject, frozenFlag, "--no-default-groups"}} {
 		venv := filepath.Join(root, project[0], ".venv")
 		if relocated(venv) {
 			if err := os.RemoveAll(venv); err != nil {

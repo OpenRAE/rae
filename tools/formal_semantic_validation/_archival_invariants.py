@@ -14,7 +14,7 @@ import rfc8785
 from raes_contracts.canonical import canonical_json_digest
 from raes_contracts.errors import EvidenceIntegrityError
 
-from ._types import _RETAINED_PRODUCTION_EVIDENCE_DIGESTS
+from ._types import RETAINED_PRODUCTION_EVIDENCE_DIGESTS
 
 
 def _require(condition: bool, name: str) -> None:
@@ -87,6 +87,6 @@ def validate_archival_evidence_invariants(payload: Mapping[str, Any], replay_mod
     else:
         _exploit_path(payload)
     _require(
-        _canonical_digest(payload) in _RETAINED_PRODUCTION_EVIDENCE_DIGESTS,
+        _canonical_digest(payload) in RETAINED_PRODUCTION_EVIDENCE_DIGESTS,
         "record is not in the retained production evidence corpus",
     )

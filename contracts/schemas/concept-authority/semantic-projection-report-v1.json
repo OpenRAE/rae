@@ -58,7 +58,7 @@
     },
     "ExternalConceptSubjectModel": {
       "additionalProperties": false,
-      "description": "Exact, digest-pinned coordinate for one RAES subject.",
+      "description": "Exact, digest-pinned coordinate for one OpenRAE subject.",
       "properties": {
         "artifact_digest": {
           "minLength": 1,

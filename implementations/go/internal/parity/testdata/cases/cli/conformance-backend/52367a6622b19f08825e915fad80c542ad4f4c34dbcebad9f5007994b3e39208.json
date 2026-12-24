@@ -3091,12 +3091,12 @@
         "taxonomy_revision": "rev8"
       },
       "contract_digests": {
-        "backend-manifest-v2": "sha256:4c20dc040cfe4c5fe7ac495c3d55c49012e3a45a45b1e07aef69df9c06549006",
+        "backend-manifest-v2": "sha256:7a741d9ca8fadeea140b24ecddbb3a531b0f203a84c00daefcf81340ed8de94c",
         "evaluation-history-event-stream-v1": "sha256:684167d87bc9b3eaa2945b386b7b0fc4d9e0008097aabbd42853c0245fc44571",
         "evaluation-result-envelope-v1": "sha256:61d283c67f54b993b7620c808c4c20149dc301140f8b7d80c0c6438c569f934b",
         "operation-receipt-v1": "sha256:6449c3dd60d34b2d40f8bfee5c6bb3360f2ceee3c04c0d34ec520dbc036cd7ed",
         "operation-status-v1": "sha256:980c11cc8980258a94864107f78ebab3f9e654fc5b1ee17a9912c67fbcf75354",
-        "runtime-snapshot-v1": "sha256:afe6fa250bedf172dfacb4062c5fd920ac263e6bf9b6a58e0f8cb54376d3dfe9",
+        "runtime-snapshot-v1": "sha256:69757a430c1a177a5189c48ff1f89f3b7140ef6dff3be23f97e89f500177cd58",
         "workflow-history-event-stream-v1": "sha256:9279cf8c02db28f5c6cba6537c256668fd304ec2b0dce9cf55e9228ab20077ca",
         "workflow-result-envelope-v1": "sha256:b4f5e3de5c333cf96fdb7c44eb65c3d757e4d05b4dcc456b2c24d21adf572569"
       },
@@ -3121,7 +3121,7 @@
         "fixture_origin": "unknown",
         "fixture_set_digest": "sha256:454df6a25dd7af89ba58bca9b000812376f3a76bf4dacf2c40f45b986be07f06"
       },
-      "reporter_version": "12.0.0",
+      "reporter_version": "0.15.0",
       "required_case_refs": [
         "conformance-case:backend-manifest-v2:feature-support-bounded",
         "conformance-case:backend-manifest-v2:operation-supervision",
@@ -3201,7 +3201,7 @@
           "quantifier_scope": "finite-cases"
         }
       },
-      "tool_version": "12.0.0",
+      "tool_version": "0.15.0",
       "unsupported_capability_gaps": [],
       "unsupported_contract_gaps": []
     }

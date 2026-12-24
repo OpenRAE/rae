@@ -577,7 +577,7 @@ authority.
 
 This contract does not prove participant intelligence, human realism, service
 fidelity, throughput, causal attribution, evaluator correctness, or
-golden-range equivalence. Those claims require their existing RAES evidence and
+golden-range equivalence. Those claims require their existing OpenRAE evidence and
 conformance surfaces.
 
 ## Delivery status

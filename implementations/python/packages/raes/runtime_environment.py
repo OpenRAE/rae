@@ -1,6 +1,6 @@
 """Runtime environment value and generated environment-file contracts."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, GetJsonSchemaHandler, field_validator, model_validator
 from pydantic.json_schema import JsonSchemaValue
@@ -19,7 +19,7 @@ from .runtime_generated_value import (
 )
 
 
-class RuntimeEnvironmentValueClassification(str, Enum):
+class RuntimeEnvironmentValueClassification(StrEnum):
     """Sensitivity classification for a required runtime environment value."""
 
     PLAIN = "plain"
@@ -36,7 +36,7 @@ _ENV_REDACTED_CLASSIFICATIONS = (
 )
 
 
-class RuntimeEnvironmentVariableProvenance(str, Enum):
+class RuntimeEnvironmentVariableProvenance(StrEnum):
     """Required origin class for a runtime environment variable."""
 
     COMPOSE = "compose"

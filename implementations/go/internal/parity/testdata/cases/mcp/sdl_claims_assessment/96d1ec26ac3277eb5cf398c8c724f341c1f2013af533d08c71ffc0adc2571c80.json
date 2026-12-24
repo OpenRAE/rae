@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/manager/runtime/packages/0/repository/apt/signing_key/digest",
-            "range": {
-              "end": {
-                "column": 1,
-                "line": 21
-              },
-              "start": {
-                "column": 13,
-                "line": 13
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

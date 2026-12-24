@@ -70,7 +70,7 @@ A stale candidate never replaces the current snapshot.
 
 Install the optional protocol through the target's installed operation provider, with
 all four contract IDs declared and all six methods installed. See the
-[backend integration reference](https://github.com/OpenRAE/rae/blob/dev/docs/explain/reference/backend-operation-supervision.md).
+[backend integration reference](https://github.com/OpenRAE/sdl/blob/dev/docs/explain/reference/backend-operation-supervision.md).
 Supply a trusted the trusted operation evidence resolver through the owner options. It must
 resolve authorized witnesses bound to their content.
 
@@ -314,4 +314,4 @@ Run native teardown through its authorized owner after effect reconciliation.
 
 Distributed deployment is unverified here without approved Temporal/PostgreSQL versions, TLS, worker grants, readback, and cleanup evidence.
 Read the [Go runtime API reference](../api/runtime.md)
-and [supervision contract explanation](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-operation-supervision.md).
+and [supervision contract explanation](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/backend-operation-supervision.md).

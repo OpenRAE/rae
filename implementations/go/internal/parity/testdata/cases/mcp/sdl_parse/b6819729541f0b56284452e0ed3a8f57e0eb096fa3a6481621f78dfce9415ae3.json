@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/nodes/secrets/runtime/platform_applications/0/secrets/0/versions/0/value",
-            "range": {
-              "end": {
-                "column": 2069,
-                "line": 1
-              },
-              "start": {
-                "column": 2039,
-                "line": 1
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

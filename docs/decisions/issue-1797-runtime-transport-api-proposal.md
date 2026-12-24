@@ -198,7 +198,7 @@ This design authorizes no repository transfer or additional executable publisher
 The design follows the standard [Go HTTP interfaces](https://pkg.go.dev/net/http),
 [Google Go interface guidance](https://google.github.io/styleguide/go/decisions#interfaces), and
 [least mechanism](https://google.github.io/styleguide/go/guide#least-mechanism).
-The existing ADR-123 and ADR-124 rules remain controlling.
+The existing ADR-125 and ADR-126 rules remain controlling.
 Existing decisions cover ownership, authorization, errors, and execution; no new ADR or policy gate is needed.
 
 ## API commitments
@@ -225,9 +225,9 @@ Duplicate declarations remain visible to exact comparison.
 Tests cover growth beyond the old limits.
 They also check shared reads, separate package lists, and the retained checks.
 
-<!-- go-api implementations/go/internal/app/processing 6732792a31ff6699ea8eab24dcf5c788ab3aa6929a98383c289af9b6e2698ed3 -->
+<!-- go-api implementations/go/internal/app/processing a01c30fc01207121780034cc37de43def12cffcf44fa9ecb26086c98542a23f1 -->
 <!-- go-api implementations/go/runtime/control 782ee9f4bd33599f1663f9ba97aa9f7a4b18278b4d66761a5ef587fcb7621709 -->
-<!-- go-api implementations/go/runtime/httpapi c9060e148d5df4c5efce8a2ea80e88f52f4ef9f41a95289bbce18ed1de97ee13 -->
+<!-- go-api implementations/go/runtime/httpapi f97314be59a58bd85e4c552fb70ff54f93568699ef00c14904927d86fe2fcd80 -->
 <!-- go-api implementations/go/runtime/archive 91be19db4a58b31721074dad70b5244750b12e5af8c19c26dc3da96a1a956024 -->
 <!-- go-api implementations/go/runtime/release e7ba82044fa9421f0b82dea5f3dc7a6274ef1148d9eb51920ba35ee4c18a0437 -->
 <!-- go-api implementations/go/cmd/raes dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

@@ -38,34 +38,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: migration-merge\nnodes:\n  shared:\n    type: switch\n  reuse:\n    type: switch\n",
-        "diagnostics": [
-          {
-            "authored_keys": [
-              "<<",
-              "<<"
-            ],
-            "code": "sdl.noncanonical_merge",
-            "path": "/nodes/reuse",
-            "range": {
-              "end": {
-                "column": 7,
-                "line": 6
-              },
-              "start": {
-                "column": 5,
-                "line": 6
-              }
-            },
-            "severity": "warning",
-            "stage": "parse"
-          }
-        ],
-        "status": "formatted_with_diagnostics"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

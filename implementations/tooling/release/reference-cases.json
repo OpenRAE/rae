@@ -1,5 +1,5 @@
 {
-  "reference_revision": "8cf8d43153d163931df00c6cc78ef3fa139d678c",
+  "reference_revision": "d4b83ba85831e16b27f96501b24957c993b648fe",
   "groups": [
     {
       "reference_file": "implementations/python/tests/test_issue_1226_release_admission.py",
@@ -28,7 +28,9 @@
         "test_source_sha_from_trusted_context_must_match",
         "test_index_stripped_of_required_evidence_is_refused",
         "test_undeclared_evidence_file_is_refused",
-        "test_required_evidence_names_are_fixed_not_index_supplied"
+        "test_required_evidence_names_are_fixed_not_index_supplied",
+        "test_digest_file_rejects_unconfined_or_nonregular_paths",
+        "test_digest_file_accepts_contained_regular_file"
       ],
       "disposition": "native-equivalent",
       "native_checks": [
@@ -265,9 +267,8 @@
         "test_release_resolves_and_verifies_one_immutable_release_commit",
         "test_release_builds_and_smokes_the_verified_sha_before_publish",
         "test_publication_is_split_retry_safe_and_finalizes_the_same_release",
-        "test_pre_pypi_identity_revalidation_dereferences_annotated_tag",
-        "test_pre_pypi_identity_revalidation_rejects_replaced_release",
-        "test_pre_pypi_identity_revalidation_rejects_moved_tag",
+        "test_github_finalization_dereferences_annotated_tag",
+        "test_github_finalization_rejects_replaced_release_before_attachment",
         "test_github_finalization_revalidates_release_object_after_attachment",
         "test_github_finalization_rejects_moved_tag_before_attachment",
         "test_github_finalization_rejects_tampered_finalization_response",
@@ -283,13 +284,13 @@
         "test_release_checkout_gates_execute_and_reject_a_different_checkout",
         "test_release_resolution_executes_and_binds_the_exact_release_commit",
         "test_no_release_publication_step_overwrites_a_published_file",
-        "test_credentialed_publishers_check_out_no_candidate_source",
+        "test_credentialed_publisher_checks_out_no_candidate_source",
         "test_admission_exports_the_validated_artifact_identity",
-        "test_both_publishers_require_the_admitted_artifact_identity",
+        "test_publisher_requires_the_admitted_artifact_identity",
         "test_github_attachment_reconciles_each_asset_before_upload",
         "test_github_attachment_accepts_an_already_attached_matching_asset",
         "test_github_attachment_refuses_a_conflicting_existing_asset",
-        "test_publishers_consume_the_original_artifact_and_never_rebuild",
+        "test_publisher_consumes_the_original_artifact_and_never_rebuilds",
         "test_github_attachment_fails_closed_on_an_uncertain_asset_listing",
         "test_github_attachment_accepts_preexisting_matching_evidence",
         "test_github_attachment_refuses_preexisting_conflicting_evidence"
@@ -307,21 +308,6 @@
         "test_active_python_release_smokes_use_the_sandbox_before_upload"
       ],
       "reason": "Protected revision, exact candidate, complete producer success, narrow token permissions and same-byte publication apply to native artifacts. Release-ID and annotated-tag failure cases execute the prepared publisher shell."
-    },
-    {
-      "reference_file": "implementations/python/tests/test_release_workflows.py",
-      "cases": [
-        "test_pypi_publication_reconciles_the_destination_before_upload",
-        "test_pypi_reconciliation_publishes_an_absent_version",
-        "test_pypi_reconciliation_skips_an_already_published_release",
-        "test_pypi_reconciliation_completes_only_the_missing_distribution",
-        "test_pypi_reconciliation_refuses_a_same_name_digest_mismatch",
-        "test_pypi_reconciliation_refuses_an_uncertain_destination",
-        "test_pypi_reconciliation_stops_at_a_transport_failure"
-      ],
-      "disposition": "python-only",
-      "native_checks": [],
-      "reason": "Go artifacts do not use PyPI or its trusted publisher. The native publisher independently tests absent, matching, conflicting, partial and uncertain GitHub destinations."
     },
     {
       "reference_file": "implementations/python/tests/test_release_workflows.py",
@@ -358,7 +344,8 @@
         "test_every_canonical_job_waits_for_the_trusted_ref_gate",
         "test_trusted_ref_gate_admits_only_the_triggering_history",
         "test_product_recorder_fetches_only_its_pinned_reference",
-        "test_native_research_capture_binds_the_trusted_build_and_required_gate"
+        "test_native_research_capture_binds_the_trusted_build_and_required_gate",
+        "test_release_license_evidence_uses_resolved_revision_and_four_configurations"
       ],
       "disposition": "retained",
       "native_checks": [],

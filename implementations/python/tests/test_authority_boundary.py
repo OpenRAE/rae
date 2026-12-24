@@ -10,11 +10,13 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from tools.authority_boundary.manifest import (  # noqa: E402
+    REQUIRED_ARTIFACT_FAMILY_FIELDS,
+    REQUIRED_AUTHORITY_ROOT_FIELDS,
+    REQUIRED_NON_NORMATIVE_ROOT_FIELDS,
+    REQUIRED_SCHEMA_AUTHORITY_FIELDS,
+)
 from tools.check_authority_boundary import (  # noqa: E402
-    _REQUIRED_ARTIFACT_FAMILY_FIELDS,
-    _REQUIRED_AUTHORITY_ROOT_FIELDS,
-    _REQUIRED_NON_NORMATIVE_ROOT_FIELDS,
-    _REQUIRED_SCHEMA_AUTHORITY_FIELDS,
     ADR_AUTHORITY_RELATIVE_PATH,
     ADR_REFS,
     ADR_SEAM_REF,
@@ -531,11 +533,11 @@ def test_legacy_top_level_dirs_non_list_value_is_rejected(tmp_path: Path) -> Non
     assert _flagged(failures, "authority-boundary-field-type")
 
 
-@pytest.mark.parametrize("field", _REQUIRED_AUTHORITY_ROOT_FIELDS)
+@pytest.mark.parametrize("field", REQUIRED_AUTHORITY_ROOT_FIELDS)
 def test_authority_root_required_fields_are_rejected(tmp_path: Path, field: str) -> None:
     # An authority_roots entry missing ANY required field is a malformation, not
     # a default. Parametrised over the full tuple so dropping a field from
-    # _REQUIRED_AUTHORITY_ROOT_FIELDS in production leaves a failing test.
+    # REQUIRED_AUTHORITY_ROOT_FIELDS in production leaves a failing test.
     body = _policy_without_entry_field("authority_roots", 0, field)
     failures = evaluate_authority_boundary(_seed_repo(tmp_path, policy_body=body))
     assert any(
@@ -680,7 +682,7 @@ def test_authority_root_with_only_keep_marker_is_flagged_as_empty(tmp_path: Path
     )
 
 
-@pytest.mark.parametrize("field", _REQUIRED_NON_NORMATIVE_ROOT_FIELDS)
+@pytest.mark.parametrize("field", REQUIRED_NON_NORMATIVE_ROOT_FIELDS)
 def test_non_normative_root_required_fields_are_rejected(tmp_path: Path, field: str) -> None:
     # Symmetric full-tuple coverage for _check_non_normative_roots: every
     # required field of a non_normative_roots entry must be enforced.
@@ -903,7 +905,7 @@ def test_contracts_readme_missing_adr_019_reference_is_flagged(tmp_path: Path) -
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("field", _REQUIRED_SCHEMA_AUTHORITY_FIELDS)
+@pytest.mark.parametrize("field", REQUIRED_SCHEMA_AUTHORITY_FIELDS)
 def test_schema_authority_required_subfields_are_rejected(tmp_path: Path, field: str) -> None:
     # Dropping any required sub-field from an otherwise-present schema_authority
     # block must fail — the whole-block-absence case (_TOP_LEVEL_FIELD_CASES)
@@ -1317,10 +1319,10 @@ def test_artifact_family_relabel_is_flagged(tmp_path: Path) -> None:
     assert _flagged(failures, "authority-boundary-artifact-family-canonical-binding")
 
 
-@pytest.mark.parametrize("field", _REQUIRED_ARTIFACT_FAMILY_FIELDS)
+@pytest.mark.parametrize("field", REQUIRED_ARTIFACT_FAMILY_FIELDS)
 def test_artifact_family_missing_required_field_is_flagged(tmp_path: Path, field: str) -> None:
     # An artifact-family entry missing ANY required field is a malformation, not
-    # a default — full-tuple coverage over _REQUIRED_ARTIFACT_FAMILY_FIELDS.
+    # a default — full-tuple coverage over REQUIRED_ARTIFACT_FAMILY_FIELDS.
     body = _policy_without_entry_field("normative_artifact_families", 0, field)
     failures = evaluate_authority_boundary(_seed_repo(tmp_path, policy_body=body))
     assert any(

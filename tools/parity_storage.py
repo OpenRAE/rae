@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import gzip
 import io
 import json
 import subprocess
-import sys
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -89,9 +91,6 @@ def scan(root: Path, repo: Path) -> int:
     # The existing installer supplies the reviewed binary; never trust PATH.
     repo = repo.resolve()
     root = root.resolve()
-    packages = repo / "implementations/python/packages"
-    if str(packages) not in sys.path:
-        sys.path.insert(0, str(packages))
     from tools.gitleaks_tool import ensure_gitleaks
 
     if not root.exists():

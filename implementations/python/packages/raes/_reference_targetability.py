@@ -14,14 +14,14 @@ visibility, or execution permission to the named declaration.
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping
-from enum import Enum
+from enum import StrEnum
 from itertools import pairwise
 from typing import Protocol
 
 from ._runtime_service_family_registry import RUNTIME_SERVICE_FAMILIES, RuntimeReferenceChild, RuntimeServiceFamily
 
 
-class DeclarationCategory(str, Enum):
+class DeclarationCategory(StrEnum):
     """What a declaration denotes, independent of how a reference uses it."""
 
     PARTICIPANT = "participant"
@@ -36,7 +36,7 @@ class DeclarationCategory(str, Enum):
     SUPPORT = "support"
 
 
-class ReferencePurpose(str, Enum):
+class ReferencePurpose(StrEnum):
     """Declared reference uses, each with an explicit eligibility decision."""
 
     DECLARED = "declared"

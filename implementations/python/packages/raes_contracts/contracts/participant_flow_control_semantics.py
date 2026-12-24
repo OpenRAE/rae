@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, ClassVar, Literal
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
+from .._validation import require_sorted_unique
 from ..canonical import canonical_json_digest
 from ..versions import PARTICIPANT_BOUNDARY_FLOW_POLICY_V1_SCHEMA_VERSION
-from .base import ContractModel, NonEmptyString, NonNegativeInteger, PrefixedDigestString
+from .base import ContractModel, FrozenContractModel, NonEmptyString, NonNegativeInteger, PrefixedDigestString
 
 FlowProfileRevision = Literal["rev1"]
 FlowAuthorityRevision = Literal["sem-233/rev1"]
@@ -29,25 +30,21 @@ PARTICIPANT_BOUNDARY_FLOW_POLICY_PROFILE_REV1_DIGEST = (
 
 
 def _require_canonical_refs(values: tuple[str, ...], label: str) -> None:
-    if values != tuple(sorted(set(values))):
-        raise ValueError(f"{label} must be unique and use canonical sorted order")
+    require_sorted_unique(values, "{label} must be unique and use canonical sorted order", label=label)
     if any(not value for value in values):
         raise ValueError(f"{label} entries must be non-empty")
 
 
-class ParticipantFlowRuleReferenceModel(ContractModel):
+class ParticipantFlowRuleReferenceModel(FrozenContractModel):
     """Exact identity of one declarative rule used by the flow profile."""
-
-    model_config = ConfigDict(frozen=True)
 
     rule_ref: NonEmptyString
     rule_revision: NonEmptyString
 
 
-class ParticipantBoundaryFlowPolicyProfileModel(ContractModel):
+class ParticipantBoundaryFlowPolicyProfileModel(FrozenContractModel):
     """Immutable, non-executable two-coordinate SEM-233 flow algebra profile."""
 
-    model_config = ConfigDict(frozen=True)
     _published_digest: ClassVar[str] = PARTICIPANT_BOUNDARY_FLOW_POLICY_PROFILE_REV1_DIGEST
 
     schema_version: Literal[PARTICIPANT_BOUNDARY_FLOW_POLICY_V1_SCHEMA_VERSION] = (
@@ -104,13 +101,13 @@ class ParticipantBoundaryFlowPolicyProfileModel(ContractModel):
         return canonical_json_digest(self.model_dump(mode="json"))
 
 
-class ParticipantFlowLabelResolutionStatus(str, Enum):
+class ParticipantFlowLabelResolutionStatus(StrEnum):
     RESOLVED = "resolved"
     UNRESOLVED = "unresolved"
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantFlowSubjectKind(str, Enum):
+class ParticipantFlowSubjectKind(StrEnum):
     RUNTIME_FACT_VERSION = "runtime-fact-version"
     ACTION_ARGUMENT = "action-argument"
     PARTICIPANT_CONTROL_OCCURRENCE = "participant-control-occurrence"
@@ -121,12 +118,12 @@ class ParticipantFlowSubjectKind(str, Enum):
 FlowSubjectKey = tuple[ParticipantFlowSubjectKind, str, str, str, str]
 
 
-class ParticipantFlowReleaseKind(str, Enum):
+class ParticipantFlowReleaseKind(StrEnum):
     DECLASSIFICATION = "declassification"
     ENDORSEMENT = "endorsement"
 
 
-class ParticipantFlowCoordinateResult(str, Enum):
+class ParticipantFlowCoordinateResult(StrEnum):
     SATISFIED = "satisfied"
     DENY = "deny"
     UNSUPPORTED = "unsupported"
@@ -136,7 +133,7 @@ class ParticipantFlowCoordinateResult(str, Enum):
     AMBIGUOUS = "ambiguous"
 
 
-class ParticipantFlowFinalDisposition(str, Enum):
+class ParticipantFlowFinalDisposition(StrEnum):
     PERMIT = "permit"
     DENY = "deny"
     UNSUPPORTED = "unsupported"
@@ -144,7 +141,7 @@ class ParticipantFlowFinalDisposition(str, Enum):
     UNRESOLVED = "unresolved"
 
 
-class ParticipantFlowSinkKind(str, Enum):
+class ParticipantFlowSinkKind(StrEnum):
     RUNTIME_FACT_SINK = "runtime-fact-sink"
     ACTION_ARGUMENT = "action-argument"
     PARTICIPANT_CROSSING = "participant-crossing"
@@ -155,14 +152,14 @@ class ParticipantFlowSinkKind(str, Enum):
     STREAM_CHUNK = "stream-chunk"
 
 
-class ParticipantFlowBindingKind(str, Enum):
+class ParticipantFlowBindingKind(StrEnum):
     RUNTIME_FACT = "runtime-fact"
     ACTION_ARGUMENT = "action-argument"
     PARTICIPANT_CONTROL = "participant-control"
     PARTICIPANT_CROSSING = "participant-crossing"
 
 
-class ParticipantFlowRelationTargetKind(str, Enum):
+class ParticipantFlowRelationTargetKind(StrEnum):
     LABEL = "label"
     DERIVATION = "derivation"
     RELEASE = "release"
@@ -264,8 +261,7 @@ class ParticipantFlowDerivationModel(ContractModel):
         keys = tuple(
             (item.subject.subject_kind.value, item.subject.subject_ref, item.label_ref) for item in self.inputs
         )
-        if keys != tuple(sorted(set(keys))):
-            raise ValueError("derivation inputs must be unique and use canonical sorted order")
+        require_sorted_unique(keys, "derivation inputs must be unique and use canonical sorted order")
         if self.non_influence_assertion is not None:
             inputs = {item.subject.subject_ref for item in self.inputs}
             if inputs & set(self.non_influence_assertion.excluded_input_refs):
@@ -322,8 +318,7 @@ class ParticipantFlowEndorsementModel(ParticipantFlowReleaseBaseModel):
         keys = tuple(
             (item.source_obligation_ref, item.result_obligation_ref) for item in self.integrity_obligation_replacements
         )
-        if keys != tuple(sorted(set(keys))):
-            raise ValueError("integrity obligation replacements must be unique and canonical")
+        require_sorted_unique(keys, "integrity obligation replacements must be unique and canonical")
         if len({item.source_obligation_ref for item in self.integrity_obligation_replacements}) != len(keys):
             raise ValueError("integrity endorsement cannot replace one source obligation more than once")
         return self

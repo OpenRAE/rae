@@ -8,7 +8,8 @@ from pydantic import Field, GetJsonSchemaHandler, StrictInt, model_validator
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import CoreSchema
 
-from .base import ContractModel, NonEmptyString
+from .._validation import require_no_duplicates
+from .base import ContractModel, NonEmptyString, resolved_json_schema
 from .participant_context import ParticipantContextViewModel
 from .participant_decision_surface_exposure import (
     ParticipantDecisionSurfaceExposureBindingModel,
@@ -28,11 +29,6 @@ type ParticipantDecisionSurfaceArgumentScalar = str | int | float | bool
 type ParticipantDecisionSurfaceArgumentValue = (
     ParticipantDecisionSurfaceArgumentScalar | list[ParticipantDecisionSurfaceArgumentScalar]
 )
-
-
-def _require_unique(values: list[str], field_name: str) -> None:
-    if len(values) != len(set(values)):
-        raise ValueError(f"{field_name} must not contain duplicates")
 
 
 class ParticipantDecisionSurfaceActionEntryModel(ContractModel):
@@ -60,7 +56,7 @@ class ParticipantDecisionSurfaceActionEntryModel(ContractModel):
             "affordance_refs",
             "realization_refs",
         ):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         if self.eligibility != "eligible" and not self.eligibility_reason_refs:
             raise ValueError("eligibility_reason_refs are required unless eligibility is eligible")
         if self.eligibility == "eligible" and self.eligibility_reason_refs:
@@ -75,8 +71,7 @@ class ParticipantDecisionSurfaceActionEntryModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         json_schema.setdefault("allOf", []).extend(
             [
                 {
@@ -108,7 +103,7 @@ class ParticipantDecisionSurfaceOpenEndedFormModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_allowed_actions(self) -> ParticipantDecisionSurfaceOpenEndedFormModel:
-        _require_unique(self.allowed_action_contract_addresses, "allowed_action_contract_addresses")
+        require_no_duplicates(self.allowed_action_contract_addresses, "allowed_action_contract_addresses")
         return self
 
 
@@ -133,7 +128,7 @@ class ParticipantDecisionSurfaceConstrainedFormModel(ContractModel):
             "omission_disclosure_refs",
             "loss_disclosure_refs",
         ):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         return self
 
 
@@ -145,7 +140,7 @@ class ParticipantDecisionSurfaceCandidateSetFormModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_candidate_ids(self) -> ParticipantDecisionSurfaceCandidateSetFormModel:
-        _require_unique(self.candidate_entry_ids, "candidate_entry_ids")
+        require_no_duplicates(self.candidate_entry_ids, "candidate_entry_ids")
         return self
 
 
@@ -165,10 +160,9 @@ def _surface_entry_indexes(
 ]:
     entries_by_id = {entry.entry_id: entry for entry in entries}
     entries_by_address = {entry.action_contract_address: entry for entry in entries}
-    _require_unique([entry.entry_id for entry in entries], "action_entries.entry_id")
-    _require_unique(
-        [entry.action_contract_address for entry in entries],
-        "action_entries.action_contract_address",
+    require_no_duplicates([entry.entry_id for entry in entries], "action_entries.entry_id")
+    require_no_duplicates(
+        [entry.action_contract_address for entry in entries], "action_entries.action_contract_address"
     )
     return entries_by_id, entries_by_address
 
@@ -246,7 +240,7 @@ def _surface_exposure_binding_index(
     surface: ParticipantDecisionSurfaceModel,
 ) -> dict[str, ParticipantDecisionSurfaceExposureBindingModel]:
     bindings = {binding.item_ref: binding for binding in surface.exposure_bindings}
-    _require_unique([binding.item_ref for binding in surface.exposure_bindings], "exposure_bindings.item_ref")
+    require_no_duplicates([binding.item_ref for binding in surface.exposure_bindings], "exposure_bindings.item_ref")
     expected = _surface_exposed_refs(surface)
     if bindings.keys() != expected:
         missing = sorted(expected - bindings.keys())
@@ -359,7 +353,7 @@ class ParticipantDecisionSurfaceModel(ContractModel):
             "marking_definition_refs",
             "semantic_limitations",
         ):
-            _require_unique(getattr(self, field_name), field_name)
+            require_no_duplicates(getattr(self, field_name), field_name)
         entries_by_id, entries_by_address = _surface_entry_indexes(self.action_entries)
         _validate_surface_form_relations(self.form, entries_by_id, entries_by_address)
         _validate_surface_affordances(self.affordance_refs, self.action_entries)
@@ -372,8 +366,7 @@ class ParticipantDecisionSurfaceModel(ContractModel):
         core_schema: CoreSchema,
         handler: GetJsonSchemaHandler,
     ) -> JsonSchemaValue:
-        json_schema = handler(core_schema)
-        json_schema = handler.resolve_ref_schema(json_schema)
+        json_schema = resolved_json_schema(core_schema, handler)
         add_raes_invariant(
             json_schema,
             "decision-surface-entry-reference-agreement",

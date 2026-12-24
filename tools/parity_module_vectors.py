@@ -3,22 +3,23 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import base64
 import gzip
-import hashlib
 import json
-import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from raes.module_registry import publish_module_to_oci_layout
+from raes.module_registry.publishing import _build_module_bundle
+from raes_contracts.digests import sha256_bytes
 
-from cryptography.hazmat.primitives import serialization  # noqa: E402
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey  # noqa: E402
-from raes.module_registry import publish_module_to_oci_layout  # noqa: E402
-from raes.module_registry.publishing import _build_module_bundle  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def signed_graph() -> str:
@@ -33,7 +34,7 @@ def signed_graph() -> str:
             "nodes: {worker: {type: compute}}\n"
         ),
     }
-    key = Ed25519PrivateKey.from_private_bytes(hashlib.sha256(b"public-module-graph-fixture").digest())
+    key = Ed25519PrivateKey.from_private_bytes(sha256_bytes(b"public-module-graph-fixture"))
     with tempfile.TemporaryDirectory(prefix="module-graph-profile-") as directory:
         source = Path(directory) / "source"
         for name, content in files.items():

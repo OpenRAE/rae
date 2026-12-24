@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.model.invalid",
-            "path": "/behavior_specifications/red-briefing/participant_inject_deliveries/briefing/delivery_policy/policy_revision",
-            "range": {
-              "end": {
-                "column": 30,
-                "line": 104
-              },
-              "start": {
-                "column": 28,
-                "line": 104
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

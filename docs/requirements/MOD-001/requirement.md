@@ -24,10 +24,10 @@ The raes codebase shall keep a one-way dependency between the SDL and processor 
 
 Each of these checks shall compare its findings with a baseline that can only shrink. The repository policy gate shall enforce all these invariants in CI, so that review judgment is not the only control.
 
-The Go code shall meet the architecture model in `implementations/architecture.json` (ADR-124):
+The Go code shall meet the architecture model in `implementations/architecture.json` (ADR-126):
 
 - The model shall classify each Go package in a layer and list the permitted dependencies of each package and layer.
-- CI shall fail on an unclassified package, on a dependency that the model does not permit, and on an ADR-124 rule without a check.
+- CI shall fail on an unclassified package, on a dependency that the model does not permit, and on an ADR-126 rule without a check.
 - Each failure shall name the rule and the location, and state how to fix it.
 - Each change shall declare its packages and dependencies in the model and pass the design check before its Go code is written.
 - The Go checks shall have no baseline.
@@ -63,12 +63,12 @@ Layering and size invariants across the codebase prevent the architectural drift
 - TESTS → TEST `implementations/python/tests/test_issue_1734_structural_ratchet.py` (Structural ratchet tests)
 - TESTS → TEST `implementations/python/tests/test_issue_1734_import_graph.py` (grimp and import-linter bridge tests)
 - TESTS → TEST `implementations/python/tests/test_issue_1734_structural_integration.py` (Structural checks with Git and the tooling analyzers)
-- IMPLEMENTS → ADR `docs/decisions/adrs/adr-124-go-architecture-model.md` (ADR-124: Go Architecture Model)
+- IMPLEMENTS → ADR `docs/decisions/adrs/adr-126-go-architecture-model.md` (ADR-126: Go Architecture Model)
 - IMPLEMENTS → GITHUB_ISSUE `1775` (Go port 02: Define the architecture model and check code and designs against it)
 - CONSTRAINS → CONFIG `implementations/architecture.json` (Go architecture model)
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/model.go` (Architecture model and design checks)
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/code.go` (Code loading and code checks)
-- IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/rules.go` (ADR-124 rule table check)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/rules.go` (ADR-126 rule table check)
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/archcheck/main.go` (Architecture check command)
 - TESTS → TEST `implementations/tooling/go/arch/model_test.go` (Design check tests)
 - TESTS → TEST `implementations/tooling/go/arch/code_test.go` (Code check tests)

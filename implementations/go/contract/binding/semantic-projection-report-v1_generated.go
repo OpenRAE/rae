@@ -77,7 +77,7 @@ type d192196338b682991fcb01a struct {
 	WitnessCount           Field[json.Number] "json:\"witness_count,omitzero\""
 }
 
-type d192196338b70d4d13e02b9 d192196338bd2bbc47d4ce1
+type d192196338b70d4d13e02b9 d192196338b94ed759b2bef
 
 type d192196338b72cba1451c88 d192196338b682991fcb01a
 
@@ -111,6 +111,14 @@ type d192196338b8ac3f05a89cc struct {
 	ProjectionPolicyDigest   Field[json.RawMessage] "json:\"projection_policy_digest,omitzero\""
 	ProjectionPolicyId       Field[json.RawMessage] "json:\"projection_policy_id,omitzero\""
 	ProjectionPolicyRevision Field[json.RawMessage] "json:\"projection_policy_revision,omitzero\""
+}
+
+type d192196338b94ed759b2bef struct {
+	ArtifactDigest   Field[string]                  "json:\"artifact_digest,omitzero\""
+	CanonicalRef     Field[string]                  "json:\"canonical_ref,omitzero\""
+	LifecyclePhase   Field[d192196338b9fa8e2b1d9bc] "json:\"lifecycle_phase,omitzero\""
+	OwningContractId Field[string]                  "json:\"owning_contract_id,omitzero\""
+	SubjectKind      Field[string]                  "json:\"subject_kind,omitzero\""
 }
 
 type d192196338b9fa8e2b1d9bc string
@@ -165,14 +173,6 @@ type d192196338bc6a8b0ecf663 struct {
 	TransformationDigest    Field[string]          "json:\"transformation_digest,omitzero\""
 	TransformationId        Field[string]          "json:\"transformation_id,omitzero\""
 	TransformationVersion   Field[string]          "json:\"transformation_version,omitzero\""
-}
-
-type d192196338bd2bbc47d4ce1 struct {
-	ArtifactDigest   Field[string]                  "json:\"artifact_digest,omitzero\""
-	CanonicalRef     Field[string]                  "json:\"canonical_ref,omitzero\""
-	LifecyclePhase   Field[d192196338b9fa8e2b1d9bc] "json:\"lifecycle_phase,omitzero\""
-	OwningContractId Field[string]                  "json:\"owning_contract_id,omitzero\""
-	SubjectKind      Field[string]                  "json:\"subject_kind,omitzero\""
 }
 
 type d192196338bd376743737d5 d192196338b859942265b4d

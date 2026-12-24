@@ -27,23 +27,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "red-agent"
-        ],
-        "content": [
-          "bundle"
-        ],
-        "entities": [
-          "red-team"
-        ],
-        "nodes": [
-          "lan",
-          "web"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

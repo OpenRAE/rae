@@ -22,6 +22,14 @@ type d874b04ac020cf15e34e98b struct {
 	SemanticEffectBasisRefs Field[[]d874b04ac027309c63d7f9b] "json:\"semantic_effect_basis_refs,omitzero\""
 }
 
+type d874b04ac021419e6f495f0 struct {
+	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
+	RefId      Field[string]          "json:\"ref_id,omitzero\""
+	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
+	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
+	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
+}
+
 type d874b04ac0222fce50d347e struct {
 	Basis                 Field[string]                  "json:\"basis,omitzero\""
 	CalibrationProfileRef Field[json.RawMessage]         "json:\"calibration_profile_ref,omitzero\""
@@ -38,22 +46,14 @@ type d874b04ac02395bdb4fc4f4 struct {
 	SourceRefs Field[[]d874b04ac027309c63d7f9b] "json:\"source_refs,omitzero\""
 }
 
-type d874b04ac0246b39e3a7b83 struct {
-	RefDigest  Field[json.RawMessage] "json:\"ref_digest,omitzero\""
-	RefId      Field[string]          "json:\"ref_id,omitzero\""
-	RefKind    Field[string]          "json:\"ref_kind,omitzero\""
-	RefPath    Field[json.RawMessage] "json:\"ref_path,omitzero\""
-	RefVersion Field[json.RawMessage] "json:\"ref_version,omitzero\""
-}
-
 type d874b04ac0265cc6243ddc7 struct {
 	ReviewRefs Field[[]d874b04ac027309c63d7f9b] "json:\"review_refs,omitzero\""
 	Status     Field[d874b04ac02d2172389fb4c]   "json:\"status,omitzero\""
 }
 
-type d874b04ac0270d4d13e02b9 d874b04ac02d2bbc47d4ce1
+type d874b04ac0270d4d13e02b9 d874b04ac0294ed759b2bef
 
-type d874b04ac027309c63d7f9b d874b04ac0246b39e3a7b83
+type d874b04ac027309c63d7f9b d874b04ac021419e6f495f0
 
 type d874b04ac02743ea327ea74 string
 
@@ -78,6 +78,14 @@ type d874b04ac028cb80e04893f struct {
 	AuthorityBasisRefs      Field[[]d874b04ac027309c63d7f9b] "json:\"authority_basis_refs,omitzero\""
 	ParticipantAvailability Field[json.RawMessage]           "json:\"participant_availability,omitzero\""
 	Perspective             Field[string]                    "json:\"perspective,omitzero\""
+}
+
+type d874b04ac0294ed759b2bef struct {
+	ArtifactDigest   Field[string]                  "json:\"artifact_digest,omitzero\""
+	CanonicalRef     Field[string]                  "json:\"canonical_ref,omitzero\""
+	LifecyclePhase   Field[d874b04ac029fa8e2b1d9bc] "json:\"lifecycle_phase,omitzero\""
+	OwningContractId Field[string]                  "json:\"owning_contract_id,omitzero\""
+	SubjectKind      Field[string]                  "json:\"subject_kind,omitzero\""
 }
 
 type d874b04ac029fa8e2b1d9bc string
@@ -108,14 +116,6 @@ type d874b04ac02c84537a7b026 struct {
 type d874b04ac02cc9e0226b63f d874b04ac0283504f6d7d08
 
 type d874b04ac02d2172389fb4c string
-
-type d874b04ac02d2bbc47d4ce1 struct {
-	ArtifactDigest   Field[string]                  "json:\"artifact_digest,omitzero\""
-	CanonicalRef     Field[string]                  "json:\"canonical_ref,omitzero\""
-	LifecyclePhase   Field[d874b04ac029fa8e2b1d9bc] "json:\"lifecycle_phase,omitzero\""
-	OwningContractId Field[string]                  "json:\"owning_contract_id,omitzero\""
-	SubjectKind      Field[string]                  "json:\"subject_kind,omitzero\""
-}
 
 type d874b04ac02db07a8f568c2 d874b04ac020cf15e34e98b
 

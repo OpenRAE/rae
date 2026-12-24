@@ -1,16 +1,16 @@
 """Closed vocabularies for API-423 participant-crossing contracts."""
 
-from enum import Enum
+from enum import StrEnum
 
 
-class ParticipantCrossingDirection(str, Enum):
+class ParticipantCrossingDirection(StrEnum):
     """Closed participant-boundary directions."""
 
     INGRESS = "ingress"
     EGRESS = "egress"
 
 
-class ParticipantCrossingInteractionKind(str, Enum):
+class ParticipantCrossingInteractionKind(StrEnum):
     """Closed incumbent carrier kinds that may cross a participant boundary."""
 
     ACTION_PROPOSAL = "action-proposal"
@@ -34,7 +34,7 @@ class ParticipantCrossingInteractionKind(str, Enum):
     HISTORY_PROJECTION = "history-projection"
 
 
-class ParticipantCrossingSubjectKind(str, Enum):
+class ParticipantCrossingSubjectKind(StrEnum):
     """Closed typed references to incumbent participant and evidence carriers."""
 
     PARTICIPANT_CONTROL_OCCURRENCE = "participant-control-occurrence"
@@ -53,7 +53,7 @@ class ParticipantCrossingSubjectKind(str, Enum):
     EXPERIMENT_EVIDENCE = "experiment-evidence"
 
 
-class ParticipantCrossingOperation(str, Enum):
+class ParticipantCrossingOperation(StrEnum):
     """Semantically independent participant information-flow operations."""
 
     ADMISSION = "admission"
@@ -70,7 +70,7 @@ class ParticipantCrossingOperation(str, Enum):
     AUDIT_RETENTION = "audit-retention"
 
 
-class ParticipantCrossingGateDisposition(str, Enum):
+class ParticipantCrossingGateDisposition(StrEnum):
     """One deny-first decision-gate result."""
 
     PERMIT = "permit"
@@ -80,7 +80,7 @@ class ParticipantCrossingGateDisposition(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantCrossingDecisionDisposition(str, Enum):
+class ParticipantCrossingDecisionDisposition(StrEnum):
     """Overall policy disposition for one crossing request."""
 
     PERMIT = "permit"
@@ -90,7 +90,7 @@ class ParticipantCrossingDecisionDisposition(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantCrossingBackendPosture(str, Enum):
+class ParticipantCrossingBackendPosture(StrEnum):
     """Bounded backend-support posture without a realization claim."""
 
     EXACT = "exact"
@@ -99,7 +99,7 @@ class ParticipantCrossingBackendPosture(str, Enum):
     UNSUPPORTED = "unsupported"
 
 
-class ParticipantCrossingLossKind(str, Enum):
+class ParticipantCrossingLossKind(StrEnum):
     """Disclosed loss or guarantee weakening for a crossing fact."""
 
     NONE = "none"

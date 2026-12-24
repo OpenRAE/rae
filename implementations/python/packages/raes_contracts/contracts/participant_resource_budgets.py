@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from .._validation import require_distinct
 from ..domain_profiles import DomainProfileCoordinateModel, DomainProfileResolutionContextModel
 from ..resource_measure_profiles import require_resource_pool_profiles
 from .base import ContractModel, NonEmptyString, PrefixedDigestString
@@ -92,8 +93,7 @@ class ParticipantResourceBudgetDemandModel(ContractModel):
         windowed = self.quantity.accounting_mode == "windowed_counter"
         if windowed != (self.window_ticks is not None):
             raise ValueError("windowed resource demands require window_ticks and other modes forbid it")
-        if len(self.evidence_refs) != len(set(self.evidence_refs)):
-            raise ValueError("resource demand evidence_refs must be unique")
+        require_distinct(self.evidence_refs, "resource demand evidence_refs must be unique")
         if self.quantity.resource_kind == "storage_growth" and self.reset != "reconciled":
             raise ValueError("storage_growth resource demand requires reconciled reset")
         return self
@@ -144,10 +144,8 @@ class ParticipantResourcePoolCapacityModel(ContractModel):
         _require_quantity_semantics(self.resource_kind, self.unit, self.accounting_mode)
         if self.protected_capacity > self.capacity:
             raise ValueError("protected capacity cannot exceed configured capacity")
-        if len(self.priority_classes) != len(set(self.priority_classes)):
-            raise ValueError("pool priority classes must be unique")
-        if len(self.evidence_contract_ids) != len(set(self.evidence_contract_ids)):
-            raise ValueError("pool evidence contract ids must be unique")
+        require_distinct(self.priority_classes, "pool priority classes must be unique")
+        require_distinct(self.evidence_contract_ids, "pool evidence contract ids must be unique")
         return self
 
 
@@ -210,8 +208,7 @@ class ParticipantResourceBudgetStateModel(ContractModel):
             raise ValueError("resource budget reserved and current use cannot exceed limit")
         if self.reserved + self.current_use > self.configured_capacity:
             raise ValueError("resource budget reserved and current use cannot exceed configured capacity")
-        if len(self.evidence_refs) != len(set(self.evidence_refs)):
-            raise ValueError("resource budget evidence refs must be unique")
+        require_distinct(self.evidence_refs, "resource budget evidence refs must be unique")
         return self
 
 
@@ -251,8 +248,7 @@ class ParticipantResourceMeasurementModel(ContractModel):
             and self.unit != _RESOURCE_UNIT[self.resource_kind]
         ):
             raise ValueError("resource measurement unit must match its resource kind")
-        if len(self.evidence_refs) != len(set(self.evidence_refs)):
-            raise ValueError("resource measurement evidence refs must be unique")
+        require_distinct(self.evidence_refs, "resource measurement evidence refs must be unique")
         return self
 
 
@@ -354,8 +350,7 @@ class ParticipantResourceBudgetEventModel(ContractModel):
             raise ValueError("resource budget event disposition must match its transition")
         if self.transition == "commit" and self.measured is None:
             raise ValueError("commit events require measured resource use")
-        if len(self.evidence_refs) != len(set(self.evidence_refs)):
-            raise ValueError("resource budget event evidence refs must be unique")
+        require_distinct(self.evidence_refs, "resource budget event evidence refs must be unique")
         return self
 
 

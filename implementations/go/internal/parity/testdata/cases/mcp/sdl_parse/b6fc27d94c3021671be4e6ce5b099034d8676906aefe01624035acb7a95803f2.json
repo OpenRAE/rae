@@ -43,39 +43,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "legacy-vm",
-          "populated_sections": {
-            "nodes": 1
-          },
-          "source_diagnostics": [
-            {
-              "code": "sdl.legacy_node_type_vm",
-              "path": "/nodes/endpoint/type",
-              "range": {
-                "end": {
-                  "column": 22,
-                  "line": 4
-                },
-                "start": {
-                  "column": 20,
-                  "line": 4
-                }
-              },
-              "severity": "warning",
-              "stage": "parse"
-            }
-          ],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import json
@@ -13,13 +16,11 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 from pydantic.json_schema import GenerateJsonSchema
+from raes.materialization import MaterializedScenario
+from raes.phase_contracts import ResolvedImportProvenance
+from raes.scenario import Scenario
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.phase_contracts import ResolvedImportProvenance  # noqa: E402
-from raes.scenario import Scenario  # noqa: E402
 
 
 class Constructors(GenerateJsonSchema):

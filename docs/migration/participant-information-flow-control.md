@@ -9,7 +9,7 @@ Target: `SEM-230/API-423/RUN-319 opt-in or required profile at an exact cut`.
 
 ## Before you start
 
-Use RAES 11.0.2.
+Use OpenRAE 11.0.2.
 Keep original manifests, snapshots, histories, and reader pins.
 The operator needs authority to select the profile.
 That authority must also permit installation of its trusted resolver.

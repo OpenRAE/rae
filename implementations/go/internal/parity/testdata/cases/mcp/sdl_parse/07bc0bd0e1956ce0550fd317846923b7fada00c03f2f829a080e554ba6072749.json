@@ -44,40 +44,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "determinism-b",
-          "populated_sections": {
-            "infrastructure": 1,
-            "nodes": 1
-          },
-          "source_diagnostics": [
-            {
-              "code": "sdl.legacy_node_type_vm",
-              "path": "/nodes/beta/type",
-              "range": {
-                "end": {
-                  "column": 13,
-                  "line": 4
-                },
-                "start": {
-                  "column": 11,
-                  "line": 4
-                }
-              },
-              "severity": "warning",
-              "stage": "parse"
-            }
-          ],
-          "version": "*"
-        },
-        "semantic_validation": "performed",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

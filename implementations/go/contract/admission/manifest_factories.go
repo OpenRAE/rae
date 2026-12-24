@@ -24,7 +24,7 @@ func manifestFactoryValues(model string) map[string]any {
 		raw = `{"cross_range_pool_refs":[]}`
 	case termParticipantRuntimeCapabilitiesModel:
 		raw = `{"constraints":{},"execution_bindings":[],"feature_support":[],"supported_autonomous_action_contracts":[],"supported_autonomous_activity_features":[],"supported_autonomous_observation_boundaries":[],"supported_autonomous_policy_profiles":[],"supported_autonomous_random_stream_profiles":[],"supported_autonomous_selection_strategies":[],"supported_autonomous_target_addresses":[],"supported_execution_control_actions":[]}`
-	case "ProvisionerCapabilitiesModel":
+	case modelProvisionerCapabilities:
 		raw = `{"constraints":{},"operating_systems":[],"supported_account_features":[],"supported_content_types":[],"supported_domain_profiles":[],"supported_generated_artifact_delivery_modes":[],"supported_generated_artifact_kinds":[],"supported_node_architectures":[],"supported_regeneration_scopes":[],"supported_service_materialization_profiles":[]}`
 	case "RealizationSupportDeclarationModel":
 		raw = `{"artifact_mechanisms":[],"constraints":{},"observation_capabilities":{},"process_resource_limits":[],"supported_constraint_kinds":[],"supported_exact_requirement_kinds":[]}`

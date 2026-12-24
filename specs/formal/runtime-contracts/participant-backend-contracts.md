@@ -258,7 +258,7 @@ relation/profile authoring ids are never smuggled into backend support lists.
 | Feature term | Declares | Required contract(s) |
 | --- | --- | --- |
 | `participant_boundary_flow_resolution` | SEM-233 two-coordinate boundary flow-label resolution and conservative provenance-preserving propagation | `participant-flow-control-relation-v1`, `participant-crossing-occurrence-v1` |
-| `participant_final_sink_mediation` | RUN-319 fail-closed exact-cut permit immediately before an RAES-controlled external effect | `participant-flow-control-relation-v1`, `participant-crossing-occurrence-v1` |
+| `participant_final_sink_mediation` | RUN-319 fail-closed exact-cut permit immediately before an OpenRAE-controlled external effect | `participant-flow-control-relation-v1`, `participant-crossing-occurrence-v1` |
 | `participant_quarantined_processing` | bounded quarantine of unknown or untrusted source material | `participant-flow-control-relation-v1`, `participant-crossing-occurrence-v1` |
 | `participant_processing_role_trust` | trusted/untrusted processing-role declaration bound to controller and authority state | `participant-control-occurrence-v1`, `participant-crossing-occurrence-v1` |
 | `participant_monitor_topology` | monitor topology as bounded apparatus evidence | `experiment-evidence-record-v1` |

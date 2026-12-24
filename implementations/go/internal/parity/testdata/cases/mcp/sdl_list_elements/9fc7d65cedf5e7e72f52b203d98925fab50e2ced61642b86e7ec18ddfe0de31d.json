@@ -20,16 +20,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "infrastructure": [
-          "worker"
-        ],
-        "nodes": [
-          "worker"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

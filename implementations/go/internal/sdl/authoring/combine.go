@@ -7,7 +7,7 @@ import (
 
 func declarationSections() []string {
 	return []string{
-		nodesSection, infrastructureField, featuresSection, conditionsSection, propositionsField, assertionsSection, entitiesField, injectsSection, eventsSection, scriptsField, storiesField, contentField, controlAssetsSection, generatedArtifactsField, persistentVolumesField, accountsSection, identityDomainsField, identityForestsField, identityFacadesField, deploymentTenantsField, deploymentCellsField, relationshipsField, agentsSection, actionsSection, boundariesSection, outcomeRulesSection, behaviorSection, evidenceRequirementsSection, "time_domains", "clocks", "time_domain_mappings", "time_progression_policies", temporalConstraintsSection, objectivesSection, workflowsSection, variablesSection, variationPointsField,
+		nodesSection, infrastructureField, featuresSection, conditionsSection, propositionsField, assertionsSection, entitiesField, injectsSection, eventsSection, scriptsField, storiesField, contentField, controlAssetsSection, generatedArtifactsField, persistentVolumesField, accountsSection, identityDomainsField, identityForestsField, identityFacadesField, deploymentTenantsField, deploymentCellsField, relationshipsField, agentsSection, actionsSection, boundariesSection, outcomeRulesSection, behaviorSection, evidenceRequirementsSection, "time_domains", clocksSection, "time_domain_mappings", "time_progression_policies", temporalConstraintsSection, objectivesSection, workflowsSection, variablesSection, variationPointsField,
 	}
 }
 func validateExports(value, descriptor map[string]any) error {

@@ -33,29 +33,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "agreement",
-          "populated_sections": {
-            "conditions": 1,
-            "entities": 1,
-            "events": 2,
-            "nodes": 1,
-            "objectives": 1,
-            "scripts": 2,
-            "stories": 1,
-            "workflows": 2
-          },
-          "source_diagnostics": [],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

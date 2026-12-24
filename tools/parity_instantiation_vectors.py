@@ -3,34 +3,36 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import gzip
-import hashlib
 import json
 import sys
 import tempfile
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from pydantic import ValidationError  # noqa: E402
-from raes._errors import SDLError  # noqa: E402
-from raes.canonical import canonical_instantiated_sdl_bytes  # noqa: E402
-from raes.family_admission import admit_scenario_family  # noqa: E402
-from raes.instantiate import admit_instantiated_scenario, instantiate_scenario  # noqa: E402
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.parser import parse_sdl, parse_sdl_file  # noqa: E402
-from raes.scenario import ExpandedScenario, Scenario  # noqa: E402
-from raes.selected_scenario import select_scenario_family  # noqa: E402
-from raes_contracts.contracts import (  # noqa: E402
+from pydantic import ValidationError
+from raes._errors import SDLError
+from raes.canonical import canonical_instantiated_sdl_bytes
+from raes.family_admission import admit_scenario_family
+from raes.instantiate import admit_instantiated_scenario, instantiate_scenario
+from raes.materialization import MaterializedScenario
+from raes.parser import parse_sdl, parse_sdl_file
+from raes.scenario import ExpandedScenario, Scenario
+from raes.selected_scenario import select_scenario_family
+from raes_contracts.contracts import (
     ExperimentSelectionMemberOutcomeModel,
     ExperimentSelectionOrderOutcomeModel,
     ExperimentSelectionReferenceOutcomeModel,
     ExperimentSelectionSubsetOutcomeModel,
     LiteralBindingValueModel,
 )
+from raes_contracts.digests import sha256_digest
+
+ROOT = Path(__file__).resolve().parents[1]
 
 DIRECTORY = ROOT / "implementations/go/internal/sdl/authoring/testdata"
 
@@ -70,7 +72,7 @@ def record(row: dict[str, Any]) -> dict[str, Any]:
             family = source_family(row)
             concrete = instantiate_scenario(family, row.get("parameters"), profile=row.get("profile"))
         result.update(accepted=True, output=concrete.model_dump(mode="json"))
-        result["snapshot_digest"] = "sha256:" + hashlib.sha256(canonical_instantiated_sdl_bytes(concrete)).hexdigest()
+        result["snapshot_digest"] = sha256_digest(canonical_instantiated_sdl_bytes(concrete))
     except (SDLError, ValidationError) as error:
         result.update(accepted=False, findings=list(getattr(error, "errors", ())))
     return result

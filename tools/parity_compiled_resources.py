@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import sys
@@ -11,17 +14,15 @@ from pathlib import Path
 from typing import Any
 
 from pydantic_core import to_jsonable_python
+from raes import parse_sdl
+from raes.materialization import MaterializedScenario
+from raes.scenario import ExpandedScenario, InstantiatedScenario
+from raes_contracts.canonical import jsonable_fallback
+from raes_processor.compiler.pipeline import compile_runtime_model
+from raes_processor.models.resources import ResolvedResource
+from raes_processor.models.runtime_model import resource_payload
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from raes import parse_sdl  # noqa: E402
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.scenario import ExpandedScenario, InstantiatedScenario  # noqa: E402
-from raes_contracts.canonical import jsonable_fallback  # noqa: E402
-from raes_processor.compiler.pipeline import compile_runtime_model  # noqa: E402
-from raes_processor.models.resources import ResolvedResource  # noqa: E402
-from raes_processor.models.runtime_model import resource_payload  # noqa: E402
 
 TESTDATA = ROOT / "implementations/go/processor/testdata"
 FILES = (

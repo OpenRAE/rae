@@ -21,10 +21,10 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
     from httpx import AsyncByteStream, AsyncClient, Client, Request, Response, SyncByteStream
     from jsonschema import Draft202012Validator, ValidationError
-    from mcp import types as mcp_types
     from pydantic import BaseModel
     from raes.materialization import MaterializedScenario
     from raes.scenario import ExpandedScenario, Scenario
+    from raes_mcp.stdio import ToolResult
     from raes_runtime.control_plane_security import ControlPlaneIdentity
     from starlette.types import Message, Receive, Scope, Send
 
@@ -206,14 +206,12 @@ def install_cli(collector: InputCollector) -> None:
 
 
 def install_mcp(collector: InputCollector, declared: set[str]) -> None:
-    from mcp.server.fastmcp import FastMCP
+    from raes_mcp.stdio import StdioServer
 
-    original = FastMCP.call_tool
+    original = StdioServer.call_tool
 
     @functools.wraps(original)
-    async def call_tool(
-        server: FastMCP, name: str, arguments: dict[str, object]
-    ) -> Sequence[mcp_types.ContentBlock] | dict[str, object]:
+    async def call_tool(server: StdioServer, name: str, arguments: dict[str, object]) -> ToolResult:
         if name in declared:
             try:
                 content = encode(arguments)
@@ -223,7 +221,7 @@ def install_mcp(collector: InputCollector, declared: set[str]) -> None:
                 collector.add(Case("mcp", name, "", (), {ARGUMENTS_FILE: content}))
         return await original(server, name, arguments)
 
-    collector.patches.setattr(FastMCP, "call_tool", call_tool)
+    collector.patches.setattr(StdioServer, "call_tool", call_tool)
 
 
 def identity_fields(

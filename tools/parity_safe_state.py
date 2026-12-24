@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import json
@@ -12,14 +15,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "implementations/python/packages")]
+import yaml
+from raes import SDLError, parse_sdl_file
+from raes._transformation_rename import rename_sdl_declaration
+from raes._transformation_types import RenameSDLDeclarationRequest
+from raes.observation_scope import resolve_safe_states
 
-import yaml  # noqa: E402
-from raes import SDLError, parse_sdl_file  # noqa: E402
-from raes._transformation_rename import rename_sdl_declaration  # noqa: E402
-from raes._transformation_types import RenameSDLDeclarationRequest  # noqa: E402
-from raes.observation_scope import resolve_safe_states  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 OUTPUT = ROOT / "implementations/go/internal/sdl/authoring/testdata/safe-state-reference.json"
 SUBJECTS = ["nodes.first", "nodes.second", "nodes.first.services.api"]

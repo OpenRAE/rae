@@ -1,4 +1,4 @@
-# Contribute to RAES
+# Contribute to OpenRAE
 
 Use this guide to prepare a checkout, check a change, and submit a pull request.
 Start with [setup](#set-up-the-repository), then run a
@@ -79,7 +79,7 @@ Each command must exit `0` before you use that checkout for verification.
 The module locks select dependencies; do not run `go get` to bypass a missing input.
 Source compilation is separate from tests and native backend qualification.
 The current Linux checkout is the documented preparation path.
-[Issue #2155](https://github.com/OpenRAE/rae/issues/2155) tracks the outstanding macOS and Windows module build failure.
+[Issue #2155](https://github.com/OpenRAE/sdl/issues/2155) tracks the outstanding macOS and Windows module build failure.
 
 Issue #1894 imports the completed runtime into its repository at a recorded commit.
 The staged source copy stays here until #1804 removes it.
@@ -167,3 +167,7 @@ Read the [release procedure](docs/explain/releasing.md) before proposing a relea
 [LICENSE](LICENSE) gives the repository license.
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) gives component notices and license boundaries.
 These records do not replace the private security-reporting route.
+
+Consumer artifacts use the [reviewed license policy](docs/public/licensing.md).
+Keep repository tools in the `dev` and `docs` dependency groups.
+Run the artifact policy check after changes to software inputs or packaged files.

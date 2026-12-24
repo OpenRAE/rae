@@ -41,7 +41,7 @@ func materializationScope(resources map[string]any, domain string) map[string]an
 }
 
 func (r *materializationExecution) entryMatches(entry, resource any, requirements []json.RawMessage) error {
-	for _, field := range []string{"domain", "resource_type", termOrderingDependencies, termRefreshDependencies} {
+	for _, field := range []string{fieldDomain, "resource_type", termOrderingDependencies, termRefreshDependencies} {
 		left, right := at(entry, field), at(resource, field)
 		if field == termOrderingDependencies || field == termRefreshDependencies {
 			left = defaultMember(entry, field, []any{})

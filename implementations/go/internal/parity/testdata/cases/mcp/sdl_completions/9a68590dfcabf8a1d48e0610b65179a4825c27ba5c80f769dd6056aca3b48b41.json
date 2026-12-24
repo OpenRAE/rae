@@ -30,26 +30,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "context": "reference:features",
-        "items": [
-          {
-            "detail": "features.app",
-            "insert_text": "app",
-            "kind": "reference",
-            "label": "app"
-          },
-          {
-            "detail": "features.pg",
-            "insert_text": "pg",
-            "kind": "reference",
-            "label": "pg"
-          }
-        ],
-        "status": "ok"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

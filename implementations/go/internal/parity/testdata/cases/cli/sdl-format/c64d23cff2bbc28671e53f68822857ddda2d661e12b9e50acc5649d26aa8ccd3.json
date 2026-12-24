@@ -6,7 +6,7 @@
   ],
   "command": "sdl format",
   "files": {
-    "repo/examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml": "sha256:f7a8897beec243e188ee081975006fad32725f469f267db6e75a1e1cf5727032"
+    "repo/examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml": "sha256:ec8bcf4307db13ffce98334f0f542a04f35759fcafc0756874e5f98412a91d85"
   },
   "name": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml",
   "result": {
@@ -971,7 +971,7 @@
                 "The claim remains the authored runtime handoff."
               ],
               "ref": "reference-demonstration",
-              "relation": "Shows that RAES can represent participant, target, internal dependency, OSS defender evidence, policy provenance, evaluator evidence, and observation boundaries in one focused enterprise slice.\n",
+              "relation": "Shows that OpenRAE can represent participant, target, internal dependency, OSS defender evidence, policy provenance, evaluator evidence, and observation boundaries in one focused enterprise slice.\n",
               "target_id": "scenario-meaning-supported",
               "target_layer": "scenario_meaning"
             }

@@ -1208,6 +1208,16 @@
         "shape": {
           "kind": "scalar"
         }
+      },
+      {
+        "default": null,
+        "has_default": true,
+        "name": "guest_wall_clock",
+        "repr": false,
+        "serialized": false,
+        "shape": {
+          "kind": "scalar"
+        }
       }
     ],
     "Objective": [
@@ -2685,19 +2695,19 @@
     ]
   },
   "sources": {
-    "implementations/python/packages/raes/entities.py": "f9d81185be1a6160c2f4381219e74bafa9e9bdea34a7d55e995da1352e930b96",
-    "implementations/python/packages/raes/infrastructure.py": "6a0ddbdff75dc33f65f0393b671a5f04002a4ef8f787909964a99ffda517246d",
-    "implementations/python/packages/raes/nodes.py": "da9aec723a3d591262f5ae386125bb774c690496ddca8db629de53a45d11f4eb",
+    "implementations/python/packages/raes/entities.py": "677182b0d67fdec1de2caad807038218c5849e3fb44ddce89f67a43e7e8d55cd",
+    "implementations/python/packages/raes/infrastructure.py": "3330791884692f70133497df8e9d702d7ccc51567f6cef6616a11b9491e5ff36",
+    "implementations/python/packages/raes/nodes.py": "99dbdb10cdc7df26eb68c23d75848b09c151b369429fe2bd4eebc58c65d75cd8",
     "implementations/python/packages/raes/objectives.py": "dc9f4d32fc055a52c7582757b4dfaa330351e29ebd8040d9a1efa604777b1015",
-    "implementations/python/packages/raes/orchestration/_steps.py": "877f12873d8d65a5fa52cd4f9cfdfefa7e58831f125c058b49a20109c66b644a",
+    "implementations/python/packages/raes/orchestration/_steps.py": "5906aa1db874cda6586ac1fdc7c313a0ea083012eda013dcbf910c5799e2a8cd",
     "implementations/python/packages/raes/orchestration/_workflow.py": "2e17bf7039bd8afcf8843e0e8d6e914d9788d2dea5c3e3d12dfd24a2b3082593",
-    "implementations/python/packages/raes/phase_contracts.py": "cbca68a99063a48ebfa35028aa6df9767cb82a3578590b0d50309f780737aa9b",
-    "implementations/python/packages/raes/realization_designation.py": "cf0034611ac90d48f15757a44f99cfc3ad193edbca138ef027d17d90ced8c449",
+    "implementations/python/packages/raes/phase_contracts.py": "a50a2c9785f180353a2dbfab9c41fd664917f40223d6f5ed93b430e06967f533",
+    "implementations/python/packages/raes/realization_designation.py": "955ce481220dbaa1672540719404fd6c98927755c206ce747187aa8cf9958ef1",
     "implementations/python/packages/raes/scenario.py": "a552b5132c275818954886c5108df7ce7ef9e98c4747f15e26ee9c92c425b7ef",
-    "implementations/python/packages/raes_contracts/bounded_domains.py": "72fdb024533c0a0be11f5507c6e23a2f8d7e36a121c2ad9490ce291fdc363e78",
-    "implementations/python/packages/raes_contracts/explicitness.py": "8bf0e80dc590be821211d794258327ec7a474391fe49c33fe329527bc047faec",
-    "implementations/python/packages/raes_contracts/propositions.py": "ae28a47aa67da1ab1e0b20328343675337e0c82f1ea67be48675ea6d22bd0e3f",
-    "implementations/python/packages/raes_contracts/realization_structure/_models.py": "ef418e6aa48a377d505ebfd23910615dde60f40d9aeb61ba3f32418c709a1d06"
+    "implementations/python/packages/raes_contracts/bounded_domains.py": "1fb0432d7f9bd4e531f7f82dae453a55e58083078d15919501f72a30199de48d",
+    "implementations/python/packages/raes_contracts/explicitness.py": "18bc70f0b6df253aa3c0b0fa83829b5792e0ce9e815850c95ed144ef545a3225",
+    "implementations/python/packages/raes_contracts/propositions.py": "d037813d738150d6fd918fae83e5e85b01c01f4f7ead3fd10b15700eec4c8754",
+    "implementations/python/packages/raes_contracts/realization_structure/_models.py": "a407e69c8eed25a96e718833c02477498a495d2d7ea50c6dd8e3643bae774bc0"
   },
   "version": 1
 }

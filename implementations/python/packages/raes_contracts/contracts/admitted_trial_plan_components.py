@@ -17,8 +17,9 @@ from pydantic import Field, SerializerFunctionWrapHandler, model_serializer, mod
 from raes_contracts.identifiers import PortableIdentifier
 
 from .._canonical import canonical_json_digest
+from .._validation import require_distinct
 from ..diagnostics import DiagnosticModel
-from .base import ContractModel, NonEmptyString, PositiveInteger, PrefixedDigestString
+from .base import ContractModel, NonEmptyString, PositiveInteger, PrefixedDigestString, drop_absent_fields, is_empty
 from .experiment_bindings import ExperimentBindingDescriptorModel, ParticipantConfigurationResultModel
 from .experiment_manifest_references import ExperimentManifestReferenceModel
 from .experiment_references import (
@@ -83,10 +84,7 @@ class AdmittedTrialPlanProfilesModel(ContractModel):
 
     @model_serializer(mode="wrap")
     def _serialize_allocation_profile(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
-        payload = handler(self)
-        if self.allocation_profile == "none":
-            payload.pop("allocation_profile", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "allocation_profile", absent=lambda value: value == "none")
 
 
 class ExperimentScenarioFamilyReferenceModel(ContractModel):
@@ -154,10 +152,7 @@ class AdmittedTrialPlanInputRefsModel(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if not self.mixed_composition_profile_refs:
-            payload.pop("mixed_composition_profile_refs", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "mixed_composition_profile_refs", absent=is_empty)
 
 
 class AdmittedSelectionRecordModel(ContractModel):
@@ -215,8 +210,7 @@ def _validate_participant_manifest_refs(
         )
         for reference in references
     ]
-    if len(participant_keys) != len(set(participant_keys)):
-        raise ValueError("apparatus participant_manifest_refs must identify unique participant manifests")
+    require_distinct(participant_keys, "apparatus participant_manifest_refs must identify unique participant manifests")
 
 
 class AdmittedApparatusBindingModel(ContractModel):
@@ -234,8 +228,7 @@ class AdmittedApparatusBindingModel(ContractModel):
 
     @model_validator(mode="after")
     def _validate_apparatus(self) -> AdmittedApparatusBindingModel:
-        if len(self.capability_refs) != len(set(self.capability_refs)):
-            raise ValueError("apparatus capability_refs must be unique")
+        require_distinct(self.capability_refs, "apparatus capability_refs must be unique")
         for manifest_ref in self.manifest_refs:
             if manifest_ref.ref_digest is None:
                 raise ValueError(
@@ -250,10 +243,7 @@ class AdmittedApparatusBindingModel(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if not self.participant_manifest_refs:
-            payload.pop("participant_manifest_refs", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "participant_manifest_refs", absent=is_empty)
 
 
 class AdmittedTrialSourceReferenceModel(ContractModel):
@@ -289,10 +279,7 @@ class AdmittedMixedCompositionBindingModel(ContractModel):
         self,
         handler: SerializerFunctionWrapHandler,
     ) -> dict[str, object]:
-        payload = handler(self)
-        if not self.participant_manifest_refs:
-            payload.pop("participant_manifest_refs", None)
-        return payload
+        return drop_absent_fields(handler(self), self, "participant_manifest_refs", absent=is_empty)
 
 
 class AdmittedExecutionControlModel(ContractModel):

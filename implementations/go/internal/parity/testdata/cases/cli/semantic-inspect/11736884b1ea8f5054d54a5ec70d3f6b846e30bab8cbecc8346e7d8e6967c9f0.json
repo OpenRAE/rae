@@ -1,0 +1,55 @@
+{
+  "args": [
+    "semantic",
+    "inspect",
+    "--output",
+    "json",
+    "--contract",
+    "provisioning-plan-v1",
+    "input.json"
+  ],
+  "command": "semantic inspect",
+  "files": {
+    "input.json": "sha256:1d3486441dd5b2577678be350ebf52e64a67c2ff6002d682b3d21bd3f74bb784"
+  },
+  "name": "guest-clock/plan-null-request",
+  "result": {
+    "exit_code": 1,
+    "stdout": {
+      "contract_id": "provisioning-plan-v1",
+      "diagnostics": [
+        {
+          "address": "provisioning-plan-v1",
+          "code": "conformance.schema-invalid",
+          "domain": "conformance",
+          "severity": "error"
+        }
+      ],
+      "migration_policy": null,
+      "normalization_profile": null,
+      "operation": "inspect",
+      "payload": {
+        "member_count": 5,
+        "members": [
+          "diagnostics",
+          "observation_demands",
+          "operations",
+          "realization_authority",
+          "realization_constraints"
+        ],
+        "phase": "inspection",
+        "root_type": "object"
+      },
+      "processor_profile": null,
+      "provenance": {
+        "filesystem": "read-only",
+        "network": "disabled"
+      },
+      "source_format": null,
+      "status": "invalid",
+      "transform_profile": null,
+      "validation_strength": "semantic"
+    }
+  },
+  "surface": "cli"
+}

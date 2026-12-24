@@ -26,7 +26,7 @@ import (
 
 // recordedReleaseVersion is the release version of the frozen recording.
 // Version selection is an application input, not adapter behavior.
-const recordedReleaseVersion = "12.0.0"
+const recordedReleaseVersion = "0.15.0"
 
 // commandRunner runs a recorded raes leaf call through the production leaf
 // adapter in a private working directory. It then applies the recorder's
@@ -344,7 +344,7 @@ func mcpRunner(name string) Runner {
 			return json.Marshal(map[string]any{termIsError: true})
 		}
 		text := machineText(result.Text)
-		return json.Marshal(map[string]any{"content": []any{map[string]any{"type": termText, termText: text}}, termIsError: false, "structured_content": map[string]any{"result": text}})
+		return json.Marshal(map[string]any{"content": []any{map[string]any{"type": termText, termText: text}}, termIsError: false, "structured_content": nil})
 	}
 }
 

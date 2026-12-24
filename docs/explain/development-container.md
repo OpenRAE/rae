@@ -9,12 +9,12 @@ labels. A route is never labelled verified because a client can read
 `devcontainer.json`.
 
 The container is optional. Native setup, described in
-[Contribute to RAES](../../CONTRIBUTING.md), stays fully supported.
+[Contribute to OpenRAE](../../CONTRIBUTING.md), stays fully supported.
 
 ## Verification scope
 
-Pull requests run native bootstrap qualification only when bootstrap or installation inputs change.
-SDL, catalog, and unrelated tool edits do not trigger that workflow.
+Each pull request into `dev` runs native bootstrap qualification, unless it changes only release bookkeeping files.
+A pull request whose base changes to `dev` also runs it.
 The optional development-image job runs only through `workflow_dispatch`.
 It is not a pull-request gate.
 

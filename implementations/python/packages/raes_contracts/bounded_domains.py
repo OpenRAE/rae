@@ -8,13 +8,15 @@ backend posture, and witness generation remain outside this module.
 from __future__ import annotations
 
 from collections.abc import Callable
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
 from raes_contracts._base import ContractModel, NonEmptyString
 from raes_contracts.software_versions import VersionDomain, version_membership
+
+from ._validation import require_distinct
 
 __all__ = [
     "BooleanDomain",
@@ -35,7 +37,7 @@ __all__ = [
 DomainScalar = bool | int | float | str
 
 
-class NumericType(str, Enum):
+class NumericType(StrEnum):
     """Declared numeric type for a numeric-interval domain."""
 
     INTEGER = "integer"
@@ -115,8 +117,7 @@ class GovernedReferenceDomain(ContractModel):
 
     @model_validator(mode="after")
     def _validate_unique(self) -> GovernedReferenceDomain:
-        if len(self.allowed_refs) != len(set(self.allowed_refs)):
-            raise ValueError("governed-reference allowed_refs must be unique")
+        require_distinct(self.allowed_refs, "governed-reference allowed_refs must be unique")
         return self
 
 

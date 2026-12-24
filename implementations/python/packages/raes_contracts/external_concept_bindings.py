@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 
 from pydantic import Field, model_validator
@@ -21,6 +21,7 @@ from raes_contracts.contracts.vocabulary_sources import (
     NistCsfDefensiveCategorySourceModel,
 )
 
+from ._validation import require_distinct
 from .contracts.base import ContractModel, NonEmptyString, PrefixedDigestString
 from .diagnostics import Diagnostic, Severity
 from .uri_safety import validate_safe_absolute_uri
@@ -28,7 +29,7 @@ from .uri_safety import validate_safe_absolute_uri
 _DOMAIN = "external-concept-binding"
 
 
-class ExternalConceptResolutionOutcome(str, Enum):
+class ExternalConceptResolutionOutcome(StrEnum):
     RESOLVED_CURRENT = "resolved-current"
     UNAVAILABLE = "unavailable"
     STALE = "stale"
@@ -49,8 +50,7 @@ class ExternalConceptSnapshotTermModel(ContractModel):
             raise ValueError("current external concepts must not declare successors")
         if self.status == "superseded" and not self.successor_concept_ids:
             raise ValueError("superseded external concepts require successor_concept_ids")
-        if len(self.successor_concept_ids) != len(set(self.successor_concept_ids)):
-            raise ValueError("external concept successor ids must be unique")
+        require_distinct(self.successor_concept_ids, "external concept successor ids must be unique")
         return self
 
 
@@ -138,7 +138,7 @@ def _subject_resolution(
             binding_id=binding_id,
             outcome=ExternalConceptResolutionOutcome.AMBIGUOUS,
             address=address,
-            message="the exact RAES subject coordinate resolves to multiple supplied candidates",
+            message="the exact OpenRAE subject coordinate resolves to multiple supplied candidates",
         )
     elif len(exact) == 1:
         resolution = None
@@ -158,14 +158,14 @@ def _subject_resolution(
                 binding_id=binding_id,
                 outcome=ExternalConceptResolutionOutcome.STALE,
                 address=address,
-                message="the supplied RAES subject digest does not match the asserted artifact digest",
+                message="the supplied OpenRAE subject digest does not match the asserted artifact digest",
             )
         else:
             resolution = _result(
                 binding_id=binding_id,
                 outcome=ExternalConceptResolutionOutcome.SUBJECT_NOT_FOUND,
                 address=address,
-                message="the exact RAES subject coordinate is unavailable in the supplied local subject index",
+                message="the exact OpenRAE subject coordinate is unavailable in the supplied local subject index",
             )
     return resolution
 

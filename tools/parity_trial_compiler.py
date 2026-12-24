@@ -9,6 +9,9 @@ and, where the reference has one, the entry realization.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import gzip
@@ -18,21 +21,18 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from pydantic import TypeAdapter  # noqa: E402
-from raes import (  # noqa: E402
+from pydantic import TypeAdapter
+from raes import (
     admit_scenario_family,
     parse_sdl,
-    select_scenario_family,  # noqa: E402
+    select_scenario_family,
 )
-from raes._errors import SDLError  # noqa: E402
-from raes.canonical import canonical_instantiated_sdl_digest, canonical_sdl_digest  # noqa: E402
-from raes.participant_control_context import SDLControlContextConfigurationValidator  # noqa: E402
-from raes.selected_scenario import ExpandedScenarioBindingTargetResolver  # noqa: E402
-from raes_contracts.canonical import canonical_json_digest  # noqa: E402
-from raes_contracts.contracts import (  # noqa: E402
+from raes._errors import SDLError
+from raes.canonical import canonical_instantiated_sdl_digest, canonical_sdl_digest
+from raes.participant_control_context import SDLControlContextConfigurationValidator
+from raes.selected_scenario import ExpandedScenarioBindingTargetResolver
+from raes_contracts.canonical import canonical_json_digest
+from raes_contracts.contracts import (
     AdmittedApparatusBindingModel,
     AdmittedMixedCompositionBindingModel,
     AdmittedTrialPlanInputRefsModel,
@@ -47,35 +47,41 @@ from raes_contracts.contracts import (  # noqa: E402
     TrialCleanupReceiptModel,
     seal_mixed_composition_profile,
 )
-from raes_contracts.contracts.admitted_trial_plan import canonical_entry_order  # noqa: E402
-from raes_contracts.contracts.manifests import ProcessorManifestV2Model  # noqa: E402
-from raes_contracts.contracts.mixed_composition_resolution import (  # noqa: E402
+from raes_contracts.contracts.admitted_trial_plan import canonical_entry_order
+from raes_contracts.contracts.manifests import ProcessorManifestV2Model
+from raes_contracts.contracts.mixed_composition_resolution import (
     MixedCompositionResolutionContext,
     MixedCompositionTrustedAllocation,
     MixedCompositionTrustedComponent,
     MixedCompositionTrustedEdge,
     MixedCompositionTrustedTransition,
 )
-from raes_contracts.contracts.participant_manifests import (  # noqa: E402
+from raes_contracts.contracts.participant_manifests import (
     BackendManifestV2Model,
     ParticipantImplementationManifestModel,
 )
-from raes_contracts.contracts.time_model import TimeModelDeclarationModel  # noqa: E402
-from raes_contracts.contracts.trial_replacement import TrialReplacementOriginModel  # noqa: E402
-from raes_contracts.realization_envelope import BackendRealizationEnvelopeModel  # noqa: E402
-from raes_processor.trial_compiler import TrialCompilationRequest, compile_admitted_trial_plan  # noqa: E402
-from raes_processor.trial_compiler.compiler import _compile  # noqa: E402
-from raes_processor.trial_compiler.models import (  # noqa: E402
+from raes_contracts.contracts.time_model import TimeModelDeclarationModel
+from raes_contracts.contracts.trial_replacement import TrialReplacementOriginModel
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.realization_envelope import BackendRealizationEnvelopeModel
+from raes_processor.trial_compiler import TrialCompilationRequest, compile_admitted_trial_plan
+from raes_processor.trial_compiler.compiler import _compile
+from raes_processor.trial_compiler.models import (
     TrialCompilationLimitsModel,
     TrialExecutionAuthorityModel,
 )
-from raes_processor.trial_compiler.replacement import TrialReplacementResult, compile_replacement_trial  # noqa: E402
-from raes_processor.trial_compiler.replacement_inputs import ReplacementCompilationContext  # noqa: E402
-from raes_processor.trial_realization import (  # noqa: E402
+from raes_processor.trial_compiler.replacement import TrialReplacementResult, compile_replacement_trial
+from raes_processor.trial_compiler.replacement_inputs import ReplacementCompilationContext
+from raes_processor.trial_realization import (
+    TrialRealization,
     TrialRealizationInputs,
+    admitted_trial_batch_instantiator,
+    admitted_trial_batch_realizer,
     instantiate_admitted_trial_entry,
     realize_admitted_trial_entry,
 )
+
+ROOT = Path(__file__).resolve().parents[1]
 
 TESTDATA = ROOT / "implementations/go/processor/trial/testdata"
 
@@ -149,22 +155,48 @@ def _instantiation(
     return result
 
 
-def _realization(plan: AdmittedTrialPlanModel, entry_id: str, request: TrialCompilationRequest) -> dict[str, object]:
-    backend = next(key for key in request.apparatus_manifests if key[0] == "backend")
-    realized = realize_admitted_trial_entry(
-        inputs=TrialRealizationInputs(
-            plan=plan,
-            family=request.family,
-            experiment=request.experiment,
-            task=request.task,
-            capture_specs=request.capture_specs,
-            apparatus_manifests=request.apparatus_manifests,
-            realization_envelope=request.realization_envelope,
-            backend_key=backend,
-            participant_manifests=request.participant_manifests,
-        ),
-        plan_entry_id=entry_id,
+def _realization_inputs(plan: AdmittedTrialPlanModel, request: TrialCompilationRequest) -> TrialRealizationInputs:
+    return TrialRealizationInputs(
+        plan=plan,
+        family=request.family,
+        experiment=request.experiment,
+        task=request.task,
+        capture_specs=request.capture_specs,
+        apparatus_manifests=request.apparatus_manifests,
+        realization_envelope=request.realization_envelope,
+        backend_key=next(key for key in request.apparatus_manifests if key[0] == "backend"),
+        participant_manifests=request.participant_manifests,
     )
+
+
+def _realization(plan: AdmittedTrialPlanModel, entry_id: str, request: TrialCompilationRequest) -> dict[str, object]:
+    return _realized(realize_admitted_trial_entry(inputs=_realization_inputs(plan, request), plan_entry_id=entry_id))
+
+
+def _batch(plan: AdmittedTrialPlanModel, request: TrialCompilationRequest) -> dict[str, object]:
+    """Record the instantiation and the realization digest of each entry of one batch.
+
+    An entry that the planner refuses has no realization digest.
+    """
+    instantiate = admitted_trial_batch_instantiator(plan=plan, family=request.family)
+    realize = admitted_trial_batch_realizer(inputs=_realization_inputs(plan, request))
+
+    def realization_digest(entry_id: str) -> str | None:
+        try:
+            return canonical_json_digest(_realized(realize(entry_id)))
+        except InvalidInputError:
+            return None
+
+    return {
+        entry_id: {
+            "snapshot_digest": canonical_instantiated_sdl_digest(instantiate(entry_id)).value,
+            "realization_digest": realization_digest(entry_id),
+        }
+        for entry_id in canonical_entry_order(plan)
+    }
+
+
+def _realized(realized: TrialRealization) -> dict[str, object]:
     return {
         "snapshot_digest": realized.snapshot_digest,
         "provisioning": realized.provisioning_plan.model_dump(mode="json"),
@@ -201,6 +233,7 @@ def compilation_case(case: dict[str, object]) -> dict[str, object]:
     recorded["instantiation"] = _instantiation(plan, entry_id, request, provenance="provenance" in retained)
     if "realization" in case:
         recorded["realization"] = _realization(plan, entry_id, request)
+        recorded["batch"] = _batch(plan, request)
     return recorded
 
 

@@ -390,3 +390,31 @@ def test_shared_cases_cover_the_remaining_primitives_and_replay_the_reference() 
         assert json.loads(pc.encode(result)) == result
     carrier = next(case for case in cases if case.command == "carrier")
     assert pc.run_shared(carrier)["go"] == {"accepted": False}
+
+
+def test_guest_clock_cases_cover_accepted_and_refused_bindings(repo: Path) -> None:
+    from tools import parity_guest_clock
+
+    cases = {(case.command, case.name): case for case in parity_guest_clock.cases()}
+    recorded = {
+        name: pc.run(repo, cases[command, "guest-clock/" + name])
+        for command, names in (
+            ("processor plan", ("bound-supported", "bound-unsupported", "unbound-unsupported", "import-offset")),
+            ("semantic validate", ("bound", "runtime-authority", "plan", "plan-null-request", "plan-foreign-clock")),
+        )
+        for name in names
+    }
+
+    unsupported = {
+        name for name, result in recorded.items() if "provisioner.guest-wall-clock-unsupported" in json.dumps(result)
+    }
+    assert unsupported == {"bound-unsupported", "import-offset"}
+    accepted = {name for name, result in recorded.items() if result["exit_code"] == 0}
+    assert accepted == {"bound-supported", "unbound-unsupported", "bound", "plan"}
+
+
+def test_guest_clock_case_requires_its_source_fragment() -> None:
+    from tools import parity_guest_clock
+
+    with pytest.raises(ValueError, match="one matching fragment"):
+        parity_guest_clock.replaced("name: x", "missing", "y")

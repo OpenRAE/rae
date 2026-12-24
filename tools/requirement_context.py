@@ -2,22 +2,20 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import os
 import subprocess
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.requirement_governance import requirement_uid_from_context  # noqa: E402
-from tools.policy.requirement_scope import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.requirement_governance import requirement_uid_from_context
+from tools.policy.requirement_scope import (
     RequirementScope,
     RequirementScopeError,
     load_requirement_scope,

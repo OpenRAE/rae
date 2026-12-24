@@ -31,7 +31,7 @@ A result helper does not need the whole control plane.
 The model declares backend batch/control roles. It also declares the control, provider, result, and Temporal packages.
 Some scheduling, hosted tool, and live mixed interfaces remain undeclared.
 Before source changes, declare each changed package, import, exported identifier, and typed interface in `implementations/architecture.json`.
-Update its API declarations and owning design, then pass `archcheck -design` under ADR-124.
+Update its API declarations and owning design, then pass `archcheck -design` under ADR-126.
 An unchanged model passing that check would not approve missing interfaces.
 
 ## Ownership and reuse

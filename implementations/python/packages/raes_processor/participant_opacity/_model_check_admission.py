@@ -51,7 +51,7 @@ def checker_configuration() -> ParticipantOpacityModelCheckConfigurationModel:
             tool_id="raes-processor-participant-opacity-model-check",
             tool_version="1.0.0",
             package="raes",
-            package_version=version("raes"),
+            package_version=version("openrae-sdl"),
             algorithm="complete-finite-transition-fixed-point/v1",
             traversal="breadth-first-canonical/v1",
             opacity_kernel="participant-opacity-information-cell-kernel/v1",

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from enum import Enum
+from enum import Enum, StrEnum
 from typing import Any
 
 from pydantic import Field, field_validator, model_validator
@@ -41,7 +41,7 @@ _HOSTNAME_LABEL = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 _INTERFACE_NAME = re.compile(r"^[A-Za-z0-9_.:@-]+$")
 
 
-class RuntimeListenerProtocol(str, Enum):
+class RuntimeListenerProtocol(StrEnum):
     """Transport or IPC family for an observed listener."""
 
     TCP = "tcp"
@@ -61,7 +61,7 @@ _NETWORK_PROTOCOLS = frozenset(
 )
 
 
-class RuntimeListenerAddressFamily(str, Enum):
+class RuntimeListenerAddressFamily(StrEnum):
     """Address family observed for a runtime listener."""
 
     IPV4 = "ipv4"
@@ -72,7 +72,7 @@ class RuntimeListenerAddressFamily(str, Enum):
     UNKNOWN = "unknown"
 
 
-class RuntimeListenerScope(str, Enum):
+class RuntimeListenerScope(StrEnum):
     """Reachability class of the bind endpoint in the node namespace."""
 
     WILDCARD = "wildcard"
@@ -88,7 +88,7 @@ _KNOWN_ADDRESS_FAMILIES = frozenset(member.value for member in RuntimeListenerAd
 _KNOWN_SCOPES = frozenset(member.value for member in RuntimeListenerScope)
 
 
-class RuntimeListenerProvenance(str, Enum):
+class RuntimeListenerProvenance(StrEnum):
     """Source class for an observed runtime listener fact."""
 
     OSQUERY = "osquery"

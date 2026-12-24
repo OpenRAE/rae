@@ -202,7 +202,7 @@ The SEM-222 oracle checks episode and closure invariants; it is not an authored-
 
 Local verification stays targeted under `.gc/plan-rules.md`.
 Use an in-scope requirement UID when the branch name has no UID.
-Before Go implementation, record its design in `implementations/architecture.json` and pass `archcheck -design` under ADR-124.
+Before Go implementation, record its design in `implementations/architecture.json` and pass `archcheck -design` under ADR-126.
 This design needs no new package, dependency edge, exported identifier, or runtime service.
 Full test, integration, fuzz, mutation campaigns, and completion suites remain CI responsibilities.
 

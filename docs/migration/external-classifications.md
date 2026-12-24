@@ -9,12 +9,13 @@ Target: `Current sdl-authoring-input-v1 plus external-concept-bindings/v1 sideca
 
 ## Before you start
 
-Use RAES 11.0.2 and retain exact source bytes and existing sidecars.
+Use OpenRAE 11.0.2.
+Retain exact source bytes and existing sidecars.
 Supply independently pinned scheme snapshots.
 Supply explicit assertion dimensions.
 
-Obtain authority for each declaration removal.
-Obtain authority for each semantic omission too.
+Get authority for each declaration removal.
+Get authority for each semantic omission too.
 The converter fetches no catalogues.
 It does not overwrite source or change runtime state.
 

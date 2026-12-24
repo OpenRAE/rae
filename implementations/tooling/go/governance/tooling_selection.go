@@ -457,7 +457,7 @@ func ToolingPolicyDigest(root string) (string, error) {
 		return "", err
 	}
 	defer func() { _ = r.root.Close() }()
-	paths := slices.Clone(toolingPolicyPaths)
+	paths := append(slices.Clone(toolingPolicyPaths), licenseSnapshotPath)
 	for _, name := range toolingPolicyPaths {
 		paths = append(paths, toolingSchemas[name])
 	}

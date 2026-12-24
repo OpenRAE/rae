@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 import uuid
@@ -14,6 +13,9 @@ from pathlib import Path
 from threading import Lock
 from types import ModuleType
 from unittest.mock import patch
+
+import yaml
+from raes_contracts.digests import sha256_hex
 
 ARGUMENTS_FILE = "arguments.json"
 PAYLOAD_FILE = "payload.json"
@@ -50,7 +52,7 @@ class Case:
 
 
 def digest(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
+    return sha256_hex(content)
 
 
 def encode(document: object) -> bytes:
@@ -101,6 +103,17 @@ def json_output(text: str) -> object:
         return machine_payload(json.loads(text))
     except ValueError:
         return None
+
+
+def machine_text(text: str) -> object:
+    result = json_output(text)
+    if result is not None:
+        return result
+    try:
+        value = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return None
+    return value if isinstance(value, (dict, list)) else None
 
 
 def runtime_aliases(value: object) -> Iterator[tuple[ModuleType, str]]:

@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nversion: '1.0'\ndescription: 'Legacy scenario whose absence of participant crossing policy remains\n  unknown and does not imply enforcement.\n\n  '\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

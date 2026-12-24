@@ -86,7 +86,7 @@ class MixedBackendEdgeTimeRequirementModel(MixedBackendTimeRequirementModel):
 class MixedBackendEdgeBindingModel(OperationContractModel):
     """Bridge, coordinator and readers for one admitted directed edge.
 
-    The destination provider executes the mapped action under one RAES
+    The destination provider executes the mapped action under one OpenRAE
     participant-crossing operation; owning the effect confers no controller,
     disclosure or terminal-commit authority. Native translation stays inside
     the pinned bridge, so the compiled action subject is preserved. Each role

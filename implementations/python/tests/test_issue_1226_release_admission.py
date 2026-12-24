@@ -15,28 +15,29 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from test_issue_2180_release_licenses import RELEASE_VERSION, generated_release, release_template  # noqa: F401
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     REQUIRED_EVIDENCE,
     SCHEMA_VERSION,
     AdmissionError,
+    AdmissionPaths,
     ProducerIdentity,
     ReleaseIdentity,
-    build_evidence_index,
     verify_admission,
 )
 
 _IDENTITY = ReleaseIdentity(
-    repository="OpenRAE/rae",
+    repository="OpenRAE/sdl",
     source_sha="a" * 40,
-    workflow_ref="OpenRAE/rae/.github/workflows/release-please.yml@refs/heads/main",
+    workflow_ref="OpenRAE/sdl/.github/workflows/release-please.yml@refs/heads/main",
     workflow_sha="e" * 40,
     run_id="1234567890",
     run_attempt="1",
-    tag="v1.2.3",
+    tag=f"v{RELEASE_VERSION}",
 )
 
-_REPOSITORY = "OpenRAE/rae"
+_REPOSITORY = "OpenRAE/sdl"
 _SOURCE_SHA = "a" * 40
 _WORKFLOW_REF = f"{_REPOSITORY}/.github/workflows/release-please.yml@refs/heads/main"
 _RUN_ID = "1234567890"
@@ -60,73 +61,10 @@ def _write(path: Path, payload: bytes) -> Path:
 
 
 @pytest.fixture
-def release(tmp_path: Path) -> dict[str, object]:
+def release(request) -> dict[str, object]:
     """A complete, admissible release: one wheel, one sdist, and their evidence."""
 
-    dist = tmp_path / "dist"
-    evidence = tmp_path / "evidence"
-    wheel = _write(dist / "raes-1.2.3-py3-none-any.whl", b"wheel-bytes")
-    sdist = _write(dist / "raes-1.2.3.tar.gz", b"sdist-bytes")
-    derived = _write(dist / "from-sdist" / "raes-1.2.3-py3-none-any.whl", b"derived-bytes")
-
-    for subject, name in ((wheel, "wheel"), (sdist, "sdist")):
-        _write(
-            evidence / f"{name}.cdx.json",
-            json.dumps(
-                {
-                    "bomFormat": "CycloneDX",
-                    "specVersion": "1.6",
-                    "metadata": {
-                        "component": {
-                            "name": "raes",
-                            "version": "1.2.3",
-                            "hashes": [{"alg": "SHA-256", "content": _sha256(subject.read_bytes())}],
-                        }
-                    },
-                    "components": [{"name": "typer", "version": "0.24.1"}],
-                }
-            ).encode(),
-        )
-    _write(
-        evidence / "build-inventory.json",
-        json.dumps(
-            {
-                "schema_version": "raes-build-inventory/v1",
-                "subjects": [
-                    {"filename": wheel.name, "sha256": _sha256(wheel.read_bytes())},
-                    {"filename": sdist.name, "sha256": _sha256(sdist.read_bytes())},
-                ],
-                "build_inputs": [{"name": "hatchling", "version": "1.27.0"}],
-            }
-        ).encode(),
-    )
-
-    index = build_evidence_index(
-        distribution_dir=dist,
-        evidence_dir=evidence,
-        identity=_IDENTITY,
-        profile_id="public-linux-x86_64-cp312-all-extras",
-        policy_hashes={"tooling_policy_sha256": "b" * 64},
-    )
-    # `generate` writes the index into the evidence directory, where it is
-    # uploaded, signed and admitted alongside the documents it describes.
-    _write(evidence / INDEX_FILENAME, json.dumps(index).encode())
-
-    # Publishers consume the uploaded distribution set, which never contains the
-    # build-time from-sdist tree; model that by removing it after indexing.
-    derived_digest = _sha256(derived.read_bytes())
-    derived.unlink()
-    derived.parent.rmdir()
-    attestations = {_sha256(path.read_bytes()): _APPROVED for path in (wheel, sdist, *sorted(evidence.iterdir()))}
-    return {
-        "dist": dist,
-        "evidence": evidence,
-        "index": index,
-        "attestations": attestations,
-        "wheel": wheel,
-        "sdist": sdist,
-        "derived_digest": derived_digest,
-    }
+    return request.getfixturevalue("generated_release")
 
 
 def _verify(release: dict[str, object], **overrides: object) -> None:
@@ -137,9 +75,13 @@ def _verify(release: dict[str, object], **overrides: object) -> None:
         "attestations": release["attestations"],
         "approved_producers": (_APPROVED,),
         "expected": _IDENTITY,
-        "policy_hashes": {"tooling_policy_sha256": "b" * 64},
+        "policy_hashes": release["index"]["policy"],
+        "test_subject_dir": release["test_subject_dir"],
     }
     kwargs.update(overrides)
+    kwargs["paths"] = AdmissionPaths(
+        kwargs.pop("distribution_dir"), kwargs.pop("repo_root", None), kwargs.pop("test_subject_dir", None)
+    )
     verify_admission(**kwargs)  # type: ignore[arg-type]
 
 
@@ -184,7 +126,7 @@ def test_extra_distribution_file_is_refused(release: dict[str, object]) -> None:
     _expect(
         release,
         "admission-unexpected-distribution",
-        lambda: _write(release["dist"] / "raes-9.9.9-py3-none-any.whl", b"smuggled"),
+        lambda: _write(release["dist"] / "openrae_sdl-9.9.9-py3-none-any.whl", b"smuggled"),
     )
 
 
@@ -398,5 +340,45 @@ def test_required_evidence_names_are_fixed_not_index_supplied() -> None:
         "build-inventory.json",
         "sdist.cdx.json",
         "wheel.cdx.json",
+        "wheel.distributed.cdx.json",
+        "sdist.distributed.cdx.json",
+        "wheel.base.licenses.json",
+        "wheel.distributed.licenses.json",
+        "sdist.base.licenses.json",
+        "sdist.distributed.licenses.json",
     }
     assert INDEX_FILENAME == "release-evidence-index.json"
+
+
+@pytest.mark.parametrize("kind", ["missing", "directory", "symlink", "parent-symlink", "outside"])
+def test_digest_file_rejects_unconfined_or_nonregular_paths(tmp_path: Path, kind: str) -> None:
+    from tools.release_evidence_admission import digest_file
+
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    payload = outside / "payload"
+    payload.write_bytes(b"evidence")
+    candidate = root / "candidate"
+    if kind == "directory":
+        candidate.mkdir()
+    elif kind == "symlink":
+        candidate.symlink_to(payload)
+    elif kind == "parent-symlink":
+        candidate.symlink_to(outside, target_is_directory=True)
+        candidate = candidate / "payload"
+    elif kind == "outside":
+        candidate = payload
+    with pytest.raises(AdmissionError):
+        digest_file(candidate, root=root)
+
+
+def test_digest_file_accepts_contained_regular_file(tmp_path: Path) -> None:
+    from tools.release_evidence_admission import digest_file
+
+    payload = tmp_path / "payload"
+    payload.write_bytes(b"evidence")
+    size, digest = digest_file(payload, root=tmp_path)
+    assert size == len(b"evidence")
+    assert digest == hashlib.sha256(b"evidence").hexdigest()

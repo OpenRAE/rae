@@ -28,12 +28,12 @@ Research captures and generated files are records, not source.
 
 Every exception class that this repository defines derives from `RaesError`.
 Each class has one base class.
-Do not combine a RAES class with a built-in or third-party exception class.
+Do not combine an OpenRAE class with a built-in or third-party exception class.
 Python recommends one exception base, because two exception bases can conflict.
 
 | Class | Meaning | Usual handling |
 | --- | --- | --- |
-| `RaesError` | Root of all RAES exceptions | Catch it only at a boundary |
+| `RaesError` | Root of all OpenRAE exceptions | Catch it only at a boundary |
 | `InvalidInputError` | Input from outside the program does not satisfy a governed contract | Tell the caller what to correct |
 | `ConflictError` | The request conflicts with the current governed state | Refuse; the caller can try again after the state changes |
 | `NotFoundError` | A named governed object does not exist for the caller | Tell the caller that the object is absent |
@@ -65,6 +65,7 @@ Use `assert` only to state a condition that earlier code guarantees.
 **E3.** Validation of a value object raises `ValueError`.
 This applies to Pydantic validators, to `__init__` and `__post_init__` checks, and to each function that checks the fields of the object.
 It also applies when other code calls such a function.
+
 Pydantic changes only `ValueError`, `AssertionError` and `PydanticCustomError` into a `ValidationError`.
 Thus a validator must not let a `RaesError` subclass or a `TypeError` escape.
 A validator that calls a function that raises a `RaesError` subclass catches it and raises `ValueError` from it.
@@ -84,6 +85,7 @@ To raise the same exception again, use a bare `raise`.
 **E7.** Write messages without values that the surface must not show.
 Do not put secrets, credentials, tokens, raw request content or authored content in a message.
 Do not put the text of a different exception in a message.
+
 Identifiers that the surface already shows are permitted.
 Put data that a handler needs in attributes, for example `SDLParseError.diagnostics`.
 Two cases can give the text of a different exception:
@@ -111,7 +113,7 @@ Put in the `try` block only the statements that can raise them.
 
 - **Boundary.** The outermost handler of a request, a command, a tool call, a task or a worker loop. It writes the error output of the surface. It logs the failure one time.
 - **Cleanup.** The handler releases resources or rolls back changes, then uses a bare `raise`. Use `finally` or a context manager where possible. Use `BaseException` only in this form.
-- **Isolation.** The handler contains a failure of code that RAES does not own. Examples are a backend, a provider, a participant runtime, and a resolver or callback that a host installs. It logs `foreign_failure_record(exc)` one time, at that boundary. Then it changes the failure into a typed outcome or into a `RaesError`. The record keeps the RAES frames, and it omits the type, message, chain and frames of the foreign code.
+- **Isolation.** The handler contains a failure of code that OpenRAE does not own. Examples are a backend, a provider, a participant runtime, and a resolver or callback that a host installs. It logs `foreign_failure_record(exc)` one time, at that boundary. Then it changes the failure into a typed outcome or into a `RaesError`. The record keeps the OpenRAE frames, and it omits the type, message, chain and frames of the foreign code.
 
 **H3.** Do not suppress an exception silently.
 A handler that continues after an unexpected failure logs that failure.
@@ -131,11 +133,12 @@ A broad built-in catch also catches programming errors and reports them as domai
 Library code does not configure logging.
 It does not add handlers, set levels, call `logging.basicConfig()` or log to the root logger.
 
-**L2.** A RAES application configures logging one time, at its entry point.
+**L2.** An OpenRAE application configures logging one time, at its entry point.
 It calls `configure_application_logging()` or runs inside `run_application()`.
 A command option that selects the level calls `set_application_log_level()`, which adds no handler.
-The RAES applications are the `raes` command, the `raes-mcp` server and the repository tools.
-A host that embeds RAES owns its logging configuration.
+
+The OpenRAE applications are the `raes` command, the `raes-mcp` server and the repository tools.
+A host that embeds OpenRAE owns its logging configuration.
 Examples of hosts are an ASGI server and a Temporal worker process.
 
 **L3.** Log a failure one time, at the boundary that handles it.
@@ -180,7 +183,7 @@ Thus a host formatter cannot show values from an exception.
 `ValueFreeFormatter` applies the same rules to records from other libraries.
 `configure_application_logging()` installs it on one standard error handler.
 `describe_exception()` gives the same description on one line.
-The type names of code that RAES does not own are foreign content, so isolation handlers log `foreign_failure_record()` for them.
+The type names of code that OpenRAE does not own are foreign content, so isolation handlers log `foreign_failure_record()` for them.
 
 ## Boundaries
 

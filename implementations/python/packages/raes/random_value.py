@@ -13,7 +13,7 @@ couples the recipe to output sensitivity and the secret-entropy floor.
 from __future__ import annotations
 
 import math
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, StrictInt, model_validator
 from raes_contracts.random_value_generation import NAMED_ALPHABET_CHARSETS
@@ -33,7 +33,7 @@ _MIN_ALPHABET_SIZE = 2
 
 # raes_contracts.random_value_generation.NAMED_ALPHABET_CHARSETS holds the
 # concrete charsets, the single source of truth shared with backend generation.
-class NamedAlphabet(str, Enum):
+class NamedAlphabet(StrEnum):
     """Closed set of portable alphabets a random value may draw from."""
 
     HEX_LOWER = "hex_lower"

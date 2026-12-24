@@ -1,6 +1,6 @@
 # Participant crossing compatibility
 
-This reference covers the SEM-230/API-423/RUN-319 boundary in RAES 11.0.2.
+This reference covers the SEM-230/API-423/RUN-319 boundary in OpenRAE 11.0.2.
 Use [adopt governed participant crossings](../../migration/participant-information-flow-control.md) for the task procedure.
 
 ## Compatibility contract

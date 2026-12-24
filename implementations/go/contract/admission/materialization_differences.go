@@ -36,6 +36,9 @@ func materializationOrigins(original, current *materializationCompiled) error {
 	if err := d.walk(materializationOperand{value: left, present: true}, materializationOperand{value: right, present: true}); err != nil {
 		return err
 	}
+	if guestClockGranted(d.origins) {
+		return invalid()
+	}
 	expected, err := materializationOriginSet(d.origins)
 	if err != nil {
 		return err
@@ -50,7 +53,7 @@ func materializationOrigins(original, current *materializationCompiled) error {
 func materializationOriginSet(rows []any) (map[string]bool, error) {
 	result := map[string]bool{}
 	for _, row := range rows {
-		normalized := map[string]any{"field_pointer": at(row, "field_pointer"), "source_pointer": at(row, "source_pointer"), "change": at(row, "change"), "origin": at(row, "origin")}
+		normalized := map[string]any{termFieldPointer: at(row, "field_pointer"), fieldSourcePointer: at(row, "source_pointer"), "change": at(row, "change"), "origin": at(row, "origin")}
 		key, err := jsonDigest(normalized)
 		if err != nil {
 			return nil, err

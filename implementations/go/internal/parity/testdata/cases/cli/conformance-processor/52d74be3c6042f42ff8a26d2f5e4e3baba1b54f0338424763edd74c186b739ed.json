@@ -16,7 +16,7 @@
           "capability_feature": null,
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
+          "configuration_digest": "sha256:b0931b888bc63e44c4a1ea33a323ef9578600dd24ae7ec57b7ff073cb5111c6b",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": null,
           "diagnostics": [],
@@ -57,7 +57,7 @@
           "capability_feature": "compilation",
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
+          "configuration_digest": "sha256:b0931b888bc63e44c4a1ea33a323ef9578600dd24ae7ec57b7ff073cb5111c6b",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": "declared",
           "diagnostics": [],
@@ -76,7 +76,7 @@
           "limitations": [
             "Finite processor checks only; no full semantic-profile qualification or native backend execution."
           ],
-          "manifest_digest": "sha256:54bf94f2c3f1f6181a0459798ac9e7ee195bb1aa3b3e63385ba8edd8f59aff02",
+          "manifest_digest": "sha256:89875a4489fdf427122ec1ff61cc9636ca73019277ff5a42884f69054e94f091",
           "mixed_binding": null,
           "modular_control": null,
           "name": "valid-scenario-compilation",
@@ -102,7 +102,7 @@
           "capability_feature": "compilation",
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
+          "configuration_digest": "sha256:b0931b888bc63e44c4a1ea33a323ef9578600dd24ae7ec57b7ff073cb5111c6b",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": "declared",
           "diagnostics": [
@@ -128,7 +128,7 @@
           "limitations": [
             "Finite processor checks only; no full semantic-profile qualification or native backend execution."
           ],
-          "manifest_digest": "sha256:54bf94f2c3f1f6181a0459798ac9e7ee195bb1aa3b3e63385ba8edd8f59aff02",
+          "manifest_digest": "sha256:89875a4489fdf427122ec1ff61cc9636ca73019277ff5a42884f69054e94f091",
           "mixed_binding": null,
           "modular_control": null,
           "name": "invalid-syntax-compilation",
@@ -154,7 +154,7 @@
           "capability_feature": "planning",
           "claim_bindings": [],
           "cleanup_verified": null,
-          "configuration_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
+          "configuration_digest": "sha256:b0931b888bc63e44c4a1ea33a323ef9578600dd24ae7ec57b7ff073cb5111c6b",
           "contract_name": "processor-manifest-v2",
           "declared_support_level": "declared",
           "diagnostics": [],
@@ -173,7 +173,7 @@
           "limitations": [
             "Finite processor checks only; no full semantic-profile qualification or native backend execution."
           ],
-          "manifest_digest": "sha256:54bf94f2c3f1f6181a0459798ac9e7ee195bb1aa3b3e63385ba8edd8f59aff02",
+          "manifest_digest": "sha256:89875a4489fdf427122ec1ff61cc9636ca73019277ff5a42884f69054e94f091",
           "mixed_binding": null,
           "modular_control": null,
           "name": "valid-scenario-planning",
@@ -232,8 +232,8 @@
         "operation-status-v1": "sha256:980c11cc8980258a94864107f78ebab3f9e654fc5b1ee17a9912c67fbcf75354",
         "orchestration-plan-v1": "sha256:8f78f0f720087472ad1ae2ce70e61f3ca15acdb55a1e10e8da3f274cc86e9ae3",
         "processor-manifest-v2": "sha256:7e8d426c7ad704691f97a66c4260503e5afeee543391208340d380041824bd2d",
-        "provisioning-plan-v1": "sha256:7b70ea977e91908300874e2e4a220bafd2014caaa7fb185c378c63f8d5a7ca8f",
-        "runtime-snapshot-v1": "sha256:afe6fa250bedf172dfacb4062c5fd920ac263e6bf9b6a58e0f8cb54376d3dfe9",
+        "provisioning-plan-v1": "sha256:28393e22e81921b5c0043cb53742ba1ddf22f1497216f855a614911e1f0164b1",
+        "runtime-snapshot-v1": "sha256:69757a430c1a177a5189c48ff1f89f3b7140ef6dff3be23f97e89f500177cd58",
         "workflow-cancellation-request-v1": "sha256:50f63d3e9f24a674b7ecc2d8f3a8847e1465d790762319cd47a9ee9477d6295f"
       },
       "contract_versions": {
@@ -254,7 +254,7 @@
       "profile_digest": "sha256:d19cf8f00a0cfcb8d4912a3d3a79f539df388cc2b90b3f4d15ff92923e69165c",
       "profile_version": "v1",
       "provenance": {
-        "planning_backend_digest": "sha256:d022ad30014452dc6265d8a75be2f7da0a27bda1369a6ce078d331506a1537ed",
+        "planning_backend_digest": "sha256:b0931b888bc63e44c4a1ea33a323ef9578600dd24ae7ec57b7ff073cb5111c6b",
         "requested_features": [
           "compilation",
           "planning"
@@ -283,7 +283,7 @@
           "subject_kind": "published_claim"
         }
       },
-      "reporter_version": "12.0.0",
+      "reporter_version": "0.15.0",
       "required_case_refs": [
         "conformance-case:processor-manifest-v2:manifest",
         "conformance-case:processor-manifest-v2:valid-scenario-compilation",
@@ -292,7 +292,7 @@
       ],
       "subject_kind": "processor",
       "subject_name": "raes-reference-processor",
-      "subject_version": "12.0.0",
+      "subject_version": "0.15.0",
       "summary": {
         "achieved_profile": "processor-compile-plan/v1",
         "checks": {
@@ -348,7 +348,7 @@
           "quantifier_scope": "finite-cases"
         }
       },
-      "tool_version": "12.0.0",
+      "tool_version": "0.15.0",
       "unsupported_capability_gaps": [],
       "unsupported_contract_gaps": []
     }

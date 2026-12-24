@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "VALIDATION ERRORS": [
-          "Behavior specification 'controlled-red' mixed_control controller state 'supervised' controller_ref 'blue' must reference a declared agent or self"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

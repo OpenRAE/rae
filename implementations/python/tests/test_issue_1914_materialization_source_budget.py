@@ -90,6 +90,8 @@ def dense_source(count):
     )
 
 
+# The largest document needs about 100 seconds of processing. A slow runner exceeds the default guard of 120 seconds.
+@pytest.mark.timeout(300)
 @pytest.mark.parametrize("count", [32, 64])
 def test_dense_source_planning_and_report_admission(tmp_path, count):
     execution, _ = attesting_plan(dense_source(count))

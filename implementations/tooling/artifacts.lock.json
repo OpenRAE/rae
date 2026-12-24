@@ -420,7 +420,7 @@
       "trust_root_refs": ["ACT-611-source-digest"],
       "availability_class": "R",
       "retention_class": "supported-input",
-      "license": {"spdx": "LicenseRef-FIPA-Specification", "redistribution": "restricted", "review_ref": "ACT-611"},
+      "license": {"spdx": "LicenseRef-FIPA-Specification", "redistribution": "restricted", "review_ref": "ACT-611", "disposition_scope": "upstream-specification-pdf", "packaged_data_notice": "The upstream SC00037J.pdf is never redistributed. The 22 communicative-act identifiers in contracts/concept-authority/fipa-communicative-acts-source-v1.json are separately attributed non-code interoperability data; its license_notice is preserved verbatim."},
       "authenticity": {"status": "absent-reviewed", "decision_ref": "ADR-106"},
       "policy_refs": ["source-snapshot-integrity-v1"],
       "source": {
@@ -696,7 +696,7 @@
       "trust_root_refs": ["docker-official-images-index-digest"],
       "availability_class": "N",
       "retention_class": "supported-input",
-      "license": {"spdx": "NOASSERTION", "redistribution": "not-applicable", "review_ref": "issue-1238"},
+      "license": {"spdx": "LicenseRef-Ubuntu-Devcontainer-Base", "redistribution": "not-applicable", "review_ref": "issue-2180-isolated-container-license-review"},
       "authenticity": {"status": "absent-reviewed", "decision_ref": "issue-1238-development-container-review"},
       "policy_refs": ["oci-input-v1"],
       "source": {
@@ -732,9 +732,9 @@
       "availability_class": "N",
       "retention_class": "supported-input",
       "license": {
-        "spdx": "NOASSERTION",
+        "spdx": "PostgreSQL AND LicenseRef-Debian-Base-Image",
         "redistribution": "not-applicable",
-        "review_ref": "issue-1362"
+        "review_ref": "issue-2180-isolated-container-license-review"
       },
       "authenticity": {
         "status": "absent-reviewed",

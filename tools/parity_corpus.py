@@ -24,6 +24,9 @@ committed corpus differs, and it can write the fresh corpus for review.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import os
@@ -35,38 +38,35 @@ import unicodedata
 from collections.abc import Iterable, Iterator, Mapping
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
-
-from jsonschema import Draft202012Validator  # noqa: E402
-from raes_cli.main import app  # noqa: E402
-from raes_conformance.conformance import contract_payload_root  # noqa: E402
-from raes_contracts.canonical import canonical_json_bytes  # noqa: E402
-from raes_contracts.contracts import random_stream_engine  # noqa: E402
-from raes_contracts.contracts.random_stream import (  # noqa: E402
+from jsonschema import Draft202012Validator
+from raes_cli.main import app
+from raes_conformance.conformance import contract_payload_root
+from raes_contracts.canonical import canonical_json_bytes
+from raes_contracts.contracts import random_stream_engine
+from raes_contracts.contracts.random_stream import (
     ParticipantStreamAddressModel,
     PublicSeedModel,
     StreamAddressModel,
 )
-from raes_contracts.digests import sha256_digest  # noqa: E402
-from raes_contracts.json_serialization import sorted_json_text_finite, sorted_json_text_unicode_finite  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-from raes_schemas.bundle import schema_bundle  # noqa: E402
-from typer.testing import CliRunner  # noqa: E402
+from raes_contracts.digests import sha256_digest
+from raes_contracts.json_serialization import sorted_json_text_finite, sorted_json_text_unicode_finite
+from raes_contracts.operational_logging import run_application
+from raes_schemas.bundle import schema_bundle
+from typer.testing import CliRunner
 
-from tools import parity_primitives, parity_shared  # noqa: E402
-from tools.parity_records import case_document  # noqa: E402
-from tools.parity_support import (  # noqa: E402
+from tools import parity_guest_clock, parity_primitives, parity_shared
+from tools.parity_records import case_document
+from tools.parity_support import (
     REQUEST_FILE,
     Case,
     digest,
     encode,
     is_native_semantic_fixture,
     json_output,
+    machine_text,
 )
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 CORPUS_DIR = Path("implementations/go/internal/parity/testdata")
 SCHEMA = "raes-parity-corpus/v2"
@@ -371,6 +371,7 @@ def all_cases(repo: Path) -> list[Case]:
         *randstream_cases(repo),
         *primitive_cases(),
         *shared_cases(),
+        *parity_guest_clock.cases(),
     ]
     existing_sdl = {case.name for case in cases if case.command == "semantic parse"}
     for source in sources:
@@ -439,8 +440,6 @@ def prepare_cli(runner: CliRunner, case: Case) -> None:
 
 
 def cli_stdout(case: Case, text: str) -> object:
-    from tools.parity_surfaces import machine_text
-
     stdout = normalized_output(text.replace(str(Path.cwd()), "<case>"))
     if stdout is None and case.command == "root" and {"--version", "-V"}.intersection(case.args):
         stdout = text.strip()

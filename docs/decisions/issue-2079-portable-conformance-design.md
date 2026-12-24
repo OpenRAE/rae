@@ -234,7 +234,7 @@ A report grants no runtime authority.
 
 ## Checks and supporting artifacts
 
-ADR-123 and ADR-124 keep their decisions. No new ADR is needed.
+ADR-125 and ADR-126 keep their decisions. No new ADR is needed.
 The architecture model adds the four packages, removes the conformance layer's runtime edge and adds the parity edge.
 It records each package's typed API snapshot and this design as the owner.
 The generated view in `docs/develop/go-architecture.md` changes with the model.
@@ -255,7 +255,7 @@ A separate Go test group in CI runs `internal/conformance`.
 
 <!-- go-api implementations/go/internal/conformance 813f6ddb079ced099cc9e02098c2688452855b9c89e1807fa9fc4286a26ef216 -->
 
-<!-- go-api implementations/go/internal/conformance/evidence c39cbfd186500ff735ee1354ba213b72ce6b9ea48d45cd21933192a2f305fc2c -->
+<!-- go-api implementations/go/internal/conformance/evidence 2ca8ac60a960e9d9979e4d3dea6373e3a328bc135e31f1f63e680d4d6d64c974 -->
 
 <!-- go-api implementations/go/internal/conformance/realization d9412ebd9866a156cac3b1f8962ae3708b0c5d1556240079e0bb3362c73d88d7 -->
 

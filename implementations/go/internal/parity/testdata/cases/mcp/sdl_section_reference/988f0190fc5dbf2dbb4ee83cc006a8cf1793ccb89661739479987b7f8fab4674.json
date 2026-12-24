@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Unknown section 'nonexistent'. Valid names": "accounts, action_contracts, agents, assertions, behavior_specifications, conditions, content, entities, events, evidence_requirements, features, forwarding_agents, infrastructure, injects, nodes, objectives, observation_boundaries, orchestration, outcome_interpretation_rules, propositions, relationships, scripts, stories, variables, workflows"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

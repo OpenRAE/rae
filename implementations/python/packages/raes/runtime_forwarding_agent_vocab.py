@@ -7,7 +7,7 @@ called out per the enum-sentinel discipline (§6): the enrollment-identity
 classification (a fixed redaction lattice) carries neither.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "RuntimeForwardingAgentImplementation",
@@ -25,7 +25,7 @@ __all__ = [
 ]
 
 
-class RuntimeForwardingAgentImplementation(str, Enum):
+class RuntimeForwardingAgentImplementation(StrEnum):
     """Observed product family for a forwarding / intel-sync agent (OPEN)."""
 
     FILEBEAT = "filebeat"
@@ -42,7 +42,7 @@ class RuntimeForwardingAgentImplementation(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingAgentKind(str, Enum):
+class RuntimeForwardingAgentKind(StrEnum):
     """Portable forwarding-agent role discriminator (OPEN per the verdict)."""
 
     LOG_FORWARDER = "log_forwarder"
@@ -51,14 +51,14 @@ class RuntimeForwardingAgentKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingAgentOwnershipRole(str, Enum):
+class RuntimeForwardingAgentOwnershipRole(StrEnum):
     """Closed ownership of an agent relative to the system under test."""
 
     SYSTEM_UNDER_TEST = "system_under_test"
     MEASUREMENT_APPARATUS = "measurement_apparatus"
 
 
-class RuntimeForwardingSourceKind(str, Enum):
+class RuntimeForwardingSourceKind(StrEnum):
     """Portable provenance family for a forwarder input source (OPEN)."""
 
     TAILED_PATH = "tailed_path"
@@ -69,7 +69,7 @@ class RuntimeForwardingSourceKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingParseFormat(str, Enum):
+class RuntimeForwardingParseFormat(StrEnum):
     """Portable on-the-wire / on-disk parse format of a source (OPEN)."""
 
     JSON = "json"
@@ -85,7 +85,7 @@ class RuntimeForwardingParseFormat(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingTransformKind(str, Enum):
+class RuntimeForwardingTransformKind(StrEnum):
     """Portable transform family applied between source and ship target (OPEN)."""
 
     PASSTHROUGH = "passthrough"
@@ -95,7 +95,7 @@ class RuntimeForwardingTransformKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingProtocol(str, Enum):
+class RuntimeForwardingProtocol(StrEnum):
     """Portable wire protocol of a ship target (OPEN)."""
 
     SYSLOG = "syslog"
@@ -111,7 +111,7 @@ class RuntimeForwardingProtocol(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingBufferCrypto(str, Enum):
+class RuntimeForwardingBufferCrypto(StrEnum):
     """Portable at-rest / in-transit crypto of a buffer policy (OPEN)."""
 
     NONE = "none"
@@ -121,7 +121,7 @@ class RuntimeForwardingBufferCrypto(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingReloadChannelKind(str, Enum):
+class RuntimeForwardingReloadChannelKind(StrEnum):
     """Portable control / reload channel family for a downstream consumer (OPEN)."""
 
     UNIX_SOCKET = "unix_socket"
@@ -133,7 +133,7 @@ class RuntimeForwardingReloadChannelKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingSettingProvenance(str, Enum):
+class RuntimeForwardingSettingProvenance(StrEnum):
     """Portable provenance of an observed forwarding setting (OPEN)."""
 
     CONFIGURATION_FILE = "configuration_file"
@@ -144,7 +144,7 @@ class RuntimeForwardingSettingProvenance(str, Enum):
     OTHER = "other"
 
 
-class RuntimeForwardingEnrollmentClassification(str, Enum):
+class RuntimeForwardingEnrollmentClassification(StrEnum):
     """Redaction class for a ship-target enrollment identity (CLOSED).
 
     A fixed structural lattice — an enrollment credential is either absent
@@ -158,7 +158,7 @@ class RuntimeForwardingEnrollmentClassification(str, Enum):
     OPERATOR_SECRET = "operator_secret"  # noqa: S105
 
 
-class RuntimeForwardingSettingClassification(str, Enum):
+class RuntimeForwardingSettingClassification(StrEnum):
     """Redaction class for an observed forwarding setting value (CLOSED).
 
     The fixed structural redaction lattice for a setting: a plain value, a

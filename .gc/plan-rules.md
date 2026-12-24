@@ -1,4 +1,4 @@
-# RAES SDL plan rules
+# OpenRAE SDL plan rules
 
 Mandatory constraints the `/implement` skill applies during plan phase.
 These encode the hard rules previously in `AGENTS.md` prose.
@@ -18,13 +18,13 @@ These encode the hard rules previously in `AGENTS.md` prose.
 - Plans MUST name the module that owns each piece of new code. For Go code, the
   owner is a package that `implementations/architecture.json` declares. Plans
   MUST also name the public interface that other modules or packages use to
-  reach that code (ADR-117, ADR-124).
+  reach that code (ADR-117, ADR-126).
 - Before implementation starts, plans for Go code MUST declare their design in
   `implementations/architecture.json`. The design is each new or changed
   module, layer, package, import, and external entry. Plans MUST name the
   exported identifiers that each new or changed package adds or changes. The
   design check `archcheck -design` MUST pass on the changed model before
-  implementation starts (ADR-124).
+  implementation starts (ADR-126).
 - Plans that add a published schema under `contracts/schemas/` (the
   hand-governed normative authority per ADR-009 §7) MUST add its record under
   `contracts/schema-publication/entries/`. A schema change does not edit its
@@ -47,8 +47,8 @@ These encode the hard rules previously in `AGENTS.md` prose.
   on release.
   Feature PRs squash-merge, so the PR title becomes the commit release-please
   reads: `feat:` → minor, `fix:`/`perf:` → patch, `feat!:` / a `BREAKING CHANGE:`
-  footer → major (pre-1.0 demoted to minor); `docs`/`chore`/`refactor`/`test`/
-  `ci`/`build` do not release. Use `feat:`/`fix:` for consumer-visible changes so
+  footer → minor below 1.0.0 (`bump-minor-pre-major`), major from 1.0.0;
+  `docs`/`chore`/`refactor`/`test`/`ci`/`build` do not release. Use `feat:`/`fix:` for consumer-visible changes so
   release-please actually cuts a release. The PR title MUST still pass the
   `title-guard` gate (`tools/check_pr_title.py`).
 

@@ -17,7 +17,7 @@ becoming a validator-only interpretation of the SDL.
 
 These checks have translated algorithmic ancestry in OCR v0.21.2
 `Scenario::formalize()` at revision `fe83e8281fc4b954967fbaa5a0d099007ddcb06c`.
-RAES validators govern current behavior, and that behavior is not claimed
+OpenRAE validators govern current behavior, and that behavior is not claimed
 compatible with the OCR implementation.
 
 | Pass | What It Checks |
@@ -51,6 +51,7 @@ validation passes. See the [migration guide](../../migration/external-classifica
 
 | Pass | What It Checks |
 |------|----------------|
+| `verify_time_model` | Each `guest_wall_clock` selects a clock that is available at boot. All nodes that use one clock select the same mapping, or all omit it. The [time model](../../../specs/formal/time-model/README.md#guest-wall-clock-binding) gives the complete rules. |
 | `verify_content` | Content targets reference existing compute nodes. |
 | `verify_accounts` | Account nodes reference existing compute nodes. |
 | `verify_relationships` | Source and target resolve to any named element in any section. These elements include variables, relationships, content item names, named service bindings, runtime service listener refs, runtime identity-authority refs, and runtime DNS refs. They also include runtime network-sensor refs, runtime network detection-engine refs, runtime security-monitoring manager refs, and named ACL rules. Ambiguous bare refs are rejected with qualified alternatives. |
@@ -319,7 +320,7 @@ setting scope/provenance/classification. All of them allow full-value variables.
 
 Native
 cluster/index UUIDs are observed datastore facts, not SDL reference identities;
-references continue to target the stable RAES ids. Count and byte fields on
+references continue to target the stable OpenRAE ids. Count and byte fields on
 clusters and partitions accept only non-negative integers or full-value
 variables, keeping document cardinality and byte-normalized store size distinct
 from `datatype_census`. Node engine provenance is observed inventory. Heap byte

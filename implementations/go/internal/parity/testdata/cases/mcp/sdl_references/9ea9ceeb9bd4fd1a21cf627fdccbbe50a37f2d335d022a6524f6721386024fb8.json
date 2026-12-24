@@ -66,62 +66,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [
-          {
-            "name": "web",
-            "path": "/nodes/web",
-            "qualified_name": "nodes.web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 5
-              },
-              "start": {
-                "column": 3,
-                "line": 5
-              }
-            },
-            "section": "nodes"
-          }
-        ],
-        "occurrences": [
-          {
-            "kind": "mapping_key",
-            "path": "/nodes/web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 5
-              },
-              "start": {
-                "column": 3,
-                "line": 5
-              }
-            },
-            "value": "web"
-          },
-          {
-            "kind": "scalar",
-            "path": "/content/bundle/target",
-            "range": {
-              "end": {
-                "column": 16,
-                "line": 20
-              },
-              "start": {
-                "column": 13,
-                "line": 20
-              }
-            },
-            "value": "web"
-          }
-        ],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

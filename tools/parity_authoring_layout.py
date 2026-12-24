@@ -6,6 +6,9 @@ replace a published schema. Production Go reads only the recorded JSON.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import ast
 import inspect
@@ -18,14 +21,13 @@ from pathlib import Path
 from types import FunctionType
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
+from pydantic import BaseModel
+from pydantic.json_schema import GenerateJsonSchema
+from pydantic_core import SchemaValidator, ValidationError
+from raes.materialization import MaterializedScenario
+from raes.scenario import ExpandedScenario, InstantiatedScenario, Scenario
 
-from pydantic import BaseModel  # noqa: E402
-from pydantic.json_schema import GenerateJsonSchema  # noqa: E402
-from pydantic_core import SchemaValidator, ValidationError  # noqa: E402
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.scenario import ExpandedScenario, InstantiatedScenario, Scenario  # noqa: E402
+ROOT = Path(__file__).resolve().parents[1]
 
 PRIMITIVES = {
     "normalize_enum_value": "normalize",

@@ -266,8 +266,6 @@
         "platform": "x86_64-unknown-linux-gnu"
       },
       "project_extras": [
-        "dev",
-        "docs",
         "distributed"
       ],
       "tool_groups": [
@@ -289,6 +287,10 @@
         "T11",
         "T13",
         "T23"
+      ],
+      "project_groups": [
+        "dev",
+        "docs"
       ]
     },
     {
@@ -311,8 +313,6 @@
         "platform": "aarch64-unknown-linux-gnu"
       },
       "project_extras": [
-        "dev",
-        "docs",
         "distributed"
       ],
       "tool_groups": [
@@ -334,6 +334,10 @@
         "T11",
         "T13",
         "T23"
+      ],
+      "project_groups": [
+        "dev",
+        "docs"
       ]
     },
     {
@@ -356,8 +360,6 @@
         "platform": "aarch64-apple-darwin"
       },
       "project_extras": [
-        "dev",
-        "docs",
         "distributed"
       ],
       "tool_groups": [
@@ -379,6 +381,10 @@
         "T11",
         "T13",
         "T23"
+      ],
+      "project_groups": [
+        "dev",
+        "docs"
       ]
     }
   ],

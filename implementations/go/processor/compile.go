@@ -45,6 +45,7 @@ type compilerState struct {
 	deliveries           map[string]participantDelivery
 	contextByParticipant map[string][]controlContextSelection
 	contextByOwner       map[string][]controlContextSelection
+	guestTime            *guestTimeDeclarations
 }
 
 // Compile binds authored parameters through SDL admission and compiles once.

@@ -1,4 +1,4 @@
-"""Contract JSON-schema constraint helpers and the RAES semantic-invariant profile models.
+"""Contract JSON-schema constraint helpers and the OpenRAE semantic-invariant profile models.
 
 The SDL schema transforms are in ``raes.schema_contributions``, and the schema
 composition with its annotation checks is in ``raes_schemas`` (ADR-121).
@@ -25,6 +25,7 @@ from .base import (
     JsonInstancePathString,
     NonEmptyString,
 )
+from .guest_wall_clock import GuestWallClockRequestModel
 from .schema_invariants import _DEFS_KEY
 
 
@@ -86,6 +87,58 @@ def attach_plan_identity_constraints(contract_id: str, json_schema: dict[str, An
         address.setdefault("allOf", []).append({"pattern": rf"^{PLAN_ADDRESS_ROOT_BY_DOMAIN[domain]}\."})
     if isinstance(resource_type, dict):
         resource_type["enum"] = sorted(PLAN_RESOURCE_TYPES_BY_DOMAIN[domain])
+    if contract_id == "provisioning-plan-v1":
+        _attach_guest_wall_clock_request(json_schema[_DEFS_KEY], operation)
+
+
+def _attach_guest_wall_clock_request(definitions: dict[str, Any], operation: dict[str, Any]) -> None:
+    request = GuestWallClockRequestModel.model_json_schema()
+    definitions.update(request.pop(_DEFS_KEY))
+    request["allOf"] = [
+        {
+            "if": {"required": [field], "properties": {field: {"type": "object"}}},
+            "then": {"required": [companion], "properties": {companion: {"type": "object"}}},
+        }
+        for field, companion in (("mapping", "source_domain"), ("source_domain", "mapping"))
+    ]
+    definitions["GuestWallClockRequestModel"] = request
+    authored = {
+        "required": ["spec"],
+        "properties": {
+            "spec": {
+                "type": "object",
+                "required": ["node"],
+                "properties": {"node": {"type": "object", "required": ["guest_wall_clock"]}},
+            }
+        },
+    }
+    resolved = {"required": ["guest_wall_clock"]}
+    authored_member = {
+        "type": "object",
+        "required": ["clock_ref"],
+        "properties": {
+            "clock_ref": {"type": "string", "minLength": 1},
+            "mapping_ref": {"type": ["string", "null"], "minLength": 1},
+        },
+    }
+    operation.setdefault("allOf", []).append(
+        {
+            "if": {"properties": {"action": {"not": {"const": "delete"}}}},
+            "then": {
+                "properties": {
+                    "payload": {
+                        "properties": {
+                            "guest_wall_clock": {"$ref": "#/$defs/GuestWallClockRequestModel"},
+                            "spec": {"properties": {"node": {"properties": {"guest_wall_clock": authored_member}}}},
+                        },
+                        "allOf": [{"if": authored, "then": resolved}, {"if": resolved, "then": authored}],
+                    }
+                },
+                "if": {"properties": {"resource_type": {"not": {"const": "node"}}}},
+                "then": {"properties": {"payload": {"not": {"required": ["guest_wall_clock"]}}}},
+            },
+        }
+    )
 
 
 _SEMANTIC_PROFILE_PHASE_ALLOWED_BINDING_SCOPES = {
@@ -106,7 +159,7 @@ _RAES_SEMANTIC_INVARIANTS_SCHEMA_VERSION = "raes-semantic-invariants/v1"
 
 
 class RaesSemanticInvariantInputModel(ContractModel):
-    """Input contract and instance path required by one RAES semantic invariant."""
+    """Input contract and instance path required by one OpenRAE semantic invariant."""
 
     contract_id: NonEmptyString
     instance_path: JsonInstancePathString
@@ -125,7 +178,7 @@ class RaesSemanticInvariantEntryModel(ContractModel):
 
 
 class RaesSemanticInvariantProfileModel(ContractModel):
-    """Published shape for RAES semantic-invariant annotations."""
+    """Published shape for OpenRAE semantic-invariant annotations."""
 
     schema_version: Literal[_RAES_SEMANTIC_INVARIANTS_SCHEMA_VERSION]
     profile_id: Literal["raes-semantic-invariants-v1"]
@@ -137,7 +190,7 @@ class RaesSemanticInvariantProfileModel(ContractModel):
 
 
 class RaesSemanticInvariantProfileReferenceModel(ContractModel):
-    """Host-schema reference to the RAES semantic-invariant profile."""
+    """Host-schema reference to the OpenRAE semantic-invariant profile."""
 
     id: Literal["raes-semantic-invariants-v1"]
     uri: Literal["https://openrae.github.io/rae/schemas/semantic-invariants/v1"]

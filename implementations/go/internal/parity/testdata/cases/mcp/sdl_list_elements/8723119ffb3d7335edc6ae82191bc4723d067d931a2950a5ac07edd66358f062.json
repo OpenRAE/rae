@@ -25,21 +25,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "agents": [
-          "red-agent",
-          "supervisor-agent"
-        ],
-        "entities": [
-          "red-team",
-          "blue-team"
-        ],
-        "nodes": [
-          "web"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

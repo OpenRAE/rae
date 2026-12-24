@@ -11,6 +11,8 @@ from raes_contracts.operating_systems import OS_VERSION_RE, validate_operating_s
 from raes_contracts.realization_envelope import RealizationConcern
 from raes_contracts.vocabulary import ObservationStrength, RealizationVerificationScope
 
+from ._validation import require_non_blank
+
 
 @dataclass(frozen=True)
 class ObservedOperatingSystemIdentity:
@@ -79,8 +81,11 @@ class RealizationObservationDisclosure:
     def __post_init__(self) -> None:
         require_compiled_address(self.address)
         for field_name in ("field_path", "domain", "requirement_kind"):
-            if not getattr(self, field_name).strip():
-                raise ValueError(f"RealizationObservationDisclosure.{field_name} must be non-empty")
+            require_non_blank(
+                getattr(self, field_name),
+                "RealizationObservationDisclosure.{field_name} must be non-empty",
+                field_name=field_name,
+            )
         if not isinstance(self.verification_scope, RealizationVerificationScope):
             raise TypeError("verification_scope must be RealizationVerificationScope")
         if not isinstance(self.observation_strength, ObservationStrength):

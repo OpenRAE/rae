@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "agents.participant-agent -> enterprise-participant content.participant-observation -> customer-portal"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

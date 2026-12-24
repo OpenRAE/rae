@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "nodes": [
-          "monitor"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

@@ -34,30 +34,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "diagnostics": [
-          {
-            "code": "sdl.classification-migration-required",
-            "path": "/entities/team/entities/person",
-            "range": {
-              "end": {
-                "column": 54,
-                "line": 2
-              },
-              "start": {
-                "column": 38,
-                "line": 2
-              }
-            },
-            "severity": "error",
-            "stage": "parse"
-          }
-        ],
-        "stage": "parse",
-        "status": "invalid"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

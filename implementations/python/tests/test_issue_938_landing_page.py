@@ -24,7 +24,7 @@ from defusedxml import ElementTree
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ECOSYSTEM_DIAGRAM = REPO_ROOT / "docs" / "public" / "_static" / "raes-ecosystem.svg"
 LANDING_PAGES = ("README.md", "docs/public/index.md")
-HOSTED_DOCS = "https://openrae.github.io/rae/"
+HOSTED_DOCS = "https://openrae.github.io/sdl/"
 SVG = "{http://www.w3.org/2000/svg}"
 READER_PURPOSES = (
     "Tutorials (learn)",
@@ -34,13 +34,13 @@ READER_PURPOSES = (
 )
 FIRST_ROUTE_PAGES = ("quickstart", "research", "citation")
 STABLE_HEADINGS = (
-    "What RAES provides",
+    "What OpenRAE provides",
     "Validate your first scenario",
     "Run a scenario on a backend",
     "Package and share scenarios",
     "Choose your route",
     "Know the limits",
-    "Cite RAES",
+    "Cite OpenRAE",
 )
 
 # The parts of a landing page that are not shared: the title (the single H1

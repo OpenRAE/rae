@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "INSTANTIATION ERRORS (1)": [
-          "Scenario has unresolved variation points; recorded selection integration is required before instantiation."
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

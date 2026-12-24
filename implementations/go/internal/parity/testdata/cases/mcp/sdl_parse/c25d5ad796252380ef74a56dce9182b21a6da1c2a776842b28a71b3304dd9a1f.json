@@ -45,41 +45,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "scenario": {
-          "advisories": [],
-          "description_present": false,
-          "name": "migrated",
-          "populated_sections": {},
-          "source_diagnostics": [
-            {
-              "authored_keys": [
-                "Name",
-                "name"
-              ],
-              "code": "sdl.noncanonical_field",
-              "path": "/name",
-              "range": {
-                "end": {
-                  "column": 5,
-                  "line": 1
-                },
-                "start": {
-                  "column": 1,
-                  "line": 1
-                }
-              },
-              "severity": "warning",
-              "stage": "parse"
-            }
-          ],
-          "version": "*"
-        },
-        "semantic_validation": "skipped",
-        "status": "parsed"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

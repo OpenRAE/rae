@@ -4,7 +4,7 @@ Features are composable configuration units (Service, Configuration,
 or Artifact) with dependency graphs. The validator detects cycles.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator
 from raes_contracts.variable_references import normalize_enum_value
@@ -13,7 +13,7 @@ from ._classification_guard import LegacyClassificationGuard
 from ._source import Source
 
 
-class FeatureType(str, Enum):
+class FeatureType(StrEnum):
     """Kind of feature deployed to a compute node."""
 
     SERVICE = "service"

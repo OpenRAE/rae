@@ -1,7 +1,7 @@
-# RAES asset inventory methodology
+# OpenRAE asset inventory methodology
 
 Use this entry to select the capture procedure or inspect its supporting evidence.
-RAES owns the participant-discoverable asset inventory methodology.
+OpenRAE owns the participant-discoverable asset inventory methodology.
 Downstream backends own their capture tools and original proof bundles.
 The methodology defines inclusion rules, semantic gates, and capture-to-specification steps.
 

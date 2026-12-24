@@ -71,7 +71,7 @@ func (s *substitution) bindingProvenance(parameters map[string]any, order []stri
 		if _, provided := parameters[name]; provided {
 			origin = "provided"
 		}
-		bindings = append(bindings, map[string]any{variationParameterKind: []any{name}, "origin": origin, valueField: value})
+		bindings = append(bindings, map[string]any{variationParameterKind: variableReference(name), originField: origin, valueField: value})
 	}
 	return bindings
 }

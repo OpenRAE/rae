@@ -4,8 +4,8 @@ from dataclasses import asdict, dataclass, replace
 
 from . import concrete
 from .aut import render_aut
-from .export import _validate_graph
 from .graph import Graph
+from .model_export import validate_graph
 
 Edge = tuple[int, str, int]
 CASE_IDS = ("hidden-denial", "hidden-observation", "hidden-divergence", "removed-delivery", "later-cut-replay")
@@ -125,7 +125,7 @@ def _mutate(baseline: Graph, case_id: str, phase: str, item: str, label: str) ->
 
 def build_mutations() -> tuple[Mutation, ...]:
     baseline = concrete.build()
-    _validate_graph(baseline, concrete)
+    validate_graph(baseline, concrete)
     declarations = (
         ("hidden-denial", "gating", "forbidden", "crossing.decision.deny"),
         ("hidden-observation", "delivery-pending", "plain", "crossing.observation"),

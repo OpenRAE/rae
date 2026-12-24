@@ -15,6 +15,7 @@ from time import perf_counter
 import nox
 from raes_contracts.errors import InvalidInputError, OperationalError
 
+from tools import REPO_ROOT
 from tools.gitleaks_tool import ensure_gitleaks
 from tools.nox_support.config import (
     CHANGED_MODULE_PYTEST_CODES,
@@ -23,7 +24,6 @@ from tools.nox_support.config import (
     EXCLUDED_PREFIXES,
     MINIMUM_LINE_COVERAGE_PERCENT,
     PROJECT_ROOT,
-    REPO_ROOT,
     RUFF_CONFIG,
     VERIFY_PROJECT_SYNCED_ENV,
 )
@@ -31,7 +31,10 @@ from tools.nox_support.hygiene_files import hygiene_snapshot, open_hygiene_file,
 from tools.policy.common import git_paths
 from tools.policy.requirement_scope import RequirementScopeError
 from tools.python_closure_profiles import frozen_tool_command
-from tools.requirement_context import current_requirement_branch, resolve_requirement_context
+from tools.requirement_context import (
+    current_requirement_branch,
+    resolve_requirement_context,
+)
 
 
 @dataclass(frozen=True)
@@ -87,7 +90,7 @@ class SessionReporter:
         self.session.log(f"[{self.session_name}] {status}: {name}{duration}{suffix}")
 
 
-def _run(
+def run_external(
     session: nox.Session,
     *args: str,
     silent: bool = False,
@@ -112,22 +115,27 @@ def _changed_paths(*, staged: bool = False, base_rev: str | None = None) -> list
     return _normalize_paths(_git_paths("diff", "--name-only", _EXCLUDE_DELETED_FILTER, "HEAD"))
 
 
-def _sync_project(session: nox.Session) -> None:
+def sync_project(session: nox.Session) -> None:
     if os.environ.get(VERIFY_PROJECT_SYNCED_ENV) == str(os.getppid()):
         return
-    _run(
+    run_external(
         session,
         "uv",
         "sync",
         "--project",
         str(PROJECT_ROOT),
-        "--all-extras",
+        "--group",
+        "dev",
+        "--group",
+        "docs",
+        "--extra",
+        "distributed",
         "--frozen",
     )
 
 
-def _run_project_python(session: nox.Session, script: str, *args: str) -> None:
-    _run(
+def run_project_python(session: nox.Session, script: str, *args: str) -> None:
+    run_external(
         session,
         "uv",
         "run",
@@ -158,13 +166,13 @@ def _run_external_subprocess(*args: str, cwd: Path | None = None, env: dict[str,
     raise OperationalError(f"{Path(args[0]).name} failed with exit code {proc.returncode}")
 
 
-def _run_ruff(session: nox.Session, *args: str, project_relative: bool = False) -> None:
+def run_ruff(session: nox.Session, *args: str, project_relative: bool = False) -> None:
     command = frozen_tool_command(REPO_ROOT, "ruff")
     if project_relative:
         with session.chdir(PROJECT_ROOT):
-            _run(session, *command, *args)
+            run_external(session, *command, *args)
         return
-    _run(session, *command, "--config", str(RUFF_CONFIG), *args)
+    run_external(session, *command, "--config", str(RUFF_CONFIG), *args)
 
 
 _PYTEST_COMMAND = ("uv", "run", "--frozen", "python", "-m", "pytest")
@@ -179,12 +187,12 @@ def _project_test_args(args: Sequence[str]) -> list[str]:
     ]
 
 
-def _run_changed_test_modules(session: nox.Session, modules: Sequence[str]) -> None:
+def run_changed_test_modules(session: nox.Session, modules: Sequence[str]) -> None:
     """Run directly changed test modules, accepting a module whose tests all belong to another lane."""
 
-    _sync_project(session)
+    sync_project(session)
     with session.chdir(PROJECT_ROOT):
-        _run(
+        run_external(
             session,
             *_PYTEST_COMMAND,
             *_project_test_args(modules),
@@ -193,7 +201,7 @@ def _run_changed_test_modules(session: nox.Session, modules: Sequence[str]) -> N
         )
 
 
-def _run_pytest(
+def run_pytest(
     session: nox.Session,
     *args: str,
     coverage_file: Path | None = None,
@@ -204,7 +212,7 @@ def _run_pytest(
 ) -> None:
     """Run pytest in the project; `xdist` names the worker distribution, None runs one process."""
 
-    _sync_project(session)
+    sync_project(session)
     normalized_args = _project_test_args(args)
     command = list(_PYTEST_COMMAND)
     if xdist is not None:
@@ -217,9 +225,9 @@ def _run_pytest(
             command.append("--cov-append")
     command.extend(normalized_args)
     with session.chdir(PROJECT_ROOT):
-        _run(session, *command, env=coverage_env)
+        run_external(session, *command, env=coverage_env)
         if finalize_coverage:
-            _write_and_check_coverage(session, coverage_env)
+            write_and_check_coverage(session, coverage_env)
 
 
 def _required_option_value(values: Sequence[str], index: int, option: str) -> str:
@@ -229,7 +237,7 @@ def _required_option_value(values: Sequence[str], index: int, option: str) -> st
     return values[value_index]
 
 
-def _split_policy_session_args(posargs: list[str]) -> tuple[list[str], list[str], bool]:
+def split_policy_session_args(posargs: list[str]) -> tuple[list[str], list[str], bool]:
     repo_args: list[str] = []
     requirement_args: list[str] = []
     skip_requirement = False
@@ -256,7 +264,7 @@ def _split_policy_session_args(posargs: list[str]) -> tuple[list[str], list[str]
     return repo_args, requirement_args, skip_requirement
 
 
-def _requirement_aware_policy_args(*args: str) -> list[str]:
+def requirement_aware_policy_args(*args: str) -> list[str]:
     branch = current_requirement_branch(REPO_ROOT)
     explicit = next(
         (_required_option_value(args, index, arg) for index, arg in enumerate(args) if arg == "--requirement-uid"),
@@ -270,7 +278,7 @@ def _requirement_aware_policy_args(*args: str) -> list[str]:
     return [*args, "--skip-requirement"]
 
 
-def _hygiene_flags(posargs: Sequence[str], *, default_all_files: bool) -> tuple[bool, str | None, bool, list[str]]:
+def hygiene_flags(posargs: Sequence[str], *, default_all_files: bool) -> tuple[bool, str | None, bool, list[str]]:
     staged = False
     base_rev: str | None = None
     all_files = default_all_files
@@ -308,8 +316,8 @@ def _hygiene_flags(posargs: Sequence[str], *, default_all_files: bool) -> tuple[
     return staged, base_rev, all_files, explicit_paths
 
 
-def _parse_hygiene_posargs(posargs: Sequence[str], *, default_all_files: bool) -> HygieneSelection:
-    staged, base_rev, all_files, explicit_paths = _hygiene_flags(posargs, default_all_files=default_all_files)
+def parse_hygiene_posargs(posargs: Sequence[str], *, default_all_files: bool) -> HygieneSelection:
+    staged, base_rev, all_files, explicit_paths = hygiene_flags(posargs, default_all_files=default_all_files)
     if explicit_paths:
         selection = HygieneSelection(paths=_normalize_paths(explicit_paths), source="explicit path selection")
     elif staged:
@@ -347,8 +355,8 @@ def _normalize_paths(paths: Iterable[str]) -> list[str]:
     return normalized
 
 
-def _text_paths(paths: list[str]) -> list[str]:
-    text_paths: list[str] = []
+def select_text_paths(paths: list[str]) -> list[str]:
+    selected: list[str] = []
     for path in paths:
         try:
             with open_hygiene_file(REPO_ROOT, path) as handle:
@@ -361,24 +369,24 @@ def _text_paths(paths: list[str]) -> list[str]:
             sample.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        text_paths.append(path)
-    return text_paths
+        selected.append(path)
+    return selected
 
 
-def _suffix_paths(paths: list[str], suffixes: tuple[str, ...]) -> list[str]:
+def suffix_paths(paths: list[str], suffixes: tuple[str, ...]) -> list[str]:
     suffix_set = {suffix.lower() for suffix in suffixes}
     return [path for path in paths if Path(path).suffix.lower() in suffix_set]
 
 
-def _chunked(paths: Sequence[str], *, size: int = 200) -> list[list[str]]:
+def chunked(paths: Sequence[str], *, size: int = 200) -> list[list[str]]:
     return [list(paths[index : index + size]) for index in range(0, len(paths), size)]
 
 
-def _paths_trigger(paths: Iterable[str], prefixes: tuple[str, ...]) -> bool:
+def paths_trigger(paths: Iterable[str], prefixes: tuple[str, ...]) -> bool:
     return any(path.startswith(prefixes) or path in prefixes for path in paths)
 
 
-def _run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths: list[str]) -> None:
+def run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths: list[str]) -> None:
     git_directory = subprocess.run(
         ["git", "rev-parse", "--absolute-git-dir"],
         cwd=REPO_ROOT,
@@ -386,7 +394,7 @@ def _run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths:
         capture_output=True,
         text=True,
     ).stdout.removesuffix("\n")
-    for batch in _chunked(paths):
+    for batch in chunked(paths):
         writable = command in {"trailing-whitespace-fixer", "end-of-file-fixer"}
         with hygiene_snapshot(REPO_ROOT, batch, writable=writable, attributes=True) as snapshot:
             environment = dict(os.environ, GIT_DIR=git_directory, GIT_WORK_TREE=str(snapshot))
@@ -402,7 +410,7 @@ def _run_pre_commit_hook(_session: nox.Session, command: str, *args: str, paths:
             )
 
 
-def _run_gitleaks_dir_scan(_session: nox.Session, paths: list[str]) -> None:
+def run_gitleaks_dir_scan(_session: nox.Session, paths: list[str]) -> None:
     with (
         hygiene_snapshot(REPO_ROOT, paths) as scan_root,
         tempfile.TemporaryDirectory(prefix="raes-gitleaks-config-") as temporary,
@@ -455,8 +463,8 @@ def _enforce_line_coverage(report_path: Path) -> float:
     return percent
 
 
-def _write_and_check_coverage(session: nox.Session, coverage_env: dict[str, str]) -> None:
-    _run(
+def write_and_check_coverage(session: nox.Session, coverage_env: dict[str, str]) -> None:
+    run_external(
         session,
         "uv",
         "run",
@@ -467,7 +475,7 @@ def _write_and_check_coverage(session: nox.Session, coverage_env: dict[str, str]
         str(COVERAGE_XML_PATH),
         env=coverage_env,
     )
-    _run(
+    run_external(
         session,
         "uv",
         "run",
@@ -478,7 +486,7 @@ def _write_and_check_coverage(session: nox.Session, coverage_env: dict[str, str]
         str(COVERAGE_JSON_PATH),
         env=coverage_env,
     )
-    _run(
+    run_external(
         session,
         "uv",
         "run",

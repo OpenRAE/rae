@@ -6,13 +6,13 @@
   ],
   "command": "sdl format",
   "files": {
-    "repo/examples/scenarios/techvault.sdl.yaml": "sha256:389a343f50f19b4114de2803a012882b8f71d43f3726c5b00fec15f3abfaa0cf"
+    "repo/examples/scenarios/techvault.sdl.yaml": "sha256:c20d7a4508879be88e04ec560bd454105ae57d2b03d4f050e7484428f2ef3ec4"
   },
   "name": "examples/scenarios/techvault.sdl.yaml",
   "result": {
     "exit_code": 0,
     "stdout": {
-      "description": "TechVault webapp runtime facts used to exercise RAES SDL runtime inventory parity.",
+      "description": "TechVault webapp runtime facts used to exercise OpenRAE SDL runtime inventory parity.",
       "infrastructure": {
         "aptl-dmz": {
           "properties": {

@@ -22,7 +22,10 @@ func prepareInputs(request Request) (compilationInputs, error) {
 	if err != nil {
 		return input, err
 	}
-	if err = input.authorityFragments(request); err != nil {
+	if err = input.referenceFragment(request); err != nil {
+		return input, err
+	}
+	if err = input.entryFragments(request); err != nil {
 		return input, err
 	}
 	if err = validateInputPins(request, input, experiment); err != nil {
@@ -34,6 +37,30 @@ func prepareInputs(request Request) (compilationInputs, error) {
 	err = input.selectedAuthorities(request)
 	return input, err
 }
+
+// preparePlanInputs prepares the inputs that all entries of one plan share. It
+// does not select an authority or an apparatus.
+func preparePlanInputs(request Request) (compilationInputs, error) {
+	var input compilationInputs
+	owner, err := trialOwner()
+	if err != nil {
+		return input, err
+	}
+	input.owner = owner
+	experiment, err := input.authoredInputs(request)
+	if err != nil {
+		return input, err
+	}
+	if err = input.referenceFragment(request); err != nil {
+		return input, err
+	}
+	if err = validateInputPins(request, input, experiment); err != nil {
+		return input, err
+	}
+	err = input.realizationEnvelope(request)
+	return input, err
+}
+
 func (input *compilationInputs) authoredInputs(request Request) ([]byte, error) {
 	if request.Experiment.ContractID() != "experiment-authoring-input-v1" || request.RealizationEnvelope.ContractID() != "realization-envelope-v1" {
 		return nil, trialInvalid()
@@ -61,28 +88,35 @@ func (input *compilationInputs) authoredInputs(request Request) ([]byte, error) 
 	}
 	return raw, nil
 }
-func (input *compilationInputs) authorityFragments(request Request) error {
-	for _, item := range []struct {
-		fragment admission.Fragment
-		profile  admission.FragmentProfile
-		target   *json.RawMessage
-	}{{request.InputRefs, admission.TrialInputRefs, &input.refsJSON}, {request.ExecutionAuthority, admission.TrialExecutionAuthority, &input.authorityJSON}, {request.Apparatus, admission.TrialApparatus, &input.apparatusJSON}} {
-		if admission.CheckFragment(item.fragment, item.profile) != nil {
-			return trialInvalid()
-		}
-		value, err := admission.AdmitFragment(input.owner, item.profile, item.fragment.Document(), trialIngress())
-		if err != nil {
-			return err
-		}
-		*item.target, err = encoded(value.Document())
-		if err != nil {
-			return err
-		}
+func (input *compilationInputs) referenceFragment(request Request) error {
+	var err error
+	if input.refsJSON, err = input.fragment(request.InputRefs, admission.TrialInputRefs); err != nil {
+		return err
 	}
-	if decode(input.refsJSON, &input.refs) != nil || decode(input.authorityJSON, &input.authority) != nil {
-		return trialInvalid()
+	return decode(input.refsJSON, &input.refs)
+}
+
+// entryFragments admits the authority and the apparatus that one entry selects.
+func (input *compilationInputs) entryFragments(request Request) error {
+	var err error
+	if input.authorityJSON, err = input.fragment(request.ExecutionAuthority, admission.TrialExecutionAuthority); err != nil {
+		return err
 	}
-	return nil
+	if input.apparatusJSON, err = input.fragment(request.Apparatus, admission.TrialApparatus); err != nil {
+		return err
+	}
+	return decode(input.authorityJSON, &input.authority)
+}
+
+func (input *compilationInputs) fragment(fragment admission.Fragment, profile admission.FragmentProfile) (json.RawMessage, error) {
+	if admission.CheckFragment(fragment, profile) != nil {
+		return nil, trialInvalid()
+	}
+	value, err := admission.AdmitFragment(input.owner, profile, fragment.Document(), trialIngress())
+	if err != nil {
+		return nil, err
+	}
+	return encoded(value.Document())
 }
 func (input *compilationInputs) realizationEnvelope(request Request) error {
 	if err := admission.CheckTransport(request.Task, trialIngress()); err != nil {

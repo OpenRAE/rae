@@ -9,14 +9,20 @@ Variables are NOT resolved at parse time. The SDL parser stores
 at instantiation time when a backend deploys the scenario.
 """
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
+from raes_contracts.identifiers import PRIVATE_NAMESPACE_SEGMENT, QualifiedName
 from raes_contracts.sdl_model import SDLModel
 from raes_contracts.variable_references import normalize_enum_value
 
 
-class VariableType(str, Enum):
+def parameter_identity(name: str) -> tuple[str, ...]:
+    """Use module namespace parts without the private symbol marker."""
+    return tuple(part for part in QualifiedName.parse(name).parts if part != PRIVATE_NAMESPACE_SEGMENT)
+
+
+class VariableType(StrEnum):
     """Data type of a variable."""
 
     STRING = "string"

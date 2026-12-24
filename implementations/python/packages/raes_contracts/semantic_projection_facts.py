@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Literal, Protocol
 
 from ._host_isolation import isolated_host_call
+from ._validation import require_sorted_unique
 from .canonical import canonical_json_digest
 from .contracts.artifact_transformations import (
     ArtifactTransformationReportModel,
@@ -280,8 +281,7 @@ def _validate_observed_evidence(
         raise ValueError("observed evidence provenance must join the exact owner probe artifact")
     if outcome in {"satisfied", "not-satisfied"} and not resolved_digests:
         raise ValueError("decided observed projection facts require digest-stable evidence")
-    if resolved_digests != tuple(sorted(set(resolved_digests))):
-        raise ValueError("observed projection evidence digests must be sorted and unique")
+    require_sorted_unique(resolved_digests, "observed projection evidence digests must be sorted and unique")
 
 
 def adapt_verified_semantic_projection_fact(

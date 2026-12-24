@@ -13,13 +13,20 @@ const (
 	toolingRoot          = "implementations/tooling"
 	selectorBindingsPath = toolingRoot + "/selector-bindings.json"
 	toolingSchemaRoot    = toolingRoot + "/schemas/"
+	licensePolicyPath    = toolingRoot + "/license-policy.json"
+	licenseInventoryPath = toolingRoot + "/license-inventory.json"
+	licenseSnapshotPath  = toolingRoot + "/licenses/blueoak-v16.json"
 )
 
 // toolingPolicyPaths lists the closed policy authorities in reference order.
-var toolingPolicyPaths = []string{artifactLockPath, artifactProfilesPath, artifactAdmissionPath, selectorBindingsPath} //nolint:gochecknoglobals // Fixed reference authority order.
+var toolingPolicyPaths = []string{ //nolint:gochecknoglobals // Fixed reference authority order.
+	licensePolicyPath, licenseInventoryPath, artifactLockPath, artifactProfilesPath, artifactAdmissionPath, selectorBindingsPath,
+}
 
 // toolingSchemas binds each policy authority to its local schema.
 var toolingSchemas = map[string]string{ //nolint:gochecknoglobals // Fixed reference schema bindings.
+	licensePolicyPath:     toolingSchemaRoot + "license-policy.schema.json",
+	licenseInventoryPath:  toolingSchemaRoot + "license-inventory.schema.json",
 	artifactLockPath:      toolingSchemaRoot + "artifact-lock.schema.json",
 	artifactProfilesPath:  toolingSchemaRoot + "profiles.schema.json",
 	artifactAdmissionPath: toolingSchemaRoot + "admission-policy.schema.json",

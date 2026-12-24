@@ -6,7 +6,7 @@ inventory observed on a node.
 """
 
 import re
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 from raes_contracts.domain_profiles import DomainProfileBindingModel
@@ -19,7 +19,7 @@ _DNS_LABEL_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$")
 _NETBIOS_NAME_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,13}[A-Za-z0-9])?$")
 
 
-class IdentityDomainProfile(str, Enum):
+class IdentityDomainProfile(StrEnum):
     """Closed profiles whose controller/join semantics are realizable."""
 
     ACTIVE_DIRECTORY = "active_directory"

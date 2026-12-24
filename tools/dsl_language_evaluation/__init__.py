@@ -1,10 +1,40 @@
 """Split support package for the DSL language-evaluation checker."""
 
-import sys
-from pathlib import Path
+from tools.dsl_language_evaluation._analysis import AnalysisContext, validate_analysis
+from tools.dsl_language_evaluation._claims import resolve_claim_strata, validate_claim_binding, validate_claim_scope
+from tools.dsl_language_evaluation._keys import (
+    BUNDLE_ENTRY_KEYS,
+    MANIFEST_KEYS,
+    MANIFEST_PATH,
+    MAX_FILE_BYTES,
+    REQUIRED_DIMENSION_IDS,
+    REQUIRED_PERSONA_IDS,
+    REQUIRED_TASK_KINDS,
+)
+from tools.dsl_language_evaluation._measures import (
+    recompute_dimension_results,
+    recompute_measure_results,
+    recompute_stratum_results,
+)
+from tools.dsl_language_evaluation._protocol import validate_protocol
+from tools.dsl_language_evaluation._snapshot import validate_snapshot
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-_PYTHON_PACKAGES = _REPO_ROOT / "implementations" / "python" / "packages"
-for _import_root in (_REPO_ROOT, _PYTHON_PACKAGES):
-    if str(_import_root) not in sys.path:
-        sys.path.insert(0, str(_import_root))
+__all__ = (
+    "AnalysisContext",
+    "BUNDLE_ENTRY_KEYS",
+    "MANIFEST_KEYS",
+    "MANIFEST_PATH",
+    "MAX_FILE_BYTES",
+    "REQUIRED_DIMENSION_IDS",
+    "REQUIRED_PERSONA_IDS",
+    "REQUIRED_TASK_KINDS",
+    "recompute_dimension_results",
+    "recompute_measure_results",
+    "recompute_stratum_results",
+    "resolve_claim_strata",
+    "validate_analysis",
+    "validate_claim_binding",
+    "validate_claim_scope",
+    "validate_protocol",
+    "validate_snapshot",
+)

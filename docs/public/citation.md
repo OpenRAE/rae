@@ -1,15 +1,15 @@
-# Cite RAES
+# Cite OpenRAE
 
 Identify the software and artifacts that contributed to your result.
-Use this software citation for RAES:
+Use this software citation for OpenRAE:
 
 ```bibtex
 @software{raes,
   author  = {Edwards, Brad},
-  title   = {RAES: Reproducible Agentic Environments System},
+  title   = {OpenRAE: Open Reproducible Agentic Environments},
   year    = {2026},
   license = {MIT},
-  url     = {https://github.com/OpenRAE/rae}
+  url     = {https://github.com/OpenRAE/sdl}
 }
 ```
 
@@ -22,7 +22,7 @@ Use this software citation for RAES:
 
 The BibTeX entry identifies the project. Add your exact version or commit to
 your citation record; do not cite a moving branch as the software you used.
-Use the [release history](https://github.com/OpenRAE/rae/releases) to locate
+Use the [release history](https://github.com/OpenRAE/sdl/releases) to locate
 your release. A documentation build's version does not identify your installation.
 
 Smith, Katz, Niemeyer, and the FORCE11 Software Citation Working Group's
@@ -49,7 +49,7 @@ Use the [experiment contract definitions][experiment] for artifact relationships
 A digest identifies content by a computed value. You still need access to the
 content. The digest cannot prove that its claims are true.
 Cite an external backend separately when it contributes to the result.
-RAES supplies interfaces; it does not certify the cited backend.
+OpenRAE supplies interfaces; it does not certify the cited backend.
 
 For example, a parse-only study can identify the source commit, scenario digest,
 parser version, and validation result. It should state that no backend ran.
@@ -68,4 +68,4 @@ historical finding. State the tested bounds and untested conditions.
 One successful tool check does not establish scientific validity or independent reproduction.
 The [research routes](research.md) show how to connect claims to bounded evidence.
 
-[experiment]: https://github.com/OpenRAE/rae/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md
+[experiment]: https://github.com/OpenRAE/sdl/blob/e71ddbc29e9e06658ddbe2b2c12edf8ed424f044/specs/formal/experiment-core/README.md

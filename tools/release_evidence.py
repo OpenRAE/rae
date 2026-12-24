@@ -18,25 +18,24 @@ read or recorded.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import json
 import os
+import re
 import sys
 import tomllib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from typing import Any, TypedDict, Unpack
 
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import run_application
 
+from tools import REPO_ROOT
 from tools.check_tooling_artifact_policy import tooling_policy_sha256
 from tools.generate_python_closures import reviewed_python_full_version
 from tools.generate_python_closures_locks import target_environment
@@ -45,17 +44,21 @@ from tools.python_closure_wheelhouse import operator_path
 from tools.release_evidence_admission import (
     INDEX_FILENAME,
     AdmissionError,
+    AdmissionPaths,
     ProducerIdentity,
     ReleaseIdentity,
     build_evidence_index,
     digest_file,
+    read_evidence_index,
     verify_admission,
 )
 from tools.release_evidence_documents import (
     BuildInputs,
     EvidenceDocumentError,
     render_build_inventory,
+    render_license_report,
     render_runtime_sbom,
+    verify_consumer_archive,
 )
 from tools.release_evidence_publication import (
     admitted_publication_subjects,
@@ -67,7 +70,12 @@ from tools.release_evidence_sbom import (
     reconcile_runtime_closure,
     wheel_metadata,
 )
-from tools.release_evidence_verifier import VerifierError, build_verify_command, parse_verifier_output, run_verifier
+from tools.release_evidence_verifier import (
+    VerifierError,
+    build_verify_command,
+    parse_verifier_output,
+    run_verifier,
+)
 from tools.release_evidence_workflows import WorkflowInputError, workflow_actions
 
 INVENTORY_FILENAME = "build-inventory.json"
@@ -90,7 +98,7 @@ class ReleaseEvidenceError(InvalidInputError):
         self.code = code
 
 
-def release_identity(environment: Mapping[str, str]) -> dict[str, str]:
+def release_identity(environment: Mapping[str, str], *, release_sha: str | None = None) -> dict[str, str]:
     """Read the run's identity from explicitly named environment fields."""
 
     missing = [name for name in _REQUIRED_ENVIRONMENT if not environment.get(name)]
@@ -99,9 +107,11 @@ def release_identity(environment: Mapping[str, str]) -> dict[str, str]:
             "release-identity-incomplete",
             f"release identity environment is incomplete: {missing}",
         )
+    if release_sha is not None and not re.fullmatch(r"[0-9a-f]{40}", release_sha):
+        raise ReleaseEvidenceError("release-sha-invalid", "resolved release SHA must be a full commit SHA")
     return {
         "repository": environment["GITHUB_REPOSITORY"],
-        "source_sha": environment["GITHUB_SHA"],
+        "source_sha": release_sha or environment["GITHUB_SHA"],
         "workflow_ref": environment["GITHUB_WORKFLOW_REF"],
         "workflow_sha": environment["GITHUB_WORKFLOW_SHA"],
         "run_id": environment["GITHUB_RUN_ID"],
@@ -139,6 +149,8 @@ class GeneratePaths:
     evidence_dir: Path
     environment_dir: Path
     sdist_environment_dir: Path
+    distributed_environment_dir: Path | None = None
+    sdist_distributed_environment_dir: Path | None = None
 
 
 def generate(
@@ -147,62 +159,36 @@ def generate(
     profile_id: str,
     release_tag: str,
     environment: Mapping[str, str],
+    release_sha: str | None = None,
 ) -> dict[str, Any]:
     """Write every evidence document for one built release."""
 
     repo_root = paths.repo_root
     distribution_dir = paths.distribution_dir
     evidence_dir = paths.evidence_dir
-    environment_dir = paths.environment_dir
-    sdist_environment_dir = paths.sdist_environment_dir
 
+    if paths.distributed_environment_dir is None or paths.sdist_distributed_environment_dir is None:
+        raise ReleaseEvidenceError(
+            "configuration-results-incomplete",
+            "four clean configuration installations are required",
+        )
     wheel, sdist, derived = _distribution_paths(distribution_dir)
-    identity = release_identity(environment)
+    identity = release_identity(environment, release_sha=release_sha)
     profile = load_python_closure_profile(repo_root, profile_id)
     markers = target_environment(
         profile.python_version,
         profile.platform,
         full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
     )
+    for artifact, role in ((wheel, "wheel"), (sdist, "sdist"), (derived, "wheel")):
+        verify_consumer_archive(repo_root, artifact, role, release_version=release_tag)
     lock = tomllib.loads((repo_root / "implementations" / "python" / "uv.lock").read_text(encoding="utf-8"))
 
     evidence_dir.mkdir(parents=True, exist_ok=True)
-    subject_digests: dict[str, str] = {}
 
-    # The sdist declares the same requirements it builds into; its runtime
-    # closure is read from the wheel built out of it, while the SBOM subject
-    # stays the original archive. The derived wheel is recorded as the metadata
-    # source so the relationship is explicit rather than implied.
-    for role, subject_path, metadata_path, target_venv in (
-        ("wheel", wheel, wheel, environment_dir),
-        ("sdist", sdist, derived, sdist_environment_dir),
-    ):
-        metadata = wheel_metadata(metadata_path)
-        closure = reconcile_runtime_closure(
-            metadata,
-            lock=lock,
-            installed_versions=observed_installation(target_venv),
-            environment=markers,
-            extras=(),
-        )
-        _size, subject_digest = digest_file(subject_path)
-        subject_digests[role] = subject_digest
-        document = render_runtime_sbom(
-            closure=closure,
-            subject_name=str(metadata.name),
-            subject_version=str(metadata.version),
-            subject_filename=subject_path.name,
-            subject_digest=subject_digest,
-            subject_role=role,
-        )
-        if role == "sdist":
-            document["metadata"]["component"]["properties"].append(
-                {
-                    "name": "raes:metadata-source-digest",
-                    "value": digest_file(derived)[1],
-                }
-            )
-        _write_json(evidence_dir / f"{role}.cdx.json", document)
+    subject_digests, closures, consumer_results = _generate_runtime_documents(
+        paths, profile_id, markers, lock, wheel, sdist, derived
+    )
 
     policy_hashes = {"tooling_policy_sha256": tooling_policy_sha256(repo_root)}
     inventory = render_build_inventory(
@@ -221,6 +207,8 @@ def generate(
                 "role": "derived-test-wheel",
                 "filename": derived.name,
                 "sha256": digest_file(derived)[1],
+                "derived_from": sdist.name,
+                "parent_sha256": subject_digests["sdist"],
             },
         ],
         inputs=BuildInputs(
@@ -231,8 +219,8 @@ def generate(
                 "platform": profile.platform,
             },
             build_backend=_build_backend(repo_root),
-            tool_inputs=_tool_inputs(repo_root),
-            native_inputs=[],
+            tool_inputs=tool_inputs(repo_root, profile_id),
+            native_inputs=native_inputs(repo_root),
             actions=_workflow_actions(repo_root),
             runner={
                 "image": environment.get("ImageOS", "unknown"),
@@ -246,6 +234,8 @@ def generate(
         profile_id=profile_id,
     )
     _write_json(evidence_dir / INVENTORY_FILENAME, inventory)
+
+    _generate_license_reports(paths, profile_id, wheel, sdist, inventory, closures, consumer_results)
 
     index = build_evidence_index(
         distribution_dir=distribution_dir,
@@ -269,15 +259,46 @@ def _build_backend(repo_root: Path) -> dict[str, str]:
     return {"name": name, "version": version}
 
 
-def _tool_inputs(repo_root: Path) -> list[dict[str, str]]:
-    tool_project = tomllib.loads(
-        (repo_root / "implementations" / "tooling" / "python" / "pyproject.toml").read_text(encoding="utf-8")
+def tool_inputs(repo_root: Path, profile_id: str = "public-linux-x86_64-cp314-all-extras") -> list[dict[str, Any]]:
+    from tools.generate_python_closures_locks import locked_closure
+
+    profile = load_python_closure_profile(repo_root, profile_id)
+    markers = target_environment(
+        profile.python_version,
+        profile.platform,
+        full_version=reviewed_python_full_version(profile.python_version, repo_root=repo_root),
     )
-    inputs = []
-    for value in tool_project.get("project", {}).get("dependencies", []):
-        name, _, version = str(value).partition("==")
-        inputs.append({"name": name, "version": version})
-    return inputs
+    lock = tomllib.loads((repo_root / "implementations/tooling/python/uv.lock").read_text())
+    packages = locked_closure(
+        lock,
+        markers,
+        root_name="raes-development-tools",
+        include_root_optional=False,
+        root_groups=("build",),
+    )
+    return [{"name": p["name"], "version": p["version"], "source": p.get("source", {})} for p in packages]
+
+
+def native_inputs(repo_root: Path) -> list[dict[str, Any]]:
+    from dataclasses import asdict
+
+    from tools.license_inventory import read_inventory
+    from tools.license_runtime import locked_platform_dependencies
+
+    inventory = read_inventory(repo_root)
+    locked_native = set().union(*(locked_platform_dependencies(inventory, p) for p in inventory.profiles))
+    for component in inventory.components:
+        if (
+            component.scope == "consumer"
+            and component.name in locked_native
+            and (
+                not component.native
+                or not component.native_inputs
+                or not any(e.kind == "native-build-manifest" for e in component.provenance)
+            )
+        ):
+            raise ReleaseEvidenceError("license-native-provenance", "locked native dependency lacks review")
+    return [asdict(c) for c in inventory.components if c.native or c.component_id.startswith("native:")]
 
 
 def _workflow_actions(repo_root: Path) -> list[dict[str, str]]:
@@ -288,6 +309,11 @@ def _workflow_actions(repo_root: Path) -> list[dict[str, str]]:
         raise ReleaseEvidenceError("workflow-input-invalid", str(exc)) from exc
 
 
+class AttestationExpectation(TypedDict, total=False):
+    expected_source_sha: str | None
+    expected_release: Mapping[str, str] | None
+
+
 def collect_attestations(
     *,
     distribution_dir: Path,
@@ -296,9 +322,15 @@ def collect_attestations(
     repository: str,
     signer_workflow: str,
     runner: Callable[[Sequence[str]], str] = run_verifier,
+    **expectation: Unpack[AttestationExpectation],
 ) -> dict[str, ProducerIdentity]:
     """Verify every admitted artifact through the maintained verifier."""
 
+    unknown = expectation.keys() - AttestationExpectation.__annotations__.keys()
+    if unknown:
+        raise TypeError(f"collect_attestations() got an unexpected keyword argument {next(iter(unknown))!r}")
+    expected_source_sha = expectation.get("expected_source_sha")
+    expected_release = expectation.get("expected_release")
     attestations: dict[str, ProducerIdentity] = {}
     for record in index["subjects"]:
         path = distribution_dir / record["path"]
@@ -308,8 +340,11 @@ def collect_attestations(
                     artifact_path=str(path),
                     repository=repository,
                     signer_workflow=signer_workflow,
+                    release_association=expected_source_sha is not None,
                 )
-            )
+            ),
+            expected_source_sha=expected_source_sha,
+            expected_release=expected_release,
         )
     evidence_files = [record["filename"] for record in index["evidence"]]
     # The index describes the other sidecars but never itself, so verify it
@@ -324,8 +359,11 @@ def collect_attestations(
                     artifact_path=str(path),
                     repository=repository,
                     signer_workflow=signer_workflow,
+                    release_association=expected_source_sha is not None,
                 )
-            )
+            ),
+            expected_source_sha=expected_source_sha,
+            expected_release=expected_release,
         )
     return attestations
 
@@ -359,18 +397,6 @@ def approved_producers(repo_root: Path) -> tuple[ProducerIdentity, ...]:
     return producers
 
 
-def _load_index(evidence_dir: Path) -> dict[str, Any]:
-    path = evidence_dir / INDEX_FILENAME
-    if not path.is_file() or path.is_symlink():
-        raise ReleaseEvidenceError("evidence-index-absent", "release evidence index is absent")
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError, RecursionError) as exc:
-        # The try holds only the read and the decoder. ValueError covers text that is not UTF-8, malformed
-        # JSON and an integer beyond the interpreter digit limit; RecursionError covers excessive nesting.
-        raise ReleaseEvidenceError("evidence-index-unparsable", "release evidence index could not be parsed") from exc
-
-
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -380,6 +406,9 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     generate_parser.add_argument("--evidence-dir", required=True, type=Path)
     generate_parser.add_argument("--environment", required=True, type=Path)
     generate_parser.add_argument("--sdist-environment", required=True, type=Path)
+    generate_parser.add_argument("--distributed-environment", required=True, type=Path)
+    generate_parser.add_argument("--sdist-distributed-environment", required=True, type=Path)
+    generate_parser.add_argument("--release-sha", required=True)
     generate_parser.add_argument("--profile", required=True)
     generate_parser.add_argument("--release-tag", required=True)
     generate_parser.add_argument("--repo-root", default=REPO_ROOT, type=Path)
@@ -396,6 +425,8 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     # writes the validated wheel/sdist identity here, and they publish nothing
     # that does not match it.
     verify_parser.add_argument("--emit-subjects", type=Path)
+    verify_parser.add_argument("--release-sha", required=True)
+    verify_parser.add_argument("--test-subject-dir", required=True, type=Path)
     return parser.parse_args(list(argv) if argv is not None else None)
 
 
@@ -407,17 +438,20 @@ def _generate(args: argparse.Namespace) -> str:
             evidence_dir=args.evidence_dir,
             environment_dir=args.environment,
             sdist_environment_dir=args.sdist_environment,
+            distributed_environment_dir=args.distributed_environment,
+            sdist_distributed_environment_dir=args.sdist_distributed_environment,
         ),
         profile_id=args.profile,
         release_tag=args.release_tag,
         environment=os.environ,
+        release_sha=args.release_sha,
     )
     return "release evidence generated"
 
 
 def _verify(args: argparse.Namespace) -> str:
-    index = _load_index(args.evidence_dir)
-    identity = release_identity(os.environ)
+    index = read_evidence_index(args.evidence_dir)
+    identity = release_identity(os.environ, release_sha=args.release_sha)
     policy_hashes = {"tooling_policy_sha256": tooling_policy_sha256(args.repo_root)}
     approved = approved_producers(args.repo_root)
     attestations = collect_attestations(
@@ -426,9 +460,11 @@ def _verify(args: argparse.Namespace) -> str:
         index=index,
         repository=identity["repository"],
         signer_workflow=args.signer_workflow,
+        expected_source_sha=args.release_sha,
+        expected_release={**identity, "tag": args.release_tag},
     )
     verify_admission(
-        distribution_dir=args.distribution_dir,
+        paths=AdmissionPaths(args.distribution_dir, args.repo_root, args.test_subject_dir),
         evidence_dir=args.evidence_dir,
         index=index,
         attestations=attestations,
@@ -459,12 +495,21 @@ def main(argv: Sequence[str] | None = None) -> int:
             ("environment", "smoke environment"),
             ("sdist_environment", "sdist smoke environment"),
             ("emit_subjects", "publication handoff sink"),
+            ("distributed_environment", "distributed smoke environment"),
+            ("sdist_distributed_environment", "sdist distributed smoke environment"),
+            ("test_subject_dir", "test subject directory"),
         ):
             value = getattr(args, name, None)
             if value is not None:
                 setattr(args, name, operator_path(Path(value), purpose=purpose))
         outcome = _generate(args) if args.command == "generate" else _verify(args)
-    except (AdmissionError, EvidenceDocumentError, ReleaseEvidenceError, RuntimeClosureError, VerifierError) as exc:
+    except (
+        AdmissionError,
+        EvidenceDocumentError,
+        ReleaseEvidenceError,
+        RuntimeClosureError,
+        VerifierError,
+    ) as exc:
         refusal = f"release evidence refused [{exc.code}]: {exc}"
     except (InvalidInputError, OperationalError) as exc:
         # Reviewed closure, lock and operator-path inputs carry no publishable code, and neither does a host failure.
@@ -478,3 +523,133 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(run_application(main))
+
+_native_inputs = native_inputs
+
+_tool_inputs = tool_inputs
+
+
+def _generate_runtime_documents(
+    paths: GeneratePaths,
+    profile_id: str,
+    markers: Mapping[str, str],
+    lock: Mapping[str, Any],
+    wheel: Path,
+    sdist: Path,
+    derived: Path,
+) -> tuple[dict[str, str], dict[tuple[str, str], Any], dict[tuple[str, str], Any]]:
+    evidence_dir = paths.evidence_dir
+    environment_dir = paths.environment_dir
+    sdist_environment_dir = paths.sdist_environment_dir
+    subject_digests: dict[str, str] = {}
+    closures = {}
+    consumer_results = {}
+    # The sdist declares the same requirements it builds into; its runtime
+    # closure is read from the wheel built out of it, while the SBOM subject
+    # stays the original archive. The derived wheel is recorded as the metadata
+    # source so the relationship is explicit rather than implied.
+    for role, subject_path, metadata_path, base_venv, distributed_venv in (
+        ("wheel", wheel, wheel, environment_dir, paths.distributed_environment_dir),
+        (
+            "sdist",
+            sdist,
+            derived,
+            sdist_environment_dir,
+            paths.sdist_distributed_environment_dir,
+        ),
+    ):
+        metadata = wheel_metadata(metadata_path)
+        subject_digest = digest_file(subject_path)[1]
+        subject_digests[role] = subject_digest
+        for configuration, target_venv in (
+            ("base", base_venv),
+            ("distributed", distributed_venv),
+        ):
+            closure = reconcile_runtime_closure(
+                metadata,
+                lock=lock,
+                installed_versions=observed_installation(target_venv),
+                environment=markers,
+                extras=() if configuration == "base" else ("distributed",),
+            )
+            from tools.consumer_verification import (
+                RESULT_FILENAME,
+                artifact_identity,
+                validate_result,
+            )
+            from tools.license_runtime import bind_runtime_roots
+            from tools.release_evidence_admission import load_bounded_json
+
+            bind_runtime_roots(closure, metadata, markers, configuration)
+            closures[role, configuration] = closure
+            result_path = target_venv / RESULT_FILENAME
+            if not result_path.is_file() or result_path.is_symlink():
+                raise ReleaseEvidenceError(
+                    "consumer-verification-missing",
+                    "offline consumer verification record is required",
+                )
+            consumer_results[role, configuration] = validate_result(
+                load_bounded_json(result_path, digest_file(result_path)[1]),
+                subject=artifact_identity(subject_path),
+                installed_artifact=artifact_identity(metadata_path),
+                profile=profile_id,
+                configuration=configuration,
+                installed_versions=observed_installation(target_venv),
+            )
+            document = render_runtime_sbom(
+                closure=closure,
+                subject_name=str(metadata.name),
+                subject_version=str(metadata.version),
+                subject_filename=subject_path.name,
+                subject_digest=subject_digest,
+                subject_role=role,
+            )
+            document["configuration"] = configuration
+            if role == "sdist":
+                document["metadata"]["component"]["properties"].append(
+                    {
+                        "name": "raes:metadata-source-digest",
+                        "value": digest_file(derived)[1],
+                    }
+                )
+            filename = _sbom_filename(role, configuration)
+            _write_json(evidence_dir / filename, document)
+
+    return subject_digests, closures, consumer_results
+
+
+def _generate_license_reports(
+    paths: GeneratePaths,
+    profile_id: str,
+    wheel: Path,
+    sdist: Path,
+    inventory: Mapping[str, Any],
+    closures: Mapping[tuple[str, str], Any],
+    consumer_results: Mapping[tuple[str, str], Any],
+) -> None:
+    repo_root = paths.repo_root
+    evidence_dir = paths.evidence_dir
+    for role, subject_path in (("wheel", wheel), ("sdist", sdist)):
+        subject = {
+            "role": role,
+            "filename": subject_path.name,
+            "sha256": digest_file(subject_path)[1],
+        }
+        if role == "sdist":
+            subject["test_subject"] = inventory["test_subjects"][0]
+        for configuration in ("base", "distributed"):
+            report = render_license_report(
+                repo_root=repo_root,
+                subject=subject,
+                profile_id=profile_id,
+                configuration=configuration,
+                release=inventory["release"],
+                observed=closures[role, configuration],
+                consumer_verification=consumer_results[role, configuration],
+            )
+            _write_json(evidence_dir / f"{role}.{configuration}.licenses.json", report)
+
+
+def _sbom_filename(role: str, configuration: str) -> str:
+    suffix = "" if configuration == "base" else ".distributed"
+    return f"{role}{suffix}.cdx.json"

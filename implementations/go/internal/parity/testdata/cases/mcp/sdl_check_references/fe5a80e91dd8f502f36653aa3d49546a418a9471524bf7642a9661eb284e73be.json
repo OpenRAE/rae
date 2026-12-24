@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "agents.analyst -> blue-team assertions.console-ready -> console-ready assertions.queue-stalled -> queue-stalled assertions.ticket-closed -> ticket-closed propositions.console-ready -> nodes.siem.services.console propositions.queue-stalled -> nodes.siem.services.console, queue-evidence propositions.ticket-closed -> nodes.siem.services.console, ticket-evidence"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

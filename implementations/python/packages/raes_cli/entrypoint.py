@@ -1,4 +1,4 @@
-"""Lightweight installed-console entry point for the RAES CLI."""
+"""Lightweight installed-console entry point for the OpenRAE CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def _distribution_version() -> str:
     """Return the governed distribution version or its honest sentinel."""
 
     try:
-        return version("raes")
+        return version("openrae-sdl")
     except PackageNotFoundError:
         return _NOT_INSTALLED_VERSION
 

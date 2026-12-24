@@ -70,3 +70,4 @@ Three required contexts also had producers that cannot report on a merge group:
 | Date | Commit/PR | Summary |
 | --- | --- | --- |
 | 2026-11-11 | #2031 | Decision 3: `dev` uses the CodeQL code scanning rule instead of the `CodeQL` status check, because code scanning does not post that check on merge groups. |
+| 2026-12-22 | #2183 | Reverted `dev` to strict status checks without a merge queue, bound `GitGuardian Security Checks` back to the GitGuardian GitHub App, and removed `secret-scan.yml`. |

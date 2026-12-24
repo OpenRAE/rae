@@ -63,7 +63,7 @@ def collect(directory: Path):
     environment = {
         "python": platform.python_version(),
         "implementation": sys.implementation.name,
-        "raes": version("raes"),
+        "raes": version("openrae-sdl"),
     }
     with TemporaryDirectory(prefix="stores-", dir=directory) as stores:
         harness = DemonstrationHarness(Path(stores), canonical_json_digest(environment))

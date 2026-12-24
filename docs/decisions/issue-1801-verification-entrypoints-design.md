@@ -155,7 +155,7 @@ The caller trusts the checkout before executing its Go code.
 These checks do not sandbox repository code or authenticate CI environment variables.
 Artifact acquisition can use only destinations already admitted by repository policy.
 No new schema, product API, normative rule, or research capture is required.
-ADR-125 already assigns the graph owner and activation boundary.
+ADR-127 already assigns the graph owner and activation boundary.
 
 ## References
 

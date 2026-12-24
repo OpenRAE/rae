@@ -93,8 +93,8 @@ For portable realization observations, reuse existing `processor/realization` an
 
 ## Architecture and compatibility evidence
 
-ADR-123 governs Go engineering and contract-based development.
-ADR-124 requires package owners, imports, exact typed API commitments, and a current architecture view before code.
+ADR-125 governs Go engineering and contract-based development.
+ADR-126 requires package owners, imports, exact typed API commitments, and a current architecture view before code.
 The implementation design belongs in `implementations/architecture.json` and its bound evidence. It must pass `archcheck -design` before coding.
 Record the parity dependency edge and enforce the runtime boundary for test imports.
 This note records the preflight only.

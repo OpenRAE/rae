@@ -7,7 +7,8 @@ Target: `Explicit rev1 policy forms and separately negotiated v2 carrier/provide
 
 ## Before you start
 
-Use RAES 11.0.2 with the original source, apparatus selections, histories, stores, and content pins.
+Use OpenRAE 11.0.2.
+Use it with the original source, apparatus selections, histories, stores, and content pins.
 The author decides semantic changes. The runtime operator admits new bindings.
 Backend owners supply native effects, evidence, and cleanup.
 
@@ -93,7 +94,7 @@ It does not rewrite past outcomes or fabricate cessation.
 
 The [executable examples](../examples/revised-control.md) check repeated control, world effects, and refusals.
 They also check supported mixed arrangements.
-They verify RAES behavior through test providers. Downstream native qualification remains separate.
+They verify OpenRAE behavior through test providers. Downstream native qualification remains separate.
 
 ## Check the result and recover
 

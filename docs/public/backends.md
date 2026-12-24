@@ -1,7 +1,7 @@
 # Check a backend boundary
 
 Check the packaged fixtures before you integrate a live target.
-RAES owns portable SDL, processing, runtime admission, contracts, and conformance.
+OpenRAE owns portable SDL, processing, runtime admission, contracts, and conformance.
 The backend owner manages native resources, credentials, allocation, and teardown.
 
 ## Before you start
@@ -50,14 +50,14 @@ No native cleanup is needed for this check.
 
 A valid SDL document can exceed the selected backend's capabilities.
 A manifest claim does not prove that the declared code is installed.
-Start with the [backend-manifest schemas](https://github.com/OpenRAE/rae/tree/go-cutover/contracts/schemas/backend-manifest)
+Start with the [backend-manifest schemas](https://github.com/OpenRAE/sdl/tree/go-cutover/contracts/schemas/backend-manifest)
 and [Go conformance API](api/contracts.md).
-The [runtime contract reference](https://github.com/OpenRAE/rae/blob/go-cutover/specs/formal/runtime-contracts/README.md)
+The [runtime contract reference](https://github.com/OpenRAE/sdl/blob/go-cutover/specs/formal/runtime-contracts/README.md)
 gives exact portable result and capability rules for that release.
 Read its implementation evidence before treating a schema as proof of native support.
 
 The runtime-owned live conformance runner exercises the surface of an explicitly supplied runtime target.
-It can invoke target effects. Obtain resource permissions and a verified cleanup procedure before calling it.
+It can invoke target effects. Get resource permissions and a verified cleanup procedure before you call it.
 Use the backend owner's approved disposable environment.
 Retain original readback, evidence, failures, and cleanup results in that owner's release gate.
 A documentation fixture check supplies none of those facts.
@@ -65,15 +65,15 @@ A documentation fixture check supplies none of those facts.
 ## Select an external owner
 
 [LilRAE](https://github.com/OpenRAE/lilrae) owns its backend distribution and native lifecycle.
-Choose a LilRAE release with an explicitly supported RAES pairing.
-RAES 7.0.0 was the last release with bundled reference and libvirt backends.
-The [concrete-backend migration](https://github.com/OpenRAE/rae/blob/main/docs/migration/concrete-backends.md)
-records removed imports and commands. RAES supplies no replacement libvirt deployment command.
+Choose a LilRAE release with an explicitly supported OpenRAE pairing.
+OpenRAE 7.0.0 was the last release with bundled reference and libvirt backends.
+The [concrete-backend migration](https://github.com/OpenRAE/sdl/blob/main/docs/migration/concrete-backends.md)
+records removed imports and commands. OpenRAE supplies no replacement libvirt deployment command.
 
 OpenRAE/env-packs owns pack authoring and distribution.
-Shifter and other adapters retain their own repositories, setup, and evidence boundaries.
-No external backend is qualified by the fixture report above.
-Native integration remains unverified here.
+BigRAE and other adapters retain their own repositories, setup, and evidence boundaries.
+The fixture report above does not qualify an external backend.
+This page does not verify native integration.
 It needs the exact release pairing and installation.
 It also needs authorized commands, native readback, and cleanup evidence.
 
@@ -81,14 +81,14 @@ It also needs authorized commands, native readback, and cleanup evidence.
 
 Use these exact references when your backend implements the corresponding contract:
 
-- [SDL run records](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/materialization-attestations.md): backend-reported realization, retained with the run.
-- [Runtime descendant inventory](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/runtime-descendant-inventory.md): unplanned children and later inventory changes.
-- [Operation supervision](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-operation-supervision.md): progress, cancellation, and uncertain effects.
-- [Trial unit](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/backend-trial-unit.md): one admitted entry's execution and separate cleanup observations.
-- [Mixed-backend adoption](https://github.com/OpenRAE/rae/blob/main/docs/migration/mixed-backend-execution.md): installed bridges, time coordination, and independent stage readers.
+- [SDL run records](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/materialization-attestations.md): backend-reported realization, retained with the run.
+- [Runtime descendant inventory](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/runtime-descendant-inventory.md): unplanned children and later inventory changes.
+- [Operation supervision](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/backend-operation-supervision.md): progress, cancellation, and uncertain effects.
+- [Trial unit](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/backend-trial-unit.md): one admitted entry's execution and separate cleanup observations.
+- [Mixed-backend adoption](https://github.com/OpenRAE/sdl/blob/main/docs/migration/mixed-backend-execution.md): installed bridges, time coordination, and independent stage readers.
 
 Reporting does not establish independent observation, successful interruption, or resource reuse.
-For mixed use, check the [current support table](https://github.com/OpenRAE/rae/blob/main/docs/explain/reference/revised-control-semantics.md)
+For mixed use, check the [current support table](https://github.com/OpenRAE/sdl/blob/main/docs/explain/reference/revised-control-semantics.md)
 before composing services. Controlled test examples do not certify a native backend.
 
 ## Finish

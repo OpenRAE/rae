@@ -124,12 +124,22 @@ func InstallUV(ctx context.Context, root, hostProfileID, kit, artifactID string)
 			}
 			return refusal("bootstrap uv archive could not be extracted safely")
 		}
-		return placeUVClients(filepath.Join(stage, rootName), destination)
+		return installUVClients(kit, filepath.Join(filepath.Base(stage), rootName))
 	})
 	if err != nil {
 		return KitPath{}, err
 	}
 	return KitPath{ArtifactID: artifactID, Path: "bin/uv", ExtraPath: "bin/uvx"}, nil
+}
+
+// installUVClients opens the kit once and places the clients below it.
+func installUVClients(kit, extracted string) error {
+	root, err := os.OpenRoot(kit)
+	if err != nil {
+		return failure("bootstrap uv destination could not be opened")
+	}
+	defer func() { _ = root.Close() }()
+	return placeUVClients(root, extracted, "bin")
 }
 
 // uvShape admits a non-empty archive of regular files and directories below
@@ -148,28 +158,27 @@ func uvShape(rootName *string) func([]*tar.Header) bool {
 	}
 }
 
-// placeUVClient moves one extracted client into the kit and makes it
-// executable.
 // placeUVClients installs uv and uvx together. It checks both sources and
 // destinations before it moves either client, and removes a client that this
-// call moved when the other cannot be installed.
-func placeUVClients(extracted, destination string) error {
+// call moved when the other cannot be installed. The paths are relative to
+// root, which confines each operation to the kit directory.
+func placeUVClients(root *os.Root, extracted, destination string) error {
 	names := []string{"uv", "uvx"}
 	for _, name := range names {
 		source, target := filepath.Join(extracted, name), filepath.Join(destination, name)
-		if info, err := os.Lstat(source); err != nil || !info.Mode().IsRegular() {
+		if info, err := root.Lstat(source); err != nil || !info.Mode().IsRegular() {
 			return refusal("bootstrap uv archive omits its " + name + " client")
 		}
-		if _, err := os.Lstat(target); err == nil {
+		if _, err := root.Lstat(target); err == nil {
 			return refusal("bootstrap uv destination " + name + " must be new")
 		}
 	}
 	placed := []string{}
 	for _, name := range names {
 		target := filepath.Join(destination, name)
-		if err := moveUVClient(filepath.Join(extracted, name), target); err != nil {
+		if err := moveUVClient(root, filepath.Join(extracted, name), target); err != nil {
 			for _, done := range placed {
-				_ = os.Remove(done)
+				_ = root.Remove(done)
 			}
 			return failure("bootstrap uv payload could not install its " + name + " client in the kit root")
 		}
@@ -178,25 +187,20 @@ func placeUVClients(extracted, destination string) error {
 	return nil
 }
 
-// moveUVClient moves one client into the kit and makes it executable. A
-// client that moved but cannot be made executable is removed.
-func moveUVClient(source, target string) error {
-	info, err := os.Stat(source)
+// moveUVClient makes one client executable, then moves it into the kit.
+func moveUVClient(root *os.Root, source, target string) error {
+	info, err := root.Stat(source)
 	if err != nil {
 		return err
 	}
-	if err := renameClient(source, target); err != nil {
+	if err := root.Chmod(source, info.Mode().Perm()|0o111); err != nil {
 		return err
 	}
-	if err := os.Chmod(target, info.Mode().Perm()|0o111); err != nil {
-		_ = os.Remove(target)
-		return err
-	}
-	return nil
+	return renameClient(root, source, target)
 }
 
 // renameClient is the uv client move. Tests replace it to inject failure.
-var renameClient = os.Rename //nolint:gochecknoglobals // Test seam for the client move; production never reassigns it.
+var renameClient = (*os.Root).Rename //nolint:gochecknoglobals // Test seam for the client move; production never reassigns it.
 
 // lockedArchive returns the host-selected version and the open imported
 // archive after an exact lock check. The kit must be private, and the caller

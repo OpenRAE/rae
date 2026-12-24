@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, field_validator, model_validator
 from raes_contracts.contracts.participant_resource_types import require_quantity_semantics
@@ -11,14 +11,14 @@ from raes_contracts.identifiers import PortableIdentifier
 from raes_contracts.sdl_model import SDLModel
 
 
-class ParticipantResourceOwnerKind(str, Enum):
+class ParticipantResourceOwnerKind(StrEnum):
     PARTICIPANT = "participant"
     DEPLOYMENT_TENANT = "deployment_tenant"
     SHARED_SERVICE = "shared_service"
     FLEET = "fleet"
 
 
-class ParticipantResourceKind(str, Enum):
+class ParticipantResourceKind(StrEnum):
     ACTION_RATE = "action_rate"
     CONCURRENT_ACTIONS = "concurrent_actions"
     STORAGE_GROWTH = "storage_growth"
@@ -27,7 +27,7 @@ class ParticipantResourceKind(str, Enum):
     ACCELERATOR = "accelerator"
 
 
-class ParticipantResourceAccountingMode(str, Enum):
+class ParticipantResourceAccountingMode(StrEnum):
     WINDOWED_COUNTER = "windowed_counter"
     CUMULATIVE_COUNTER = "cumulative_counter"
     RESERVABLE_GAUGE = "reservable_gauge"
@@ -35,7 +35,7 @@ class ParticipantResourceAccountingMode(str, Enum):
     LEASE = "lease"
 
 
-class ParticipantResourceResetMode(str, Enum):
+class ParticipantResourceResetMode(StrEnum):
     EPISODE = "episode"
     TIME_SEGMENT = "time_segment"
     RUN = "run"

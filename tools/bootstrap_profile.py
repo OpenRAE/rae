@@ -8,8 +8,10 @@ it never evaluates policy data as shell input and never implements HTTP.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import os
 import platform as runtime_platform
@@ -25,21 +27,17 @@ from contextlib import contextmanager, suppress
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.digests import sha256_hasher
+from raes_contracts.errors import InvalidInputError, OperationalError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError, OperationalError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools import maintained_client_acquisition  # noqa: E402
-from tools.tooling_policy_gate import (  # noqa: E402
+from tools import maintained_client_acquisition
+from tools.policy.common import sha256_file
+from tools.tooling_policy_gate import (
     ArtifactPolicyError,
     safe_tooling_cache_parent,
 )
-from tools.tooling_policy_gate import (  # noqa: E402
+from tools.tooling_policy_gate import (
     load_tooling_host_profile_selection_with_current_interpreter as load_tooling_host_profile_selection,
 )
 from tools.verified_tool_installation import ToolInstallationError, assert_private_directory_chain  # noqa: E402
@@ -212,7 +210,7 @@ def observe_executable(  # NOSONAR -- explicit fail-closed outcomes are part of 
 
 def _file_identity_result(capability_id: str, path: Path, unavailable_reason: str) -> dict[str, str]:
     try:
-        identity = _sha256(path)
+        identity = sha256_file(path)
     except OSError:
         return {
             "capability_id": capability_id,
@@ -456,13 +454,8 @@ def qualify_generic_tools(
     }
 
 
-def _sha256(path: Path) -> str:
-    with path.open("rb") as stream:  # NOSONAR -- callers bind this bounded regular file to a repo or kit root.
-        return _stream_sha256(stream)
-
-
 def _stream_sha256(stream: BinaryIO) -> str:
-    digest = hashlib.sha256()
+    digest = sha256_hasher()
     for chunk in iter(lambda: stream.read(1024 * 1024), b""):
         digest.update(chunk)
     return digest.hexdigest()
@@ -482,7 +475,7 @@ def _payload_verified(transfer: dict[str, str], target: Path, expected: dict[str
     if transfer.get("outcome") != "passed" or not target.is_file() or target.is_symlink():
         return False
     try:
-        return target.stat().st_size == expected["size"] and _sha256(target) == expected["sha256"]
+        return target.stat().st_size == expected["size"] and sha256_file(target) == expected["sha256"]
     except OSError:
         # A payload that cannot be read back is not verified, so the fetch refuses it.
         return False
@@ -776,17 +769,28 @@ def install_uv_payload(  # NOSONAR -- archive validation is intentionally explic
     later runs the frozen validator.
     """
 
+    # The kit root is an operator path; work from its normalized absolute form without following links.
+    kit_root = Path(os.path.abspath(kit_root))
     _artifact, archive = _locked_raw_archive(host_profile_id, kit_root, uv_artifact_id, "uv")
     with archive:
         return _install_uv_clients(archive, kit_root, uv_artifact_id)
 
 
-def _remove_moved_clients(placed: Sequence[Path]) -> None:
-    """Remove the uv clients that this call moved into the kit (#2080)."""
+_UV_CLIENTS = ("uv", "uvx")
+_UV_CLIENTS_STAGE = "kit-clients"
 
-    for moved in placed:
-        with suppress(OSError):
-            moved.unlink()
+
+def _stage_uv_clients(extracted: Path, clients: Path) -> None:
+    """Collect both clients as executables in one new directory (#2080)."""
+
+    for name in _UV_CLIENTS:
+        source = extracted / name
+        try:
+            source.chmod(source.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+            clients.mkdir(exist_ok=True)
+            source.rename(clients / name)
+        except OSError as exc:
+            raise OperationalError(f"bootstrap uv payload could not install its {name} client in the kit root") from exc
 
 
 def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) -> dict[str, str]:  # NOSONAR
@@ -794,10 +798,10 @@ def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) 
 
     destination = kit_root / "bin"
     try:
-        destination.mkdir(parents=True, exist_ok=True)
+        # The operator names the kit root; the tool creates only its bin directory, with the rights of the caller.
+        destination.mkdir(parents=True, exist_ok=True)  # NOSONAR -- operator-chosen kit root, no privilege boundary.
     except OSError as exc:
         raise OperationalError("bootstrap uv destination could not be created") from exc
-    installed: list[str] = []
     with _private_stage(".uv-extract-", kit_root, "kit extraction") as temporary_root:
         try:
             with tarfile.open(fileobj=archive, mode="r:gz") as bundle:
@@ -811,31 +815,26 @@ def _install_uv_clients(archive: BinaryIO, kit_root: Path, uv_artifact_id: str) 
                     or any(not (member.isfile() or member.isdir()) for member in members)
                 ):
                     raise InvalidInputError("bootstrap uv archive has an unexpected shape")
-                bundle.extractall(temporary_root, filter="data")
+                bundle.extractall(temporary_root / "archive", filter="data")
         except (OSError, tarfile.TarError) as exc:
             raise InvalidInputError("bootstrap uv archive could not be extracted safely") from exc
-        extracted = temporary_root / next(iter(roots))[0]
+        extracted = temporary_root / "archive" / next(iter(roots))[0]
         # Both clients are checked before either moves, so a failure never leaves one client behind (#2080).
-        for name in ("uv", "uvx"):
+        for name in _UV_CLIENTS:
             source = extracted / name
             target = destination / name
             if not source.is_file() or source.is_symlink():
                 raise InvalidInputError(f"bootstrap uv archive omits its {name} client")
             if target.exists() or target.is_symlink():
                 raise InvalidInputError(f"bootstrap uv destination {name} must be new")
-        placed: list[Path] = []
-        for name in ("uv", "uvx"):
-            target = destination / name
-            try:
-                (extracted / name).rename(target)
-                placed.append(target)
-                target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            except OSError as exc:
-                _remove_moved_clients(placed)
-                raise OperationalError(
-                    f"bootstrap uv payload could not install its {name} client in the kit root"
-                ) from exc
-            installed.append(target.relative_to(kit_root).as_posix())
+        # One rename replaces the empty bin directory, so the kit receives both clients or neither (#2080).
+        clients = temporary_root / _UV_CLIENTS_STAGE
+        _stage_uv_clients(extracted, clients)
+        try:
+            clients.rename(destination)
+        except OSError as exc:
+            raise OperationalError("bootstrap uv payload could not be moved into the kit root") from exc
+    installed = [(destination / name).relative_to(kit_root).as_posix() for name in _UV_CLIENTS]
     return {
         "artifact_id": uv_artifact_id,
         "path": installed[0],

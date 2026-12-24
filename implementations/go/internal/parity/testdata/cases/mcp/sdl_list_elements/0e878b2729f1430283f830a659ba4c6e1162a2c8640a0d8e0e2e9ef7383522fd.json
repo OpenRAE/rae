@@ -22,18 +22,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "infrastructure": [
-          "lab",
-          "workload"
-        ],
-        "nodes": [
-          "lab",
-          "workload"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

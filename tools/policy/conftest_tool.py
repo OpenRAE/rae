@@ -7,11 +7,12 @@ from pathlib import Path
 
 from raes_contracts.errors import OperationalError
 
+from tools import REPO_ROOT
 from tools import verified_tool_installation as installation
 from tools.maintained_client_acquisition import acquire_locked_bytes
 
 from ..tool_versions import CONTFEST_VERSION
-from .common import REPO_ROOT, PolicyFailure
+from .common import PolicyFailure, bounded_integer_parser
 
 POLICY_DIR = REPO_ROOT / "tools" / "policy" / "conftest"
 CACHE_ROOT = REPO_ROOT / ".cache" / "raes-sdl" / "tooling" / "conftest"
@@ -24,7 +25,7 @@ class ConftestPolicyError(OperationalError):
 
 
 def conftest_binary_path(repo_root: Path = REPO_ROOT, *, version: str = CONTFEST_VERSION) -> Path:
-    return repo_root / ".cache" / "raes-sdl" / "tooling" / "conftest" / version / "conftest"
+    return installation.legacy_binary_path(repo_root, "conftest", version)
 
 
 def ensure_conftest(
@@ -34,33 +35,13 @@ def ensure_conftest(
     local_input: Path | None = None,
     installation_root: Path | None = None,
 ) -> Path:
-    from tools.tooling_policy_gate import (
-        ArtifactPolicyError,
-        host_platform_id,
-        load_tooling_artifact_selection,
-    )
-
-    platform_id = host_platform_id()
-    selection = load_tooling_artifact_selection(
-        artifact_id="conftest",
-        version=version,
-        platform_id=platform_id,
-        profile_id=f"public-{platform_id}",
-    )
-    if len(selection.source_urls) != 1 or len(selection.raw_manifest) != 1 or len(selection.installed_manifest) != 1:
-        raise ArtifactPolicyError("conftest lock selection must contain one source, raw asset, and installed binary")
-    raw = selection.raw_manifest[0]
-    return installation.ensure_verified_installation(
+    return installation.ensure_locked_tool(
         repo_root,
-        selection,
-        acquire=lambda: acquire_locked_bytes(
-            artifact_id="conftest",
-            source_url=selection.source_urls[0],
-            expected=raw,
-            local_input=local_input,
-        ),
-        materialize=installation.materialize_tar_gz,
+        installation.LockedTool("conftest", "conftest", installation.materialize_tar_gz),
+        version=version,
+        acquire=acquire_locked_bytes,
         legacy_path=conftest_binary_path(repo_root, version=version),
+        local_input=local_input,
         installation_root=installation_root,
     )
 
@@ -77,12 +58,7 @@ def _run_client(command: list[str], repo_root: Path, failure: str) -> subprocess
         raise ConftestPolicyError(f"{failure}: the client output is not text") from exc
 
 
-def _result_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise ConftestPolicyError(_RESULT_INVALID) from exc
+_result_integer = bounded_integer_parser(lambda: ConftestPolicyError(_RESULT_INVALID))
 
 
 def _policy_failure(failure: object) -> PolicyFailure:

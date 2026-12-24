@@ -1,6 +1,6 @@
 """Network detection-engine runtime inventory models."""
 
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import Field, ValidationInfo, field_validator, model_validator
 from raes_contracts.governed_vocabulary import GovernedVocabulary
@@ -35,7 +35,7 @@ __all__ = [
 ]
 
 
-class RuntimeNetworkDetectionEngineImplementation(str, Enum):
+class RuntimeNetworkDetectionEngineImplementation(StrEnum):
     """Observed product family for a network detection engine."""
 
     SURICATA = "suricata"
@@ -48,7 +48,7 @@ class RuntimeNetworkDetectionEngineImplementation(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionEngineKind(str, Enum):
+class RuntimeNetworkDetectionEngineKind(StrEnum):
     """Portable detection-engine role/family."""
 
     IDS = "ids"
@@ -61,7 +61,7 @@ class RuntimeNetworkDetectionEngineKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionAppProtocol(str, Enum):
+class RuntimeNetworkDetectionAppProtocol(StrEnum):
     """App-layer parser family enabled in the detection engine."""
 
     HTTP = "http"
@@ -81,7 +81,7 @@ class RuntimeNetworkDetectionAppProtocol(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionRuleSourceKind(str, Enum):
+class RuntimeNetworkDetectionRuleSourceKind(StrEnum):
     """Portable rule-source provenance/family."""
 
     BUILT_IN = "built_in"
@@ -95,7 +95,7 @@ class RuntimeNetworkDetectionRuleSourceKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionRuleFormat(str, Enum):
+class RuntimeNetworkDetectionRuleFormat(StrEnum):
     """Portable rule/content syntax family."""
 
     SURICATA_RULE = "suricata_rule"
@@ -111,7 +111,7 @@ class RuntimeNetworkDetectionRuleFormat(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionNetworkSetKind(str, Enum):
+class RuntimeNetworkDetectionNetworkSetKind(StrEnum):
     """Portable network/address-set variable role."""
 
     HOME_NET = "home_net"
@@ -124,7 +124,7 @@ class RuntimeNetworkDetectionNetworkSetKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionOutputFormat(str, Enum):
+class RuntimeNetworkDetectionOutputFormat(StrEnum):
     """Portable detection output stream format."""
 
     EVE_JSON = "eve_json"
@@ -138,7 +138,7 @@ class RuntimeNetworkDetectionOutputFormat(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionEventType(str, Enum):
+class RuntimeNetworkDetectionEventType(StrEnum):
     """Event family emitted by a detection output stream."""
 
     ALERT = "alert"
@@ -158,7 +158,7 @@ class RuntimeNetworkDetectionEventType(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionControlChannelKind(str, Enum):
+class RuntimeNetworkDetectionControlChannelKind(StrEnum):
     """Portable local or remote control-channel family."""
 
     UNIX_SOCKET = "unix_socket"
@@ -171,7 +171,7 @@ class RuntimeNetworkDetectionControlChannelKind(str, Enum):
     OTHER = "other"
 
 
-class RuntimeNetworkDetectionControlCapability(str, Enum):
+class RuntimeNetworkDetectionControlCapability(StrEnum):
     """Operation supported by a detection-engine control channel."""
 
     RULE_RELOAD = "rule_reload"

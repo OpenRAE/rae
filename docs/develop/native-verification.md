@@ -50,6 +50,11 @@ Private-key fixture exclusions do not exempt files from Gitleaks.
 
 The added-file size check retains the base branch's metadata exemptions.
 These cover `implementations/architecture-api/`, `implementations/architecture.json`, and `implementations/go/runtime/httpapi/openapi.json`.
+License evidence JSON has a limit of 2 MiB.
+Other hygiene and secret checks still apply.
+
+Supplier texts under `implementations/tooling/licenses/notices/` keep their exact bytes, because the license inventory binds their digests.
+For these texts, hygiene omits the space and final newline checks. It also accepts a heading line of seven equal signs.
 Other hygiene and secret checks still apply.
 
 Native hygiene is read-only.

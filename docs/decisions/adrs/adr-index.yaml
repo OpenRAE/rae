@@ -614,6 +614,9 @@ adrs:
       - date: 2026-10-31
         ref: "#1773"
         summary: "Admitted the Go toolchain through the development-artifact lock and Go modules through their reviewed go.sum, with Go tools in implementations/tooling/go."
+      - date: 2026-12-01
+        ref: "#1731"
+        summary: "Component qualification runs for every pull request into dev except release bookkeeping, because a positive path filter cannot list every shared input."
   - id: ADR-107
     path: docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md
     amendments:
@@ -623,9 +626,15 @@ adrs:
       - date: 2026-09-17
         ref: "#1313"
         summary: "Narrowed the scope to connected single-maintainer OSS development and ordinary release recovery; retained the original design as history."
+      - date: 2026-12-01
+        ref: "#1731"
+        summary: "Component qualification runs for every pull request into dev except release bookkeeping, because a positive path filter cannot list every shared input."
       - date: 2026-12-18
         ref: "#1802"
         summary: "Defined the prepared Go artifacts, initial Linux amd64 target, independent module tags and native publication states; preserved authority separation and exact-byte admission."
+      - date: 2026-12-19
+        ref: "#2176"
+        summary: "The release workflow attaches the distributions to the GitHub Release only and does not publish to PyPI, because the Go port replaces the Python implementation."
   - id: ADR-108
     path: docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md
     amendments:
@@ -692,20 +701,38 @@ adrs:
       - date: 2026-11-11
         ref: "#2031"
         summary: "Decision 3: dev uses the CodeQL code scanning rule instead of the CodeQL status check, because code scanning does not post that check on merge groups."
+      - date: 2026-12-22
+        ref: "#2183"
+        summary: "Reverted dev to strict status checks without a merge queue, bound GitGuardian Security Checks back to the GitGuardian GitHub App, and removed secret-scan.yml."
   - id: ADR-123
-    path: docs/decisions/adrs/adr-123-go-engineering-standards.md
+    path: docs/decisions/adrs/adr-123-shared-repository-tool-infrastructure.md
+    amendments:
+      - date: 2026-12-23
+        ref: "#1804"
+        summary: "On go-cutover, ADR-123 named the Go engineering standards, now ADR-125. The dev sync brought this accepted ADR; its decision is unchanged."
+  - id: ADR-124
+    path: docs/decisions/adrs/adr-124-consumer-software-licenses.md
+    amendments:
+      - date: 2026-12-23
+        ref: "#1804"
+        summary: "On go-cutover, ADR-124 named the Go architecture model, now ADR-126. The dev sync brought this accepted ADR; its decision is unchanged."
+  - id: ADR-125
+    path: docs/decisions/adrs/adr-125-go-engineering-standards.md
     amendments:
       - date: 2026-10-31
         ref: "#1775"
-        summary: "Section 8 and the rule map: the ADR-124 architecture model lists the permitted external import paths. depguard keeps only its denials."
+        summary: "Section 8 and the rule map: the ADR-126 architecture model lists the permitted external import paths. depguard keeps only its denials."
       - date: 2026-11-04
         ref: "#1882"
         summary: "Separate exhaustive mutation testing from normal PR admission; keep the other Go gates and bound normal Go jobs to 25 minutes."
       - date: 2026-11-24
         ref: "#2020"
         summary: "Renumbered from ADR-121 to ADR-123 when the dev sync brought the released ADR-121; the decision is unchanged."
-  - id: ADR-124
-    path: docs/decisions/adrs/adr-124-go-architecture-model.md
+      - date: 2026-12-23
+        ref: "#1804"
+        summary: "Renumbered from ADR-123 to ADR-125 because dev accepted another ADR-123; the decision is unchanged."
+  - id: ADR-126
+    path: docs/decisions/adrs/adr-126-go-architecture-model.md
     amendments:
       - date: 2026-10-31
         ref: "#1778"
@@ -737,3 +764,6 @@ adrs:
       - date: 2026-12-23
         ref: "#1897"
         summary: "`consumer_api` describes only the SDL packages and `raes-mcp`. ARCH-015 refuses a second owner and names no approved runtime. Package paths and layers identify the runtime code."
+      - date: 2026-12-23
+        ref: "#1804"
+        summary: "Renumbered from ADR-124 to ADR-126 because dev accepted another ADR-124; the decision is unchanged."

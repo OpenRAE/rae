@@ -334,7 +334,8 @@
       "conditions",
       "services",
       "roles",
-      "endpoint_persona"
+      "endpoint_persona",
+      "guest_wall_clock"
     ],
     "objectives": [
       "assigned_participant",

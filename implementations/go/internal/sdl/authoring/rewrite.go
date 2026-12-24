@@ -17,6 +17,8 @@ nodes/*/features/@keys features
 nodes/*/conditions/@keys conditions
 nodes/*/injects/@keys injects
 nodes/*/roles/*/entities entities
+nodes/*/guest_wall_clock/clock_ref clocks
+nodes/*/guest_wall_clock/mapping_ref time_domain_mappings
 nodes/*/runtime/container/namespaces/network/target_node_ref =nodes
 nodes/*/runtime/environment/*/value_from/generated_artifact =generated_artifacts
 nodes/*/runtime/environment_files/*/value_from/generated_artifact =generated_artifacts

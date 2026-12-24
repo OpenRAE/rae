@@ -7,7 +7,7 @@ from typing import Annotated, Literal, Self
 from pydantic import ConfigDict, Field, model_validator
 
 from raes_contracts.canonical import canonical_json_digest
-from raes_contracts.contracts.base import ContractModel, NonEmptyString, Sha256DigestString
+from raes_contracts.contracts.base import ContractModel, FrozenContractModel, NonEmptyString, Sha256DigestString
 from raes_contracts.contracts.execution_state import WorkflowStepAttemptProvenanceModel
 from raes_contracts.execution_policy import EffectiveExecutionPolicy
 
@@ -102,7 +102,7 @@ class WorkflowProgram(ContractModel):
 
 
 class WorkflowStepDispatch(WorkflowExecutionInputs):
-    model_config = ConfigDict(extra="forbid", frozen=True, revalidate_instances="always")
+    model_config = ConfigDict(frozen=True, revalidate_instances="always")
     schema_version: Literal["workflow-step-dispatch/v1"] = "workflow-step-dispatch/v1"
     dispatch_id: NonEmptyString
     program_digest: Sha256DigestString
@@ -125,8 +125,8 @@ class WorkflowStepDispatch(WorkflowExecutionInputs):
         return canonical_json_digest(self.model_dump(mode="json"))
 
 
-class WorkflowStepResponse(ContractModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, revalidate_instances="always")
+class WorkflowStepResponse(FrozenContractModel):
+    model_config = ConfigDict(revalidate_instances="always")
     schema_version: Literal["workflow-step-response/v1"] = "workflow-step-response/v1"
     dispatch_id: NonEmptyString
     dispatch_digest: Sha256DigestString

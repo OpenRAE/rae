@@ -1,4 +1,4 @@
-"""The Quick example in the SDL reference page must stay valid SDL."""
+"""The quick example in the SDL reference page must stay valid SDL."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def _quick_example() -> str:
     page = SDL_REFERENCE.read_text(encoding="utf-8")
     section = page.partition("\n## Quick example\n")[2].partition("\n## ")[0]
     blocks = re.findall(r"^```yaml\n(.*?)^```$", section, flags=re.DOTALL | re.MULTILINE)
-    assert len(blocks) == 1, f"expected one yaml block in the Quick example section, found {len(blocks)}"
+    assert len(blocks) == 1, f"expected one yaml block in the quick example section, found {len(blocks)}"
     return blocks[0]
 
 

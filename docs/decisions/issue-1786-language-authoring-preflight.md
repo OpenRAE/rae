@@ -15,7 +15,7 @@ Keep contract admission and processor behavior in their current owners.
 The [runtime split](issue-1891-runtime-repository-boundary.md) forbids a dependency from these services to runtime, including through conformance or tests.
 The broad pre-split layer permissions do not grant that dependency.
 
-[ADR-123](adrs/adr-123-go-engineering-standards.md) governs contract-based development.
+[ADR-125](adrs/adr-125-go-engineering-standards.md) governs contract-based development.
 Admit outside input at its owning boundary and pass checked handles between phases.
 Keep result projections separate from schema-derived carriers and preserve their existing field contracts.
 
@@ -138,7 +138,7 @@ Avoid a service locator, plugin registry, generic workflow engine or global muta
 
 ## Architecture and parity gates
 
-The [architecture decision](adrs/adr-124-go-architecture-model.md) requires the proposed package and import graph, external entries, exact typed API and design commitments before code.
+The [architecture decision](adrs/adr-126-go-architecture-model.md) requires the proposed package and import graph, external entries, exact typed API and design commitments before code.
 Use `implementations/architecture.json`, its `implementations/architecture-api/` declarations and [the generated architecture view](../develop/go-architecture.md).
 The model does not currently allow the parity layer to import `app`. Declare that dependency if the harness calls the shared services.
 Run `archcheck -design` on the proposed model. A clean baseline only establishes that the current model passes.
@@ -159,7 +159,7 @@ Do not change expected outputs or comparison rules to make the port pass.
 Use the Python language, MCP and semantic CLI tests and their issue-named regressions as the behavioral inventory.
 Include #1339 editor import and eligibility cases, #1543 argument privacy, #1563 date recovery, #1678 failure boundaries and applicable #1710 pointer and JSON cases.
 Each in-scope defect, security check, limit and recovery path needs a native Go test.
-Follow ADR-123 regression naming and its merge-base failure rule where applicable.
+Follow ADR-125 regression naming and its merge-base failure rule where applicable.
 
 Use the locked tools, `implementations/.golangci.yml`, `implementations/.gremlins.yaml` and `.github/workflows/canonical-verification.yml`.
 Keep local checks targeted. CI owns full standards, corpus, coverage, race, regression, fuzz and mutation suites.

@@ -220,7 +220,7 @@ Normal Go jobs have a 25-minute limit.
 Product fuzz checks run with the Go architecture checks, in parallel with the
 race and coverage job. Both jobs must pass the canonical gate.
 
-ADR-123 records the separate mutation policy; mutation thresholds are unchanged.
+ADR-125 records the separate mutation policy; mutation thresholds are unchanged.
 The evidence note links the dated design checks that preceded implementation.
 Passing hosted results can only be recorded after publication.
 They are prerequisites for readiness and merge, not a claim made by this crosswalk.

@@ -3,25 +3,28 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
-import hashlib
 import json
 import sys
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
+from raes.materialization import MaterializedScenario
+from raes.scenario import InstantiatedScenario, Scenario
+from raes_contracts.digests import sha256_hex
+from raes_contracts.json_serialization import sorted_json_text
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from parity_sdl_constructors import (  # noqa: E402
+from tools.parity_sdl_constructors import (
     model_fields_schema,
     reference_definitions,
     verify_reference_tree,
 )
-from raes.materialization import MaterializedScenario  # noqa: E402
-from raes.scenario import InstantiatedScenario, Scenario  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
 
 NATIVE_FIELDS = {("ExperimentArtifactRefModel", "created_at")}
 COMBINED_URI_FIELDS = {
@@ -55,8 +58,8 @@ def field_patterns(schema: dict[str, Any], path: tuple[str, ...] = ()) -> list[d
 def combined_pattern(facts: list[dict[str, Any]], schema: dict[str, Any]) -> None:
     if len(facts) != 1 or facts[0]["path"]:
         raise ValueError("combined URI field pattern changed shape")
-    encoded = json.dumps(schema, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode()
-    facts[0]["schema_sha256"] = hashlib.sha256(encoded).hexdigest()
+    encoded = sorted_json_text(schema).encode()
+    facts[0]["schema_sha256"] = sha256_hex(encoded)
 
 
 def definition_patterns(cls: type[BaseModel], properties: dict[str, Any], name: str) -> dict[str, Any]:

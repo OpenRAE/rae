@@ -35,14 +35,17 @@ project/tool/build dependencies, installed wheel/sdist smokes, private verified
 installations, proof isolation, vocabulary identity and concurrent CI.
 Native workflows and updater configuration own their execution settings;
 focused checks replace parallel workflow models and inventory-site accounting.
-Component qualification runs for relevant changes or explicit maintenance,
-without aggregate qualification-hash renewal.
+Component qualification runs for every pull request into `dev` that changes
+more than release bookkeeping, and for explicit maintenance, without aggregate
+qualification-hash renewal.
 
 Keep exact release SHA, real-container requirements, standard provenance/SBOM,
 tested output digests and separate publishers. #1227 owns ordinary same-byte
 handoff and partial-publication recovery; #684 owns actual publication
 acceptance; #1277 owns supported dev-container entry-point verification.
-#1313 is not a blanket prerequisite for any of them. The
+#1313 is not a blanket prerequisite for any of them. The #2176 amendment
+removes the PyPI publisher. The GitHub Release is the only destination, because
+the Go port replaces the Python implementation. The
 [current migration table](../package-artifacts/migration.md) is the active
 scope/dependency record.
 
@@ -223,4 +226,6 @@ quarantine, revocation and recovery are specified in the
 |------|-----------|---------|
 | 2026-09-06 | #1229 | Recorded the maintainer acceptance already established by merged PR #1229 and added the ADR to the accepted-content pin manifest. |
 | 2026-09-17 | #1313 | Narrowed the operating scope to connected single-maintainer OSS development and ordinary release recovery; preserved the original accepted design as history. |
+| 2026-12-01 | #1731 | Component qualification runs for every pull request into `dev` except release bookkeeping, because a positive path filter cannot list every shared input. |
 | 2026-12-18 | #1802 | Defined the prepared Go artifacts, initial Linux amd64 target, independent module tags and native publication states; preserved authority separation and exact-byte admission. |
+| 2026-12-19 | #2176 | The release workflow attaches the distributions to the GitHub Release only and does not publish to PyPI, because the Go port replaces the Python implementation. |

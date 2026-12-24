@@ -1,6 +1,6 @@
 """Enum vocabulary for DNS runtime inventory models."""
 
-from enum import Enum
+from enum import StrEnum
 
 __all__ = [
     "DnsForwarderTransport",
@@ -17,7 +17,7 @@ __all__ = [
 ]
 
 
-class DnsServerImplementation(str, Enum):
+class DnsServerImplementation(StrEnum):
     """Portable implementation family for the observed DNS service."""
 
     BIND = "bind"
@@ -32,7 +32,7 @@ class DnsServerImplementation(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsServiceRole(str, Enum):
+class DnsServiceRole(StrEnum):
     """Role the DNS service performs for participants or peers."""
 
     AUTHORITATIVE = "authoritative"
@@ -44,7 +44,7 @@ class DnsServiceRole(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsZoneKind(str, Enum):
+class DnsZoneKind(StrEnum):
     """Portable zone role independent of one server's configuration grammar."""
 
     PRIMARY = "primary"
@@ -57,7 +57,7 @@ class DnsZoneKind(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsZonePurpose(str, Enum):
+class DnsZonePurpose(StrEnum):
     """Semantic purpose of a zone name."""
 
     FORWARD = "forward"
@@ -68,7 +68,7 @@ class DnsZonePurpose(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsRecordClass(str, Enum):
+class DnsRecordClass(StrEnum):
     """DNS RR class."""
 
     IN = "in"
@@ -80,7 +80,7 @@ class DnsRecordClass(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsRecordType(str, Enum):
+class DnsRecordType(StrEnum):
     """Common DNS RR types plus an escape hatch for IANA extensions."""
 
     A = "a"
@@ -105,7 +105,7 @@ class DnsRecordType(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsRecordProvenance(str, Enum):
+class DnsRecordProvenance(StrEnum):
     """Where an observed DNS record or zone fact came from."""
 
     AXFR = "axfr"
@@ -120,7 +120,7 @@ class DnsRecordProvenance(str, Enum):
     OTHER = "other"
 
 
-class DnsForwarderTransport(str, Enum):
+class DnsForwarderTransport(StrEnum):
     """Transport used to contact a recursive upstream."""
 
     UDP = "udp"
@@ -131,7 +131,7 @@ class DnsForwarderTransport(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnsForwardingPolicy(str, Enum):
+class DnsForwardingPolicy(StrEnum):
     """How upstream forwarders are used."""
 
     FIRST = "first"
@@ -144,7 +144,7 @@ class DnsForwardingPolicy(str, Enum):
     UNKNOWN = "unknown"
 
 
-class DnssecValidationMode(str, Enum):
+class DnssecValidationMode(StrEnum):
     """Recursive DNSSEC validation posture."""
 
     ENABLED = "enabled"
@@ -155,7 +155,7 @@ class DnssecValidationMode(str, Enum):
     OTHER = "other"
 
 
-class DnsSettingProvenance(str, Enum):
+class DnsSettingProvenance(StrEnum):
     """Where an observed DNS setting value came from."""
 
     CONFIGURATION_FILE = "configuration_file"

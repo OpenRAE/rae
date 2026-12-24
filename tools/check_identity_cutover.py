@@ -3,25 +3,23 @@
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import re
 import subprocess
-import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-RAES_PACKAGES_ROOT = REPO_ROOT / "implementations" / "python" / "packages"
-for _source_root in (REPO_ROOT, RAES_PACKAGES_ROOT):
-    if str(_source_root) not in sys.path:
-        sys.path.insert(0, str(_source_root))
+from raes_contracts.errors import InvalidInputError
+from raes_contracts.operational_logging import run_application
 
-from raes_contracts.errors import InvalidInputError  # noqa: E402
-from raes_contracts.operational_logging import run_application  # noqa: E402
-
-from tools.policy.common import (  # noqa: E402
+from tools import REPO_ROOT
+from tools.policy.checker_cli import add_json_option, report_failures
+from tools.policy.common import (
     PolicyFailure,
-    failures_to_json,
     load_bounded_json_object,
     safe_repo_path,
 )
@@ -96,7 +94,7 @@ def _manifest_failure(message: str) -> PolicyFailure:
     return PolicyFailure(RULE_MANIFEST, message, MANIFEST_PATH)
 
 
-def _load_historical_records(
+def load_historical_records(
     repo_root: Path,
 ) -> tuple[
     dict[str, HistoricalRecord],
@@ -104,189 +102,158 @@ def _load_historical_records(
     dict[str, GeneratedHistoryRecord],
     list[PolicyFailure],
 ]:
-    try:
-        payload = load_bounded_json_object(
-            repo_root,
-            MANIFEST_PATH,
-            max_bytes=MAX_MANIFEST_BYTES,
-        )
-    except (OSError, InvalidInputError) as exc:
-        return {}, {}, {}, [_manifest_failure(str(exc))]
+    lists, failures = _manifest_lists(repo_root)
+    if lists is None:
+        return {}, {}, {}, failures
+    raw_records, raw_bindings, raw_generated = lists
+    claimed: set[str] = set()
+    records = {
+        entry["path"]: HistoricalRecord(**entry)
+        for entry in _admitted_entries(repo_root, raw_records, _RECORD_RULES, claimed, failures)
+    }
+    bindings = {
+        entry["path"]: OperationalBinding(**entry)
+        for entry in _admitted_entries(repo_root, raw_bindings, _BINDING_RULES, claimed, failures)
+    }
+    generated = {
+        entry["path"]: GeneratedHistoryRecord(**entry)
+        for entry in _admitted_entries(repo_root, raw_generated, _GENERATED_RULES, claimed, failures)
+    }
+    return records, bindings, generated, failures
 
+
+_MANIFEST_LISTS = ("records", "operational_bindings", "generated_history_records")
+
+
+def _manifest_lists(repo_root: Path) -> tuple[list[list[object]] | None, list[PolicyFailure]]:
+    """Return the manifest's three entry lists, or None with the failures that stop the load."""
+    try:
+        payload = load_bounded_json_object(repo_root, MANIFEST_PATH, max_bytes=MAX_MANIFEST_BYTES)
+    except (OSError, InvalidInputError) as exc:
+        return None, [_manifest_failure(str(exc))]
     failures: list[PolicyFailure] = []
     if payload.get("schema_version") != MANIFEST_SCHEMA:
         failures.append(_manifest_failure(f"schema_version must be {MANIFEST_SCHEMA!r}"))
-    raw_records = payload.get("records")
-    if not isinstance(raw_records, list):
-        failures.append(_manifest_failure("records must be a list"))
-        return {}, {}, {}, failures
-    raw_bindings = payload.get("operational_bindings")
-    if not isinstance(raw_bindings, list):
-        failures.append(_manifest_failure("operational_bindings must be a list"))
-        return {}, {}, {}, failures
-    raw_generated = payload.get("generated_history_records")
-    if not isinstance(raw_generated, list):
-        failures.append(_manifest_failure("generated_history_records must be a list"))
-        return {}, {}, {}, failures
+    lists: list[list[object]] = []
+    for name in _MANIFEST_LISTS:
+        value = payload.get(name)
+        if not isinstance(value, list):
+            failures.append(_manifest_failure(f"{name} must be a list"))
+            break
+        lists.append(value)
+    return (lists if len(lists) == len(_MANIFEST_LISTS) else None), failures
 
-    records: dict[str, HistoricalRecord] = {}
-    expected_keys = {
-        "path",
-        "record_class",
-        "rationale",
-        "occurrences",
-    }
-    for index, raw_record in enumerate(raw_records):
-        if not isinstance(raw_record, dict):
-            failures.append(_manifest_failure(f"records[{index}] must be an object"))
-            continue
-        if set(raw_record) != expected_keys:
-            failures.append(_manifest_failure(f"records[{index}] must contain exactly {sorted(expected_keys)!r}"))
-            continue
-        path = raw_record.get("path")
-        record_class = raw_record.get("record_class")
-        rationale = raw_record.get("rationale")
-        occurrences = raw_record.get("occurrences")
-        if not isinstance(path, str) or not path:
-            failures.append(_manifest_failure(f"records[{index}].path must be a non-empty string"))
-            continue
-        if path in records:
-            failures.append(_manifest_failure(f"duplicate historical record path {path!r}"))
-            continue
-        if safe_repo_path(repo_root, path) is None:
-            failures.append(PolicyFailure(RULE_MANIFEST_PATH, "historical path is unsafe", path))
-            continue
-        # A class that is not text, such as an unhashable list, cannot be a member of the set.
-        if not isinstance(record_class, str) or record_class not in RECORD_CLASSES:
-            failures.append(
-                _manifest_failure(f"records[{index}].record_class must be one of {sorted(RECORD_CLASSES)!r}")
-            )
-            continue
-        if not isinstance(rationale, str) or not rationale.strip():
-            failures.append(_manifest_failure(f"records[{index}].rationale must be non-empty"))
-            continue
-        if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 1:
-            failures.append(_manifest_failure(f"records[{index}].occurrences must be a positive integer"))
-            continue
-        records[path] = HistoricalRecord(
-            path=path,
-            record_class=record_class,
-            rationale=rationale,
-            occurrences=occurrences,
-        )
 
-    bindings: dict[str, OperationalBinding] = {}
-    binding_keys = {
-        "path",
-        "binding_class",
-        "rationale",
-        "occurrences",
-    }
-    for index, raw_binding in enumerate(raw_bindings):
-        if not isinstance(raw_binding, dict):
-            failures.append(_manifest_failure(f"operational_bindings[{index}] must be an object"))
-            continue
-        if set(raw_binding) != binding_keys:
-            failures.append(
-                _manifest_failure(f"operational_bindings[{index}] must contain exactly {sorted(binding_keys)!r}")
-            )
-            continue
-        path = raw_binding.get("path")
-        binding_class = raw_binding.get("binding_class")
-        rationale = raw_binding.get("rationale")
-        occurrences = raw_binding.get("occurrences")
-        if not isinstance(path, str) or not path:
-            failures.append(_manifest_failure(f"operational_bindings[{index}].path must be a non-empty string"))
-            continue
-        if path in records or path in bindings:
-            failures.append(_manifest_failure(f"duplicate content-bound path {path!r}"))
-            continue
-        if safe_repo_path(repo_root, path) is None:
-            failures.append(PolicyFailure(RULE_MANIFEST_PATH, "operational binding path is unsafe", path))
-            continue
-        if not isinstance(binding_class, str) or binding_class not in OPERATIONAL_BINDING_CLASSES:
-            failures.append(
-                _manifest_failure(
-                    f"operational_bindings[{index}].binding_class must be one of "
-                    f"{sorted(OPERATIONAL_BINDING_CLASSES)!r}"
-                )
-            )
-            continue
-        if not isinstance(rationale, str) or not rationale.strip():
-            failures.append(_manifest_failure(f"operational_bindings[{index}].rationale must be non-empty"))
-            continue
-        if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 1:
-            failures.append(_manifest_failure(f"operational_bindings[{index}].occurrences must be a positive integer"))
-            continue
-        bindings[path] = OperationalBinding(
-            path=path,
-            binding_class=binding_class,
-            rationale=rationale,
-            occurrences=occurrences,
-        )
+@dataclass(frozen=True)
+class _EntryRules:
+    """The closed shape of one manifest entry list and the wording of its refusals."""
 
-    generated: dict[str, GeneratedHistoryRecord] = {}
-    generated_keys = {
-        "path",
-        "record_class",
-        "rationale",
-        "occurrences",
-        "classified_suffix_bytes",
-    }
-    for index, raw_record in enumerate(raw_generated):
-        if not isinstance(raw_record, dict):
-            failures.append(_manifest_failure(f"generated_history_records[{index}] must be an object"))
+    list_name: str
+    class_field: str
+    classes: set[str]
+    count_fields: tuple[str, ...]
+    unsafe_message: str
+    duplicate_message: str
+
+    @property
+    def keys(self) -> set[str]:
+        return {"path", self.class_field, "rationale", *self.count_fields}
+
+
+_RECORD_RULES = _EntryRules(
+    "records",
+    "record_class",
+    RECORD_CLASSES,
+    ("occurrences",),
+    "historical path is unsafe",
+    "duplicate historical record path {path!r}",
+)
+_BINDING_RULES = _EntryRules(
+    "operational_bindings",
+    "binding_class",
+    OPERATIONAL_BINDING_CLASSES,
+    ("occurrences",),
+    "operational binding path is unsafe",
+    "duplicate content-bound path {path!r}",
+)
+_GENERATED_RULES = _EntryRules(
+    "generated_history_records",
+    "record_class",
+    GENERATED_HISTORY_CLASSES,
+    ("occurrences", "classified_suffix_bytes"),
+    "generated history path is unsafe",
+    "duplicate content-bound path {path!r}",
+)
+
+
+def _admitted_entries(
+    repo_root: Path, raw_entries: list[object], rules: _EntryRules, claimed: set[str], failures: list[PolicyFailure]
+) -> list[dict[str, object]]:
+    """Return the admitted entries in order; each entry claims its path for the later lists."""
+    admitted: list[dict[str, object]] = []
+    own: set[str] = set()
+    for index, raw_entry in enumerate(raw_entries):
+        # The historical records list refuses only its own repeats; later lists also refuse earlier paths.
+        taken = own if rules is _RECORD_RULES else claimed | own
+        failure = _entry_failure(repo_root, index, raw_entry, rules, taken)
+        if failure is not None:
+            failures.append(failure)
             continue
-        if set(raw_record) != generated_keys:
-            failures.append(
-                _manifest_failure(f"generated_history_records[{index}] must contain exactly {sorted(generated_keys)!r}")
-            )
-            continue
-        path = raw_record.get("path")
-        record_class = raw_record.get("record_class")
-        rationale = raw_record.get("rationale")
-        occurrences = raw_record.get("occurrences")
-        suffix_bytes = raw_record.get("classified_suffix_bytes")
-        if not isinstance(path, str) or not path:
-            failures.append(_manifest_failure(f"generated_history_records[{index}].path must be a non-empty string"))
-            continue
-        if path in records or path in bindings or path in generated:
-            failures.append(_manifest_failure(f"duplicate content-bound path {path!r}"))
-            continue
-        if safe_repo_path(repo_root, path) is None:
-            failures.append(PolicyFailure(RULE_MANIFEST_PATH, "generated history path is unsafe", path))
-            continue
-        if not isinstance(record_class, str) or record_class not in GENERATED_HISTORY_CLASSES:
-            failures.append(
-                _manifest_failure(
-                    f"generated_history_records[{index}].record_class must be one of "
-                    f"{sorted(GENERATED_HISTORY_CLASSES)!r}"
-                )
-            )
-            continue
-        if not isinstance(rationale, str) or not rationale.strip():
-            failures.append(_manifest_failure(f"generated_history_records[{index}].rationale must be non-empty"))
-            continue
-        if isinstance(occurrences, bool) or not isinstance(occurrences, int) or occurrences < 1:
-            failures.append(
-                _manifest_failure(f"generated_history_records[{index}].occurrences must be a positive integer")
-            )
-            continue
-        if isinstance(suffix_bytes, bool) or not isinstance(suffix_bytes, int) or suffix_bytes < 1:
-            failures.append(
-                _manifest_failure(
-                    f"generated_history_records[{index}].classified_suffix_bytes must be a positive integer"
-                )
-            )
-            continue
-        generated[path] = GeneratedHistoryRecord(
-            path=path,
-            record_class=record_class,
-            rationale=rationale,
-            occurrences=occurrences,
-            classified_suffix_bytes=suffix_bytes,
+        own.add(raw_entry["path"])
+        admitted.append(dict(raw_entry))
+    claimed.update(own)
+    return admitted
+
+
+def _entry_failure(
+    repo_root: Path, index: int, raw_entry: object, rules: _EntryRules, taken: set[str]
+) -> PolicyFailure | None:
+    label = f"{rules.list_name}[{index}]"
+    path = raw_entry.get("path") if isinstance(raw_entry, dict) else None
+    checks: tuple[Callable[[], PolicyFailure | None], ...] = (
+        lambda: None if isinstance(raw_entry, dict) else _manifest_failure(f"{label} must be an object"),
+        lambda: (
+            None
+            if set(raw_entry) == rules.keys
+            else _manifest_failure(f"{label} must contain exactly {sorted(rules.keys)!r}")
+        ),
+        lambda: (
+            None if isinstance(path, str) and path else _manifest_failure(f"{label}.path must be a non-empty string")
+        ),
+        lambda: _manifest_failure(rules.duplicate_message.format(path=path)) if path in taken else None,
+        lambda: (
+            PolicyFailure(RULE_MANIFEST_PATH, rules.unsafe_message, path)
+            if safe_repo_path(repo_root, path) is None
+            else None
+        ),
+        lambda: _entry_value_failure(label, raw_entry, rules),
+    )
+    return next((failure for check in checks if (failure := check()) is not None), None)
+
+
+def _entry_value_failure(label: str, raw_entry: dict[str, object], rules: _EntryRules) -> PolicyFailure | None:
+    entry_class = raw_entry.get(rules.class_field)
+    rationale = raw_entry.get("rationale")
+    message = None
+    # A class that is not text, such as an unhashable list, cannot be a member of the set.
+    if not isinstance(entry_class, str) or entry_class not in rules.classes:
+        message = f"{label}.{rules.class_field} must be one of {sorted(rules.classes)!r}"
+    elif not isinstance(rationale, str) or not rationale.strip():
+        message = f"{label}.rationale must be non-empty"
+    else:
+        message = next(
+            (
+                f"{label}.{field} must be a positive integer"
+                for field in rules.count_fields
+                if _not_positive_integer(raw_entry.get(field))
+            ),
+            None,
         )
-    return records, bindings, generated, failures
+    return None if message is None else _manifest_failure(message)
+
+
+def _not_positive_integer(value: object) -> bool:
+    return isinstance(value, bool) or not isinstance(value, int) or value < 1
 
 
 def _tracked_paths(repo_root: Path) -> tuple[list[str], list[PolicyFailure]]:
@@ -362,7 +329,7 @@ def _evaluate_generated_history(
 
 
 def evaluate_identity_cutover(repo_root: Path = REPO_ROOT) -> list[PolicyFailure]:
-    records, bindings, generated, failures = _load_historical_records(repo_root)
+    records, bindings, generated, failures = load_historical_records(repo_root)
     tracked_paths, tracked_failures = _tracked_paths(repo_root)
     failures.extend(tracked_failures)
     if failures:
@@ -459,16 +426,10 @@ def evaluate_identity_cutover(repo_root: Path = REPO_ROOT) -> list[PolicyFailure
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true", help="Emit failures as JSON.")
+    add_json_option(parser, help="Emit failures as JSON.")
     args = parser.parse_args()
 
-    failures = evaluate_identity_cutover(REPO_ROOT)
-    if args.json:
-        print(failures_to_json(failures))
-    else:
-        for failure in failures:
-            print(failure.render(), file=sys.stderr)
-    return 1 if failures else 0
+    return report_failures(evaluate_identity_cutover(REPO_ROOT), as_json=args.json, empty_json=True)
 
 
 if __name__ == "__main__":

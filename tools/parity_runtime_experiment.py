@@ -8,10 +8,12 @@ the new plan, and records the expected runs with the reference assembly.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import copy
 import gzip
-import hashlib
 import json
 import re
 import sys
@@ -21,12 +23,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
-from parity_trial_compiler import build_request  # noqa: E402
-from raes_contracts.assigned_trial import trial_attempt_id  # noqa: E402
-from raes_contracts.contracts import (  # noqa: E402
+from raes_contracts.assigned_trial import trial_attempt_id
+from raes_contracts.contracts import (
     AdmittedTrialPlanModel,
     ExperimentEvidenceRecordModel,
     ExperimentRunEvidenceInputs,
@@ -36,34 +34,39 @@ from raes_contracts.contracts import (  # noqa: E402
     validate_admitted_trial_study,
     validate_experiment_run_against_task,
 )
-from raes_processor.compiler.scenario_references import authored_scenario_evidence  # noqa: E402
-from raes_processor.trial_compiler import compile_admitted_trial_plan  # noqa: E402
-from raes_processor.trial_compiler.replacement import (  # noqa: E402
+from raes_contracts.digests import sha256_hex
+from raes_processor.compiler.scenario_references import authored_scenario_evidence
+from raes_processor.trial_compiler import compile_admitted_trial_plan
+from raes_processor.trial_compiler.replacement import (
     TrialReplacementResult,
     compile_replacement_trial,
 )
-from raes_processor.trial_realization import (  # noqa: E402
+from raes_processor.trial_realization import (
     TrialRealizationInputs,
     realize_admitted_trial_entry,
 )
-from raes_runtime.experiment_records import (  # noqa: E402
+from raes_runtime.experiment_records import (
     ExperimentRecordSource,
     ExperimentRunMetadata,
 )
-from raes_runtime.runtime_decisions import validate_runtime_decision  # noqa: E402
-from raes_runtime.runtime_experiment_records import _run_metadata  # noqa: E402
-from raes_runtime.runtime_record_assembly import assemble_run  # noqa: E402
-from raes_runtime.runtime_record_lineage import (  # noqa: E402
+from raes_runtime.runtime_decisions import validate_runtime_decision
+from raes_runtime.runtime_experiment_records import _run_metadata
+from raes_runtime.runtime_record_assembly import assemble_run
+from raes_runtime.runtime_record_lineage import (
     accounting_validation_record,
     canonical_archival_runs,
 )
-from raes_runtime.runtime_study_records import _authored_definition, _study_snapshot  # noqa: E402
-from raes_runtime.runtime_trial_decisions import (  # noqa: E402
+from raes_runtime.runtime_study_records import _authored_definition, _study_snapshot
+from raes_runtime.runtime_trial_decisions import (
     TrialArchiveCandidateDecision,
     TrialAttemptDecision,
     TrialObservationDecision,
     TrialReplacementDecision,
 )
+
+from tools.parity_trial_compiler import build_request
+
+ROOT = Path(__file__).resolve().parents[1]
 
 if TYPE_CHECKING:
     from raes_runtime.experiment_records import ExperimentRecordBundle
@@ -607,7 +610,7 @@ def _with_sources(reference: dict[str, object]) -> dict[str, object]:
     """Pin each named reference source to its current content."""
     sources = reference.get("sources")
     if isinstance(sources, dict):
-        reference["sources"] = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in sources}
+        reference["sources"] = {name: sha256_hex((ROOT / name).read_bytes()) for name in sources}
     return reference
 
 

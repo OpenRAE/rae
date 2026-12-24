@@ -2,7 +2,7 @@
 
 # Information-flow profile compatibility reference
 
-This reference applies to Python RAES 11.0.2.
+This reference applies to Python OpenRAE 11.0.2.
 The source is the original security profile and its historical meaning.
 The target is `participant-owner-flow-policy-v1@rev1` with `owner-ifc/rev1` under provider/v2.
 No automatic converter or deprecation window is supplied.

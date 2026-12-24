@@ -19,7 +19,7 @@ The compiler stops there before it can check two runtime packages.
 ## How to contain platform differences
 
 Keep the public interfaces and package dependencies in [the model](../../implementations/architecture.json).
-[ADR-124](adrs/adr-124-go-architecture-model.md) checks imports across build constraints.
+[ADR-126](adrs/adr-126-go-architecture-model.md) checks imports across build constraints.
 Run `archcheck -design` before any Go edits.
 
 The full `archcheck` also requires a declared configuration to cover each production file.

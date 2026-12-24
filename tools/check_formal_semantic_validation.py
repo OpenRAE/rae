@@ -10,46 +10,42 @@ the test suite and nox lanes rely on.
 
 from __future__ import annotations
 
+if __spec__ is None:
+    import direct_launch  # noqa: F401
+
 import argparse
 import sys
 from pathlib import Path
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PYTHON_PACKAGES = REPO_ROOT / "implementations" / "python" / "packages"
-for import_root in (REPO_ROOT, PYTHON_PACKAGES):
-    if str(import_root) not in sys.path:
-        sys.path.insert(0, str(import_root))
 
 from raes_contracts.errors import InvalidInputError
 from raes_contracts.operational_logging import run_application
 
 from tools.research_evidence import latest_recorded_release_path
 from tools.policy.common import PolicyFailure, load_bounded_json_object
-from tools.formal_semantic_validation._bundle import validate_bundle
-from tools.formal_semantic_validation._claims import recompute_claim_results
-from tools.formal_semantic_validation._loading import (
+from tools.formal_semantic_validation import validate_bundle
+from tools.formal_semantic_validation import recompute_claim_results
+from tools.formal_semantic_validation import (
     load_release_bundles,
     load_retest_bundle,
 )
-from tools.formal_semantic_validation._releases import (
+from tools.formal_semantic_validation import (
     validate_release_bundle,
     validate_release_bundles,
     validate_retest_bundle,
 )
-from tools.formal_semantic_validation._replay import (
-    _participant_test_refs,
-    _replay_participant_tests,
+from tools.formal_semantic_validation import (
+    participant_test_refs,
+    replay_participant_tests,
     replay_case,
 )
-from tools.formal_semantic_validation._satisfiability import (
+from tools.formal_semantic_validation import (
     validate_satisfiability_analysis,
 )
-from tools.formal_semantic_validation._supplement_loading import (
+from tools.formal_semantic_validation import (
     load_bundle,
     load_satisfiability_analysis,
 )
-from tools.formal_semantic_validation._shape import _failure
-from tools.formal_semantic_validation._types import (
+from tools.formal_semantic_validation import (
     EVIDENCE_STATUSES,
     MANIFEST_PATH,
     REQUIRED_CLAIM_CLASS_IDS,
@@ -57,6 +53,7 @@ from tools.formal_semantic_validation._types import (
     EvidenceRelease,
     ParticipantTestRunner,
 )
+from tools import REPO_ROOT
 
 __all__ = [
     "EVIDENCE_STATUSES",
@@ -89,12 +86,12 @@ def _participant_replay_failures(
 ) -> list[PolicyFailure]:
     selected = latest_recorded_release_path([(item.manifest_path, item.manifest) for item in releases], repo_root)
     latest = next(item for item in releases if item.manifest_path == selected)
-    test_refs = _participant_test_refs(latest.protocol)
+    test_refs = participant_test_refs(latest.protocol)
     replayed, detail = participant_test_runner(repo_root, test_refs)
     if replayed:
         return []
     return [
-        _failure(
+        PolicyFailure(
             "formal-validation-participant-replay",
             detail,
             str(latest.manifest.get("snapshot_path")),
@@ -105,13 +102,13 @@ def _participant_replay_failures(
 def evaluate(
     repo_root: Path = REPO_ROOT,
     *,
-    participant_test_runner: ParticipantTestRunner = _replay_participant_tests,
+    participant_test_runner: ParticipantTestRunner = replay_participant_tests,
 ) -> list[PolicyFailure]:
     try:
         releases = load_release_bundles(repo_root)
         load_retest_bundle(repo_root)
     except (OSError, InvalidInputError) as exc:
-        return [_failure("formal-validation-bundle-load", str(exc), MANIFEST_PATH)]
+        return [PolicyFailure("formal-validation-bundle-load", str(exc), MANIFEST_PATH)]
     failures = validate_release_bundles(repo_root, releases)
     if not failures:
         failures = _participant_replay_failures(repo_root, releases, participant_test_runner)

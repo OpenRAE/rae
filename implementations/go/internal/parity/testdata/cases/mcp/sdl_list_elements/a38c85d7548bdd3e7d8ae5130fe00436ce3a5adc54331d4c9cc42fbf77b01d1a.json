@@ -48,44 +48,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "conditions": [
-          "wazuh-manager-health"
-        ],
-        "features": [
-          "techvault-webapp-service"
-        ],
-        "infrastructure": [
-          "dmz-net",
-          "internal-net",
-          "security-net",
-          "webapp",
-          "db",
-          "ad",
-          "workstation",
-          "wazuh-manager",
-          "wazuh-indexer",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ],
-        "nodes": [
-          "dmz-net",
-          "internal-net",
-          "security-net",
-          "webapp",
-          "db",
-          "ad",
-          "workstation",
-          "wazuh-manager",
-          "wazuh-indexer",
-          "aptl-otel-collector",
-          "aptl-tempo",
-          "aptl-grafana-otel"
-        ]
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

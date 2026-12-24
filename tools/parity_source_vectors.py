@@ -5,8 +5,10 @@ The Python implementation remains unchanged. This narrow recorder does not run
 pytest or the full parity-corpus recorder. Use --check for a read-only comparison.
 """
 
-# ruff: noqa: E402
 from __future__ import annotations
+
+if __spec__ is None:
+    import direct_launch  # noqa: F401
 
 import argparse
 import json
@@ -16,9 +18,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "implementations/python/packages"))
-
 import yaml
 from raes import SDLParseError, SDLParserLimits, load_sdl_fragment
 from raes._errors import SDLParseDiagnostic
@@ -27,6 +26,8 @@ from raes._runtime_service_families import RUNTIME_SERVICE_FAMILIES
 from raes._source_profile import SDLSourceParseOptions
 from raes._yaml_loader import SDLSourceLocations, load_sdl_yaml
 from raes.parser import _normalize_keys
+
+ROOT = Path(__file__).resolve().parents[1]
 
 VALUE_PREFIX = "value: "
 SIMPLE_SOURCE = "x: y\n"

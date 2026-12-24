@@ -645,7 +645,7 @@ snapshot or claim compensation, cleanup or exactly-once execution.
 ### MCB-041 — adapter distrust
 
 Backend output is revalidated and mapped through safe diagnostics. Adapter
-success cannot synthesize a portable success after a failed RAES gate.
+success cannot synthesize a portable success after a failed OpenRAE gate.
 
 <!-- vale RAES.HeadingCase = YES -->
 

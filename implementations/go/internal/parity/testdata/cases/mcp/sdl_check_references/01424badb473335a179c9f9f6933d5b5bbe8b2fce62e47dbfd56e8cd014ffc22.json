@@ -15,11 +15,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "Cross-reference graph": "accounts.domain-admin -> dc relationships.dc-role -> corp, dc relationships.shared-inference -> nodes.inference.services.inference-api, range-a relationships.workforce-federation -> enterprise, workforce-oidc relationships.workforce-placement -> carrier, workforce"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

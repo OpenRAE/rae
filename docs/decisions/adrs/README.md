@@ -286,6 +286,8 @@ adr-116-shared-exceptions-and-operational-logging
 | [120](adr-120-owned-and-admitted-typed-descriptor-profiles.md) | Owned and Admitted Typed Descriptor Profiles | accepted | 2026-10-31 |
 | [121](adr-121-strict-package-layers.md) | Strict Package Layers and a Schema Composition Root | accepted | 2026-10-31 |
 | [122](adr-122-dev-merge-queue.md) | Merge Queue for the Dev Branch | accepted | 2026-11-11 |
-| [123](adr-123-go-engineering-standards.md) | Go Engineering Standards | accepted | 2026-10-31 |
-| [124](adr-124-go-architecture-model.md) | Go architecture model | accepted | 2026-10-31 |
-| [125](adr-125-go-native-verification-graph.md) | Go-native verification graph | proposed | 2026-12-08 |
+| [123](adr-123-shared-repository-tool-infrastructure.md) | Shared Infrastructure for the Repository Tools | accepted | 2026-11-29 |
+| [124](adr-124-consumer-software-licenses.md) | Consumer software licenses | accepted | 2026-12-21 |
+| [125](adr-125-go-engineering-standards.md) | Go Engineering Standards | accepted | 2026-10-31 |
+| [126](adr-126-go-architecture-model.md) | Go architecture model | accepted | 2026-10-31 |
+| [127](adr-127-go-native-verification-graph.md) | Go-native verification graph | proposed | 2026-12-08 |

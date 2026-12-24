@@ -17,13 +17,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "content": "name: changed\nentities:\n  automation-team:\n    role: blue\nagents:\n  autonomous-service:\n    affiliations:\n    - automation-team\nbehavior_specifications:\n  service-publication:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    participant_refs:\n    - autonomous-service\n    behavior_mode: autonomous\n    extension_policy: closed\n  agent-request:\n    semantic_version: 1.0.0\n    lifecycle_state: active\n    participant_refs:\n    - autonomous-service\n    behavior_mode: autonomous\n    extension_policy: closed\n",
-        "diagnostics": [],
-        "status": "edited"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

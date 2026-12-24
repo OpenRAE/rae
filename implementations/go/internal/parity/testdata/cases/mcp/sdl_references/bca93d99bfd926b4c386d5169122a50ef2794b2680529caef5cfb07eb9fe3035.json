@@ -81,77 +81,7 @@
       }
     ],
     "is_error": false,
-    "structured_content": {
-      "result": {
-        "definitions": [
-          {
-            "name": "web",
-            "path": "/nodes/web",
-            "qualified_name": "nodes.web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 3
-              },
-              "start": {
-                "column": 3,
-                "line": 3
-              }
-            },
-            "section": "nodes"
-          }
-        ],
-        "occurrences": [
-          {
-            "kind": "mapping_key",
-            "path": "/nodes/web",
-            "range": {
-              "end": {
-                "column": 6,
-                "line": 3
-              },
-              "start": {
-                "column": 3,
-                "line": 3
-              }
-            },
-            "value": "web"
-          },
-          {
-            "kind": "scalar",
-            "path": "/content/briefing/target",
-            "range": {
-              "end": {
-                "column": 16,
-                "line": 12
-              },
-              "start": {
-                "column": 13,
-                "line": 12
-              }
-            },
-            "value": "web"
-          },
-          {
-            "kind": "scalar",
-            "path": "/evidence_requirements/briefing-delivery-evidence/scope_refs/0",
-            "range": {
-              "end": {
-                "column": 21,
-                "line": 61
-              },
-              "start": {
-                "column": 18,
-                "line": 61
-              }
-            },
-            "value": "web"
-          }
-        ],
-        "status": "ok",
-        "symbol": "web"
-      }
-    }
+    "structured_content": null
   },
   "surface": "mcp"
 }

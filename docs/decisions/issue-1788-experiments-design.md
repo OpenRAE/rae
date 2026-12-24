@@ -19,6 +19,8 @@ It has no ambient filesystem, network, secret-resolution, or process authority.
 
 `processor/trial` owns deterministic compilation, original-input readmission, replacement compilation, scheduling, and entry realization.
 Keep the existing declared `Request`, `Compile`, `InstantiateEntry`, `RealizeEntry`, and `PlanBatchSchedule` interfaces.
+`NewBatchInstantiator` and `NewBatchRealizer` admit one complete batch. The [synchronization design](issue-1804-dev-synchronization-design.md) gives their rules.
+
 Add trusted-input readmission and explicit replacement compilation in this same owner.
 These operations use independently supplied original inputs.
 A candidate plan cannot supply its own trusted authority.
@@ -233,7 +235,7 @@ The generated architecture view must match the checked model.
 
 Use existing policy, lint, contract, parity, regression, and documentation checks.
 No new gate, service, hosting destination, or dependency registry is required.
-ADR-123, ADR-124, and the experiment ADRs govern these owners.
+ADR-125, ADR-126, and the experiment ADRs govern these owners.
 No replacement ADR is proposed.
 
 Map each input limit and security check to its Go test.
@@ -272,10 +274,10 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `JointActionConflict` classifies joint action access conflicts for model admission and for the #2079 runtime-snapshot rules.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
-<!-- go-api implementations/go/contract/admission b1ff7861395c29200ce33ad13740b2e8a63e76e5705ff0bcda9013ff8ab41b81 -->
+<!-- go-api implementations/go/contract/admission 2cf3c032f334c04a50da0147d8bcc2b92c3ba1ead3f7f5fe5bf11bfbbb297d53 -->
 <!-- go-api implementations/go/internal/sdl/authoring 256e9119402bb83bdb063edd9a46a6b4ef09d623bc892ff4fe20828a5879070c -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
-<!-- go-api implementations/go/processor/trial cff2870a5253b514e0df3afaae8827898d203f9e75baad26aaa71cb9cf264f31 -->
+<!-- go-api implementations/go/processor/trial 90225a0239fb33b05268989903025a3d5d80d4871da2de477f14c8df33215207 -->
 <!-- go-api implementations/go/runtime/experiment bde07dbad0faf616add22de2b39186f6cc9a97ac05561067b0bfd30d64a54a5c -->
 
 ### Archival model construction

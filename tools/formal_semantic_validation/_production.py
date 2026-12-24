@@ -11,19 +11,21 @@ from pathlib import Path
 from pydantic import ValidationError
 from raes_contracts.errors import EvidenceIntegrityError, InvalidInputError, OperationalError
 
-from tools.formal_semantic_validation._shape import (
-    _failure,
-    _sha256_file,
-)
 from tools.formal_semantic_validation._types import (
-    _CURRENT_SATISFIABILITY_PROFILE,
-    _MAX_FILE_BYTES,
+    CURRENT_SATISFIABILITY_PROFILE,
+    MAX_FILE_BYTES,
 )
-from tools.policy.common import PolicyFailure, load_bounded_json_object, safe_repo_path
+from tools.policy.common import (
+    PolicyFailure,
+    bounded_integer_parser,
+    load_bounded_json_object,
+    safe_repo_path,
+    sha256_file,
+)
 
 
 @dataclasses.dataclass(frozen=True)
-class _ProductionObservationContext:
+class ProductionObservationContext:
     repo_root: Path
     release_artifacts_by_path: Mapping[object, Mapping[str, object]]
     replay_current: bool = True
@@ -64,11 +66,11 @@ def _evidence_digest_stale(
     evidence_pin: Mapping[str, object],
 ) -> bool:
     recorded = observation.get("evidence_artifact_sha256")
-    return recorded != _sha256_file(evidence_path) or evidence_pin.get("sha256") != recorded
+    return recorded != sha256_file(evidence_path) or evidence_pin.get("sha256") != recorded
 
 
-def _validate_production_evidence_observation(
-    context: _ProductionObservationContext,
+def validate_production_evidence_observation(
+    context: ProductionObservationContext,
     case: Mapping[str, object],
     observation: Mapping[str, object],
     command: object,
@@ -86,7 +88,7 @@ def _validate_production_evidence_observation(
     evidence_pin = release_artifacts_by_path.get(evidence_value)
     if not _production_artifact_join_valid(fixture, evidence_path, fixture_pin, evidence_pin):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-evidence-join",
                 f"case {case_id!r} lacks an atomically selected input or evidence artifact",
                 path,
@@ -95,7 +97,7 @@ def _validate_production_evidence_observation(
         return
     if _evidence_digest_stale(observation, evidence_path, evidence_pin):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-evidence-join",
                 f"case {case_id!r} evidence artifact SHA-256 is stale",
                 path,
@@ -121,7 +123,7 @@ def _validate_production_evidence_observation(
         EvidenceIntegrityError,
     ) as exc:
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-replay",
                 f"case {case_id!r} production replay failed ({type(exc).__name__})",
                 path,
@@ -130,7 +132,7 @@ def _validate_production_evidence_observation(
         return
     if not _production_evidence_joins_match(case, observation, replay):
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-evidence-join",
                 f"case {case_id!r} source, configuration, outcome, CLI, replay, or evidence joins drifted",
                 path,
@@ -154,7 +156,7 @@ def _replay_production_evidence(
     stored_payload = load_bounded_json_object(
         repo_root,
         str(evidence_value),
-        max_bytes=_MAX_FILE_BYTES,
+        max_bytes=MAX_FILE_BYTES,
     )
     if not replay_current:
         return _historical_production_replay(stored_payload, observation, replay_mode, repo_root=repo_root)
@@ -176,7 +178,7 @@ def _replay_production_evidence(
 
     stored_artifact_matches = canonical_json_digest(stored_payload) == observation.get("evidence_digest")
     if replay_mode == "satisfiability":
-        direct = analyze_scenario_file(fixture, profile=_CURRENT_SATISFIABILITY_PROFILE)
+        direct = analyze_scenario_file(fixture, profile=CURRENT_SATISFIABILITY_PROFILE)
         replay_satisfiability_evidence(fixture, stored)
         configuration_digest = direct.solver_configuration_digest
     else:
@@ -270,7 +272,7 @@ def _production_evidence_argv(replay_mode: str, fixture_value: object) -> list[o
         "satisfiability" if replay_mode == "satisfiability" else "exploit-path",
         fixture_value,
         "--profile",
-        (_CURRENT_SATISFIABILITY_PROFILE if replay_mode == "satisfiability" else "raes-exploit-path-analysis-v1"),
+        (CURRENT_SATISFIABILITY_PROFILE if replay_mode == "satisfiability" else "raes-exploit-path-analysis-v1"),
     ]
 
 
@@ -283,7 +285,7 @@ def _validate_production_evidence_command(
 ) -> None:
     if not isinstance(command, Mapping) or command.get("argv") != expected_argv or command.get("network") != "disabled":
         failures.append(
-            _failure(
+            PolicyFailure(
                 "formal-validation-production-command",
                 f"case {case_id!r} must use its production CLI with fixed offline argv",
                 path,
@@ -310,7 +312,7 @@ def _run_production_evidence_cli(repo_root: Path, argv: list[object]) -> dict[st
     except UnicodeDecodeError as exc:
         # Text mode decodes the command output, which is tool output and not repository code.
         raise OperationalError("production evidence command emitted output that is not text") from exc
-    if len(completed.stdout.encode("utf-8")) > _MAX_FILE_BYTES or len(completed.stderr.encode("utf-8")) > 16 * 1024:
+    if len(completed.stdout.encode("utf-8")) > MAX_FILE_BYTES or len(completed.stderr.encode("utf-8")) > 16 * 1024:
         raise OperationalError("production evidence command exceeded its output bound")
     if completed.returncode != 0 or completed.stderr:
         raise OperationalError(f"production evidence command exited with status {completed.returncode}")
@@ -324,9 +326,6 @@ def _run_production_evidence_cli(repo_root: Path, argv: list[object]) -> dict[st
     return payload
 
 
-def _cli_integer(literal: str) -> int:
-    # The decoder passes only JSON integer literals, so int() fails only beyond the interpreter digit limit.
-    try:
-        return int(literal)
-    except ValueError as exc:
-        raise OperationalError("production evidence command emitted an integer beyond the digit limit") from exc
+_cli_integer = bounded_integer_parser(
+    lambda: OperationalError("production evidence command emitted an integer beyond the digit limit")
+)
