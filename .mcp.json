@@ -3,9 +3,7 @@
     "ground-control": {
       "type": "stdio",
       "command": "grndctl",
-      "args": [
-        "mcp"
-      ],
+      "args": ["mcp"],
       "env": {
         "GC_BASE_URL": "http://red-dragon:8000",
         "GH_REPO": "OpenRAE/sdl"
