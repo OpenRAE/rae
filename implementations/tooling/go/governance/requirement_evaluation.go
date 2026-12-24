@@ -165,12 +165,21 @@ func requirementTraceabilityFindings(policy *requirementPolicy, fact requirement
 	findings := []Finding{}
 	for _, name := range changed {
 		for _, check := range checks {
-			if strings.HasSuffix(name, ".py") && pathMatchesAny(name, check.roots) && !hasRequirementLink(links, check.kind, check.artifact, name) {
+			if traceableSource(name, check.kind) && pathMatchesAny(name, check.roots) && !hasRequirementLink(links, check.kind, check.artifact, name) {
 				findings = append(findings, finding(check.rule, check.message, name))
 			}
 		}
 	}
 	return findings
+}
+
+// traceableSource reports whether a link of this kind applies to the file.
+// Go keeps tests beside the code, so the file name separates the two kinds.
+func traceableSource(name, kind string) bool {
+	if strings.HasSuffix(name, ".go") {
+		return strings.HasSuffix(name, "_test.go") == (kind == "TESTS")
+	}
+	return strings.HasSuffix(name, pythonExtension)
 }
 
 func hasRequirementLink(links []requirementLink, kind, artifact, name string) bool {

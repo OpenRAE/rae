@@ -73,7 +73,7 @@ func formalTestRef(repo *repository, ref string) bool {
 		return false
 	}
 	resolved, present := researchRegularPath(repo, path)
-	if !present || filepath.Ext(resolved) != ".py" {
+	if !present || filepath.Ext(resolved) != pythonExtension {
 		return false
 	}
 	source, err := researchText(repo, resolved)

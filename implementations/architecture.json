@@ -3326,9 +3326,9 @@
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
+          "implementations/architecture-api/shared/3b79534a636b87ca95f7beece950113425b4ac685f899b816f0b70866ef20b3b.json",
           "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/6cdb5e1c91b828a6b70cc6c37bf195b0c96aff33986c48f1709bbab5568178fd.json",
           "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
           "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
           "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
@@ -4019,7 +4019,7 @@
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "153df4aef19b9d42e3ca07ecc7b9a227acd975468b79f86c7c7d90c549f9dfdb",
     "docs/decisions/issue-1789-processor-analysis-design.md": "7a9ac2b843e331a9a7fccd1c4772d7d66debffa0830ba63a7718e87a8dfe13cf",
-    "docs/decisions/issue-1800-research-instruments-design.md": "7fd6868759c2d6a06c09968214e5804e6cd0368624e8cb26891a3b81f62d057f",
+    "docs/decisions/issue-1800-research-instruments-design.md": "bed48ad3dd20ed30911f3a5d37d2662fc6edd4399354f29cbadb2daca5791736",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3",
     "docs/decisions/issue-1796-public-api-proposal.md": "00932ee702514ae1c6a56ecc2fa4a3736f6f473c260ae71abd3f2156984fb0cf",

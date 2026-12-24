@@ -127,8 +127,7 @@ def test_docs_workflow_builds_the_native_site() -> None:
     steps = workflow["jobs"]["build"]["steps"]
     assert "go-cutover" in triggers["pull_request"]["branches"]
     provision = next(step["run"] for step in steps if step.get("name") == "Install the locked Go toolchain")
-    assert "-m tools.bootstrap_profile fetch-inputs" in provision
-    assert "-m tools.bootstrap_profile install-go" in provision
+    assert "bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64" in provision
     assert any(step.get("run", "").strip() == "make -C docs docs" for step in steps)
 
 

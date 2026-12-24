@@ -5,3 +5,9 @@ CHANGELOG.md merge=union
 
 # Generated corpus pieces are compared byte-for-byte by contractgen.
 implementations/go/internal/contract/corpus/data/* binary
+
+# Supplier notices keep the exact bytes of the supplier. The license inventory
+# binds their digests. The two listed notices are authored in this repository.
+implementations/tooling/licenses/notices/** -text -whitespace
+implementations/tooling/licenses/notices/option-ext/NOTICE !whitespace
+implementations/tooling/licenses/notices/webpki-root-certs/NOTICE !whitespace
