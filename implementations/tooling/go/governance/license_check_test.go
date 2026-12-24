@@ -146,7 +146,7 @@ func TestLicenseFileDigestPermitsOnlyVersionChange(t *testing.T) {
 				d["files"] = []any{map[string]any{"path": name, "sha256": recorded, "owner": licenseProduct}}
 			})
 			got := checkLicenseFixture(t, fixture)
-			if refused := slices.Contains(got, "license-source-digest "+licenseProduct); refused == tc.valid {
+			if slices.Contains(got, "license-source-digest "+licenseProduct) == tc.valid {
 				t.Fatalf("findings = %v, want valid = %v", got, tc.valid)
 			}
 		})
