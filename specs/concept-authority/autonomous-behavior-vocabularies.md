@@ -87,7 +87,7 @@ authored scope constraints rather than copied definitions.
 ## Exact behavior subject
 
 An ACT-611 assertion targets the exact coordinate returned by
-`external_concept_subjects()` for a behavior declaration:
+`sdl.ConceptSubjects` for a behavior declaration:
 
 ```yaml
 subject:

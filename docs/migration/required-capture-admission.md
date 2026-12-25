@@ -208,7 +208,7 @@ Schema references resolve offline.
 Capture extensions use `implementations/go/internal/contract/capture`.
 Each dimension declares its authored projection and collection representation.
 It also declares its comparison rule and diagnostic.
-The Pydantic offer and protocol dataclass retain explicit fields.
+The offer and protocol records retain explicit fields.
 
 Additions must cover both authored projections and manifest round trips.
 They need independent matching and diagnostic cases.

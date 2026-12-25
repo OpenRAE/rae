@@ -22,7 +22,7 @@ The implementation must build on these existing authorities:
 
 - SDL structure: `implementations/go/internal/sdl/authoring`,
   `ObjectiveSuccess`, and `ObjectiveWindow`
-- parser/model gates: `sdl-yaml/v1`, `SDLModel`, canonical-field enforcement,
+- parser/model gates: `sdl-yaml/v1`, `sdl.Parse`, canonical-field enforcement,
   explicit migration, variable-key rejection, and `SDLParseError`
 - static validation: `sdl.Validate` and `SDLValidationError`
 - objective-window analysis: `implementations/go/processor`

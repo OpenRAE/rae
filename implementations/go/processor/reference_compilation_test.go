@@ -26,7 +26,7 @@ type referenceCompilationCase struct {
 }
 
 func TestCompiledResourcesKeepReferenceRuntimeCases(t *testing.T) {
-	assertReferenceCompilationFiles(t, []string{"testdata/compiled-runtime-reference.json"}, 13)
+	assertReferenceCompilationFiles(t, []string{"testdata/compiled-runtime-reference.json", "testdata/compiled-runtime-reference-2.json"}, 17)
 }
 func TestCompiledResourcesKeepReferenceParticipantCases(t *testing.T) {
 	assertReferenceCompilationFiles(t, []string{

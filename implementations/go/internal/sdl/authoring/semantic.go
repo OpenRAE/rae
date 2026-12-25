@@ -39,11 +39,11 @@ func (p *Parser) Validate(document *Document) (*Document, []diagnostic.Diagnosti
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := model.portableMaterialized(); err != nil {
+	if err = model.portableMaterialized(); err != nil {
 		return nil, nil, fault.New(fault.InvalidInput, "sdl-materialized-portable-bounds", err)
 	}
 	collector := newSemanticCollector(input)
-	if err := model.check(&collector); err != nil {
+	if err = model.check(&collector); err != nil {
 		return nil, nil, err
 	}
 	if len(collector.errors) != 0 {
@@ -51,6 +51,11 @@ func (p *Parser) Validate(document *Document) (*Document, []diagnostic.Diagnosti
 	}
 	admitted := *document
 	admitted.semantic, admitted.validated = model, true
+	if admitted.Materialized() {
+		if admitted.defaulted, err = p.materializedDefaults(&admitted); err != nil {
+			return nil, nil, err
+		}
+	}
 	return &admitted, collector.advisories, nil
 }
 

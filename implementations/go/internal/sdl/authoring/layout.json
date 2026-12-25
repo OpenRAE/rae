@@ -2803,7 +2803,10 @@
       "scalar": {}
     },
     "#/$defs/MixedControlPermittedTransition": {
-      "factory_defaults": {},
+      "factory_defaults": {
+        "completion_evidence_refs": null,
+        "target_kinds": null
+      },
       "fields": [
         "transition_kind",
         "from_state_ref",
@@ -2831,7 +2834,9 @@
       }
     },
     "#/$defs/MixedControlPolicy": {
-      "factory_defaults": {},
+      "factory_defaults": {
+        "script_steps": null
+      },
       "fields": [
         "semantics",
         "form",
@@ -2850,7 +2855,13 @@
       "scalar": {}
     },
     "#/$defs/MixedControlScriptStep": {
-      "factory_defaults": {},
+      "factory_defaults": {
+        "expected_state_revision": null,
+        "target_kind": null,
+        "target_step_ref": null,
+        "valid_from_order": null,
+        "valid_until_order": null
+      },
       "fields": [
         "step_id",
         "permitted_transition_ref",

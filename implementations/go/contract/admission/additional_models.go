@@ -1,6 +1,22 @@
 package admission
 
+// nestedOwnerRules gives the rules of definitions that the reference checks in
+// their own model. The parent rules use the same functions.
+func nestedOwnerRules() map[string]func(any) error {
+	return map[string]func(any) error{
+		"BackendOperationEffectsModel":            backendEffects,
+		"InjectBindingOutcomeModel":               injectBindingOutcome,
+		"PublicationLineageSourceModel":           lineageSource,
+		"RuntimeFactDeclarationModel":             factDeclaration,
+		"RuntimeFactSinkModel":                    factSink,
+		"SemanticProjectionPredicateProfileModel": projectionProfile,
+	}
+}
+
 func (e *Validator) additionalModel(name string, v any) (bool, error) {
+	if check := nestedOwnerRules()[name]; check != nil {
+		return true, check(v)
+	}
 	if kind := coordinateModelKinds()[name]; kind != "" {
 		return true, comparisonCoordinateOf(text(defaultMember(v, "artifact_kind", kind)), v)
 	}

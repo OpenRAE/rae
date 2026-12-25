@@ -1,0 +1,309 @@
+[
+  {
+    "name": "node.guest_wall_clock",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux",
+          "guest_wall_clock": null
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:74bc8c5dba0bce4a4799057549133a24731a356192dbb022d8494d2e4c6ccc58"
+  },
+  {
+    "name": "root.execution_policy",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "execution_policy": null
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:74bc8c5dba0bce4a4799057549133a24731a356192dbb022d8494d2e4c6ccc58"
+  },
+  {
+    "name": "root.safe_state",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "safe_state": null
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:74bc8c5dba0bce4a4799057549133a24731a356192dbb022d8494d2e4c6ccc58"
+  },
+  {
+    "name": "root.augmentation",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "augmentation_scope": null
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:74bc8c5dba0bce4a4799057549133a24731a356192dbb022d8494d2e4c6ccc58"
+  },
+  {
+    "name": "root.assets.empty",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "control_context_assets": {}
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:74bc8c5dba0bce4a4799057549133a24731a356192dbb022d8494d2e4c6ccc58"
+  },
+  {
+    "name": "account.mp",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "accounts": {
+        "u": {
+          "username": "u",
+          "node": "h",
+          "materialization_profile": null
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes",
+      "accounts.u.username",
+      "accounts.u.node",
+      "accounts.u",
+      "accounts"
+    ],
+    "snapshot_digest": "sha256:d7fb3fb99fa0cc01c77f348e24ce626a87ad4bd0b6ec73844c988c4798036022"
+  },
+  {
+    "name": "env.value_from",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux",
+          "runtime": {
+            "environment": [
+              {
+                "name": "M",
+                "value": "x",
+                "value_classification": "plain",
+                "provenance": "runtime",
+                "source": "s",
+                "value_from": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h.runtime.environment[0].name",
+      "nodes.h.runtime.environment[0].value",
+      "nodes.h.runtime.environment[0].value_classification",
+      "nodes.h.runtime.environment[0].provenance",
+      "nodes.h.runtime.environment[0].source",
+      "nodes.h.runtime.environment[0]",
+      "nodes.h.runtime.environment",
+      "nodes.h.runtime",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:2cd33bcc5976d1ee3ff55552d0edc5ea0661fa48280abd198797d01f29026c45"
+  },
+  {
+    "name": "sw.model",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux",
+          "runtime": {
+            "software_components": [
+              {
+                "component_id": "c",
+                "name": "c",
+                "model": null
+              }
+            ]
+          }
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h.runtime.software_components[0].component_id",
+      "nodes.h.runtime.software_components[0].name",
+      "nodes.h.runtime.software_components[0]",
+      "nodes.h.runtime.software_components",
+      "nodes.h.runtime",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:b44156b904d003423f5230c99041cd42f14d991d15abc9460a372b605db944d1"
+  },
+  {
+    "name": "content.text_from",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "content": {
+        "c": {
+          "type": "file",
+          "target": "h",
+          "path": "/a",
+          "text": "x",
+          "text_from": null
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes",
+      "content.c.type",
+      "content.c.target",
+      "content.c.path",
+      "content.c.text",
+      "content.c",
+      "content"
+    ],
+    "snapshot_digest": "sha256:bbcaf6ab63297a34f02172f85ade3d988a82a372c9da7f3053f0b2eac6ea1630"
+  },
+  {
+    "name": "retained null",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux",
+          "asset_value": null
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h.asset_value",
+      "nodes.h",
+      "nodes"
+    ],
+    "snapshot_digest": "sha256:c1238cbf2b5a7e115b3b0f83ffda501197b0ed916594457476c81ed5a83b3313"
+  },
+  {
+    "name": "agent.cc",
+    "source": {
+      "name": "a",
+      "nodes": {
+        "h": {
+          "type": "compute",
+          "os": "linux"
+        }
+      },
+      "entities": {
+        "e": {
+          "role": "red"
+        }
+      },
+      "agents": {
+        "g": {
+          "affiliations": [
+            "e"
+          ],
+          "control_context": {}
+        }
+      }
+    },
+    "explicitness": [
+      "name",
+      "nodes.h.type",
+      "nodes.h.os",
+      "nodes.h",
+      "nodes",
+      "entities.e.role",
+      "entities.e",
+      "entities",
+      "agents.g.affiliations[0]",
+      "agents.g.affiliations",
+      "agents.g",
+      "agents"
+    ],
+    "snapshot_digest": "sha256:aa5ebdae66dd942bebde2a9190f81ab0c0214741fd890ee37248336fb3edbf6f"
+  }
+]

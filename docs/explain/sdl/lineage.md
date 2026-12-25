@@ -991,8 +991,8 @@ configuration stay evidence or bounded settings.
   open-loop and adaptive-strategy cases. The evidence is these items:
   - The SEM-230 formal specification.
   - `contracts/concept-authority/behavioral-relations-v1.json`.
-  - `tools/check_behavioral_relation_claims.py`.
-  - `implementations/python/tests/test_sem_230_information_flow_control.py`.
+  - `implementations/tooling/go/governance/behavioral_claims.go`.
+  - `implementations/tooling/go/cmd/crossingcheck/machine_test.go`.
 
   Production enforcement, backend realization, and universal proof are not
   delivered. Equal projected histories and finite leakage cases do not
@@ -1078,7 +1078,7 @@ configuration stay evidence or bounded settings.
   `specs/formal/participant-semantics/participant-crossing-machine-check.md`,
   `specs/formal/participant-semantics/participant-crossing-reproduction.md`,
   their pinned captures, catalog revision `rev14`, and
-  `implementations/python/tests/test_issue_976_crossing_publication.py`.
+  `implementations/tooling/go/internal/researchcapture/crossing_test.go`.
   Issue #976 also separates the subject identity of each retained record from
   its execution provenance. This follows the provenance split of SLSA. The
   result is not an unbounded proof. It does not cover the profile with more
@@ -1108,8 +1108,8 @@ configuration stay evidence or bounded settings.
     evidence.
   - Keyed typed control transitions. These are proposal, approval or denial,
     direction, intervention, handoff, override, and cancellation.
-  - Nested `ParticipantBehaviorSpecificationRuntime.controller_states` and
-    `control_transitions`, for deterministic compiled addresses and
+  - The nested `controller_states` and `control_transitions` of the compiled
+    behavior specification, for deterministic compiled addresses and
     dependencies.
 
   `SemanticValidator` owns the checks that fail closed. These are the checks
@@ -1118,7 +1118,7 @@ configuration stay evidence or bounded settings.
   It keeps the identities of local states and transitions.
 - The delivery evidence of ACT-617 is the governed SDL schemas and the
   publication manifest. It also includes the valid and invalid mixed-control
-  fixtures and `implementations/python/tests/test_act_617_mixed_control.py`.
+  fixtures and `implementations/go/contract/admission/control_fold_test.go`.
   This delivers only the semantics of authored and compiled policy. It does
   not claim these items:
   - Portable contracts for occurrences or wires.
@@ -1158,7 +1158,7 @@ configuration stay evidence or bounded settings.
 - The delivery evidence of DSL-142 is the governed SDL schemas and
   publication entries. It also includes the valid and invalid fixtures for
   the delivery of participant injects, and
-  `implementations/python/tests/test_dsl_142_participant_inject_delivery.py`.
+  `implementations/go/processor/participant_deliveries_test.go`.
   This delivers authoring, composition, semantic validation, validation after
   instantiation, deterministic compilation, and schema compatibility. It does
   not claim these items:
@@ -1286,9 +1286,9 @@ configuration stay evidence or bounded settings.
   The delivery covers authoring, module composition, semantic validation
   that fails closed, validation after instantiation, the canonical compiler
   IR, and the three published SDL schemas. The evidence is
-  `ParticipantToolAffordance`, `ParticipantToolAffordanceRuntime`, the SDL
-  reference catalog, and the SEM-219 cases in
-  `implementations/python/tests/test_sem_208_participant_behavior.py`. The
+  `implementations/go/processor/participant_tools.go`, the SDL
+  reference catalog, and
+  `implementations/go/internal/sdl/authoring/instantiate_test.go`. The
   authored presence of a binding does not make these claims: apparatus
   support, current eligibility, invocation admission, realized exposure,
   runtime execution, persistence, or evidence. The lineage ledger and the
@@ -1311,8 +1311,8 @@ configuration stay evidence or bounded settings.
   action and observation interfaces above. It does not import a UI, prompt,
   command, or parameter language native to a backend. The published v1 keeps
   its historical meaning of an index into the behavior history. It stays
-  available through `ParticipantDecisionSurfaceModel` and
-  `project_participant_decision_surface()`. Issue #909 does not give its
+  available through `binding.ParticipantDecisionSurfaceV1` and
+  `processor.ProjectParticipantDecisionSurfaceV1`. Issue #909 does not give its
   `observation_order` a new label.
 - `participant-decision-surface-v2` separates two coordinates. The
   `decision_epoch` is the coordinate of the participant choice. The
@@ -1339,9 +1339,9 @@ configuration stay evidence or bounded settings.
   Reset and restart make a new episode and epoch zero. These make earlier
   surfaces not valid. They do not claim that a persistent participant forgot
   information that it already got. The evidence is the v2 contract and
-  schema, `project_participant_decision_surface_v2()`,
-  `deliver_participant_decision_surface_v2()`,
-  `bind_participant_decision_surface_selection_v2()`, and the v2 SEM-220
+  schema, `processor.ProjectParticipantDecisionSurfaceV2`,
+  `processor.DeliverParticipantDecisionSurfaceV2`,
+  `ParticipantService.AdmitSelection`, and the v2 SEM-220
   tests for contracts and the runtime.
 - SEM-226 makes the projection of v1 and v2 decision surfaces more specific.
   It does not take another taxonomy of visibility, policy language, or
@@ -1389,7 +1389,7 @@ configuration stay evidence or bounded settings.
   - The disposition.
   - Evidence, provenance, markings, and limitations.
 
-  `validate_participant_control_occurrence_context()` joins those records to
+  `implementations/go/contract/admission/control_history.go` joins those records to
   the compiled declaration coordinates of ACT-617. It fails closed on these
   conditions:
   - Unknown or mismatched declarations.
@@ -1400,7 +1400,7 @@ configuration stay evidence or bounded settings.
   - Violations of identity, provenance, or markings for transformed
     proposals.
 
-  The delivery is implemented for the Python model, the hand-governed schema, the parity of the generated bundle, and valid and invalid fixtures. It is also implemented for the accounting of publication. The API-409 tests of the model, the schema, and the semantics are in `implementations/python/tests/test_api_409_participant_control_occurrences.py`.
+  The delivery covers the Go admission rules, the hand-governed schema, and valid and invalid fixtures. It also covers the accounting of publication. The API-409 tests are in `implementations/go/contract/admission/control_occurrence_test.go`.
   Approval and direction stay separate from SEM-211 admission. These items are explicit nonclaims: admission, execution, result, delivery, observation, audit, runtime mediation, and persistence. Backend support, authentication, UI and transport behavior, proof of information flow, and the realization of the API-423 crossing policy are also nonclaims. The lineage ledger and the source audit stay
   unchanged. The reason is that this delivery adds no normative claim of
   external derivation or compatibility.
@@ -1429,7 +1429,7 @@ configuration stay evidence or bounded settings.
   - Explicit loss or weakening.
 
   It does not copy a carrier payload or a policy body.
-  `validate_participant_crossing_occurrence_context()` is the one join that a
+  `implementations/go/contract/admission/crossing_context.go` is the one join that a
   resolver backs. It fails closed on these conditions:
   - Unknown or mismatched typed subjects.
   - Stale or future policy revisions.
@@ -1443,9 +1443,9 @@ configuration stay evidence or bounded settings.
 - The delivery evidence of API-423 is the hand-governed
   `participant-crossing-occurrence-v1` schema and its publication entry. It
   also includes valid and invalid participant-runtime fixtures, the matching
-  output of `schema_bundle()`, the closed concept vocabularies for
+  output of the contract embedding, the closed concept vocabularies for
   participant crossings, and
-  `implementations/python/tests/test_api_423_participant_crossing_contracts.py`.
+  `implementations/go/contract/admission/crossing_context_test.go`.
   This delivers only portable relations of policy decisions and evidence. It
   does not implement these items:
   - A gateway, a transport, or a policy engine.
@@ -1484,8 +1484,8 @@ configuration stay evidence or bounded settings.
   - The evidence of the required contracts of API-409 and API-423 for those
     features.
 
-  `resolve_participant_feature_support()` is the one comparison of strength
-  that planner admission uses. An authorized downgrade returns the weaker
+  `admission.ParticipantFeatureSupportGaps` is the one comparison of strength
+  that planner admission uses. An authorized downgrade keeps the weaker
   manifest entry with no change. It requires separate references for policy
   and provenance.
 - The delivery status is this. The contract, the profile, admission,
@@ -1493,12 +1493,11 @@ configuration stay evidence or bounded settings.
   items:
   - The schema and publication entries of the backend manifest.
   - The controlled vocabulary.
-  - The declarations of the stub, reference, and libvirt backends.
+  - The declaration of the stub backend.
   - The full-remote-control-plane profile.
   - The integration of the planner and conformance.
-  - `implementations/python/tests/test_backend_manifest.py`,
-    `test_dsl_437_benign_participant_execution.py`, and
-    `test_runtime_conformance.py`.
+  - `implementations/go/contract/admission/manifest_join_test.go` and
+    `implementations/go/backend/stub/manifest_test.go`.
 
   The current backends disclose all six features as unsupported. Issue #801
   does not implement the policy enforcement of RUN-319. These items do not
@@ -1513,16 +1512,16 @@ configuration stay evidence or bounded settings.
   mixed control, information flow, and access control. It adds no new
   external semantic source. The exact mapping to OpenRAE and the OpenRAE SDL
   has these parts:
-  - The trusted `ParticipantBehaviorSpecificationRuntime.controller_states`
-    and `control_transitions`, for policy authority.
+  - The trusted `controller_states` and `control_transitions` of the compiled
+    behavior specification, for policy authority.
   - Closed `Participant*ControlIntent` models, for intent that the caller
     owns.
-  - `ControlPlaneIdentity.participant_control_subjects`, for the separate
-    binding from principal to participant or controller.
-  - `RuntimeControlPlane` and `ParticipantControlMixin`, for mediation.
+  - The participant and controller bindings of `control.Identity`, for the
+    separate binding from principal to participant or controller.
+  - The runtime package `control`, for mediation.
   - The API-409 `ParticipantControlOccurrenceModel`, for immutable outcomes.
   - `RuntimeSnapshot.participant_control_history`, for append-only state.
-  - `ControlPlaneStore.commit_control_transition()`, for the atomic commit
+  - `provider.Store.CommitControlTransition`, for the atomic commit
     at the expected head. The commit covers the occurrence, the receipt,
     idempotency, and the audit.
 
@@ -1532,7 +1531,7 @@ configuration stay evidence or bounded settings.
 - The delivery evidence of RUN-310 is the `runtime-snapshot-v1` schema and its
   publication entry. It also includes the in-memory and local-store
   implementation of restart and replay, and
-  `implementations/python/tests/test_run_310_supervisory_lifecycle.py`. The
+  [the runtime control tests](https://github.com/OpenRAE/runtime/blob/dev/implementations/go/runtime/control/participant_control_group_test.go). The
   tests cover each control kind, negative subject binding, stale state, conflicts of scoped idempotency, and append-only integrity. They also cover atomic failure, restart, closed HTTP input, and denial without a participant occurrence. This work does not claim that approval proves admission,
   execution, delivery, observation, or participant visibility. It does not
   rewrite earlier action or controller history. It makes no claim of these
@@ -1555,13 +1554,13 @@ configuration stay evidence or bounded settings.
   - The exposure decisions of SEM-226.
 
   The exact runtime mapping has these parts:
-  - The closed `ParticipantCrossingIntent`.
-  - A trusted `ParticipantCrossingPolicyResolver` at an exact cut.
+  - The closed `control.CrossingIntent`.
+  - A trusted `control.CrossingResolver` at an exact cut.
   - Separate bindings of the controller and the audience on
-    `ControlPlaneIdentity`.
+    `control.Identity`.
   - Independent deny-first gates of API-423.
   - `RuntimeSnapshot.participant_crossing_history`.
-  - `ControlPlaneStore.commit_participant_transition()`.
+  - `provider.Store.CommitParticipantTransition`.
 
   Configured ingress of actions and supervisory control cannot go around the
   shared crossing mediator. Transformed ingress gets a new typed subject and
@@ -1573,7 +1572,7 @@ configuration stay evidence or bounded settings.
     publication entries.
   - The in-memory and local-store implementation of atomic restart and
     replay.
-  - `implementations/python/tests/test_run_319_participant_flow_policy.py`.
+  - [The runtime crossing tests](https://github.com/OpenRAE/runtime/blob/dev/implementations/go/runtime/control/crossing_egress_test.go).
 
   The reference backend keeps its six participant-policy features
   `unsupported`. The tests exercise stronger behavior only with explicit test
@@ -1601,26 +1600,24 @@ configuration stay evidence or bounded settings.
   declared bound. The practice of backend conformance tests adds the
   separation between a declared capability and an executed probe.
 - The exact mapping to OpenRAE artifacts has four lanes:
-  - The semantic lane: the bounded model local to the SEM-230 tests, and
-    `policy_noninterference_holds()`.
-  - The runtime lane: the shipped RUN-319 `ParticipantCrossingIntent`,
-    `ParticipantCrossingPolicyResolver`, the deny-first gates of API-423,
+  - The semantic lane: the bounded crossing model of the `crossingcheck` tool.
+  - The runtime lane: the shipped RUN-319 `control.CrossingIntent`,
+    `control.CrossingResolver`, the deny-first gates of API-423,
     `RuntimeSnapshot.participant_crossing_history`, and
-    `ControlPlaneStore.commit_participant_transition()`.
-  - The backend lane: the current `run_target_conformance()` runner,
-    extended with an injected harness of participant-policy probes, and
-    `ConformanceCaseResult` and `BackendConformanceReport`.
+    `provider.Store.CommitParticipantTransition`.
+  - The backend lane: the runner of the runtime package `conformance`, with an
+    injected harness of participant-policy probes, and `conformance.Report`.
   - Claim identity: the `raes-behavioral-relations` `rev8` catalog with
     `BehavioralClaimBindingModel`.
 
   The four lanes keep separate status values. None promotes another.
 - The delivery status of ASR-535 is bounded tests and implemented bounded
   conformance. The evidence is these items:
-  - `implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py`.
+  - [The runtime policy probes](https://github.com/OpenRAE/runtime/blob/dev/implementations/go/runtime/conformance/policy.go).
   - The cross-field validation of reports in
-    `implementations/python/packages/raes_conformance/conformance/report.py`.
+    `implementations/go/conformance/validate.go`.
   - The shared sanitizer of conformance diagnostics.
-  - `implementations/python/tests/test_asr_535_participant_flow_assurance.py`.
+  - [The runtime policy tests](https://github.com/OpenRAE/runtime/blob/dev/implementations/go/runtime/conformance/policy_test.go).
 
   The tests use all values of a declared finite crossing domain. They drive
   the shipped runtime boundary for these cases: denial, withholding,
@@ -1660,14 +1657,14 @@ configuration stay evidence or bounded settings.
   - API-407 feature strength, plus the selection of a backend profile and a
     trusted resolver, for opt-in or required adoption.
   - The authenticated API-408 identity and the trusted adapter path
-    `resolve_participant_view_evidence()`.
+    `CrossingResolver.ResolveParticipantViewEvidence`.
   - Append-only persistence of API-423 history, operations, idempotency, and
     audit.
 - The delivery evidence of issue #802 is these items:
   - `docs/migration/participant-information-flow-control.md`.
   - The paired fixtures for the SDL, snapshots, backend manifests,
     participant manifests, and backend profiles.
-  - `implementations/python/tests/test_issue_802_participant_control_migration.py`.
+  - `implementations/go/contract/admission/control_history_test.go`.
 
   These rules apply:
   - Legacy absence stays unknown or unsupported.
@@ -1696,7 +1693,7 @@ configuration stay evidence or bounded settings.
     `docs/explain/sdl/scientific-scenario-completeness.md`.
   - The architecture preflight of issue #803.
   - The executable `BehavioralClaimBindingModel` example of the public guide
-    in `implementations/python/tests/test_public_docs_policy.py`.
+    in `implementations/go/cmd/researchobserve/public_guide_claim_test.go`.
 
   The example resolves `bounded-probe-success` against
   `raes-behavioral-relations@rev8`. It does not define a schema for

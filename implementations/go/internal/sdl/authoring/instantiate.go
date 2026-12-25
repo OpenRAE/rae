@@ -318,7 +318,7 @@ func instantiatedExplicitness(model *semanticModel, payload map[string]any) ([]a
 		section, _, _ := strings.Cut(path, ".")
 		_, retained := payload[section]
 		phaseContainer := path == variablesSection || path == variationPointsField
-		if !retained && !phaseContainer || !retainedVariable(path, payload) {
+		if !retained && !phaseContainer || !retainedVariable(path, payload) || model.intent.omitted[path] {
 			continue
 		}
 		parameters := []any{}
@@ -353,6 +353,19 @@ func (p *Parser) AdmitInstantiated(data []byte) (*Document, error) {
 	return p.admitInstantiated(data, nil)
 }
 
+// concreteOptions select the ordered view of a concrete document. The composed
+// byte limit already bounds the document. Its models own its identifiers,
+// which include the empty default name of an unnamed service.
+func (p *Parser) concreteOptions(size int) source.Options {
+	options := p.options("instantiated.json", "reject")
+	options.KeyScope = dataScope
+	options.BasePointer = "/instantiated_model"
+	options.Limits.MaxInputBytes = p.limits.MaxComposedBytes
+	options.Limits.MaxNodes = size
+	options.Limits.MaxExpandedNodes = size
+	return options
+}
+
 func (p *Parser) admitInstantiated(data []byte, origin *Document) (*Document, error) {
 	if p == nil || p.models == nil {
 		return nil, invalid()
@@ -365,9 +378,7 @@ func (p *Parser) admitInstantiated(data []byte, origin *Document) (*Document, er
 	if containsVariable(payload) {
 		return nil, instantiationRefusal("InstantiatedScenario must not contain unresolved variable references.")
 	}
-	options := p.options("instantiated.json", "reject")
-	options.Limits.MaxInputBytes = p.limits.MaxComposedBytes
-	parsed, err := source.Decode(data, options)
+	parsed, err := source.Decode(data, p.concreteOptions(len(data)))
 	if err != nil {
 		return nil, err
 	}

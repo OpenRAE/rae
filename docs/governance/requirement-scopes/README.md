@@ -40,7 +40,7 @@ context. If that is not set, the Git branch gives it.
 
 You can give a primary UID through the current CLI or environment. If you do, it must agree with the
 manifest. These tools use the same resolver: the canonical CI resolver, the
-Make and Nox policy, the hooks, and the direct requirement checker. Scoped
+Make targets, the hooks, and the direct requirement checker. Scoped
 branches cannot use `--skip-requirement`.
 
 Some scope authorities fail closed. These are files that are not readable,

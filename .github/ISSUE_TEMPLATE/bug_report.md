@@ -28,7 +28,7 @@ assignees: ''
 
 - OpenRAE SDL version:
 - Commit:
-- Python version:
+- Go version:
 - OS:
 
 ## Minimal input

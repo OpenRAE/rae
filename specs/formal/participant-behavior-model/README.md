@@ -172,7 +172,7 @@ new participant stack. The canonical incumbents are:
 Security and boundary gates that any ACT-603 implementation touches must remain
 in force:
 
-- SDL authoring is closed by `SDLModel(extra="forbid")`.
+- SDL authoring is closed: `sdl.Parse` refuses unknown fields.
   Instantiated scenarios reject unresolved `${name}` tokens.
   `sdl.Validate` resolves participant refs.
   It fails closed on unknown action contracts, observation boundaries,

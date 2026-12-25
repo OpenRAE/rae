@@ -121,6 +121,8 @@ These public Go operations replace Python operations that had no Go equivalent.
 | ACT-620 | `processor.ResolveParticipantDecisionAnchor` | `processor/participant_event_reference_test.go` |
 | Language | `sdl.AuthoringSpecificity`, `sdl.Migrate`, `sdl.Transform`, `sdl.LegacyClassificationDigest` | `sdl/specificity_test.go`, `sdl/transformation_test.go` |
 | SCE-002 | `admission.ReconcileReplacementTrials` | `contract/admission/trial_replacement_accounting_test.go` |
+| Language | `sdl.ReadVersionedSource`, `sdl.FormatVersionedSource` | `sdl/versioned_source_test.go` |
+| Language | `sdl.ComposeTruth`, `sdl.QuantifySubjectTruth`, `sdl.EvaluateAssertion` | `sdl/truth_test.go` |
 
 A v2 decision surface now refuses an authored asset without its disclosure record.
 It also refuses a withheld asset.
@@ -131,6 +133,29 @@ A runtime that computed this digest from the raw row must use `ResolveParticipan
 
 The MCP and command adapters replay recorded Python results from their own test data.
 The recorded set is a small part of the golden corpus, and it covers each MCP tool.
+
+### Replayed Python test inputs
+
+The golden corpus does not contain each input of the Python tests.
+A recorder kept the inputs of 285 Python test files that no design record cites.
+Go then read the same SDL sources and contract documents.
+The replay found these differences, and Go now gives the Python result.
+
+| Difference | Test |
+| --- | --- |
+| Go refused to instantiate a scenario with an unnamed service. | `internal/sdl/authoring/concrete_source_test.go` |
+| Go applied the authored token limits to a larger concrete document. | `internal/sdl/authoring/concrete_source_test.go` |
+| Go left out the null fields of a mixed-control policy. | `processor/reference_compilation_test.go` |
+| Go left out the default fields of a materialized node. | `processor/reference_compilation_test.go` |
+| An invocation tool carried resolved evidence references, not the authored references. | `processor/reference_compilation_test.go` |
+| Go classified a null field that the concrete scenario omits. | `sdl/omitted_field_test.go` |
+| Six contract definitions did not apply their own rules as fragments. | `contract/admission/nested_owner_test.go` |
+
+One difference stays.
+Python writes `then_step`, `else_step`, `default_step` and `next_step` in snapshot profile v2.
+The published schema permits only `then`, `else`, `default` and `next`, and Go writes these names.
+Thus the v2 digest of a scenario with a workflow branch is different in Go.
+`sdl/emitted_snapshot_test.go` checks the Go output against the schema.
 
 ## Comparison boundary
 
@@ -415,10 +440,10 @@ These records bind the reviewed interface of each changed package.
 
 <!-- go-api implementations/go/internal/sdl/authoring 4a5e14335641c2f1da34d274f2a5a04eac85cedb0789d2ef1c7588dc6f0071cd -->
 
-<!-- go-api implementations/go/sdl ee7c01f383fde8377f5795272c4368141a589a79600ed26cb5a8dcc2f2c73c67 -->
-
 <!-- go-api implementations/go/processor a76905596badff65961312a1d887832efad76add1ef55a46aa4faf318769b5a2 -->
 
 <!-- go-api implementations/go/internal/sdl/language 0b7adf1c191006f9b36062bee7863663792c78c06c03e7abe19b119d6652f6d7 -->
 
 <!-- go-api implementations/go/internal/app/pipeline 4c06663995db8e792d32870dfe3b9e5bee38ad240e94612bb9535761915ed550 -->
+
+<!-- go-api implementations/go/sdl 363187cf0a2256eedf8ec08fbbea764752ba12abed9f711e87592bcc30c0f714 -->

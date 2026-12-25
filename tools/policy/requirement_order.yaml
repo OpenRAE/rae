@@ -159,7 +159,7 @@ phases:
     requirements:
       - GOV-866
       - GOV-884
-  - id: python-import-migration
+  - id: sdl-import-migration
     requirements:
       - MOD-884
     blocked_until:
@@ -1365,7 +1365,7 @@ ownership:
     - specs/agent-guidance
     - specs/sdl/README.md
     - tools/policy/requirement_order.yaml
-  python-import-migration:
+  sdl-import-migration:
     - README.md
     - contracts/schema-publication
     - contracts/schema-publication-manifest.json

@@ -221,7 +221,7 @@ It does not qualify the Go implementation or a native provider.
 ```
 <!-- participant-control-claim:end -->
 
-The existing documentation test validates this JSON through `BehavioralClaimBindingModel` and the canonical relation catalogue.
+The documentation test validates this JSON with the claim rules and the canonical relation catalogue.
 A stronger claim needs its own governed binding and supporting evidence.
 
 ## Finish

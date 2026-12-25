@@ -92,15 +92,8 @@ func injectOutcomeLocal(i validation.Invocation) error {
 	selected := make([]any, 0, len(bindings))
 	for _, binding := range bindings {
 		selected = append(selected, at(binding, "binding"))
-		if !strings.HasPrefix(stringAt(binding, "binding", termNode), "provision.node.") {
-			return invalid()
-		}
-		if err := backendEffects(at(binding, termEffects)); err != nil {
+		if err := injectBindingOutcome(binding); err != nil {
 			return err
-		}
-		effect := stringAt(binding, termEffects, "effect")
-		if (effect == statusComplete || effect == statusPartial) && at(binding, "readback") == nil {
-			return invalid()
 		}
 	}
 	if len(rowTupleSet(selected, "binding", "instance")) != len(bindings) || stringAt(v, "effect") != injectAggregate(bindings) {
@@ -110,6 +103,17 @@ func injectOutcomeLocal(i validation.Invocation) error {
 		return err
 	}
 	return injectSettlement(v)
+}
+
+func injectBindingOutcome(v any) error {
+	if !strings.HasPrefix(stringAt(v, "binding", termNode), "provision.node.") {
+		return invalid()
+	}
+	if err := backendEffects(at(v, termEffects)); err != nil {
+		return err
+	}
+	effect := stringAt(v, termEffects, "effect")
+	return require(effect != statusComplete && effect != statusPartial || at(v, "readback") != nil)
 }
 
 func injectCorrelationLocal(i validation.Invocation) error {
