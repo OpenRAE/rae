@@ -53,6 +53,7 @@ _ARTIFACT_METADATA = "license-artifact-metadata"
 
 _NOTICES_FILENAME = "THIRD_PARTY_NOTICES.md"
 _PYPROJECT_PATH = "implementations/python/pyproject.toml"
+_PACKAGES_PREFIX = "packages/"
 CYCLONEDX_SPEC_VERSION = "1.6"
 BUILD_INVENTORY_SCHEMA_VERSION = "raes-build-inventory/v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -472,9 +473,9 @@ def _project_resource_targets(repo_root: Path, role: str) -> dict[str, str]:
     """Map each served project document to its archive member."""
     targets = tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["tool"]["hatch"]["build"]["targets"]
     return {
-        source.removeprefix("../../"): member if role == "sdist" else member.removeprefix("packages/")
+        source.removeprefix("../../"): member if role == "sdist" else member.removeprefix(_PACKAGES_PREFIX)
         for source, member in targets["sdist"]["force-include"].items()
-        if member.startswith("packages/")
+        if member.startswith(_PACKAGES_PREFIX)
     }
 
 
@@ -491,7 +492,7 @@ def _archive_target(path: str, role: str) -> str | None:
     if path.startswith("implementations/python/packages/"):
         target = path.removeprefix("implementations/python/packages/")
         if role == "sdist":
-            target = "packages/" + target
+            target = _PACKAGES_PREFIX + target
     elif path.startswith("contracts/"):
         target = ("_corpus/" if role == "sdist" else "raes_contracts/_corpus/") + path.removeprefix("contracts/")
     elif role == "sdist" and path in {
