@@ -196,7 +196,7 @@ def _analyze_success(
 
     Resolved names are kind-qualified before they enter the derived
     ordering/refresh tuples, preserving the kind-qualifier seam even though
-    ``conditions`` is the only success reference kind today.
+    ``assertions`` is the only success reference kind today.
     """
 
     refs: list[ObjectiveReference] = []

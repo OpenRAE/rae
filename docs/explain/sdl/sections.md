@@ -2951,7 +2951,7 @@ terminates with a configured trigger.
 
 Workflow predicates may observe:
 
-- observable state via `conditions` and objective status via `objectives` (the OCR scoring surfaces `metrics`/`evaluations`/`tlos`/`goals` were removed by [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md))
+- backend-neutral truth via precondition `assertions`, and objective status via `objectives` (the OCR scoring surfaces `metrics`/`evaluations`/`tlos`/`goals` were removed by [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md))
 - prior step state via `steps`, where each entry names a prior executable step plus one or more expected outcomes (`succeeded`, `failed`, `exhausted`) and an optional `min-attempts`
 
 Example predicate over prior step state:
@@ -3046,8 +3046,9 @@ Think of variables as parameterizing **properties of declared objects**, not the
 
 The SDL carries:
 
-- `conditions` — observable state (health checks and library-sourced checks)
-- declarative objectives that bind actors, targets, windows, and success criteria expressed against observable `conditions`
+- `conditions` — executable probes (health checks and library-sourced checks)
+- `propositions` and `assertions` — backend-neutral truth claims and their roles
+- declarative objectives that bind actors, targets, windows, and success criteria that refer to invariant or postcondition `assertions`
 - workflow graphs that branch or parallelize declared objectives without embedding runtime probe logic
 
 The SDL carries **no** graded scoring pipeline: the OCR-inherited
@@ -3061,7 +3062,7 @@ Experiment-core task, run, apparatus-context, and study records are separate
 contracts. They may reference SDL scenarios or scenario snapshots, but they are
 not SDL sections.
 
-Backend-specific auto-validation mechanics still live outside the SDL. The runtime may use Wazuh queries, command probes, file checks, or other adapters to determine whether an SDL-declared objective or observable condition has been satisfied. But those probe details are not the language itself.
+Backend-specific auto-validation mechanics still live outside the SDL. The runtime may use Wazuh queries, command probes, file checks, or other adapters to determine whether an SDL-declared objective or assertion has been satisfied. But those probe details are not the language itself.
 
 ## Participant control context
 

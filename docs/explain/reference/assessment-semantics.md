@@ -31,18 +31,99 @@ scoring chain.
 
 ## What the SDL keeps
 
-- **`conditions`** are observable state. They stay a first-class SDL surface.
-  A declared condition compiles to a runtime `evaluation.condition.*` address.
-  After binding, the address is `evaluation.condition.<node>.<condition>`.
-  Compilation reports a binding that is not bound as
-  `evaluation.condition-ref-unbound`. It reports an ambiguous binding as
-  `evaluation.condition-ref-ambiguous`.
-- **`objectives`** are participant intent. They stay first-class. The `success`
-  field of an objective refers **only** to `conditions`. Conditions are
-  observable state, in the horizon, and reproducible. The field never refers
-  to a graded score. Workflow predicates also refer to `conditions`.
+- **`conditions`** declare executable probes. A probe gives a command and an
+  interval, or a library source. A probe result is not a truth claim. A
+  condition can name the proposition that it observes. Each binding on a node
+  compiles to the address `evaluation.condition.<node>.<condition>`. If no
+  condition with that name is declared, compilation reports
+  `evaluation.condition-template-ref-unbound`.
+- **`propositions`** and **`assertions`** state truth claims that do not depend
+  on a backend. A proposition states the claim. An assertion gives the claim a
+  role and a polarity. The roles are `precondition`, `invariant`, and
+  `postcondition`. The outcome is `true`, `false`, `unknown`, or `unsupported`.
+- **`objectives`** are participant intent. The `success.assertions` field of an
+  objective refers only to `invariant` or `postcondition` assertions. It never
+  refers to a probe or a graded score.
   [objective-semantics.md](objective-semantics.md) gives the full semantics of
   objective success.
+- **Workflow predicates** can refer to `precondition` assertions, objectives,
+  and the state of earlier steps. They never refer to a probe or a graded score.
+
+[ADR-079](../../decisions/adrs/adr-079-backend-neutral-proposition-and-truth-semantics.md)
+separates probes from truth claims. The formal rule is
+{download}`specs/formal/objectives/declarative-objective-semantics.md <../../../specs/formal/objectives/declarative-objective-semantics.md>`.
+
+### Example
+
+This extract is from
+{download}`reconciliation-demo-v2.sdl.yaml <../../../examples/scenarios/reconciliation-demo-v2.sdl.yaml>`.
+The two assertions use one proposition in different roles. The workflow branch
+uses the precondition. The objective uses the postcondition.
+
+```yaml
+assertions:
+  health:
+    proposition: health
+    role: postcondition
+    polarity: positive
+  pre-health:
+    proposition: health
+    role: precondition
+    polarity: positive
+
+workflows:
+  flow:
+    description: primary
+    start: branch
+    steps:
+      branch:
+        type: decision
+        when:
+          assertions:
+            - pre-health
+        then: finish
+        else: finish
+      finish:
+        type: end
+
+objectives:
+  initial:
+    owner: blue
+    success:
+      assertions:
+        - health
+    window:
+      scripts:
+        - timeline
+      events:
+        - kickoff
+      workflows:
+        - flow
+      steps:
+        - flow.branch
+```
+
+The scenario also declares a condition with the name `health`. That condition
+does not name a proposition. Thus, its result is not evidence for either
+assertion.
+
+### Migrate from `conditions`
+
+The parser rejects the earlier `conditions` field in these locations:
+
+| Rejected field | Diagnostic |
+| --- | --- |
+| `success.conditions` in an objective | `objective success.conditions cannot state backend-neutral truth; declare propositions and assertions, then reference success.assertions` |
+| `conditions` in a workflow predicate | `workflow predicate conditions cannot state backend-neutral truth; reference precondition assertions` |
+
+The Python parser and the `sdl_diagnostics` MCP tool show this text. The
+`raes semantic` commands show the code `sdl.model.invalid` without this text.
+With `--output json`, the `address` field gives the location of the object that
+contains the rejected field.
+
+Declare a proposition for the claim. Then declare an assertion with the correct
+role, and refer to that assertion. To keep the probe, name the proposition in
+the `proposition` field of the condition.
 
 ## Where graded scoring now lives
 
