@@ -118,88 +118,49 @@
     "docs/research/specification-coverage/captures/capture-37102d61ffe88ba5d97f95faee0a4e2efa81b609f30b1a3e00f370bf76c31584/snapshot.json": [
       "API-424"
     ],
-    "implementations/python/packages/raes_conformance/conformance/validators.py": [
+    "implementations/go/conformance/contract.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/__init__.py": [
+    "implementations/go/contract/admission/control_composition.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/_exports.py": [
+    "implementations/go/contract/admission/control_composition_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/bundle.py": [
+    "implementations/go/contract/admission/control_resolution_security.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_applicability.py": [
+    "implementations/go/contract/admission/flow_bindings.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_composition.py": [
+    "implementations/go/contract/admission/control_support_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_composition_v2.py": [
+    "implementations/go/contract/admission/control_models.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_invocation.py": [
+    "implementations/go/contract/admission/flow_models.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_profiles.py": [
+    "implementations/go/contract/admission/control_support.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py": [
+    "implementations/go/contract/admission/control_models_test.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_results.py": [
+    "implementations/go/contract/admission/flow_models_test.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_security_resolution.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_selection.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_support_v2.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_flow_control.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_flow_control_context.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_flow_control_semantics.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_flow_control_validation.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_owner_flow.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_owner_flow_admission.py": [
-      "API-424"
-    ],
-    "implementations/python/packages/raes_contracts/participant_flow_policy_profiles.py": [
-      "API-424"
-    ],
-    "implementations/python/tests/test_issue_1370_ifc_admission.py": [
-      "API-424"
-    ],
-    "implementations/python/tests/test_issue_1370_ifc_profiles.py": [
-      "API-424"
-    ],
-    "implementations/python/tests/test_issue_1370_ifc_runtime.py": [
-      "API-424"
-    ],
-    "tools/generate_contract_schemas.py": [
+    "implementations/tooling/go/cmd/contractgen/main.go": [
       "API-424"
     ],
     "tools/policy/requirement_order.yaml": [
       "API-424"
     ],
-    "implementations/python/pyproject.toml": [
+    "implementations/go/go.mod": [
       "GOV-913"
     ],
-    "implementations/python/uv.lock": [
+    "implementations/go/go.sum": [
       "GOV-913"
     ],
     "docs/requirements/GOV-913/requirement.md": [
@@ -229,40 +190,10 @@
     "docs/research/specification-coverage/captures/capture-56e9c1c939c84e90ca2edebba981a1b33a36bb364c748629a5f13ec9cd296d96/snapshot.json": [
       "API-424"
     ],
-    "implementations/tooling/python/smoke/linux-arm64-cp314.txt": [
+    "implementations/tooling/go/go.mod": [
       "GOV-913"
     ],
-    "implementations/tooling/python/smoke/linux-arm64-cp314.wheelhouse-manifest.json": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp311.txt": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp311.wheelhouse-manifest.json": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp312.txt": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp312.wheelhouse-manifest.json": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp313.txt": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp313.wheelhouse-manifest.json": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp314.txt": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp314.wheelhouse-manifest.json": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/macos-arm64-cp314.txt": [
-      "GOV-913"
-    ],
-    "implementations/tooling/python/smoke/macos-arm64-cp314.wheelhouse-manifest.json": [
+    "implementations/tooling/go/go.sum": [
       "GOV-913"
     ],
     "docs/research/formal-semantic-validation/captures/capture-7c2d72b89e8c354d612d925a006a81b21d52e8cf2e4272f47084e05f292cae53/analysis.json": [

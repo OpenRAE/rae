@@ -24,9 +24,7 @@ A backend must not invent local rollback rules.
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/workflow_compensation.py` (Run declared cleanup work. Wait for its result.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_workflows.py` (Mark required compensation pending.)
-- TESTS → TEST `implementations/python/tests/test_issue_2041_runtime_step_dispatch.py` (Run cleanup work in reverse order. Keep the failure policy.)
+- TESTS → TEST `implementations/go/backend/stub/components_test.go`
 
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (SDL Sections Reference)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/runtime-architecture.md` (SDL Runtime Architecture)
@@ -35,7 +33,8 @@ A backend must not invent local rollback rules.
 - CONSTRAINS → SPEC `specs/formal/workflows/compensation.md` (Workflow Compensation Semantics)
 - CONSTRAINS → SPEC `specs/formal/workflows/README.md` (Workflow Semantics Overview)
 - CONSTRAINS → SPEC `specs/formal/runtime-contracts/workflow-results.md` (Workflow Result Contracts)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Workflow Compensation Validator Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Workflow Compensation Runtime Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Workflow Compensation Runtime Manager Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (Workflow Compensation Control Plane Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/workflows.go`
+- TESTS → TEST `implementations/go/processor/workflows_test.go`

@@ -31,10 +31,11 @@ Scenario authors may need to require that particular data be captured from parti
 - IMPLEMENTS → SPEC `specs/sdl/references.md` (SDL reference semantics for authored evidence requirements)
 - IMPLEMENTS → SPEC `specs/sdl/observability-and-evidence.md` (SDL authored evidence requirement specification)
 - IMPLEMENTS → SPEC `specs/formal/observability-evidence-plane.md` (Formal observability/evidence plane coverage for DSL-124)
-- TESTS → TEST `implementations/python/tests/test_dsl_124_authored_evidence_requirements.py` (DSL-124 authored evidence requirement tests)
+- TESTS → TEST `implementations/go/internal/contract/sdlrules/runtime_inventory_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `337` (Issue 337: Authored Data And Evidence Requirements)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/capture_admission.py` (Compiled authored evidence demand and backend admission)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/capture_dimensions.py` (Shared authored capture dimension projection)
-- TESTS → TEST `implementations/python/tests/test_issue_1237_capture_dimensions.py` (Independent authored demand projection and admission parity)
-- TESTS → TEST `implementations/python/tests/test_issue_1112_capture_admission.py` (Authored evidence demand admission and non-demand boundaries)
-- TESTS → TEST `implementations/python/tests/test_issue_1401_media_type_coherence.py` (Authored required media types reject unprovable encodings)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/evidence.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/capture_inputs.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/capture/capture.go`
+- TESTS → TEST `implementations/go/internal/contract/capture/capture_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/coverage_experiment_evidence_test.go`

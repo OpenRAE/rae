@@ -1031,14 +1031,6 @@
       "positive_test_ref": "implementations/python/tests/test_run_308_concurrent_participant_execution.py::test_runtime_snapshot_publishes_joint_action_and_time_context_records"
     }
   },
-  "sources": {
-    "implementations/python/tests/test_participant_runtime_invariants.py": "cc3b51a5dbf834908f914d574fc855262c980c6c647f6ae1ea653d1f0fbfd0a7",
-    "implementations/python/tests/test_realization_honesty_conformance.py": "b44c9ba690022f53a1a16952e986f553e63f5c98bc81c2a90c96db083c634ac7",
-    "implementations/python/tests/test_run_308_concurrent_participant_execution.py": "6833bfd2e542a4501ac8b436474a9fa5955970ef7446cf5d0284113df7fbfe05",
-    "implementations/python/tests/test_sem_208_participant_behavior.py": "ce83f05c5f7e545648cb3f75449a0f63dc30fc35e0a5d9623ec7616019add9e2",
-    "implementations/python/tests/test_sem_211_participant_action_semantics.py": "813786fd6585e285b479e51947fa01095f3782f36a1ad96c6edc9d9cdb2c3cbe",
-    "implementations/python/tests/test_sem_212_participant_attribution_semantics.py": "d5eb5931f69c6f902b1210fe982356d8c9172b9190cf96f8da8eecd3282a2dbb",
-    "implementations/python/tests/test_sem_215_participant_outcome_interpretation.py": "3610ffe45553f5c94a0dc3a123a6833bbc895bddeccf4856179ced75e9a11e83"
-  },
-  "version": 1
+  "recorded_revision": "52991af161e94e34b32cab009b0b47c5884eed5b",
+  "version": 2
 }

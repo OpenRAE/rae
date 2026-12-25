@@ -24,9 +24,8 @@ Issue #728 replaces a prose-only, internally selected comparison with a frozen e
 - IMPLEMENTS → DOCUMENTATION `docs/research/related-work-comparison/extraction-snapshot-2026-07-13.json` (Revision-pinned primary-source extraction snapshot)
 - IMPLEMENTS → DOCUMENTATION `docs/research/related-work-comparison/protocol-v1.json` (Preregistered related-work comparison protocol)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/sdl/related-work-comparison.md` (Published evidence-bounded related-work comparison)
-- IMPLEMENTS → CODE_FILE `tools/check_related_work_comparison.py` (Offline related-work integrity checker)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/related_work.go`
 - IMPLEMENTS → DOCUMENTATION `docs/research/related-work-comparison/analysis-v1.json` (Recomputed Pareto and sensitivity analysis)
-- TESTS → TEST `implementations/python/tests/test_related_work_comparison.py` (Focused related-work comparison checker tests)
-- TESTS → TEST `noxfile.py` (Canonical verification graph integration)
+- TESTS → TEST `implementations/tooling/go/governance/related_work_bundle_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `728` (Issue #728)
 - IMPLEMENTS → PULL_REQUEST `765` (PR #765)

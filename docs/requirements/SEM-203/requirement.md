@@ -21,12 +21,10 @@ Current state: implemented. Explicit state-machine rules keep workflow meaning t
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/workflow_transitions.py` (Runtime graph control.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/workflow_execution.py` (Dispatch and response acceptance.)
-- TESTS → TEST `implementations/python/tests/test_issue_2041_runtime_step_dispatch.py` (Graph order, shared steps, calls, barriers, and retries.)
+- TESTS → TEST `implementations/go/backend/stub/components_test.go`
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/workflow/semantics.py` (Workflow step state and join rules)
-- TESTS → TEST `implementations/python/tests/test_workflow_join_analysis.py` (Join checks against all paths in small graphs)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/runtimestate/workflow_contract.go`
+- TESTS → TEST `implementations/go/internal/contract/runtimestate/workflow_contract_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (SDL Sections Reference)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/runtime-architecture.md` (SDL Runtime Architecture)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/validation.md` (SDL Semantic Validation)
@@ -35,7 +33,7 @@ Current state: implemented. Explicit state-machine rules keep workflow meaning t
 - CONSTRAINS → ADR `ADR-007` (Lightweight Formal Methods Policy for Semantic Systems)
 - CONSTRAINS → SPEC `specs/formal/workflows/state-machine.md` (Workflow State Machine)
 - CONSTRAINS → SPEC `specs/formal/workflows/README.md` (Workflow Semantics Overview)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Workflow Validator Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Workflow Runtime Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Workflow Runtime Manager Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Workflow Planner Semantics Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`

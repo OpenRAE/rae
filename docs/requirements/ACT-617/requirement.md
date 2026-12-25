@@ -53,12 +53,11 @@ runtime admission refuse that form, so no executable adoption is claimed.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/adrs/adr-110-reusable-mixed-control-policies-and-occurrences.md` (Accepted-on-merge policy/occurrence decision)
 - DOCUMENTS → DOCUMENTATION `docs/migration/reusable-mixed-control.md` (Producer/reader and historical-meaning rules)
 - DOCUMENTS → DOCUMENTATION `docs/research/reusable-mixed-control/cases.md` (Worked cycles and bounded evidence claims)
-- TESTS → TEST `implementations/python/tests/test_issue_1351_mixed_control_design.py` (Bounded abstract-model falsification; not production realization)
 
-- TESTS → TEST `implementations/python/tests/test_issue_1004_apparatus_backend_capabilities.py` (ACT-617 processing-role-trust controller/authority declaration tests)
+- TESTS → TEST `implementations/go/processor/manifest_test.go`
 - DOCUMENTS → GITHUB_ISSUE `794` (Assess and design formal participant I/O control with information-flow and bisimulation semantics)
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-io-control/requirement-disposition.md` (Issue #794 participant information-flow/control requirement disposition)
-- TESTS → TEST `implementations/python/tests/test_act_617_mixed_control.py` (ACT-617 mixed-control authoring, validation, composition, compiler, and fixture tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md#act-617` (ACT-617 lineage mapping, evidence, status, and non-claims)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring input mixed-control schema)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated scenario mixed-control schema)
@@ -67,19 +66,16 @@ runtime admission refuse that form, so no executable adoption is claimed.
 - IMPLEMENTS → GITHUB_ISSUE `251` (Mixed-Control Participant Operation (ACT-617))
 
 - IMPLEMENTS → GITHUB_ISSUE `1363` (Reusable mixed-control authoring; executable adoption not claimed)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/participant_mixed_control_policy.py` (Rev1 reusable-policy and finite-script authoring models)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/participant_mixed_control_vocabulary.py` (Mixed-control vocabulary shared by both forms)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_mixed_control_policy.py` (Rev1 semantic validation)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/_mixed_control_policy.py` (Rev1 compiled children and occurrence-policy projection)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/mixed_control_resources.py` (Compiled rev1 policy children)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/mixed_control_migration.py` (Explicit finite-script conversion)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/mixed_control_admission.py` (Backend-agnostic rev1 planning refusal)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/mixed_control_admission.py` (Reference-runtime rev1 admission and construction refusal)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/migration_mixed.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_mixed_control.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/fragment_ports.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_occurrence.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_policy.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_fold.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_support.go`
 - DOCUMENTS → DOCUMENTATION `docs/migration/mixed-control-finite-script-conversion.md` (Finite-script conversion record)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_mixed_control_authoring.py` (Rev1 authoring, validation, composition and compiler tests)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_schema_parity.py` (Python and published-schema parity for the rev1 shapes)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_mixed_control_migration.py` (Finite-script conversion and bounded legacy differential)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_delivery_and_admission.py` (Rev1 planning, admission and construction refusals)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_language_metadata.py` (Shared mixed-control reference domains for completion and navigation)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_identity_integration.py` (Canonical identity integration across control forms and editor references)
-- TESTS → TEST `implementations/python/tests/test_issue_1363_projection_integration.py` (Canonical semantic-only and runtime authority anchors in both rev1 forms)
+- TESTS → TEST `implementations/go/contract/admission/control_fold_test.go`
+- TESTS → TEST `implementations/go/contract/admission/control_history_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/references.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_models.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`

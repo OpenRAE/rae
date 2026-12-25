@@ -25,8 +25,7 @@ The rules state when an addition stays apparatus-only and when it forms part of 
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_issue_1649_runtime_descendants.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1649_inventory_admission.py`
+- TESTS → TEST `implementations/go/contract/admission/materialization_refusal_test.go`
 
 - IMPLEMENTS → GITHUB_ISSUE `1649` (Reports runtime descendants and refreshes their state.)
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/backend-profile-v1.json`
@@ -36,152 +35,81 @@ The rules state when an addition stays apparatus-only and when it forms part of 
 - IMPLEMENTS → SPEC `specs/sdl/augmentation-scope.md` (Explains author burden. Defines scoped permission, pure preparation, and the refusal contract.)
 - IMPLEMENTS → SPEC `contracts/provenance/sdl-lineage-ledger-v2.json` (Registers native lineage for the author scope field.)
 - IMPLEMENTS → SPEC `contracts/schemas/plans/backend-augmentation-scope-v1.json` (Defines prospective SDL within bounds and references to requirements and impacts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/augmentation_scope.py` (Keeps scope policy independent and open by default. Intersects namespaces.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/augmentation_preparation.py` (Bounds prospective effects. Binds source, operation, predecessor, and producer.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/plan_effects.py` (Keeps prospective materialization effectful, even if its operations are empty.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/augmentation.py` (Defines a producer protocol that only reads and an adapter for neutral carriers.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/scenario.py` (Shares a policy carrier across author, instantiated, and descriptive forms.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_composition_provenance.py` (Shares how semantic pointers are rewritten within namespaces.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_language_metadata.py` (Supplies completion fields for author scope.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_expand.py` (Keeps imported policy restrictions intact during expansion.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_core.py` (Checks scope admission while validating source.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/prospective_content.py` (Applies ordinary SDL semantic admission. Does not fabricate an attestation.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_augmentation.py` (Keeps import restrictions and native list identities through composition.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/observation_scope.py` (Keeps ownership of native semantic addresses across declarations in namespaces.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_evidence_requirements.py` (Resolves author scope and import provenance before execution.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/augmentation_admission.py` (Covers all shared effects and scoped refusals. Reconciles actual and prospective results.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_augmentation.py` (Checks invocation admission without effects. Reports operator diagnostics without values.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/manager_augmentation.py` (Checks all active producers before the first phase that materializes anything.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_augmentation_scope.py` (Tests omission, explicit policy, and scoped exceptions. Keeps module and list identities.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_scope_admission.py` (Tests binding, all effects, impacts, native identity, bounds, and ordinary realization.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_scope_runtime.py` (Tests refusal before mutation. Covers later phases, observation hooks, actual effects, and enforcement for detached plans.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_scope_contracts.py` (Defines closed wire schemas. Limits conformance claims to structure.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_scope_durability.py` (Tests named evidence refusal and shared apparatus. Covers restart without replay.)
-- TESTS → TEST `implementations/python/tests/test_issue_1242_review_regressions.py` (Keeps canonical negotiation authority. Covers advisory diagnostics, cumulative phase ownership, and protected predecessor reads.)
-- TESTS → TEST `implementations/python/tests/test_sdl_catalog_parity.py` (Checks the scope field and agreement on section counts.)
-- TESTS → TEST `implementations/python/tests/test_sdl_lineage.py` (Checks that augmentation scope covers the exact registered subjects.)
-- TESTS → TEST `implementations/python/tests/test_issue_1238_development_container.py` (Checks the whole checkout. Keeps independent platform-refusal cases in coverage.)
-- TESTS → TEST `implementations/python/tests/test_issue_1092_control_plane_crash_consistency.py` (Checks the whole checkout. Keeps runtime ownership checks across processes in the integration lane.)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/augmentation_preparation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/references.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_references.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/import_policies.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/safe_state.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_evidence.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
+- TESTS → TEST `implementations/go/contract/admission/augmentation_preparation_test.go`
+- TESTS → TEST `implementations/go/processor/planning/materialization_test.go`
+- TESTS → TEST `implementations/go/contract/admission/materialization_composition_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/sdl_catalog_parity_reference_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/sdl_lineage_reference_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/tooling_cases_test.go`
+- TESTS → TEST `implementations/tooling/go/bootstrap/bootstrap_test.go`
 - IMPLEMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/bundles/retest-v24.json` (Replays against the bound source. Keeps prior captures and claim limits intact.)
 - IMPLEMENTS → DOCUMENTATION `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1242-v24.json` (Runs the retained corpus against the integrated scope code.)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/schema_factoring.py` (Shares local schema rules without loss and within the publication budget.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_schema_publication_size.py` (Checks schema size, exact expansion, and reference scope. Keeps schemas self-contained.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/image_provenance.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_application.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_container.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_database.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_datastore_partitions.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_directory_identity.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_dns.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_environment.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_filesystem.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_forwarding_agent.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_identity.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_mail_service/_elements.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_platform_application_content.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_resource_limits.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_security_monitoring/_models.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_service_units.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_ssh_server.py` (Shares the schema rules that state when to leave out protected materialization content.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_application_values.py` (Tests that materialization schemas agree. Checks the integrity of admitted planner projections.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_schema_omissions.py` (Tests that materialization schemas agree. Checks the integrity of admitted planner projections.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_planner_inventory.py` (Tests that materialization schemas agree. Checks the integrity of admitted planner projections.)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_images.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_database.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_datastore.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_dns.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_forwarding.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_commands.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_runtime.go`
+- TESTS → TEST `implementations/go/processor/realization/projection_test.go`
+- TESTS → TEST `implementations/go/processor/planning/regeneration_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/artifact-requirements/artifact-requirement-v1.json` (Shares the native omission invariants across all SDL carriers.)
 - IMPLEMENTS → SPEC `contracts/schemas/satisfiability/scenario-satisfiability-evidence-v1.json` (Shares the native omission invariants across all SDL carriers.)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-snapshot-v1.json` (Shares the native omission invariants across all SDL carriers.)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Shares the native omission invariants across all SDL carriers.)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (Shares the native omission invariants across all SDL carriers.)
 
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_evidence.py` (Keeps the preceding progressive evidence release frozen as history. Does not execute it.)
-- TESTS → TEST `implementations/python/tests/test_participant_concurrent_batch_reservations.py` (Keeps archive references within the full field set owned by the runtime.)
-- TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py` (Keeps historical evidence intact. Rejects current source captures that are stale.)
+- TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md` (ADR-066 Observability evidence plane separation)
 - IMPLEMENTS → SPEC `specs/formal/observability-evidence-plane.md` (Formal observability/evidence plane specification)
 - IMPLEMENTS → DOCUMENTATION `specs/sdl/observability-and-evidence.md` (SDL observability and evidence authoring catalog)
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-run-v1.json` (experiment-run-v1 SEM-225 augmentation disclosure schema)
-- TESTS → TEST `implementations/python/tests/test_sem_225_augmentation_semantics.py` (SEM-225 augmentation disclosure semantics regression tests)
+- TESTS → TEST `implementations/go/contract/admission/run_joins_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1241` (Carries an attestation in valid SDL after materialization.)
 - IMPLEMENTS → SPEC `specs/sdl/materialization-attestation.md` (Defines the full contract for disclosure in the world, provenance, and archives.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/materialization.py` (Defines a closed descriptive phase with ordinary SDL admission.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/materialization_origins.py` (Keeps native member identity and reports origin differences without values.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/materialization_admission.py` (Binds source and operation to the full inventory within its scope.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_materialization.py` (Checks original authority before admitting a negotiated result and protected archive.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_operations/run_artifacts.py` (Keeps protected SDL bytes immutable and checks reproducibility records.)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/materialized-scenario-v1.json` (Defines portable descriptive SDL shape and semantic invariants.)
 - IMPLEMENTS → SPEC `contracts/schemas/plans/backend-materialization-attestation-v1.json` (Defines the contract for negotiated backend submission.)
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/materialization-archive-record-v1.json` (Keeps a distinct archive reference bound to bytes.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialized_sdl.py` (Covers parsing, phases, compilation, canonical identity, and redaction.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_origins.py` (Tests qualified sources, member origins, wrappers, and rewritten files.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_runtime.py` (Tests runtime delivery, inventory within scope, replicas, and original authority.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_inventory.py` (Tests sparse native inventory and bounds on its size.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_archive.py` (Tests real protected bytes and immutable identities. Refuses symlinks.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_artifacts.py` (Tests joins between runs and archives. Keeps visibility and evidence obligations unchanged.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_durability.py` (Tests restart and cleanup after failure. Does not replay materialization.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_schemas.py` (Publishes closed schemas with qualified identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/materialization_provenance.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/materialization_attestation.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/snapshot_budget_validation.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/materialization.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/materialization.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_inspection_plans.py` (Tests how materialization is delivered and checks its boundaries.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_context.py` (Tests how materialization is delivered and checks its boundaries.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_materialization_snapshot.py` (Tests how materialization is delivered and checks its boundaries.)
-- TESTS → TEST `implementations/python/tests/test_issue_1241_policy_ownership.py` (Tests how materialization is delivered and checks its boundaries.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/__init__.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_mapping_key_analyzer.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_scenario_instantiation.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_transformation_portable.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_yaml_loader.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/canonical.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/formatting.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/instantiate.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/parser.py` (Covers the closed descriptive SDL phase. Includes parsing, rendering, and semantic identity.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_stubs/manifest.py` (Keeps unsupported attestation contracts out of the stub declaration.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/validators.py` (States that checks of materialization contracts establish structure only.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/associated_artifacts.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/associated_artifacts.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/__init__.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/_exports.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/artifact_transformations.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/associated_artifacts.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/schema_contributions.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/experiment_artifacts.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/experiment_disclosure.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/experiment_references.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/experiment_run.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/realization_plans.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/schema_constraints.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/schema_contributions.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/schema_invariants.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/manifest_authority.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/plan_projection.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/planning.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/runtime_state.py` (Links an attestation with its source, plan, result, and archive through the same neutral contracts.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/__init__.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/pipeline.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/runtime_model.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/__init__.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/core.py` (Covers how descriptive SDL is compiled, how inventory is scoped, and how plan provenance is authenticated.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_calls.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_effect_transitions.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_input_contracts.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_observation_calls.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_realization_authority.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/backend_snapshot_contracts.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_configuration.py` (Defines typed archive ownership with a runtime configuration that is compatible.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_api_models.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_execution.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_plan_authorization.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_store_snapshots.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/interaction.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/manager_plan_admission.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/participant_action_validation.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/participant_execution_control.py` (Checks whether an attestation may be admitted. Keeps execution isolated and keeps durable references under runtime ownership.)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Tests how materialization is delivered and checks its boundaries.)
-- TESTS → TEST `implementations/python/tests/test_formal_semantic_validation.py` (Replays retained research claims against the bound source.)
-- TESTS → TEST `implementations/python/tests/test_specification_coverage.py` (Replays retained research claims against the bound source.)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/interaction_dispatch.py` (Keeps phase augmentation authority and materialization results intact.)
-
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/artifact_bytes.py` (Checks artifact size and checksum through bounded reads.)
+- TESTS → TEST `implementations/go/contract/admission/materialization_reference_test.go`
+- TESTS → TEST `implementations/go/contract/admission/materialization_collection_projection_test.go`
+- TESTS → TEST `implementations/go/contract/admission/materialization_models_test.go`
+- TESTS → TEST `implementations/go/contract/admission/associated_public_test.go`
+- TESTS → TEST `implementations/go/contract/admission/associated_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/materialization_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/materialization_archive.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/materialization_execution.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/materialization.go`
+- TESTS → TEST `implementations/go/contract/admission/materialization_execution_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/source/keys.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/transformation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/synthesis.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/snapshot.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiate.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/capability_authority.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/manifest_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/contract.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/associated.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/run_joins.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/observability.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/validation/sdl_construction.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/experiment_local.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/projection_budget.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/plan_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/runtimestate/shared.go`
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_boundary_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`

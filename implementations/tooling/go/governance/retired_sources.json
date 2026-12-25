@@ -1,0 +1,182 @@
+{
+  "schema": "raes-retired-sources/v1",
+  "repository": "https://github.com/OpenRAE/sdl",
+  "revision": "456687cb4aee353587a8d81eb16dcd6d6c416e8f",
+  "files": {
+    "implementations/python/packages/raes/language_service.py": {
+      "sha256": "b2e80384d87594dc0f45028b69328c01b219762e1c779841e4304a66691754ef"
+    },
+    "implementations/python/packages/raes/parser.py": {
+      "sha256": "9188d7adb1aafcd00900ad9d84704c920ee300e6d2f0f55a1b50cf4a6a7bd61f"
+    },
+    "implementations/python/packages/raes_mcp/tools/completeness.py": {
+      "sha256": "c24f69a8980227cc3f8b3c855040a82aa1c0452766bd663b30e99c5c1d1777a7"
+    },
+    "implementations/python/tests/test_participant_runtime_invariants.py": {
+      "sha256": "cc3b51a5dbf834908f914d574fc855262c980c6c647f6ae1ea653d1f0fbfd0a7",
+      "tests": [
+        "test_order_discipline_accepts_supported_order_claim_strengths",
+        "test_order_discipline_rejects_wall_clock_causality"
+      ]
+    },
+    "implementations/python/tests/test_realization_honesty_conformance.py": {
+      "sha256": "b44c9ba690022f53a1a16952e986f553e63f5c98bc81c2a90c96db083c634ac7",
+      "tests": [
+        "test_constructive_envelope_runs_positive_and_negative_honesty_probes",
+        "test_only_native_live_can_support_native_conformance"
+      ]
+    },
+    "implementations/python/tests/test_run_308_concurrent_participant_execution.py": {
+      "sha256": "6833bfd2e542a4501ac8b436474a9fa5955970ef7446cf5d0284113df7fbfe05",
+      "tests": [
+        "test_joint_action_record_contract_rejects_unordered_conflicting_writes",
+        "test_runtime_snapshot_publishes_joint_action_and_time_context_records"
+      ]
+    },
+    "implementations/python/tests/test_sdl_parser.py": {
+      "sha256": "17ac95927f8bc6c4a488cfe3f93c52641602eddbb17db0b8996ee272a0669697"
+    },
+    "implementations/python/tests/test_sem_208_participant_behavior.py": {
+      "sha256": "ce83f05c5f7e545648cb3f75449a0f63dc30fc35e0a5d9623ec7616019add9e2",
+      "tests": [
+        "test_hidden_truth_cannot_be_observed_without_explicit_disclosure_rule",
+        "test_hidden_truth_disclosure_is_separate_from_observable_projection"
+      ]
+    },
+    "implementations/python/tests/test_sem_211_participant_action_semantics.py": {
+      "sha256": "813786fd6585e285b479e51947fa01095f3782f36a1ad96c6edc9d9cdb2c3cbe",
+      "tests": [
+        "test_action_contract_declares_sem_211_classes_and_compiles_them",
+        "test_action_result_rejects_success_when_preconditions_are_unresolved"
+      ]
+    },
+    "implementations/python/tests/test_sem_212_participant_attribution_semantics.py": {
+      "sha256": "d5eb5931f69c6f902b1210fe982356d8c9172b9190cf96f8da8eecd3282a2dbb",
+      "tests": [
+        "test_attribution_edge_round_trips_on_terminal_observation",
+        "test_timestamp_adjacency_cannot_be_reported_as_strong_causality"
+      ]
+    },
+    "implementations/python/tests/test_sem_215_participant_outcome_interpretation.py": {
+      "sha256": "3610ffe45553f5c94a0dc3a123a6833bbc895bddeccf4856179ced75e9a11e83",
+      "tests": [
+        "test_local_action_success_does_not_imply_objective_success_without_rule_record",
+        "test_outcome_interpretation_rule_parses_and_compiles_explicit_layers"
+      ]
+    },
+    "implementations/tooling/python/pyproject.toml": {
+      "sha256": "ff581cec2ca6dad638fd941f34b65f8b83e3b2bb8a6c3c41e961dec5fee423d4"
+    },
+    "implementations/tooling/python/uv.lock": {
+      "sha256": "b6c33a858e2c616ae59994fe5c0eb7d753d26027741a99c7eb5d47d25a2ffbae"
+    },
+    "tools/__init__.py": {
+      "sha256": "184f319485482dce38c05147e9e8d788a5bf76141810f867cdf40022dbc78621"
+    },
+    "tools/bounded_tool_process.py": {
+      "sha256": "ad753d8de6e38e4751ee923d0e965a6f2791954833273cb3e768076c0749ae6e"
+    },
+    "tools/check_participant_opacity_proof.py": {
+      "sha256": "bb67ce4ea6d7afc2fb757cde706b3ca66a25821f8c2c87a5eccd9b92a3ec1039"
+    },
+    "tools/check_tooling_artifact_policy.py": {
+      "sha256": "c9fb7ea354ee90b90325288398f57c4bd85a638a384a7bf775de27a458a26dd6"
+    },
+    "tools/debian_tree_decoder.py": {
+      "sha256": "53fa0cc7d898d1447953e5249b26c8c2b5dcfebd816c16703280f51960e7d192"
+    },
+    "tools/direct_launch.py": {
+      "sha256": "c395271ef487d339c1c7790c11b0ac9c095512e50b8bcbf609a956c287cc5609"
+    },
+    "tools/generate_python_closures.py": {
+      "sha256": "09905479490ca23c8154c5663427b2fd584b6db223cc3f52af9459e0683473bc"
+    },
+    "tools/generate_python_closures_locks.py": {
+      "sha256": "df987183cad31d126bf25e7eee2ea70b5bef0662d208db681d2482822fa47a59"
+    },
+    "tools/isabelle_sandbox.py": {
+      "sha256": "bb0babaaac2a3df6cfeef3918f751258bb32547b95842420e368d7fe4766fd50"
+    },
+    "tools/isabelle_tool.py": {
+      "sha256": "2d8d506fe0455ba1936557ecf655bfc12e0fdd825d400481cdcbbc85bd609bd8"
+    },
+    "tools/maintained_client_acquisition.py": {
+      "sha256": "0d475390312238b67eec7937c227e92d0d9bd19e9b835861397888e766f5962f"
+    },
+    "tools/policy/checker_cli.py": {
+      "sha256": "b1c551da85f2a4b6ad1e589b95267192583f8bb0d83bc2c21204dfdf030e9b0e"
+    },
+    "tools/policy/common.py": {
+      "sha256": "2bfead091877ce380066a588c5905b56d338fadfbf4a449702fa2069c2057a05"
+    },
+    "tools/python_closure_profiles.py": {
+      "sha256": "d01f7754261377c2f3039ff64a5985984129d4abf2e4814e7c54ca827de24135"
+    },
+    "tools/tooling_artifact_policy_actions.py": {
+      "sha256": "7985a8593ca32367a59acea970dc89da8a7248e5ad8151e68c3218aae351f4fd"
+    },
+    "tools/tooling_artifact_policy_artifacts.py": {
+      "sha256": "a919fd2a7099f4e8f8a8b9c7c4ab51320f997141cae8becfe2cf322c5634983b"
+    },
+    "tools/tooling_artifact_policy_common.py": {
+      "sha256": "d48a6e3ba516fa63154a088073f0208437e0152ac051fa38a7cd59e0acea3481"
+    },
+    "tools/tooling_artifact_policy_container.py": {
+      "sha256": "b801d97686ee62b5a4eee8ee9795ddc829a05729db424e145a1fa6939776f5a0"
+    },
+    "tools/tooling_artifact_policy_devcontainer.py": {
+      "sha256": "533855017ce96926d9a54302734d1ff8107676613f64557a2573a772f0527e69"
+    },
+    "tools/tooling_artifact_policy_discovery.py": {
+      "sha256": "fbeb7b3e44c59204474c2276d83eab50da747735c6d218c0b767d7d38c1b2b17"
+    },
+    "tools/tooling_artifact_policy_oci.py": {
+      "sha256": "3329f6be2e98ecefa1c42e8c5d1cbbb1c7edcd48c207a3b2233708a96a8f2c75"
+    },
+    "tools/tooling_artifact_policy_python.py": {
+      "sha256": "9d4dacccba94df4484d0e4a600eaeca09369ed4a42561c773953f41d0c3c1d63"
+    },
+    "tools/tooling_artifact_policy_python_profiles.py": {
+      "sha256": "038af7074defb9db996774d09c650dec8fe4913b99398f0744c544dc05667175"
+    },
+    "tools/tooling_artifact_policy_selectors.py": {
+      "sha256": "226ab2f01c1388b79f19d767b002a21c190241e4f7a9578389ff89e11a6b14ba"
+    },
+    "tools/tooling_artifact_selection.py": {
+      "sha256": "246b97eaad601624a07e1bf7d85978a87ad2492fe35484b30ee330fa84915191"
+    },
+    "tools/tooling_installed_tree.py": {
+      "sha256": "8fe889529e5f00810a1ee41edeb85965a5c054ab8a0cc99ae6f46fec9fd54c38"
+    },
+    "tools/tooling_oci_selection.py": {
+      "sha256": "1ef00a78561ce2c1acb09cc3ad217fe958e525fdd6b20ed11d1cc44adca22a05"
+    },
+    "tools/tooling_policy_gate.py": {
+      "sha256": "796715caf1ad1ae568c491f9a52a4b0243417a685bab759b37608c8c3b5f7bab"
+    },
+    "tools/verified_tool_installation.py": {
+      "sha256": "68b71d1ee8d792214ce297a9be0288fadf79c949c7afbc471fe4df4ed40d43b0"
+    },
+    "tools/verified_tree_archive.py": {
+      "sha256": "03450ba6e1c003843c799ff7ffca3e8a6f205cea6b8f8bb4b6918ec240a312a2"
+    },
+    "tools/verified_tree_installation.py": {
+      "sha256": "319fd7395a15f14eb4d3d0a5f293fb7cf5c4510be15de80d742b130edccc583c"
+    },
+    "tools/verified_tree_manifest.py": {
+      "sha256": "7cebb1521da97f5cfa361f4b100b2d23d57bcfd4b7f63ad176994b7454428894"
+    },
+    "tools/verified_tree_validation.py": {
+      "sha256": "0dce81db1679b5c38401f144ec92446c0b8c5530822bac8f15da95f08741a2fb"
+    }
+  },
+  "directories": {
+    "implementations/python/packages": "f4879db89be7662d541aebb7520cf2112ed68cd1",
+    "implementations/python/packages/raes": "8e9e28f2b8021a24da30bc6ef48d19ec6c20ecca",
+    "implementations/python/packages/raes_cli": "a2900ab9bf0c84242fcec97d6921bd682c24e471",
+    "implementations/python/packages/raes_contracts": "4644cd23d8750568e08a53bcab6975451e62f31d",
+    "implementations/python/packages/raes_mcp": "24a153d80f247be50136905a84eb5ec4638f7e6b",
+    "implementations/python/packages/raes_mcp/tools": "73b675b74c0bb050624e9abc334973ba57658dac",
+    "implementations/python/packages/raes_processor": "c242516041b7cf2cdf43cb30f114fa4b2911e189"
+  }
+}

@@ -22,4 +22,5 @@ Requirement inventory expansion. Benchmarking and analysis require first-class g
 ## Traceability
 
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-study-v1.json` (Published experiment study schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract schema and fixture tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`

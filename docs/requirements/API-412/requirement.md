@@ -21,9 +21,10 @@ Current state: implemented. Processor manifests now publish a processor-specific
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `tools/generate_contract_schemas.py` (Schema generation routing for processor manifest)
-- TESTS → TEST `implementations/python/tests/test_processor_manifest.py` (Processor manifest unit tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Contract schema bundle and closed-world tests)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/contractgen/main.go`
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → DOCUMENTATION `contracts/schemas/README.md` (Published Contract Schemas Overview)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/runtime-architecture.md` (SDL Runtime Architecture)
 - CONSTRAINS → SPEC `contracts/schemas/processor-manifest/processor-manifest-v2.json` (Processor Manifest Schema v2)

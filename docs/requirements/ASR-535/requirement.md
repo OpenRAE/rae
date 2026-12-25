@@ -21,39 +21,27 @@ ADR-081 governs relation discipline and current tests provide bounded evidence, 
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_issue_965_participant_opacity_backend.py` (Backend participant-opacity assurance tests)
 - IMPLEMENTS → GITHUB_ISSUE `965` (Declare and validate backend participant-opacity realization)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_opacity_probes.py` (Bounded backend participant-opacity conformance runner)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_opacity_execution.py` (Runner-owned participant-opacity probe execution and measurement)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_opacity_projection.py` (Participant-opacity transcript projection, normal form, and ownership derivation)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_opacity_types.py` (Participant-opacity probe vocabulary and harness protocol)
 - DOCUMENTS → GITHUB_ISSUE `800` (ASR-535 — Participant Information-Flow And Relation Assurance)
 - DOCUMENTS → GITHUB_ISSUE `794` (Assess and design formal participant I/O control with information-flow and bisimulation semantics)
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-io-control/requirement-disposition.md` (Issue #794 participant information-flow/control requirement disposition)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py` (ASR-535 participant-policy probe judging and reporting)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_policy_execution.py` (ASR-535 runner-owned probe execution and measurement)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/participant_policy_types.py` (ASR-535 participant-policy probe vocabulary and claim binding)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/report.py` (ASR-535 catalog-bound case claim records and report validation seam)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/diagnostics.py` (ASR-535 shared conformance diagnostic sanitization)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/target.py` (ASR-535 participant-policy harness seam on the target conformance runner)
-- TESTS → TEST `implementations/python/tests/test_asr_535_participant_flow_assurance.py` (ASR-535 participant information-flow assurance tests)
-- TESTS → TEST `implementations/python/tests/asr535_policy_probe_harness.py` (ASR-535 honest and adversarial participant-policy probe harnesses)
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/text.go`
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/backend-conformance.md` (ASR-535 participant-policy probe seam, coverage rule, and nonclaims)
 - IMPLEMENTS → GITHUB_ISSUE `800` (ASR-535 — Participant Information-Flow And Relation Assurance)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (ASR-535 adopted lineage, delivery status, evidence, and explicit nonclaims)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#961` (Implement bounded participant-opacity profiles and falsification)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#962` (Model-check finite participant-opacity profiles)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#965` (Declare and validate backend participant-opacity realization)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/validators.py` (Participant-opacity conformance validation integration)
-- TESTS → TEST `implementations/python/tests/test_issue_961_participant_opacity.py` (Bounded participant-opacity assurance integration tests)
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/contract.go`
+- TESTS → TEST `implementations/go/processor/analysis/opacity_profile_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `961` (Implement bounded participant-opacity profiles and falsification)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/participant_opacity/_model_check.py` (Explicit-state participant-opacity model checker)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/opacity_model.go`
 - IMPLEMENTS → SPEC `contracts/schemas/formal-analysis/participant-opacity-model-check-evidence-v1.json` (Participant-opacity model-check evidence contract)
-- TESTS → TEST `implementations/python/tests/test_issue_962_participant_opacity_model_check.py` (Finite participant-opacity model-check tests)
+- TESTS → TEST `implementations/go/cmd/researchobserve/behavioral_claims_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `962` (Issue #962 finite participant-opacity model checking)
 - IMPLEMENTS → GITHUB_ISSUE `963` (Prove participant-opacity relation theorems under declared assumptions)
 - IMPLEMENTS → PROOF `specs/formal/participant-semantics/isabelle/Participant_Opacity.thy` (Kernel-checked participant-opacity theorem)
-- TESTS → TEST `implementations/python/tests/test_issue_963_participant_opacity_proof.py` (Issue 963 participant-opacity proof integration tests)
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/proof_test.go`
 - VERIFIES → PROOF `specs/formal/participant-semantics/participant-opacity-proof-evidence.json` (Participant-opacity proof evidence record)
 - IMPLEMENTS → GITHUB_ISSUE `1109` (Make the offline Isabelle sandbox portable on Ubuntu)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1109-asr-535-isabelle-sandbox-portability.md` (Pinned proof-runtime allowlist decision)
@@ -63,21 +51,20 @@ ADR-081 governs relation discipline and current tests provide bounded evidence, 
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/behavioral-relation-profile-v1.json` (behavioral-relation-profile-v1 published schema)
 
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#973` (Bounded negative relation evidence with explicit nonclaims)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_corpus.py` (Measured decisions and independent witness admission)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_witnesses.py` (Measured decisions and independent witness admission)
-- TESTS → TEST `implementations/python/tests/test_issue_973_crossing_corpus.py` (False witness, claim promotion, source and artifact drift rejection)
-- TESTS → TEST `implementations/python/tests/test_issue_973_crossing_witnesses.py` (False witness, claim promotion, source and artifact drift rejection)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/machine.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/formula.go`
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/machine_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/witness_test.go`
 
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check.py` (Issue 974 exact finite model-check evidence; no runtime-realization claim)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check_evidence.py` (Complete carrier, model, projection, source and model-check claim joins)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/result.go`
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-machine-check.md` (Finite relation boundary, security and data flows)
-- TESTS → TEST `implementations/python/tests/test_issue_974_machine_check.py` (Incomplete carriers, source drift, mutation false acceptance and claim promotion are refused)
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/mcrl2_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#974` (Machine-check finite participant-crossing bisimulation)
-- IMPLEMENTS → CODE_FILE `tools/check_participant_opacity_proof.py` (Exact shared tooling-validator and schema provenance for the existing proof axis)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/toolchain.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/claims.go`
 
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#975` (Fresh bounded measurement and separate review authority)
 
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#976` (Reproduced finite model-check publication with explicit nonclaims)
 - IMPLEMENTS → DOCUMENTATION `specs/formal/assurance-fulfillment.yaml` (FM3 participant-semantics fulfillment with the finite model-check artifacts)
 - IMPLEMENTS → SPEC `contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json` (Assessment evidence without profile promotion)
-- TESTS → TEST `implementations/python/tests/test_issue_976_evidence_identity.py` (Retained evidence stays admissible across apparatus changes and refuses subject changes)

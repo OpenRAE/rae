@@ -24,10 +24,6 @@ func TestExampleLibraryCLIReference(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter != "" && !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
 	observer, digest := buildCompletenessCLIObserver(t, repoRoot)
 	t.Setenv("PATH", t.TempDir())
 	base := []string{"--tool", exampleCLITool, "--observer-path", observer, "--observer-sha256", digest}
@@ -40,7 +36,7 @@ func TestExampleLibraryCLIReference(t *testing.T) {
 		{name: "rejected-json", root: t.TempDir(), option: "--json", rule: "example-library-missing", path: exampleCLICatalog, text: missing},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			exampleCheckCLI(t, base, repoRoot, interpreter, test.root, test.option, exampleCLIExpectation{test.rule, test.path, test.text, 1})
+			exampleCheckCLI(t, base, test.root, test.option, exampleCLIExpectation{test.rule, test.path, test.text, 1})
 		})
 	}
 }
@@ -50,52 +46,43 @@ func TestExampleLibraryCLIReferenceRegressions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter != "" && !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
 	observer, digest := buildCompletenessCLIObserver(t, repoRoot)
 	t.Setenv("PATH", t.TempDir())
 	base := []string{"--tool", exampleCLITool, "--observer-path", observer, "--observer-sha256", digest}
 	for _, test := range []struct {
 		name, path, old, new, rule, message string
-		compareLive                         bool
 	}{
-		{"wrong-requirement", exampleCLICatalog, "requirement_refs: [AUT-806]\n", "requirement_refs: [OTHER-001]\n", "requirement-ref", "requirement_refs must include AUT-806", true},
-		{"pattern-surface-mismatch", exampleCLIPattern, "surface: scenario\n", "surface: workflow\n", "pattern-surface", "pattern surface must match catalog surface 'scenario'; got 'workflow'", true},
-		{"missing-validation", exampleCLIScenario, "\nvalidation:\n", "\nunused_validation:\n", "template-field", "missing required template field: validation", true},
-		{"empty-validation", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: []\nunused_validation:\n", "template-validation", exampleCLIValidation, false},
-		{"validation-not-a-list", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: validate-input\nunused_validation:\n", "template-validation", exampleCLIValidation, false},
-		{"validation-step-not-a-mapping", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: [validate-input]\nunused_validation:\n", "template-validation", exampleCLIValidation, false},
-		{"missing-expected", exampleCLIScenario, "    expected: Exits 0", "    unchecked: Exits 0", "template-validation", exampleCLIValidation, false},
-		{"blank-command", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: [{command: '  ', expected: 'exits 0'}]\nunused_validation:\n", "template-validation", exampleCLIValidation, false},
-		{"invalid-interval", exampleCLIScenario, "      interval: 30\n", "      interval: '0o36'\n", "template-body", "interval must be an integer", true},
-		{"sdl-duplicate-key", exampleCLIScenario, exampleCLIScenarioName, exampleCLIScenarioName + exampleCLIScenarioName, "parse", "sdl.mapping_key_conflict", true},
-		{"sdl-merge-key", exampleCLIScenario, exampleCLIScenarioName, "  <<: {name: hidden}\n" + exampleCLIScenarioName, "parse", "sdl.noncanonical_merge", false},
-		{"sdl-explicit-tag", exampleCLIScenario, exampleCLIScenarioName, "  name: !!str library-scenario-template\n", "parse", "Explicit YAML tags", false},
-		{"experiment-duplicate-key", exampleCLIExperiment, "  title: Seeded run plan\n", "  title: Seeded run plan\n  title: Second title\n", "parse", "", false},
-		{"experiment-alias", exampleCLIExperiment, "  title: Seeded run plan\n  description: Ten seeded runs of one task with sequential turns and a fixed step limit.\n", "  title: &text Seeded run plan\n  description: *text\n", "parse", "", false},
-		{"experiment-merge-key", exampleCLIExperiment, "      turn_order: sequential\n", "      <<: {turn_order: sequential}\n", "parse", "", false},
-		{"experiment-invalid-date", exampleCLIExperiment, "  title: Seeded run plan\n", "  title: 2026-02-30\n", "parse", "", false},
-		{"experiment-missing-task-ref", exampleCLIExperiment, "  task_ref:\n", "  unrelated:\n", "template-body", "template body is not a valid experiment-authoring-input-v1 document", true},
-		{"worked-path-traversal", exampleCLICatalog, exampleCLIWorkedPath, "        path: ../worked.sdl.yaml\n", "path", "path must be repo-relative: ../worked.sdl.yaml", true},
-		{"worked-path-missing", exampleCLICatalog, exampleCLIWorkedPath, "        path: examples/missing.sdl.yaml\n", "path-missing", "referenced path does not exist: examples/missing.sdl.yaml", false},
-		{"worked-undeclared-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, stories]\n", "entry-sections", "sdl_sections of entry 'cross-backend-minimal' lists sections absent from the validated SDL: ['stories']", true},
-		{"worked-duplicate-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, nodes]\n", "entry-sections", "sdl_sections must be a non-empty list of distinct names", false},
-		{"worked-invalid-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, tasks]\n", "entry-sections", "sdl_sections names values that are not SDL sections: ['tasks']", false},
-		{"experiment-contract-on-worked", exampleCLICatalog, exampleCLIWorkedPath, exampleCLIWorkedPath + "        contract: experiment-authoring-input-v1\n", "entry-contract", ".contract must be one of ['sdl-yaml/v1']", false},
-		{"worked-advisory", exampleCLIWorked, "    resources:\n      ram: 1 GiB\n      cpu: 1\n", "", "worked-example-advisory", "worked example produced advisories: Node 'workload' is compute without 'resources'", true},
+		{"wrong-requirement", exampleCLICatalog, "requirement_refs: [AUT-806]\n", "requirement_refs: [OTHER-001]\n", "requirement-ref", "requirement_refs must include AUT-806"},
+		{"pattern-surface-mismatch", exampleCLIPattern, "surface: scenario\n", "surface: workflow\n", "pattern-surface", "pattern surface must match catalog surface 'scenario'; got 'workflow'"},
+		{"missing-validation", exampleCLIScenario, "\nvalidation:\n", "\nunused_validation:\n", "template-field", "missing required template field: validation"},
+		{"empty-validation", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: []\nunused_validation:\n", "template-validation", exampleCLIValidation},
+		{"validation-not-a-list", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: validate-input\nunused_validation:\n", "template-validation", exampleCLIValidation},
+		{"validation-step-not-a-mapping", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: [validate-input]\nunused_validation:\n", "template-validation", exampleCLIValidation},
+		{"missing-expected", exampleCLIScenario, "    expected: Exits 0", "    unchecked: Exits 0", "template-validation", exampleCLIValidation},
+		{"blank-command", exampleCLIScenario, "\nvalidation:\n", "\nvalidation: [{command: '  ', expected: 'exits 0'}]\nunused_validation:\n", "template-validation", exampleCLIValidation},
+		{"invalid-interval", exampleCLIScenario, "      interval: 30\n", "      interval: '0o36'\n", "template-body", "interval must be an integer"},
+		{"sdl-duplicate-key", exampleCLIScenario, exampleCLIScenarioName, exampleCLIScenarioName + exampleCLIScenarioName, "parse", "sdl.mapping_key_conflict"},
+		{"sdl-merge-key", exampleCLIScenario, exampleCLIScenarioName, "  <<: {name: hidden}\n" + exampleCLIScenarioName, "parse", "sdl.noncanonical_merge"},
+		{"sdl-explicit-tag", exampleCLIScenario, exampleCLIScenarioName, "  name: !!str library-scenario-template\n", "parse", "Explicit YAML tags"},
+		{"experiment-duplicate-key", exampleCLIExperiment, "  title: Seeded run plan\n", "  title: Seeded run plan\n  title: Second title\n", "parse", ""},
+		{"experiment-alias", exampleCLIExperiment, "  title: Seeded run plan\n  description: Ten seeded runs of one task with sequential turns and a fixed step limit.\n", "  title: &text Seeded run plan\n  description: *text\n", "parse", ""},
+		{"experiment-merge-key", exampleCLIExperiment, "      turn_order: sequential\n", "      <<: {turn_order: sequential}\n", "parse", ""},
+		{"experiment-invalid-date", exampleCLIExperiment, "  title: Seeded run plan\n", "  title: 2026-02-30\n", "parse", ""},
+		{"experiment-missing-task-ref", exampleCLIExperiment, "  task_ref:\n", "  unrelated:\n", "template-body", "template body is not a valid experiment-authoring-input-v1 document"},
+		{"worked-path-traversal", exampleCLICatalog, exampleCLIWorkedPath, "        path: ../worked.sdl.yaml\n", "path", "path must be repo-relative: ../worked.sdl.yaml"},
+		{"worked-path-missing", exampleCLICatalog, exampleCLIWorkedPath, "        path: examples/missing.sdl.yaml\n", "path-missing", "referenced path does not exist: examples/missing.sdl.yaml"},
+		{"worked-undeclared-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, stories]\n", "entry-sections", "sdl_sections of entry 'cross-backend-minimal' lists sections absent from the validated SDL: ['stories']"},
+		{"worked-duplicate-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, nodes]\n", "entry-sections", "sdl_sections must be a non-empty list of distinct names"},
+		{"worked-invalid-section", exampleCLICatalog, "        sdl_sections: [nodes, infrastructure]\n", "        sdl_sections: [nodes, tasks]\n", "entry-sections", "sdl_sections names values that are not SDL sections: ['tasks']"},
+		{"experiment-contract-on-worked", exampleCLICatalog, exampleCLIWorkedPath, exampleCLIWorkedPath + "        contract: experiment-authoring-input-v1\n", "entry-contract", ".contract must be one of ['sdl-yaml/v1']"},
+		{"worked-advisory", exampleCLIWorked, "    resources:\n      ram: 1 GiB\n      cpu: 1\n", "", "worked-example-advisory", "worked example produced advisories: Node 'workload' is compute without 'resources'"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			root := exampleCLIFixture(t, repoRoot, test.path)
 			exampleMutateCLIFile(t, root, test.path, test.old, test.new)
-			reference := ""
-			if test.compareLive {
-				reference = interpreter
-			}
 			// The fixture deliberately leaves five surfaces and two entry lists empty.
-			exampleCheckCLI(t, base, repoRoot, reference, root, "--json", exampleCLIExpectation{"example-library-" + test.rule, exampleCLIFindingPath(test.name, test.path), test.message, 8})
+			exampleCheckCLI(t, base, root, "--json", exampleCLIExpectation{"example-library-" + test.rule, exampleCLIFindingPath(test.name, test.path), test.message, 8})
 		})
 	}
 }
@@ -183,7 +170,7 @@ type exampleCLIExecution struct {
 	stdout, stderr string
 }
 
-func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, option string, expected exampleCLIExpectation) {
+func exampleCheckCLI(t *testing.T, base []string, root, option string, expected exampleCLIExpectation) {
 	t.Helper()
 	args := append(append([]string{}, base...), "--repo-root", root)
 	var options []string
@@ -192,9 +179,6 @@ func exampleCheckCLI(t *testing.T, base []string, repoRoot, interpreter, root, o
 	}
 	var stdout, stderr bytes.Buffer
 	code := run(append(args, options...), &stdout, &stderr)
-	if interpreter != "" {
-		exampleCompareCLIReference(t, repoRoot, interpreter, root, options, exampleCLIExecution{code, stdout.String(), stderr.String()})
-	}
 	if expected.rule == "" {
 		if code != 0 || stdout.Len() != 0 || stderr.Len() != 0 {
 			t.Errorf("exit %d, stdout %q, stderr %q, want exit 0 and silence", code, stdout.String(), stderr.String())
@@ -232,19 +216,5 @@ func exampleCheckJSONFinding(t *testing.T, stdout []byte, rule, path, message st
 	}
 	if len(findings) != findingCount || matches != 1 {
 		t.Errorf("findings = %#v, want %d findings including one %q at %q with message containing %q", findings, findingCount, rule, path, message)
-	}
-}
-
-func exampleCompareCLIReference(t *testing.T, repoRoot, interpreter, root string, options []string, observed exampleCLIExecution) {
-	t.Helper()
-	script := filepath.Join(repoRoot, "tools/check_example_library.py")
-	wantCode, wantOut, wantErr := semanticRunPython(t, interpreter, script, root, options)
-	if observed.code != wantCode || observed.stderr != wantErr {
-		t.Errorf("Go exit %d and stderr %q, Python exit %d and stderr %q", observed.code, observed.stderr, wantCode, wantErr)
-	}
-	if len(options) != 0 && wantOut != "" {
-		semanticCompareJSON(t, observed.stdout, wantOut)
-	} else if observed.stdout != wantOut {
-		t.Errorf("Go stdout %q, Python stdout %q", observed.stdout, wantOut)
 	}
 }

@@ -12,6 +12,13 @@ import (
 // nonce of a new immutable version directory. Validate that coordinate before
 // projecting the nonce out of both observations. The runner never sees the oracle.
 func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
+	if namesRetiredSources(c) {
+		expected, err := currentNames(want)
+		if err != nil {
+			return "", err
+		}
+		return compareResults(expected, got)
+	}
 	if c.Key() == keySatisfiability {
 		expected, err := solverIdentityComparison(want, false)
 		if err != nil {

@@ -23,9 +23,8 @@ Requirement inventory expansion. The experiment-core contracts are archival prov
 
 - IMPLEMENTS → GITHUB_ISSUE `675` (Issue #675: experiment authoring surface)
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-authoring-input-v1.json` (experiment-authoring-input-v1 published schema)
-- TESTS → TEST `implementations/python/tests/test_experiment_authoring.py`
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py`
-- TESTS → TEST `implementations/python/tests/test_example_schema_conformance.py`
-- TESTS → TEST `implementations/python/tests/paths.py`
+- TESTS → TEST `implementations/go/contract/admission/experiment_yaml_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-074-experiment-authoring-input-contract-boundary.md` (ADR-074: Experiment Authoring-Input Contract Boundary)
 - DOCUMENTS → SPEC `specs/formal/experiment-core/README.md` (Experiment-core formal spec)

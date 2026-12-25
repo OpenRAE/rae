@@ -23,13 +23,12 @@ Scenarios need coherent pre-existing files and application data across real prod
 
 - DOCUMENTS → GITHUB_ISSUE `859` (DSL-436 — Authored historical state and native materialization semantics)
 - CONSTRAINS → SPEC `specs/sdl/stateful-resources.md` (Stateful realization resources)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/service_materialization.py` (Portable search-index schema capability and native realization contract)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/resources.py` (Typed portable search-index schema resource model)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/realization_requirements.py` (Search-index schema realization requirement lowering)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/core.py` (Exact backend capability and realization preflight)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane_submission.py` (Direct-submission search-index schema validation)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/service_materialization.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_actions.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_history_resources.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/compile_additional.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
 - IMPLEMENTS → SPEC `specs/sdl/initial-service-state.md` (Initial service state normative SDL specification)
-- TESTS → TEST `implementations/python/tests/test_initial_service_state.py` (Initial service state and search-index schema verification)
+- TESTS → TEST `implementations/go/processor/planning/service_policy_edges_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1011` (Issue #1011: portable search-index schema profile)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/profile_selections.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1208_profile_selections.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/profiles.go`

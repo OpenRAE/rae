@@ -21,4 +21,4 @@ Requirement inventory expansion. Different authoring and interaction surfaces mu
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`

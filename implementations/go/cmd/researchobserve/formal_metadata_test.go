@@ -4,44 +4,35 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
-func TestFormalAdaptersPinTheirReferenceSources(t *testing.T) {
-	root, err := os.OpenRoot("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = root.Close() })
-	for name, raw := range map[string][]byte{"formatting": formalModelLayout, "participant-inputs": formalParticipantInputs} {
-		t.Run(name, func(t *testing.T) { checkFormalMetadataPins(t, root, raw) })
-	}
-}
-func checkFormalMetadataPins(t *testing.T, root *os.Root, raw []byte) {
-	t.Helper()
-	var metadata struct {
-		Version int               `json:"version"`
-		Sources map[string]string `json:"sources"`
-	}
-	if err := json.Unmarshal(raw, &metadata); err != nil {
-		t.Fatal(err)
-	}
-	if metadata.Version != 1 || len(metadata.Sources) == 0 {
-		t.Fatal("reference metadata lacks versioned source pins")
-	}
-	for name, want := range metadata.Sources {
-		if !filepath.IsLocal(name) {
-			t.Fatalf("unsafe reference source %q", name)
-		}
-		source, err := root.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		sum := sha256.Sum256(source)
-		if got := hex.EncodeToString(sum[:]); got != want {
-			t.Fatalf("reference source %s drifted: got %s, pinned %s", name, got, want)
-		}
+// The recorded inputs came from the Python implementation at one revision.
+// That implementation left the repository, so the recordings are fixed.
+func TestFormalRecordingsAreFixed(t *testing.T) {
+	const revision = "52991af161e94e34b32cab009b0b47c5884eed5b"
+	for name, recording := range map[string]struct {
+		raw    []byte
+		digest string
+	}{
+		"formatting":         {formalModelLayout, "0f44285481c08d07c33a737a92425289942edcfa19bbe45f31733485fb880f40"},
+		"participant inputs": {formalParticipantInputs, "780c412f22b99df3820e82445b0fa41093dfdda5b69c54f55f6cf532c6c6c0ab"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var metadata struct {
+				Version  int    `json:"version"`
+				Revision string `json:"recorded_revision"`
+			}
+			if err := json.Unmarshal(recording.raw, &metadata); err != nil {
+				t.Fatal(err)
+			}
+			if metadata.Version != 2 || metadata.Revision != revision {
+				t.Errorf("recording identity = %+v; want version 2 at %s", metadata, revision)
+			}
+			sum := sha256.Sum256(recording.raw)
+			if got := hex.EncodeToString(sum[:]); got != recording.digest {
+				t.Errorf("recording digest = %s; want %s", got, recording.digest)
+			}
+		})
 	}
 }

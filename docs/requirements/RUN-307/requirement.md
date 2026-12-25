@@ -30,5 +30,5 @@ Requirement inventory expansion. Participant behavior depends on shared evolving
 - IMPLEMENTS → SPEC `contracts/schemas/snapshots/runtime-snapshot-v1.json` (Runtime snapshot schema with first-class shared-state fields)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-shared-state-record-v1.json` (Participant shared-state record schema with revision/digest discipline)
 - IMPLEMENTS → CONFIG `contracts/schema-publication-manifest.json` (Schema publication manifest entries for RUN-307 shared-state schemas)
-- TESTS → TEST `implementations/python/tests/test_run_307_shared_operational_state.py` (RUN-307 shared operational state regression tests)
-- TESTS → TEST `implementations/python/tests/test_issue_1373_history_consumers.py` (Stored shared-state and concurrency references retain validation)
+- TESTS → TEST `implementations/go/processor/participant_history_replay_test.go`
+- TESTS → TEST `implementations/go/internal/contract/runtimestate/vectors_test.go`

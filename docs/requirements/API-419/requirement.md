@@ -22,4 +22,5 @@ If processors or backends add instrumentation or capture apparatus, that augment
 
 - DOCUMENTS → GITHUB_ISSUE `347` (Issue #347 — Multi-Organizational Authority And Governance Contracts)
 - IMPLEMENTS → GITHUB_ISSUE `128` (Issue #128 - Observability evidence conformance implementation)
-- TESTS → TEST `implementations/python/tests/test_observability_evidence_conformance.py` (Observability evidence conformance tests exercise augmentation disclosure diagnostics)
+- TESTS → TEST `implementations/go/processor/participant_history_replay_test.go`
+- TESTS → TEST `implementations/go/internal/contract/runtimestate/vectors_test.go`

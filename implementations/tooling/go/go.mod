@@ -10,7 +10,6 @@ tool (
 require (
 	github.com/OpenRAE/rae/implementations/go v0.0.0-20261216210907-98e50ccc89f9
 	github.com/google/go-cmp v0.7.0
-	github.com/odvcencio/gotreesitter v0.56.0
 	github.com/open-policy-agent/opa v1.15.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3

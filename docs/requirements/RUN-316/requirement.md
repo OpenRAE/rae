@@ -22,8 +22,8 @@ Processors and backends require their own operational observability, but that co
 
 - DOCUMENTS → GITHUB_ISSUE `347` (Issue #347 — Multi-Organizational Authority And Governance Contracts)
 - IMPLEMENTS → GITHUB_ISSUE `128` (Issue #128 - Observability evidence conformance implementation)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Backend manifest tests cover observation contract vocabulary and experiment-run-v1 support)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (Operational apparatus summary API tests)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `338` (Operational Apparatus Observability (RUN-316))
 - IMPLEMENTS → GITHUB_ISSUE `1173` (Safe and complete libvirt failure observability)
 - IMPLEMENTS → PULL_REQUEST `1163` (Bounded libvirt backend failure observability)

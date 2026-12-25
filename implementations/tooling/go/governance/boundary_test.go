@@ -26,27 +26,6 @@ func TestReaderProfiles(t *testing.T) {
 	}
 }
 
-func TestInertPythonSyntax(t *testing.T) {
-	for _, tc := range []struct {
-		name, source string
-		valid        bool
-	}{
-		{"imports-and-annotations", "from raes import parser as p\nclass C:\n    def f(self, x: int) -> str:\n        return 'import private_module'\n", true},
-		{"malformed", "def broken(:\n", false},
-		{"never-executed", "raise RuntimeError('must not execute')\n", true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			tree, err := pythonSyntax(context.Background(), []byte(tc.source))
-			if tree != nil {
-				tree.Release()
-			}
-			if (err == nil) != tc.valid {
-				t.Fatalf("pythonSyntax error = %v, want valid=%t", err, tc.valid)
-			}
-		})
-	}
-}
-
 func TestDocumentationReadBoundary(t *testing.T) {
 	root := t.TempDir()
 	public := filepath.Join(root, "docs", "public")

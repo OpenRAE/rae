@@ -39,7 +39,7 @@ ASR-535 provides bounded participant-flow assurance discipline, but ordinary neg
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md` (Modular architecture and declared-world boundary)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/requirements.md` (Issue #1068 amendment disposition)
 
-- TESTS → TEST `implementations/python/tests/test_issue_1004_apparatus_backend_capabilities.py` (ASR-536 honest/unsupported/weakened/overclaiming/colluding declaration fixtures)
+- TESTS → TEST `implementations/go/processor/manifest_test.go`
 - DOCUMENTS → GITHUB_ISSUE `https://github.com/OpenRAE/rae/issues/812` (Issue #812 adversarial participant control design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-101-adversarial-participant-flow-control.md` (ADR-101: Adversarial Participant Boundary Flow Control)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/adversarial-flow-control.md` (SEM-233 and ASR-536 formal authority)
@@ -51,9 +51,5 @@ ASR-535 provides bounded participant-flow assurance discipline, but ordinary neg
 
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/adversarial-flow-control.md` (Revisioned intentional-subversion profile and separate measures)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/adversarial-control-evaluation.md` (Exact RAE harness results, reproduction, limitations and nonclaims)
-- TESTS → TEST `implementations/python/tests/issue_1007_intentional_subversion_harness.py` (RAE-owned protocol, typed cases and executed runtime evidence)
-- TESTS → TEST `implementations/python/tests/test_issue_1007_intentional_subversion_evaluation.py` (Intentional-subversion runtime, denial, adaptive replay and disclosure checks)
-- TESTS → TEST `implementations/python/tests/test_issue_1008_evaluation_backed_claims.py` (Retained report joins, tamper rejection and fresh recollection)
-- TESTS → TEST `docs/research/modular-participant-control/check_design.py` (RAE evaluation and publication have no concrete backend prerequisites)
-- TESTS → TEST `implementations/python/tests/issue_1008_harness_publication.py` (Local source-bound publication, verification and recollection)
-- TESTS → TEST `implementations/python/tests/test_issue_1678_operational_logging.py` (Shared value-free diagnostic boundary, with isolated capture and preserved host logging state)
+- TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/mapping_test.go`

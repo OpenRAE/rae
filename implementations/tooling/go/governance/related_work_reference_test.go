@@ -44,7 +44,6 @@ func TestRelatedWorkBundleBoundaryReference(t *testing.T) {
 			// The loader stops before this malformed third artifact on every input here.
 			testWrite(t, root, relatedWorkTestAnalysis, []byte(`{"later":0,"later":0}`))
 			finding := relatedWorkTestFinding("", "bundle-invalid", tc.message)
-			compareRelatedWorkTestPython(t, root, []Finding{finding})
 			checkRelatedWorkTestReport(t, root, finding)
 		})
 	}
@@ -80,7 +79,6 @@ func TestRelatedWorkBundleFileAdmission(t *testing.T) {
 				message = "duplicate JSON key 'inside'"
 			}
 			finding := relatedWorkTestFinding("", "bundle-invalid", message)
-			compareRelatedWorkTestPython(t, root, []Finding{finding})
 			checkRelatedWorkTestReport(t, root, finding)
 		})
 	}

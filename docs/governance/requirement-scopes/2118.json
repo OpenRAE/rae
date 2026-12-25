@@ -96,14 +96,6 @@
     "implementations/go/internal/sdl/source/testdata/reference.json": [
       "DSL-120"
     ],
-    "implementations/python/packages/raes/validator/_participant_episode_policies.py": [
-      "DSL-120",
-      "SEM-222"
-    ],
-    "implementations/python/tests/test_issue_2118_episode_closure.py": [
-      "DSL-120",
-      "SEM-222"
-    ],
     "specs/formal/participant-episode-model/README.md": [
       "DSL-120",
       "SEM-222"

@@ -31,7 +31,7 @@ Current state: implemented. The language core needs a stable scope boundary so a
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-008-processor-layer-and-execution-artifact-boundaries.md` (ADR-008: processor and execution artifact boundaries)
 - CONSTRAINS → SPEC `specs/formal/runtime-contracts/README.md` (Formal runtime contract semantics for portable backend boundaries)
 - CONSTRAINS → SPEC `specs/formal/runtime-contracts/workflow-results.md` (Portable workflow result envelope boundary)
-- TESTS → TEST `implementations/python/tests/test_sdl_fuzz.py` (Fuzz tests ensuring unknown SDL fields fail cleanly)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Parser tests for SDL-only boundary and legacy-format rejection)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime model tests for compiled result-contract boundaries)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Manager tests validating backend payloads against compiled contracts)
+- TESTS → TEST `implementations/go/internal/sdl/source/fuzz_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`

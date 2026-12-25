@@ -21,7 +21,6 @@ Requirement inventory expansion. Participant-local outcomes need normative meani
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_sem_215_participant_outcome_interpretation.py` (SEM-215 participant outcome interpretation tests)
+- TESTS → TEST `implementations/go/cmd/researchobserve/formal_participants_test.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)
-- TESTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle for SEM-215 outcome semantics)

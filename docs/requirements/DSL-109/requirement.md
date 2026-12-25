@@ -28,16 +28,12 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-001-scenario-description-language.md` (ADR-001: content, accounts, and relationships are first-class SDL sections)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema for content, account, and relationship sections)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated SDL schema carrying normalized content, accounts, and relationships)
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (Model tests for content types, account fields, and relationship kinds)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Validator tests for content targets, account nodes, and relationship reference resolution)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Planner tests for content/account lifecycle behavior and ordering)
-- TESTS → TEST `implementations/python/tests/test_sdl_stress.py` (Stress scenarios exercising content, accounts, relationships, and supporting SDL surfaces together)
-- TESTS → TEST `implementations/python/tests/test_sdl_realworld.py` (Real-world scenarios modeling placed content, accounts, and service relationships)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
 - IMPLEMENTS → PULL_REQUEST `369` (PR #369 feat(sdl): add runtime inventory surfaces)
 - DOCUMENTS → GITHUB_ISSUE `363` (Issue #363 runtime filesystem inventory metadata and checksums)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Parser tests for runtime filesystem inventory metadata and digest fields)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime compiler tests preserving filesystem inventory facts without diagnostics)
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
 - VERIFIES → SPEC `examples/scenarios/techvault.sdl.yaml` (TechVault scenario example exercising runtime filesystem inventory metadata and digest fields)
 - IMPLEMENTS → GITHUB_ISSUE `441` (Issue #441 runtime family registry convergence)
 - IMPLEMENTS → PULL_REQUEST `448` (PR #448 fix: unify runtime service family registry)
-- TESTS → TEST `implementations/python/tests/test_runtime_ssh_server.py` (Runtime service-family registry and SSH nested-node reference coverage tests)
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`

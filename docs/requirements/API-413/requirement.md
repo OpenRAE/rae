@@ -26,12 +26,15 @@ Current state: implemented. Processor and backend v2 manifest surfaces publish r
 - CONSTRAINS → ADR `ADR-008` (Processor Layer And Execution Artifact Boundaries)
 - CONSTRAINS → SPEC `contracts/schemas/backend-manifest/backend-manifest-v2.json` (Backend Manifest Schema v2)
 - CONSTRAINS → SPEC `contracts/schemas/processor-manifest/processor-manifest-v2.json` (Processor Manifest Schema v2)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Backend Manifest Realization Support Tests)
-- TESTS → TEST `implementations/python/tests/test_processor_manifest.py` (Processor Manifest Realization Support Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Shared Manifest Schema Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Backend Conformance Runtime Tests)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/evaluation.py` (Typed evaluator capability requirement projection)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/manifest_validation.py` (Fail-closed evaluator proposition admission)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/evaluation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/capabilities.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1036-evaluator-capability-admission-remediation.md` (Issue 1036 remediation decision)
 - IMPLEMENTS → GITHUB_ISSUE `1036` (Fine-grained evaluator capability admission)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Evaluator capability admission regression tests)
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`

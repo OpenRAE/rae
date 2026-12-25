@@ -34,39 +34,40 @@
     "docs/requirements/SEM-232/requirement.md": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/README.md": [
+    "implementations/tooling/go/bootstrap/container.go": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/counterexample_corpus.py": [
+    "implementations/tooling/go/cmd/crossingcheck": [
+      "ASR-535",
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/machine_check.py": [
-      "SEM-232",
+    "implementations/tooling/go/cmd/prooftool/claims.go": [
       "ASR-535"
     ],
-    "implementations/formal/participant_crossing/machine_check_evidence.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/machine_check_publication.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_973_model_check_workflow.py": [
+    "implementations/tooling/go/cmd/prooftool/mcrl2.go": [
       "SEM-232"
     ],
-    "implementations/python/tests/test_issue_974_machine_check.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_974_machine_check_publication.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_repo_policy_tools.py": [
+    "implementations/tooling/go/cmd/prooftool/mcrl2_test.go": [
+      "ASR-535",
       "SEM-232"
     ],
-    "noxfile.py": [
+    "implementations/tooling/go/cmd/prooftool/sandbox.go": [
+      "SEM-232"
+    ],
+    "implementations/tooling/go/cmd/prooftool/toolchain.go": [
+      "ASR-535",
+      "SEM-232"
+    ],
+    "implementations/tooling/go/governance/tooling_bind.go": [
+      "SEM-232"
+    ],
+    "implementations/tooling/go/governance/tooling_selection.go": [
+      "SEM-232"
+    ],
+    "implementations/tooling/go/internal/verification": [
+      "SEM-232"
+    ],
+    "implementations/tooling/go/internal/verification/remaining_test.go": [
       "SEM-232"
     ],
     "specs/formal/participant-semantics/counterexamples/capture-1270466c1b97a9673c7fd3949cecaf0f75a009a2c852be8d534d1ba2edcfc401/abstract.aut": [
@@ -564,19 +565,7 @@
     "specs/formal/participant-semantics/semantic-coverage/family-rows.md": [
       "SEM-232"
     ],
-    "tools/check_participant_opacity_proof.py": [
-      "ASR-535"
-    ],
-    "tools/mcrl2_tool.py": [
-      "SEM-232"
-    ],
-    "tools/nox_support/machine_check_lane.py": [
-      "SEM-232"
-    ],
     "tools/policy/requirement_order.yaml": [
-      "SEM-232"
-    ],
-    "tools/tooling_policy_gate.py": [
       "SEM-232"
     ]
   }

@@ -1,3 +1,0 @@
-{"id": "bad-open", "scope": "scenario",
- "domains": {"os": {"kind": "enum", "values": ["linux"]}},
- "bindings": [{"path": "nodes.web.os", "scope": "field", "posture": "open", "domain": "os"}]}

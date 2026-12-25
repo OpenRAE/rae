@@ -22,5 +22,6 @@ Requirement inventory expansion. Scenario definitions and experiment tasks are r
 ## Traceability
 
 - IMPLEMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (SDL objectives clarified as scenario-local, not experiment tasks)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract schema and fixture tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-055-experiment-core-contract-boundary.md` (Experiment core contract boundary ADR)

@@ -27,15 +27,9 @@ Issue 866 is a hard-cutover project rename that needs a durable governance and t
 - IMPLEMENTS → DOCUMENTATION `docs/migration/raes-rename.md` (RAES hard cutover migration map)
 - IMPLEMENTS → CONFIG `release-please-config.json` (release-please package name set to raes)
 - IMPLEMENTS → CONFIG `.github/workflows/release-please.yml` (release workflow validates raes wheel artifacts)
-- IMPLEMENTS → CONFIG `implementations/python/pyproject.toml` (Python distribution and console scripts expose RAES package identity)
 - IMPLEMENTS → SPEC `specs/agent-guidance/agent-guidance.yaml` (RAES canonical agent guidance profile id)
-- IMPLEMENTS → CODE_FILE `tools/check_agent_guidance.py` (RAES agent guidance policy validation)
-- TESTS → TEST `implementations/python/tests/test_version_classification.py` (Distribution, CLI, OpenAPI version, and old command removal tests)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (RAES MCP registration and old alias removal tests)
-- TESTS → TEST `implementations/python/tests/test_agent_guidance.py` (RAES guidance profile identifier tests)
-- TESTS → TEST `implementations/python/tests/test_agent_guidance_policy.py` (RAES guidance policy validation tests)
-- TESTS → TEST `implementations/python/tests/test_corpus_packaging.py` (Installed raes wheel corpus packaging tests)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/guidance.go`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-907-raes-env-packs-naming-preflight.md` (Issue 907 RAES ecosystem naming preflight)
-- IMPLEMENTS → CODE_FILE `tools/check_identity_cutover.py` (RAES identity cutover policy gate)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/identity_manifest.go`
 - IMPLEMENTS → POLICY `tools/policy/historical_identity_records.json` (Content-bound historical identity policy records)
-- TESTS → TEST `implementations/python/tests/test_identity_cutover_policy.py` (RAES identity cutover policy tests)

@@ -34,7 +34,7 @@ func (c *checker) repoPolicy(ctx context.Context, r *repository) (Report, error)
 		}
 		findings = append(findings, problems...)
 	}
-	problems, err := c.repoFilePolicies(ctx, r, policy, safe)
+	problems, err := c.repoFilePolicies(r, policy, safe)
 	if err != nil {
 		return Report{}, err
 	}
@@ -53,25 +53,17 @@ func repoSafeChanged(r *repository, changed []string) ([]string, []Finding) {
 	return safe, findings
 }
 
-func (c *checker) repoFilePolicies(ctx context.Context, r *repository, policy *mapping, safe []string) ([]Finding, error) {
-	findings, err := repoLayerAndSize(ctx, r, policy, safe)
-	if err != nil {
-		return nil, err
-	}
-	problems, err := repoModules(ctx, r, policy, safe, c.request.CheckSet)
-	if err != nil {
-		return nil, err
-	}
-	findings = append(findings, problems...)
+func (c *checker) repoFilePolicies(r *repository, policy *mapping, safe []string) ([]Finding, error) {
+	findings := repoSize(r, policy, safe)
 	if len(safe) > 0 && c.request.CheckSet == repoFullCheck {
-		problems, err = repoADRChecks(r, policy, safe)
+		problems, err := repoADRChecks(r, policy, safe)
 		if err != nil {
 			return nil, err
 		}
 		findings = append(findings, problems...)
 	}
 	if slices.Contains(safe, "CHANGELOG.md") {
-		problems, err = repoChangelog(r)
+		problems, err := repoChangelog(r)
 		if err != nil {
 			return nil, err
 		}

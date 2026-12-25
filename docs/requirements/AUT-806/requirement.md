@@ -24,7 +24,8 @@ Requirement inventory expansion. Mature ecosystems need reusable examples and pa
 - IMPLEMENTS → CODE_FILE `examples/scenarios/cloud-resources/cloud-secret-cross-project.sdl.yaml` (Cross-project identity and secret-service example)
 
 - IMPLEMENTS → CODE_FILE `examples/library/catalog.yaml` (AUT-806 example template and pattern library catalog)
-- IMPLEMENTS → POLICY `tools/check_example_library.py` (AUT-806 example library policy checker)
-- TESTS → TEST `implementations/python/tests/test_example_library_policy.py` (AUT-806 example library policy tests)
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/example_library.go`
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/example_library_files.go`
+- TESTS → TEST `implementations/tooling/go/governance/example_library_reference_test.go`
 - DOCUMENTS → DOCUMENTATION `README.md` (Agentic Cyber Environment System README)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/canonical-reference-map.md` (Canonical Reference Map)

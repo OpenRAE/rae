@@ -29,4 +29,5 @@ Requirement inventory expansion. Participant execution needs a normative lifecyc
 - IMPLEMENTS → PULL_REQUEST `474` (PR #474: added: participant runtime lifecycle contracts)
 - IMPLEMENTS → SPEC `contracts/schemas/snapshots/runtime-snapshot-v1.json` (Runtime snapshot schema lifecycle fields)
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-behavior-history-event-stream-v1.json` (Participant behavior history event stream schema lifecycle fields)
-- TESTS → TEST `implementations/python/tests/test_run_306_participant_decision_lifecycle.py` (RUN-306 participant decision lifecycle tests)
+- TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`

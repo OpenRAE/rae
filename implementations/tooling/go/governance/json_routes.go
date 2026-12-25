@@ -90,10 +90,7 @@ func fullJSONTargets(r *repository, targets []jsonTarget) []jsonTarget {
 
 func fullJSONValidation(paths []string) bool {
 	for _, name := range paths {
-		if name == "tools/check_json_artifacts.py" {
-			return true
-		}
-		for _, prefix := range []string{schemasPrefix, "implementations/python/packages/raes_contracts/", "implementations/python/packages/raes_backend_protocols/", "implementations/python/packages/raes_processor/", "implementations/python/packages/raes/", "tools/generate_contract_schemas.py"} {
+		for _, prefix := range []string{schemasPrefix, "implementations/go/contract/", "implementations/go/internal/contract/", "implementations/go/processor/", "implementations/go/sdl/", "implementations/go/internal/sdl/", "implementations/tooling/go/governance/"} {
 			if strings.HasPrefix(name, prefix) {
 				return true
 			}

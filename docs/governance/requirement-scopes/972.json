@@ -67,36 +67,15 @@
     "docs/research/specification-coverage/captures/capture-c1f2d41a7a2441af4b67b7af68d019ec77d377acdbfc0bf69393faee0128899a/snapshot.json": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/runtime_mapping.py": [
+    "implementations/go/contract/admission/crossing_context_test.go": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/runtime_mapping_export.py": [
+    "implementations/tooling/go/cmd/crossingcheck": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/runtime_mapping_integrity.py": [
+    "implementations/tooling/go/cmd/crossingcheck/mapping_test.go": [
+      "API-404",
       "SEM-232"
-    ],
-    "implementations/python/packages/raes_runtime/participant_decision_surface_control_v2.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/crossing_runtime_cases.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/crossing_runtime_observer.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_issue_301_participant_tool_profiles.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_972_mapping_export.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_issue_972_mapping_ownership.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_issue_972_runtime_mapping.py": [
-      "SEM-232",
-      "API-404"
     ],
     "specs/formal/participant-semantics/participant-crossing-runtime-mapping.md": [
       "SEM-232"

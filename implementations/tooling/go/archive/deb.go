@@ -38,8 +38,13 @@ func (a *admission) admitDebian(ctx context.Context, source io.Reader) error {
 		return err
 	}
 	defer func() { _ = errorsFile.Close() }()
+	packageFile, err := spoolPackage(source)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = packageFile.Close() }()
 	argv := []string{dpkgDebExecutable, "--fsys-tarfile", "-"}
-	if err := runBounded(ctx, argv, source, decoded, errorsFile, processWall, debOutputBytes); err != nil {
+	if err := runBounded(ctx, argv, packageFile, decoded, errorsFile, processWall, debOutputBytes); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -54,8 +59,29 @@ func (a *admission) admitDebian(ctx context.Context, source io.Reader) error {
 	return DrainTrailer(decoded)
 }
 
-// privateTemporary creates an unlinked temporary file, as Python's
-// TemporaryFile does, so no other process can open it by name.
+// spoolPackage copies the package to a private regular file. Some releases of
+// the native decoder refuse a package that a pipe supplies.
+func spoolPackage(source io.Reader) (*os.File, error) {
+	file, err := privateTemporary("raes-deb-package-")
+	if err != nil {
+		return nil, err
+	}
+	size, err := io.Copy(file, io.LimitReader(source, debOutputBytes+1))
+	if err == nil && size > debOutputBytes {
+		err = ErrDecoderFailed
+	}
+	if err == nil {
+		_, err = file.Seek(0, io.SeekStart)
+	}
+	if err != nil {
+		_ = file.Close()
+		return nil, err
+	}
+	return file, nil
+}
+
+// privateTemporary creates an unlinked temporary file, so no other process can
+// open it by name.
 func privateTemporary(prefix string) (*os.File, error) {
 	file, err := os.CreateTemp("", prefix)
 	if err != nil {

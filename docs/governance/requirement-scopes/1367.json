@@ -39,7 +39,7 @@
       "DSL-111"
     ],
     "docs/requirements/RUN-314/requirement.md": [
-      "API-404"
+      "RUN-314"
     ],
     "docs/research/formal-semantic-validation/capture-records/capture-7f7166d1912b9a05d105277585776c5e773b17446e0cd8b582a33c079d016eb7.json": [
       "API-404"
@@ -89,142 +89,22 @@
     "docs/research/specification-coverage/captures/capture-89feff1317c49aebbc096e7f8cb0a4e2235ea10ae386d15f47e33851b28a742e/snapshot.json": [
       "API-404"
     ],
-    "implementations/python/packages/raes_backend_protocols/inject_execution.py": [
-      "DSL-111"
-    ],
-    "implementations/python/packages/raes_contracts/associated_artifacts.py": [
+    "implementations/go/contract/admission/account_projection_test.go": [
       "API-404"
     ],
-    "implementations/python/packages/raes_contracts/contracts/backend_operation_validation.py": [
+    "implementations/go/contract/admission/associated.go": [
       "API-404"
     ],
-    "implementations/python/packages/raes_reference_backend/drivers/oci_image_trust.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/drivers/oci_inject.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/drivers/oci_process.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/inject_bindings.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/inject_evidence.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/inject_execution.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/manifest.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_reference_backend/target.py": [
-      "RUN-314"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane.py": [
+    "implementations/go/contract/admission/associated_public_test.go": [
       "API-404"
     ],
-    "implementations/python/packages/raes_runtime/control_plane_api/__init__.py": [
+    "implementations/go/contract/admission/associated_test.go": [
       "API-404"
     ],
-    "implementations/python/packages/raes_runtime/control_plane_api/_inject_routes.py": [
+    "implementations/go/processor/planning/descendants_test.go": [
       "API-404"
     ],
-    "implementations/python/packages/raes_runtime/control_plane_composition.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_configuration.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_execution.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_injects.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_local_records.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_memory.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_postgresql.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_postgresql_mutations.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_postgresql_schema.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_record_migration.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_records.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_supervised_execution.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/inject_claims.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/inject_execution.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/inject_outcomes.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/operation_provider_execution.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/inject_execution_fixtures.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/reference_inject_integration_support.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_issue_1069_participant_control_durability.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1185_api_404_profile_alignment.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1359_runtime_api_trust_boundary.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1362_command_privacy.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1367_inject_claims.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1367_inject_execution.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1367_inject_http.py": [
-      "API-404"
-    ],
-    "implementations/python/tests/test_issue_1367_oci_inject_driver.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_issue_1367_oci_process.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_issue_1367_reference_injects.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_reference_backend_docker_gate.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_reference_backend_docker_integration.py": [
-      "RUN-314"
-    ],
-    "implementations/python/tests/test_release_workflows.py": [
+    "implementations/tooling/go/governance/requirement_http_test.go": [
       "API-404"
     ]
   }

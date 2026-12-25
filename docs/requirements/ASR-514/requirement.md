@@ -21,12 +21,11 @@ Requirement inventory expansion. Repeatability claims need explicit verification
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_pipeline_determinism.py` (SDL parse/instantiate/compile determinism witness (issue #506))
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/repeatability_validation.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/repeatability_evidence.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/repeatability_types.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/verification_authority.py`
-- TESTS → TEST `implementations/python/tests/test_repeatability_validation.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/repeatability_assembly.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/necessity_assembly.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/verification.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/assembly_vectors_test.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/compare_vectors_test.go`
 - IMPLEMENTS → SPEC `specs/formal/behavioral-relations/README.md`
 - DOCUMENTS → DOCUMENTATION `docs/research/behavioral-validation/traceability-matrix-asr-514.md`
 - IMPLEMENTS → GITHUB_ISSUE `262`

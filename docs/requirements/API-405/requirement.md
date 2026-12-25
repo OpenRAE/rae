@@ -25,5 +25,7 @@ Requirement inventory expansion. The runtime remains agnostic, so backend suppor
 - IMPLEMENTS → SPEC `contracts/schemas/backend-manifest/backend-manifest-v2.json` (Generated backend manifest v2 schema with API-405 fields)
 - IMPLEMENTS → SPEC `specs/formal/runtime-contracts/README.md` (Lineage-grounded participant capability declaration standard)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/backend-conformance.md` (Backend conformance API-405 rationale and extension boundary)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Backend manifest API-405 participant capability tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Runtime conformance API-405 evidence tests)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`

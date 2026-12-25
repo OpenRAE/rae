@@ -59,7 +59,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "semantic-validity",
           "subject": "An artifact admitted by the valid-sdl-fragment profile", "left_carrier_ref": "scientific-scenario-completeness@rev1:valid-sdl-fragment",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "Parser and semantic validator acceptance for the submitted SDL artifact under its declared profile.",
-          "assurance_status": "tested", "evidence_refs": ["implementations/python/packages/raes/validator/", "implementations/python/tests/"],
+          "assurance_status": "tested", "evidence_refs": ["implementations/go/internal/sdl/authoring/semantic.go", "implementations/go/internal/sdl/authoring/semantic_corpus_test.go"],
           "limitations": ["Acceptance applies only to the submitted artifact and the declared SDL profile revision."],
           "explicit_non_claims": ["Semantic validity does not establish backend realization or behavioral equivalence."]
         }
@@ -90,7 +90,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "profile-satisfaction",
           "subject": "An artifact assessed against deployable-scenario-intent", "left_carrier_ref": "candidate-scenario", "right_carrier_ref": "scientific-scenario-completeness@rev1:deployable-scenario-intent",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "The required concern dispositions for one candidate artifact and its named external contract witnesses.",
-          "assurance_status": "defined", "evidence_refs": ["tools/check_scientific_scenario_completeness.py"],
+          "assurance_status": "defined", "evidence_refs": ["implementations/tooling/go/governance/scientific_completeness.go"],
           "limitations": ["Profile satisfaction is conditional on every required concern and external witness; it says nothing about execution."],
           "explicit_non_claims": ["No backend realization, trace inclusion, or equivalence claim."]
         }
@@ -121,7 +121,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "profile-satisfaction",
           "subject": "An artifact assessed against participant-evaluation-scenario", "left_carrier_ref": "candidate-scenario-and-experiment-bindings", "right_carrier_ref": "scientific-scenario-completeness@rev1:participant-evaluation-scenario",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "The required concern dispositions and contract witnesses for one bound participant-evaluation scenario.",
-          "assurance_status": "defined", "evidence_refs": ["tools/check_scientific_scenario_completeness.py"],
+          "assurance_status": "defined", "evidence_refs": ["implementations/tooling/go/governance/scientific_completeness.go"],
           "limitations": ["Profile satisfaction records declared evaluation structure; observed participant histories require a separate projection-bound comparison."],
           "explicit_non_claims": ["No projected-history, epistemic, strategic, or bisimulation equivalence claim."]
         }
@@ -151,7 +151,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "profile-satisfaction",
           "subject": "An artifact assessed against controlled-experiment-scenario", "left_carrier_ref": "candidate-scenario-and-study-design", "right_carrier_ref": "scientific-scenario-completeness@rev1:controlled-experiment-scenario",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "The pre-run design declarations and required concern witnesses for one controlled-experiment input.",
-          "assurance_status": "defined", "evidence_refs": ["tools/check_scientific_scenario_completeness.py"],
+          "assurance_status": "defined", "evidence_refs": ["implementations/tooling/go/governance/scientific_completeness.go"],
           "limitations": ["Design completeness precedes execution and cannot establish empirical adequacy or causal validity."],
           "explicit_non_claims": ["No empirical adequacy, statistical equivalence, trace equivalence, or bisimulation claim."]
         }
@@ -181,7 +181,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "profile-satisfaction",
           "subject": "An artifact assessed against reproducible-benchmark-study-input", "left_carrier_ref": "candidate-scenario-and-governed-experiment-bundle", "right_carrier_ref": "scientific-scenario-completeness@rev1:reproducible-benchmark-study-input",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "The preserved design, apparatus, participant, evidence, lineage, and analysis declarations for one benchmark or study input.",
-          "assurance_status": "defined", "evidence_refs": ["tools/check_scientific_scenario_completeness.py"],
+          "assurance_status": "defined", "evidence_refs": ["implementations/tooling/go/governance/scientific_completeness.go"],
           "limitations": ["Input completeness supports a bounded reproduction attempt but does not establish the outcome of that attempt."],
           "explicit_non_claims": ["No empirical adequacy, statistical equivalence, behavioral equivalence, or generalizability claim."]
         }

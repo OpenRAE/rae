@@ -23,12 +23,11 @@ Requirement inventory expansion. Scenarios need to describe autonomous system be
 
 - IMPLEMENTS → SPEC `specs/concept-authority/autonomous-behavior-vocabularies.md` (Autonomous behavior vocabularies specification)
 - IMPLEMENTS → SPEC `contracts/concept-authority/fipa-communicative-acts-source-v1.json` (FIPA communicative-act source contract)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/validators.py` (Canonical structural conformance registration)
-- TESTS → TEST `implementations/python/tests/test_autonomous_behavior_vocabularies.py` (Autonomous behavior vocabulary tests)
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/contract.go`
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
 - IMPLEMENTS → SPEC `contracts/concept-authority/w3c-activitystreams-activity-types-source-v1.json` (W3C ActivityStreams Activity-type source contract)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/external_concept_bindings.py` (External concept binding source adapters)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/concept/bindings.go`
 - IMPLEMENTS → GITHUB_ISSUE `211` (Autonomous Service And Agent Behavior Vocabularies (ACT-611))
-- TESTS → TEST `implementations/python/tests/test_external_concept_bindings.py` (External concept binding production-path tests)
-- TESTS → TEST `tools/check_autonomous_behavior_vocabularies.py` (Autonomous behavior vocabulary source integrity checker)
+- TESTS → TEST `implementations/go/contract/concept/bindings_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/fipa-communicative-acts-source-v1.json` (fipa-communicative-acts-source-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/w3c-activitystreams-activity-types-source-v1.json` (w3c-activitystreams-activity-types-source-v1 published schema)

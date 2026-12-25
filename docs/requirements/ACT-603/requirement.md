@@ -25,7 +25,8 @@ Requirement inventory expansion. Participant behavior cannot be portable until i
 - IMPLEMENTS → SPEC `specs/formal/participant-behavior-model/README.md` (Formal participant behavior model specification)
 - IMPLEMENTS → GITHUB_ISSUE `77` (Issue #77 - Participant behavior model)
 - IMPLEMENTS → GITHUB_ISSUE `205` (Issue #205 - Abstract Participant Interaction Model)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (SEM-208 participant behavior model tests)
-- TESTS → TEST `implementations/python/tests/test_sem_211_participant_action_semantics.py` (SEM-211 participant action semantics tests)
-- TESTS → TEST `implementations/python/tests/test_run_305_participant_runtime_state_history.py` (RUN-305 participant runtime state history tests)
-- TESTS → TEST `implementations/python/tests/test_sem_215_participant_outcome_interpretation.py` (SEM-215 participant outcome interpretation tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
+- TESTS → TEST `implementations/go/backend/stub/state_boundaries_test.go`
+- TESTS → TEST `implementations/go/cmd/researchobserve/formal_participants_test.go`

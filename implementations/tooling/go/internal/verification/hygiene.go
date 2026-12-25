@@ -349,7 +349,7 @@ func hygieneFindings(name string, data []byte, added bool) []governance.Finding 
 	if added && !metadataSizeExempt(name) && len(data) > addedSizeLimit(name) {
 		add("added-large-file", "added file exceeds its exact size limit")
 	}
-	if !strings.HasPrefix(name, "implementations/python/tests/") && privateKeyMarker(data) {
+	if privateKeyMarker(data) {
 		add("private-key", "selected file contains a private key marker")
 	}
 	return findings
@@ -361,8 +361,7 @@ func addedSizeLimit(name string) int {
 	case name == "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json",
 		name == "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json":
 		return 750 * kibibyte
-	case name == "implementations/tooling/license-inventory.json",
-		strings.HasPrefix(name, "implementations/tooling/licenses/") && path.Ext(name) == ".json":
+	case name == "implementations/tooling/license-inventory.json":
 		return 2048 * kibibyte
 	default:
 		return 500 * kibibyte
@@ -370,16 +369,13 @@ func addedSizeLimit(name string) int {
 }
 
 func metadataSizeExempt(name string) bool {
-	return strings.HasPrefix(name, "implementations/architecture-api/") || name == modelPath ||
-		name == "implementations/go/runtime/httpapi/openapi.json"
+	return strings.HasPrefix(name, "implementations/architecture-api/") || name == modelPath
 }
 
 // supplierNotice reports a license text that must keep the exact bytes of its
-// supplier, because the license inventory binds the digest. The two listed
-// notices are authored in this repository.
+// supplier, because the license inventory binds the digest.
 func supplierNotice(name string) bool {
-	return strings.HasPrefix(name, supplierNoticeRoot) &&
-		name != supplierNoticeRoot+"option-ext/NOTICE" && name != supplierNoticeRoot+"webpki-root-certs/NOTICE"
+	return strings.HasPrefix(name, supplierNoticeRoot)
 }
 
 func hygieneTextFindings(name string, data []byte) []governance.Finding {

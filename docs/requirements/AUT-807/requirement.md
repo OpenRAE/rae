@@ -21,9 +21,8 @@ Requirement inventory expansion. Agent and tool usability requires machine-reada
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `397` (Cross-agent asset inventory capture skill)
-- TESTS → TEST `implementations/python/tests/test_agent_inventory_skill.py` (Agent inventory skill structural gate)
 - IMPLEMENTS → GITHUB_ISSUE `445` (Add gap-remediation implement overlay skill)
 - IMPLEMENTS → CONFIG `.codex` (Codex repo skill discovery rules)
 - IMPLEMENTS → PULL_REQUEST `477` (docs: register gap remediation overlay)

@@ -3,31 +3,22 @@ package governance
 import (
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 )
 
-// licenseFixture copies the policy authorities and the alias evidence.
+// licenseFixture copies the policy authorities and adds one alias with its
+// evidence. The reviewed policy needs no alias.
 func licenseFixture(t *testing.T) *toolingFixture {
 	t.Helper()
-	paths := []string{licensePolicyPath, toolingSchemas[licensePolicyPath], licenseSnapshotPath}
-	var policy struct {
-		Aliases []struct{ Evidence string } `json:"aliases"`
-	}
-	readCheckoutJSON(t, licensePolicyPath, &policy)
-	for _, alias := range policy.Aliases {
-		paths = append(paths, alias.Evidence)
-	}
+	const evidence = licenseNoticeRoot + "/github.com/goccy/go-yaml/LICENSE"
 	fixture := &toolingFixture{files: map[string][]byte{}}
-	for _, name := range paths {
-		data, err := os.ReadFile(filepath.Join(checkoutRoot, name)) // #nosec G304 -- Fixture paths come from the trusted checkout's own policy.
-		if err != nil {
-			t.Fatal(err)
-		}
-		fixture.files[name] = data
+	for _, name := range []string{licensePolicyPath, toolingSchemas[licensePolicyPath], licenseSnapshotPath, evidence} {
+		loadLicenseFile(t, fixture, name)
 	}
+	fixture.edit(t, licensePolicyPath, func(d map[string]any) {
+		d["aliases"] = append(fixtureList(d["aliases"]), map[string]any{"from": "MIT License", "to": "MIT", "evidence": evidence, "evidence_sha256": licenseDigest(fixture.files[evidence])})
+	})
 	return fixture
 }
 

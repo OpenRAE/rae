@@ -20,8 +20,8 @@ Current state: identified gap. Swappable participant implementations affect comp
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_participant_implementation_manifest.py` (Participant implementation manifest and provenance tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract export tests)
-- TESTS → TEST `implementations/python/tests/test_controlled_vocabularies.py` (Participant implementation controlled vocabulary tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
 - DOCUMENTS → ADR `ADR-041` (Participant Implementation Manifest and Provenance Surface)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-implementation-manifest/participant-implementation-manifest-v1.json` (Participant implementation manifest v1 JSON Schema)

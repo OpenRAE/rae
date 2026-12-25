@@ -9,6 +9,8 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
+// referenceReplay is the command of the recorded reproduction. The published
+// manifest keeps it. It is data, and no tool runs it.
 func referenceReplay() []any {
 	return texts("uv", "run", "--project", "implementations/python", "--frozen", "python", "-m", "tools.check_participant_opacity_proof")
 }
@@ -77,7 +79,7 @@ func equalNumber(raw any, expected int64) bool {
 		converted, err := number.Float64()
 		return err == nil && converted == float64(expected)
 	}
-	// The Python comparison treats true as 1 in an already admitted JSON object.
+	// The recorded comparison treats true as 1 in an already admitted JSON object.
 	return expected == 1 && raw == true
 }
 
@@ -99,6 +101,8 @@ func verifyLimits(raw any) bool {
 	return true
 }
 
+// legacyProofSources lists the sources of the recorded reproduction in their
+// published order. The retired source record binds the ones that left.
 func legacyProofSources() []string {
 	return []string{
 		"tools/check_participant_opacity_proof.py",
@@ -152,6 +156,9 @@ func verifyToolSources(repo *os.Root, rows []any) error {
 		row := object(value)
 		if !sameKeys(row, "path") || row["path"] != paths[i] {
 			return refusal("proof tool source set or order is invalid at entry " + strconv.Itoa(i+1))
+		}
+		if _, _, retired := governance.RetiredSource(paths[i]); retired {
+			continue
 		}
 		if err := checkReadable(repo, paths[i]); err != nil {
 			return err

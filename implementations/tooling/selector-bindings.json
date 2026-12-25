@@ -2,91 +2,6 @@
   "schema_version": "raes-development-selector-bindings/v1",
   "bindings": [
     {
-      "binding_id": "cpython-3.14-workflow-payload",
-      "artifact_id": "cpython-3.14",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": ".github/workflows/ci.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/ci.yml",
-          "template": "UV_PYTHON: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/canonical-verification.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/docs.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/pr-body-policy.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/pr-title-lint.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/post-merge-closing-issue-audit.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/release-please.yml",
-          "template": "python-version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/bootstrap-qualification.yml",
-          "template": "python-version: \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "cpython-3.14t-workflow-payload",
-      "artifact_id": "cpython-3.14t",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": ".github/workflows/python-free-threaded-preview.yml",
-          "template": "python-version: {selector}t"
-        }
-      ]
-    },
-    {
-      "binding_id": "uv-workflow-payload",
-      "artifact_id": "uv",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": ".github/workflows/ci.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/canonical-verification.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/bootstrap-qualification.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/docs.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/release-please.yml",
-          "template": "version: \"{selector}\""
-        },
-        {
-          "path": ".github/workflows/python-free-threaded-preview.yml",
-          "template": "version: \"{selector}\""
-        }
-      ]
-    },
-    {
       "binding_id": "go-toolchain-version",
       "artifact_id": "go",
       "authority_field": "version",
@@ -102,68 +17,13 @@
       ]
     },
     {
-      "binding_id": "conftest-tool-version",
-      "artifact_id": "conftest",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "CONTFEST_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "gitleaks-tool-version",
-      "artifact_id": "gitleaks",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "GITLEAKS_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "devcontainer-base-image-version",
-      "artifact_id": "devcontainer-base-image",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "DEVCONTAINER_BASE_IMAGE_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
       "binding_id": "isabelle-tool-version",
       "artifact_id": "isabelle",
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/tool_versions.py",
-          "template": "ISABELLE_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "osv-scanner-tool-version",
-      "artifact_id": "osv-scanner",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "OSV_SCANNER_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "vale-tool-version",
-      "artifact_id": "vale",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "VALE_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/cmd/prooftool/install.go",
+          "template": "isabelleVersion = \"{selector}\""
         }
       ]
     },
@@ -173,8 +33,8 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/check_attack_tactic_vocabulary.py",
-          "template": "SOURCE_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/governance/vocabulary_profiles.go",
+          "template": "{sourceVersionField, \"{selector}\"}"
         }
       ]
     },
@@ -184,8 +44,8 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/check_atlas_tactic_vocabulary.py",
-          "template": "SOURCE_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/governance/vocabulary_profiles.go",
+          "template": "{sourceVersionField, \"{selector}\"}"
         }
       ]
     },
@@ -195,8 +55,8 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/check_nist_csf_defensive_vocabulary.py",
-          "template": "SOURCE_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/governance/vocabulary_profiles.go",
+          "template": "{sourceVersionField, \"{selector}\"}"
         }
       ]
     },
@@ -206,8 +66,8 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/check_autonomous_behavior_vocabularies.py",
-          "template": "ACTIVITYSTREAMS_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/governance/vocabulary_profiles.go",
+          "template": "{sourceVersionField, \"{selector}\"}"
         }
       ]
     },
@@ -217,19 +77,8 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/check_autonomous_behavior_vocabularies.py",
-          "template": "FIPA_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "temporal-runtime-ci-archive",
-      "artifact_id": "temporal-cli-runtime-test",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": ".github/workflows/ci.yml",
-          "template": "archives/temporal-cli-runtime-test/temporal_cli_{selector}_linux_amd64.tar.gz"
+          "path": "implementations/tooling/go/governance/vocabulary_profiles.go",
+          "template": "{sourceVersionField, \"{selector}\"}"
         }
       ]
     },
@@ -239,34 +88,16 @@
       "authority_field": "version",
       "consumers": [
         {
-          "path": "tools/tool_versions.py",
-          "template": "MCRL2_VERSION = \"{selector}\""
+          "path": "implementations/tooling/go/cmd/prooftool/install.go",
+          "template": "version: \"{selector}\""
+        },
+        {
+          "path": "implementations/tooling/go/cmd/crossingcheck/tool.go",
+          "template": "Version: \"{selector}\""
         },
         {
           "path": ".github/workflows/canonical-verification.yml",
           "template": "archives/mcrl2/mcrl2-{selector}_x86_64.deb"
-        }
-      ]
-    },
-    {
-      "binding_id": "doc-tools-tool-version",
-      "artifact_id": "doc-tools",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "DOC_TOOLS_VERSION = \"{selector}\""
-        }
-      ]
-    },
-    {
-      "binding_id": "ste-cli-tool-version",
-      "artifact_id": "ste-cli",
-      "authority_field": "version",
-      "consumers": [
-        {
-          "path": "tools/tool_versions.py",
-          "template": "STE_VERSION = \"{selector}\""
         }
       ]
     }

@@ -1529,12 +1529,6 @@
       "record_class": "lifecycle-record",
       "rationale": "Preserves the exact retired distribution identifier in its governed deprecation and removal record.",
       "occurrences": 2
-    },
-    {
-      "path": "implementations/tooling/license-inventory.json",
-      "record_class": "historical-index",
-      "rationale": "Indexes the preserved pre-cutover schema tombstone path for source license accounting.",
-      "occurrences": 1
     }
   ]
 }

@@ -474,8 +474,7 @@ func ToolingPolicyDigest(root string) (string, error) {
 		}
 		writeFramed(digest, name, encoded)
 	}
-	for _, name := range []string{"implementations/python/pyproject.toml", "implementations/python/uv.lock",
-		"implementations/tooling/python/pyproject.toml", "implementations/tooling/python/uv.lock", "implementations/tooling/python/build-constraints.txt"} {
+	for _, name := range []string{"implementations/go/go.mod", "implementations/go/go.sum", "implementations/tooling/go/go.mod", "implementations/tooling/go/go.sum"} {
 		info, err := r.root.Lstat(name)
 		if err != nil || !info.Mode().IsRegular() {
 			continue

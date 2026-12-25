@@ -2,8 +2,6 @@ package governance
 
 import (
 	"maps"
-	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -61,31 +59,23 @@ func (site formalFindingSite) protocolObligations(rows []any) {
 		}
 		row := object(raw)
 		positive, negative := scientificString(row, "positive_test_ref"), scientificString(row, "negative_test_ref")
-		if positive == negative || !formalTestRef(site.release.repo, positive) || !formalTestRef(site.release.repo, negative) {
+		if positive == negative || !formalTestRef(positive) || !formalTestRef(negative) {
 			site.add("participant-fixtures", pythonRepr(row.get("obligation_id"))+" needs distinct existing positive and negative test refs")
 		}
 	}
 }
 
-func formalTestRef(repo *repository, ref string) bool {
+func formalTestRef(ref string) bool {
 	path, node, found := strings.Cut(ref, "::")
 	if !found || node == "" || strings.ContainsAny(node, "[/") {
 		return false
 	}
-	resolved, present := researchRegularPath(repo, path)
-	if !present || filepath.Ext(resolved) != pythonExtension {
-		return false
-	}
-	source, err := researchText(repo, resolved)
-	if err != nil {
-		return false
-	}
+	source, retired := retiredFile(path)
 	last := strings.LastIndex(node, "::")
 	if last >= 0 {
 		node = node[last+2:]
 	}
-	match := regexp.MustCompile(`(?m)^def ` + regexp.QuoteMeta(node) + `\s*\(`)
-	return match.MatchString(source)
+	return retired && slices.Contains(source.Tests, node)
 }
 
 func (r *formalRelease) validateCorpus() map[string]*mapping {

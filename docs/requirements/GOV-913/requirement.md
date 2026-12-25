@@ -22,47 +22,35 @@ This requirement comes from the requirement inventory expansion. Reusable assets
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `1237` (Issue-bound mixed-requirement delivery governance and tooling CLI regression repair)
-- IMPLEMENTS → CODE_FILE `tools/policy/requirement_scope.py` (Exact file ownership with independent requirement status, prerequisite, and traceability enforcement)
-- IMPLEMENTS → CODE_FILE `tools/requirement_context.py` (Shared offline issue-scope resolution for local and CI gates)
-- IMPLEMENTS → CODE_FILE `tools/check_requirement_governance.py` (Fail-closed mixed-requirement command boundary)
-- IMPLEMENTS → CODE_FILE `tools/nox_support/runner.py` (Scoped local and hook policy cannot skip governance)
-- IMPLEMENTS → CODE_FILE `tools/nox_support/policy_lanes.py` (Canonical policy entrypoint resolves issue scope)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/requirement_scope.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/requirement_context.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/requirement_workflow.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/verification/hygiene.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/verification/prose.go`
 - IMPLEMENTS → CONFIG `.github/workflows/canonical-verification.yml` (Numeric issue branches retain requirement governance in detached verification)
 - IMPLEMENTS → CONFIG `Makefile` (Policy delegates context resolution to the canonical gate)
-- TESTS → TEST `implementations/python/tests/test_issue_1237_requirement_scope.py` (Mixed-scope cross-owner, missing-assignment, malformed-authority, status, prerequisite, and ingress regressions)
+- TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/governance/requirement-scopes/README.md` (Closed issue-bound scope format and enforcement semantics)
 - DOCUMENTS → DOCUMENTATION `docs/governance/requirement-scopes/1237.json` (Reviewed exact delivery assignments for issue 1237)
 
 - IMPLEMENTS → SPEC `specs/supply-chain/reusable-asset-trust-integrity.md` (Reusable Asset Trust, Authenticity, and Integrity (normative spec))
 - IMPLEMENTS → SPEC `contracts/schemas/asset-trust/reusable-asset-trust-policy-v1.json` (reusable-asset-trust-policy-v1 published schema)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-071-reusable-asset-trust-and-integrity-policy.md` (ADR-071: Reusable Asset Trust and Integrity Policy)
-- TESTS → TEST `implementations/python/tests/test_reusable_asset_trust_policy.py` (Reusable-asset trust policy contract tests)
 - IMPLEMENTS → GITHUB_ISSUE `115` (Trust & integrity of reusable assets (GOV-913))
 - IMPLEMENTS → GITHUB_ISSUE `1098` (Upgrade vulnerable Click and cryptography locks and gate OSV findings)
-- IMPLEMENTS → CONFIG `implementations/python/pyproject.toml` (Fixed Click, cryptography and MCP SDK dependency floors; MCP excludes GHSA-84m7-p3x7-pcfv ranges)
-- IMPLEMENTS → CONFIG `implementations/python/uv.lock` (Reviewed frozen dependency resolution)
 - IMPLEMENTS → CONFIG `.github/workflows/ci.yml` (Required OSV dependency-vulnerability gate)
-- IMPLEMENTS → CONFIG `noxfile.py` (Explicit OSV findings and scanner-error enforcement)
-- IMPLEMENTS → CODE_FILE `tools/osv_scanner_tool.py` (OSV result classification)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/devtool/devtool.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1098-gov-913-supply-chain-security-preflight.md` (Dependency vulnerability and gating preflight)
-- TESTS → TEST `implementations/python/tests/test_repo_policy_tools.py` (Dependency-floor, OSV gate, and Nox dependency-closure regressions)
+- TESTS → TEST `implementations/tooling/go/internal/verification/remaining_test.go`
 - DOCUMENTS → GITHUB_ISSUE `1106` (Cached OSV-Scanner integrity validation)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1106-gov-913-osv-cache-integrity.md` (Repository pin and atomic cache decision)
-- IMPLEMENTS → CODE_FILE `tools/osv_scanner_tool.py` (Per-use cache type, mode, and digest validation)
-- TESTS → TEST `implementations/python/tests/test_repo_policy_tools.py` (Tampered, symlinked, and atomic OSV cache regressions)
 - DOCUMENTS → GITHUB_ISSUE `1096` (OCI module-registry reliability remediation)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1096-oci-module-registry-reliability-remediation.md` (OCI module-registry reliability decision)
 - IMPLEMENTS → GITHUB_ISSUE `1107` (Bound OCI archive parsing and make cache/layout publication gapless)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1107-oci-archive-cache-publication-preflight.md` (Verified-bundle cache admission, bounded archive trees, and durable versioned publication preflight)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/_archive.py` (Bounded gzip admission and safe tar extraction)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/_verified_sources.py` (Descriptor-bound immutable OCI source graph)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/_cache.py` (Anchored cache locking, bounded archive admission, and concurrent first-use recovery)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/_filesystem.py` (Immutable version directories and atomic pointer repair)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/publishing.py` (Deterministic bundles and durable OCI layout publication)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/module_registry/resolution.py` (Stable registry parsing and verified cache admission)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_expand.py` (Verified nested-source and admitted policy context propagation)
-- TESTS → TEST `implementations/python/tests/test_sdl_module_registry.py` (Bundle-bound cache integrity, safe lock/depth handling, legacy-layout rejection, and atomic-pointer regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_1107_oci_source_snapshot.py` (Descriptor-bound source snapshot regressions)
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/module/archive.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/module/publication.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/review_operations_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1216` (Reviewed development artifact locks and policy)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-106-developer-package-and-artifact-management.md` (Accepted development package and artifact architecture)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md` (Accepted artifact promotion and release admission architecture)
@@ -71,71 +59,49 @@ This requirement comes from the requirement inventory expansion. Reusable assets
 - IMPLEMENTS → CONFIG `implementations/tooling/admission-policy.json` (Artifact, source snapshot, action and OCI admission policy)
 - IMPLEMENTS → CONFIG `implementations/tooling/selector-bindings.json` (Literal selector authority bindings)
 - IMPLEMENTS → GITHUB_ISSUE `1226` (Output-bound release SBOM and build provenance)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence.py` (Release evidence generation and admission entry point)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence_workflows.py` (Native release and reusable-workflow action input identities)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence_sbom.py` (Reconciled runtime dependency closure for a built distribution)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence_documents.py` (CycloneDX SBOM and build/tool input inventory rendering)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence_admission.py` (Output-subject and evidence admission decision)
-- IMPLEMENTS → CODE_FILE `tools/release_evidence_verifier.py` (Maintained attestation verifier boundary)
-- IMPLEMENTS → CODE_FILE `tools/generate_python_closures_locks.py` (Target-bound PEP 508 marker environment for reviewed closures)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/release/command.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/release_workflows.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/release/admission.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/release/verifier.go`
 - IMPLEMENTS → CONFIG `.github/workflows/release-please.yml` (Evidence generation, protected signing, admission gate, and durable retention)
 - IMPLEMENTS → CONFIG `implementations/tooling/admission-policy.json` (Approved release producer identities)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_release_admission.py` (T19 artifact admission rejection matrix)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_runtime_closure.py` (T03 runtime closure and extras separation)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_release_evidence_cli.py` (T04 producer-policy and credential isolation)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_evidence_documents.py` (Output-subject binding of evidence documents)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_attestation_verifier.py` (Attestation verifier boundary regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_1226_target_markers.py` (Reviewed target marker environment regressions)
-- IMPLEMENTS → CODE_FILE `tools/check_tooling_artifact_policy.py` (Selected-input acquisition validation and repository-wide drift checks)
-- IMPLEMENTS → CODE_FILE `tools/tooling_policy_gate.py` (Dependency-free fail-before-acquisition launcher)
+- TESTS → TEST `implementations/tooling/go/internal/release/admission_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/release/command_failures_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/release/command_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/release/verifier_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_selection.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_bind.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/package-artifacts/operations.md` (T22 and T23 policy-gate evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1216-development-artifact-lock-policy-preflight.md` (Artifact-lock implementation preflight)
-- TESTS → TEST `implementations/python/tests/test_tooling_artifact_policy.py` (Artifact identity, drift, closure projection, bootstrap integrity, coverage, and fail-before-acquisition regressions)
+- TESTS → TEST `implementations/tooling/go/governance/tooling_cases_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1217` (Qualify maintained bootstrap clients and host profiles)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1217-bootstrap-clients-host-profiles-preflight.md` (Bootstrap-client and host-profile qualification preflight)
 - IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Cross-platform bootstrap on each pull request into dev except release-bookkeeping-only changes, and manual development-image checks)
-- IMPLEMENTS → CODE_FILE `tools/bootstrap_profile.py` (Selected host inspection and verified bootstrap payload acquisition and installation)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/bootstrap/probe.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_lock.go`
 - IMPLEMENTS → CONFIG `implementations/tooling/profiles/development-profiles.json` (Host identities and capability prerequisites)
 - IMPLEMENTS → CONFIG `implementations/tooling/schemas/profiles.schema.json` (Selected artifact, Python closure, and host-profile shapes)
-- TESTS → TEST `implementations/python/tests/test_issue_1217_bootstrap_profiles.py` (Host profile, exact payload identity, and real curl regressions)
+- TESTS → TEST `implementations/tooling/go/bootstrap/bootstrap_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1218` (Lock Python tool, isolated-build, project, and smoke dependency closures)
-- IMPLEMENTS → CONFIG `implementations/tooling/python/pyproject.toml` (Reviewed Python tool and build dependency authority)
-- IMPLEMENTS → CONFIG `implementations/tooling/python/uv.lock` (Frozen Python tool and build resolution)
-- IMPLEMENTS → CONFIG `implementations/tooling/python/build-constraints.txt` (Hash-complete isolated-build constraints)
-- IMPLEMENTS → CODE_FILE `tools/generate_python_closures.py` (Deterministic lock-to-profile closure projections)
-- IMPLEMENTS → CODE_FILE `tools/python_closure.py` (Fixed-argv build, wheelhouse, and installed-distribution closure client)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_python.py` (Python closure authority and drift policy)
-- IMPLEMENTS → CODE_FILE `tools/nox_support/test_lanes.py` (Compatibility build and installed-distribution smoke orchestration)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1218-python-tool-build-smoke-closure-preflight.md` (Python dependency-closure architecture guardrails)
-- TESTS → TEST `implementations/python/tests/test_corpus_packaging.py` (Constrained wheel and sdist-to-wheel packaging regressions)
-- TESTS → TEST `implementations/python/tests/test_release_workflows.py` (Frozen release build, required real-container lane, and fail-closed checks)
 - IMPLEMENTS → GITHUB_ISSUE `839` (Admit third-party action inputs and finish Scorecard evidence)
 - IMPLEMENTS → CONFIG `implementations/tooling/artifacts.lock.json` (Pinned Sonar scanner and Scorecard OCI payload identities)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_actions.py` (Native workflow pins, reusable interfaces, machine permissions, and untrusted credential checks)
-- IMPLEMENTS → CODE_FILE `implementations/tooling/action_policy_yaml.py` (Alias-free and duplicate-key-free workflow parsing)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_selectors.py` (Literal artifact selector bindings)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_workflows.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_container.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-839-action-input-admission-scorecard-preflight.md` (Action-input and Scorecard architecture guardrails)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-839-scorecard-evidence.md` (Live Scorecard evidence, service boundaries, and offline nonclaims)
-- TESTS → TEST `implementations/python/tests/test_tooling_artifact_policy.py` (Action closure, workflow trust, input, credential, runner, and Dependabot drift)
-- TESTS → TEST `implementations/python/tests/test_public_project_readiness.py` (Scorecard schedule, reporting, runner, and badge regression)
-- IMPLEMENTS → CODE_FILE `tools/maintained_client_acquisition.py` (Qualified fixed-argv curl and explicit local-input admission boundary)
-- IMPLEMENTS → CODE_FILE `tools/policy/conftest_tool.py` (Lock-selected Conftest acquisition and installation)
-- IMPLEMENTS → CODE_FILE `tools/gitleaks_tool.py` (Lock-selected Gitleaks acquisition and installation)
-- IMPLEMENTS → CODE_FILE `tools/vale_tool.py` (Lock-selected Vale acquisition and installation)
-- IMPLEMENTS → CODE_FILE `tools/osv_scanner_tool.py` (Lock-selected OSV-Scanner acquisition and installation)
-- TESTS → TEST `implementations/python/tests/test_issue_1137_maintained_client_acquisition.py` (Maintained-client, local-input, integrity, and installer regressions)
-- IMPLEMENTS → CODE_FILE `tools/verified_tool_installation.py` (Private digest-scoped installation, locking, quarantine, atomic publication, and integrity)
-- TESTS → TEST `implementations/python/tests/test_issue_1219_verified_tool_installation.py` (Concurrent publication, crash recovery, archive, and cache integrity regressions)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/acquire/curl.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/repo_rego.go`
+- TESTS → TEST `implementations/tooling/go/acquire/acquire_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/install/tool.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/install/root.go`
+- TESTS → TEST `implementations/tooling/go/install/qualification_test.go`
+- TESTS → TEST `implementations/tooling/go/install/install_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1238` (Reproducible development container image)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1238-development-container-preflight.md` (Development-container authority, security, and platform guardrails)
 - IMPLEMENTS → CONFIG `.devcontainer/Dockerfile` (Digest-pinned non-root image with normal signed native packages)
 - IMPLEMENTS → CONFIG `.devcontainer/devcontainer.json` (Ready-on-open dev-container entry point)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_container.py` (Container image and dev-container drift and safety policy)
-- IMPLEMENTS → CODE_FILE `tools/devcontainer_image.py` (Selected development base image identity)
-- IMPLEMENTS → CODE_FILE `tools/devcontainer_setup.py` (One-step verified dev-container setup from the locked installers)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_devcontainer.py` (Development-container execution and privilege safeguards)
-- IMPLEMENTS → CODE_FILE `tools/bootstrap_profile.py` (Selected host inspection and verified bootstrap payload acquisition and installation)
-- IMPLEMENTS → CODE_FILE `tools/tooling_policy_gate.py` (OCI image selection by closed installed identity)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/bootstrap/container.go`
 - IMPLEMENTS → CONFIG `implementations/tooling/profiles/development-profiles.json` (x86_64 container host identity and locked base image)
 - IMPLEMENTS → CONFIG `implementations/tooling/artifacts.lock.json` (Digest-pinned development base image)
 - IMPLEMENTS → CONFIG `.github/workflows/bootstrap-qualification.yml` (Manual clean-image dev-container lifecycle smoke)
@@ -143,57 +109,43 @@ This requirement comes from the requirement inventory expansion. Reusable assets
 - IMPLEMENTS → DOCUMENTATION `docs/explain/development-container.md` (Development container start, cache, update, and limitation guide)
 - IMPLEMENTS → GITHUB_ISSUE `1277` (Verified and documented development-container entry points)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1277-dev-container-entry-points-preflight.md` (Entry-point claim, evidence, and reuse guardrails)
-- TESTS → TEST `implementations/python/tests/test_issue_1238_development_container.py` (Container profile join, drift, safety, platform, proof, and launcher regressions)
 - IMPLEMENTS → GITHUB_ISSUE `1223` (Mirrored and pre-seeded digest-pinned release-test container input)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1223-oci-mirror-preseed-preflight.md` (OCI mirror, import, and concurrent-run guardrails)
 - IMPLEMENTS → CONFIG `implementations/tooling/admission-policy.json` (Graph-bearing OCI admission policy `oci-graph-v1`)
 - IMPLEMENTS → CONFIG `implementations/tooling/schemas/artifact-lock.schema.json` (Closed per-platform OCI index, manifest, config, layer, and uncompressed-layer record)
 - IMPLEMENTS → CONFIG `implementations/tooling/artifacts.lock.json` (Reviewed multi-platform release-test image graph)
 - IMPLEMENTS → CONFIG `implementations/tooling/selector-bindings.json` (Release-test image consumer binding and lock-anchored digest authority)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_oci.py` (OCI graph admission: index identity, layer arity, platform, and policy binding)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_policy_artifacts.py` (Platform graph evidence joined to its admission policy)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/naming.py` (Run-namespaced provider resource names for concurrent realization)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_oci.go`
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/package-artifacts/operations.md` (Issue #1223 OCI mirror and pre-seed evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/package-artifacts/inventory.md` (Locked I11 container input and disposable C04 layout carrier)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/releasing.md` (Exact-SHA verification, pinned real-container input, and exact-distribution release contract)
-- TESTS → TEST `implementations/python/tests/test_sdl_identifiers.py` (Namespaced provider-name isolation and default-name preservation)
-- TESTS → TEST `implementations/python/tests/test_release_workflows.py` (Frozen release build, required real-container lane, and fail-closed checks)
-- TESTS → TEST `implementations/python/tests/test_tooling_artifact_policy.py` (OCI graph admission, policy binding, and denied-digest regressions)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
 - IMPLEMENTS → DOCUMENTATION `docs/research/specification-coverage/index.md` (Release 28.0.0 capture republished against the issue #1223 implementation digest)
 - IMPLEMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/index.md` (Release 29.0.0 retest republished against the issue #1223 implementation digest)
-- TESTS → TEST `implementations/python/tests/test_specification_coverage.py` (Current coverage capture binds live reference-implementation source)
-- TESTS → TEST `implementations/python/tests/test_formal_semantic_validation.py` (Current retest release binds live reference-implementation source)
-- TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py` (Versioned capture history, source-profile binding, and stale-digest rejection)
-- IMPLEMENTS → CODE_FILE `tools/tooling_oci_selection.py` (Closed projection of a locked OCI image's platform graph)
+- TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_boundary_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
+- TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
 
 - IMPLEMENTS → GITHUB_ISSUE `1313` (Connected single-maintainer tooling scope with retained trust boundaries)
-- IMPLEMENTS → CODE_FILE `tools/tooling_artifact_selection.py` (Bounded selected artifact and dependency validation independent of unrelated policy)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/package-artifacts/migration.md` (Current scope and dependency ownership)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1313-tooling-scope-preflight.md` (Selected-input and retained-integrity architecture guardrails)
-- TESTS → TEST `implementations/python/tests/test_issue_1313_workflow_policy.py` (Native workflow security and removal of enterprise-only coupling)
-- TESTS → TEST `implementations/python/tests/test_action_policy_reusable_secrets.py` (Native reusable-workflow interface and credential regressions)
 
-- TESTS → TEST `implementations/python/tests/issue_1219_installation_harness.py` (Real-process private installation concurrency and crash recovery)
-- TESTS → TEST `implementations/python/tests/issue_1220_proof_input_harness.py` (Proof-tree integrity, crash recovery, and egress-denied admission)
-- TESTS → TEST `implementations/python/tests/test_issue_1220_isabelle_acquisition.py` (Proof input selection, safe tree installation, and sandbox regressions)
+- TESTS → TEST `implementations/tooling/go/install/qualification_proof_test.go`
 
-- TESTS → TEST `implementations/python/tests/test_issue_1205_repository_governance.py` (Retained contract ownership checks without the retired tooling-inventory exception)
 
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/participant-opacity-proof-evidence.json` (Replayed proof evidence bound to the current selected-input and private installer sources)
 - IMPLEMENTS → SPEC `contracts/schemas/associated-artifacts/associated-artifact-manifest-v1.json` (associated-artifact-manifest-v1 published schema)
 
 - IMPLEMENTS → GITHUB_ISSUE `1370` (Hosted OSV prerequisite repair: lock MCP SDK 1.30.0 and exclude vulnerable 1.x and 2.x versions)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (Reference, authoring, language, inspection, operations and server-construction regressions on the patched SDK)
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 
-- IMPLEMENTS → CONFIG `implementations/tooling/python/smoke` (Regenerated hash-complete CPython 3.11–3.14 and Linux/macOS closures for patched MCP SDK 1.30.0)
 
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#973` (Admitted model checker and safe reusable evidence)
-- IMPLEMENTS → CODE_FILE `tools/bounded_tool_process.py` (Verified archive decoding and isolated bounded checker execution)
-- IMPLEMENTS → CODE_FILE `tools/debian_tree_decoder.py` (Verified archive decoding and isolated bounded checker execution)
-- IMPLEMENTS → CODE_FILE `tools/mcrl2_tool.py` (Verified archive decoding and isolated bounded checker execution)
-- IMPLEMENTS → CODE_FILE `tools/check_participant_opacity_proof.py` (Proof-tool import closure and source digest admission)
-- TESTS → TEST `implementations/python/tests/test_issue_973_debian_tree.py` (Tooling admission and execution failure regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_tool_process.py` (Tooling admission and execution failure regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_mcrl2_admission.py` (Tooling admission and execution failure regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_mcrl2_tool.py` (Tooling admission and execution failure regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_model_check_workflow.py` (Tooling admission and execution failure regressions)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/archive/deb.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/mcrl2.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/sandbox.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/toolchain.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/claims.go`
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/host_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/mcrl2_test.go`

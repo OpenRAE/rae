@@ -33,10 +33,7 @@
     "configurations": {
       "type": "array",
       "items": {
-        "enum": [
-          "base",
-          "distributed"
-        ]
+        "const": "base"
       },
       "uniqueItems": true,
       "minItems": 1
@@ -234,17 +231,6 @@
                 }
               }
             }
-          },
-          "upstream_sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "unmodified": {
-            "type": "boolean"
-          },
-          "source_url": {
-            "type": "string",
-            "minLength": 1
           }
         }
       },
@@ -337,11 +323,7 @@
         ],
         "properties": {
           "format": {
-            "enum": [
-              "wheel",
-              "sdist",
-              "go"
-            ]
+            "const": "go"
           },
           "active": {
             "type": "boolean"

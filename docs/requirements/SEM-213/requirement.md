@@ -21,11 +21,13 @@ Requirement inventory expansion. Temporal behavior must have shared meaning beyo
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_temporal.py` (Bounded shared-time contexts, evidence and assessments)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_temporal_history.py` (Deadline/dwell assessment and history consistency)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_temporal.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/temporal_history.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/backend/stub/participant_action.go`
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/autonomous-execution.md` (Explicit bounded action guarantees)
-- TESTS → TEST `implementations/python/tests/test_act_614_temporal_runtime.py` (Bound event, coverage and lifecycle enforcement)
-- TESTS → TEST `implementations/python/tests/test_act_614_temporal_durability.py` (Evidence consistency and projection)
+- TESTS → TEST `implementations/go/contract/admission/temporal_assessment_test.go`
+- TESTS → TEST `implementations/go/contract/admission/temporal_history_test.go`
+- TESTS → TEST `implementations/go/contract/runtime/owned_boundaries_test.go`
 
 - IMPLEMENTS → CONFIG `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated scenario schema temporal contracts)
 - IMPLEMENTS → CONFIG `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema temporal contracts)
@@ -33,7 +35,7 @@ Requirement inventory expansion. Temporal behavior must have shared meaning beyo
 - IMPLEMENTS → CONFIG `contracts/schemas/snapshots/runtime-snapshot-v1.json` (Runtime snapshot temporal context schema)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/README.md` (SEM-213 implemented participant temporal semantics section)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/sem-213-temporal-participant-preflight.md` (SEM-213 implementation preflight notes)
-- TESTS → TEST `implementations/python/tests/test_sem_213_temporal_participant_semantics.py` (SEM-213 temporal participant semantics tests)
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)
-- TESTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle for SEM-213 temporal semantics)

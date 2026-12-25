@@ -33,22 +33,18 @@ type command struct {
 	run    func(ctx context.Context, root string, args []string, stdout io.Writer) (int, error)
 }
 
-// Kit installation operations.
 const (
-	cmdImage        = "devcontainer-image"
-	cmdOSV          = "osv-scan"
-	opInstallPython = "install-python"
-	opInstallGo     = "install-go"
-	opInstallUV     = "install-uv"
+	cmdImage    = "devcontainer-image"
+	cmdOSV      = "osv-scan"
+	opInstallGo = "install-go"
 )
 
 var commands = map[string]command{ //nolint:gochecknoglobals // Fixed command table.
-	"bootstrap":            {"bootstrap-profile", runBootstrap},
-	cmdImage:               {cmdImage, runImage},
-	"devcontainer-setup":   {"devcontainer-setup", runSetup},
-	"runtime-execution-ci": {"runtime-execution-ci", runTemporal},
-	"tool":                 {"devartifact", runTool},
-	cmdOSV:                 {cmdOSV, runOSV},
+	"bootstrap":          {"bootstrap-profile", runBootstrap},
+	cmdImage:             {cmdImage, runImage},
+	"devcontainer-setup": {"devcontainer-setup", runSetup},
+	"tool":               {"devartifact", runTool},
+	cmdOSV:               {cmdOSV, runOSV},
 }
 
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
@@ -56,7 +52,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	root := flags.String("repo-root", ".", "repository root that holds the reviewed authorities")
 	if err := flags.Parse(args); err != nil || flags.NArg() == 0 {
-		_, _ = fmt.Fprintln(stderr, "usage: devartifact [-repo-root DIR] bootstrap|devcontainer-image|devcontainer-setup|runtime-execution-ci|tool|osv-scan ...")
+		_, _ = fmt.Fprintln(stderr, "usage: devartifact [-repo-root DIR] bootstrap|devcontainer-image|devcontainer-setup|tool|osv-scan ...")
 		return 2
 	}
 	selected, known := commands[flags.Arg(0)]
@@ -162,8 +158,8 @@ func runBootstrap(ctx context.Context, root string, args []string, stdout io.Wri
 			return 0, err
 		}
 		return 0, writeJSON(stdout, payloads)
-	case opInstallPython, opInstallGo, opInstallUV:
-		return installKit(ctx, root, operation, rest, stdout)
+	case opInstallGo:
+		return installGo(ctx, root, rest, stdout)
 	default:
 		return 0, usageError("unknown operation " + operation)
 	}
@@ -199,17 +195,13 @@ func simpleBootstrap(ctx context.Context, root, operation, argument string, stdo
 	}
 }
 
-func installKit(ctx context.Context, root, operation string, args []string, stdout io.Writer) (int, error) {
+func installGo(ctx context.Context, root string, args []string, stdout io.Writer) (int, error) {
 	var id string
-	flagName := map[string]string{opInstallPython: "python-artifact-id", opInstallGo: "go-artifact-id", opInstallUV: "uv-artifact-id"}[operation]
-	values, err := parse(operation, args, 2, func(f *flag.FlagSet) { f.StringVar(&id, flagName, "", "") })
+	values, err := parse(opInstallGo, args, 2, func(f *flag.FlagSet) { f.StringVar(&id, "go-artifact-id", "", "") })
 	if err != nil || id == "" {
-		return 0, usageError("invalid arguments for " + operation)
+		return 0, usageError("invalid arguments for " + opInstallGo)
 	}
-	install := map[string]func(context.Context, string, string, string, string) (bootstrap.KitPath, error){
-		opInstallPython: bootstrap.InstallPython, opInstallGo: bootstrap.InstallGo, opInstallUV: bootstrap.InstallUV,
-	}[operation]
-	path, err := install(ctx, root, values[0], values[1], id)
+	path, err := bootstrap.InstallGo(ctx, root, values[0], values[1], id)
 	if err != nil {
 		return 0, err
 	}
@@ -237,13 +229,6 @@ func runSetup(ctx context.Context, root string, args []string, stdout io.Writer)
 		return 0, err
 	}
 	return 0, bootstrap.PrepareContainer(ctx, root, kit, stdout)
-}
-
-func runTemporal(_ context.Context, root string, args []string, _ io.Writer) (int, error) {
-	if len(args) != 2 {
-		return 0, usageError("an archive and a destination are required")
-	}
-	return 0, bootstrap.InstallTemporal(root, args[0], args[1])
 }
 
 func runTool(ctx context.Context, root string, args []string, stdout io.Writer) (int, error) {

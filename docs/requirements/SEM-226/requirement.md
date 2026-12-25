@@ -30,4 +30,5 @@ Issue #794 retains the ADR-083 visibility model and clarifies the distinct polic
 - IMPLEMENTS → CONFIG `contracts/schemas/control-plane/participant-decision-surface-v1.json` (SEM-226 participant decision-surface exposure schema)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/README.md` (SEM-226 formal participant exposure semantics)
 - IMPLEMENTS → GITHUB_ISSUE `296` (Participant Exposure And Visibility-Boundary Semantics (SEM-226))
-- TESTS → TEST `implementations/python/tests/test_sem_226_participant_exposure.py` (SEM-226 participant exposure verification suite)
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`

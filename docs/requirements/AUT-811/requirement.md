@@ -23,9 +23,5 @@ Requirement inventory expansion. Agent-facing operation needs explicit guardrail
 
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/agent-guidance.md` (Agent guidance profile user documentation)
 - DOCUMENTS → DOCUMENTATION `docs/explain/getting-started.md` (Getting started guidance for agent tool discovery)
-- TESTS → POLICY `tools/check_agent_guidance.py` (Agent guidance profile structural checker)
-- TESTS → TEST `implementations/python/tests/test_agent_guidance.py` (Agent guidance helper unit tests)
-- TESTS → TEST `implementations/python/tests/test_agent_guidance_policy.py` (Agent guidance policy checker tests)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (MCP server agent guidance surface tests)
-- TESTS → CONFIG `noxfile.py` (Nox policy wiring for agent guidance profile checker)
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `225` (Issue #225 Agent-Usable Invariants, Scope, And Review Guidance)

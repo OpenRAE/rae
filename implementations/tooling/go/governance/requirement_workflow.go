@@ -40,8 +40,7 @@ func (c *checker) requirementGovernance(ctx context.Context, r *repository) (Rep
 func governedRequirementPaths(paths []string) []string {
 	exempt := []string{
 		".claude/agents/completion-verifier.md", ".claude/hooks/check_policy_after_edit.sh", ".claude/hooks/protect_files.sh", ".claude/hooks/verify-extra.sh", ".claude/settings.json", ".claude/skills/implement/SKILL.md",
-		".github/PULL_REQUEST_TEMPLATE.md", ".github/workflows/ci.yml", ".pre-commit-config.yaml", ".codex", "AGENTS.md", "CHANGELOG.md",
-		"implementations/python/tests/test_repo_policy_tools.py", "implementations/python/tests/test_requirement_governance.py", "implementations/python/tests/test_issue_1204_repository_governance.py", "implementations/python/tests/test_semantic_coverage.py",
+		".github/PULL_REQUEST_TEMPLATE.md", ".github/workflows/ci.yml", "implementations/tooling/hooks/pre-commit", ".codex", "AGENTS.md", "CHANGELOG.md",
 	}
 	filtered := []string{}
 	for _, name := range paths {

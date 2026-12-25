@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -9,11 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/OpenRAE/rae/implementations/tooling/go/devtool"
 	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
@@ -23,10 +22,10 @@ const (
 	baseImageArtifact = "devcontainer-base-image"
 	digestPrefix      = "sha256:"
 	setupTimeout      = 1800 * time.Second
-	shebangLimit      = 512
-	toolingProject    = "implementations/tooling/python"
 	currentLink       = "current"
-	frozenFlag        = "--frozen"
+	toolingModule     = "implementations/tooling/go"
+	hookSource        = "implementations/tooling/hooks/pre-commit"
+	hookCommand       = "exec goverify hook-pre-commit "
 )
 
 var containerOCIPlatforms = map[string]string{platformLinuxX8664: "linux/amd64"} //nolint:gochecknoglobals // Fixed OCI platform table.
@@ -101,7 +100,7 @@ func DefaultKit() (string, error) {
 }
 
 // PrepareContainer runs the development container setup: the verified kit,
-// the locked project environments, the reviewed tools and the git hooks.
+// the locked Go modules, the reviewed tools and the commit hook.
 func PrepareContainer(ctx context.Context, root, kit string, progress io.Writer) error {
 	platform, err := devtool.HostPlatform()
 	if err != nil {
@@ -113,12 +112,12 @@ func PrepareContainer(ctx context.Context, root, kit string, progress io.Writer)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintln(progress, "==> Verifying locked uv, CPython, and Go")
+	_, _ = fmt.Fprintln(progress, "==> Verifying the locked Go toolchain")
 	if kitErr := prepareKit(ctx, root, host, kit); kitErr != nil {
 		return kitErr
 	}
-	_, _ = fmt.Fprintln(progress, "==> Syncing the locked project environments")
-	if syncErr := syncProjects(ctx, root, kit); syncErr != nil {
+	_, _ = fmt.Fprintln(progress, "==> Verifying the locked Go modules")
+	if syncErr := verifyModules(ctx, root, kit); syncErr != nil {
 		return syncErr
 	}
 	_, _ = fmt.Fprintln(progress, "==> Verifying locked Conftest, Gitleaks, OSV-Scanner, and Vale")
@@ -134,36 +133,23 @@ func PrepareContainer(ctx context.Context, root, kit string, progress io.Writer)
 	if err != nil {
 		return err
 	}
-	_, _ = fmt.Fprintf(progress, "Ready. Git hooks: %s. Run `nox -l` for optional checks; full verification runs in CI/CD.\n", hooks)
+	_, _ = fmt.Fprintf(progress, "Ready. Git hooks: %s. Run `make go-verify-changed` for targeted checks. Full verification runs in CI/CD.\n", hooks)
 	return nil
 }
 
-// payloadIDs identifies the locked CPython, uv and Go payloads by their
-// installed identity, not by name.
-func payloadIDs(artifacts map[string]governance.Selection) ([3]string, error) {
-	found := map[string][]string{"CPython": nil, "uv": nil, "go": nil}
-	for _, id := range slices.Sorted(mapKeys(artifacts)) {
-		identity, ok := artifacts[id].Identity()
-		if _, wanted := found[identity.Implementation]; ok && wanted {
-			found[identity.Implementation] = append(found[identity.Implementation], id)
+// goPayload identifies the locked Go payload by its installed identity, not by
+// name.
+func goPayload(artifacts map[string]governance.Selection) (string, error) {
+	found := []string{}
+	for id, artifact := range artifacts {
+		if identity, ok := artifact.Identity(); ok && identity.Implementation == "go" {
+			found = append(found, id)
 		}
 	}
-	for _, ids := range found {
-		if len(ids) != 1 {
-			return [3]string{}, failure("the container host profile must select exactly one CPython, one uv, and one Go payload")
-		}
+	if len(found) != 1 {
+		return "", failure("the container host profile must select exactly one Go payload")
 	}
-	return [3]string{found["CPython"][0], found["uv"][0], found["go"][0]}, nil
-}
-
-func mapKeys[V any](m map[string]V) func(func(string) bool) {
-	return func(yield func(string) bool) {
-		for key := range m {
-			if !yield(key) {
-				return
-			}
-		}
-	}
+	return found[0], nil
 }
 
 // prepareKit rebuilds the kit in staging, reusing only archives that still
@@ -175,7 +161,7 @@ func prepareKit(ctx context.Context, root, host, kit string) error {
 	if err != nil {
 		return err
 	}
-	ids, err := payloadIDs(artifacts)
+	id, err := goPayload(artifacts)
 	if err != nil {
 		return err
 	}
@@ -194,16 +180,16 @@ func prepareKit(ctx context.Context, root, host, kit string) error {
 			return failure("the bootstrap kit staging directory could not be created")
 		}
 		defer func() { _ = os.RemoveAll(staging) }()
-		missing, err := stageCachedArchives(kit, staging, ids, artifacts)
+		cached, err := stageCachedArchive(kit, staging, id, artifacts[id].Raw()[0])
 		if err != nil {
 			return err
 		}
-		if len(missing) > 0 {
-			if _, fetchErr := Fetch(ctx, root, FetchRequest{HostProfileID: host, Kit: staging, ArtifactIDs: missing}); fetchErr != nil {
+		if !cached {
+			if _, fetchErr := Fetch(ctx, root, FetchRequest{HostProfileID: host, Kit: staging, ArtifactIDs: []string{id}}); fetchErr != nil {
 				return fetchErr
 			}
 		}
-		return installKitPayloads(ctx, root, host, staging, kit, ids)
+		return installKitPayload(ctx, root, host, staging, kit, id)
 	})
 }
 
@@ -211,45 +197,31 @@ func previousKit(kit string) string {
 	return filepath.Join(filepath.Dir(kit), "."+filepath.Base(kit)+"-previous")
 }
 
-// stageCachedArchives copies each cached archive that still verifies into
-// staging and returns the payloads that must be fetched. The copy reads the
-// verified descriptor.
-func stageCachedArchives(kit, staging string, ids [3]string, artifacts map[string]governance.Selection) ([]string, error) {
-	missing := []string{}
-	for _, id := range ids {
-		raw := artifacts[id].Raw()[0]
-		relative := filepath.Join("archives", id, filepath.FromSlash(raw.Path))
-		file, verified, err := openVerified(filepath.Join(kit, relative), raw)
-		if err != nil || !verified {
-			missing = append(missing, id)
-			continue
-		}
-		copyErr := copyOpen(file, filepath.Join(staging, relative))
-		_ = file.Close()
-		if copyErr != nil {
-			return nil, failure("a cached bootstrap archive could not be copied into staging")
-		}
+// stageCachedArchive copies the cached archive into staging if it still
+// verifies. The copy reads the verified descriptor.
+func stageCachedArchive(kit, staging, id string, raw governance.LockedObject) (bool, error) {
+	relative := filepath.Join("archives", id, filepath.FromSlash(raw.Path))
+	file, verified, err := openVerified(filepath.Join(kit, relative), raw)
+	if err != nil || !verified {
+		return false, nil //nolint:nilerr // An unreadable cached archive is fetched again.
 	}
-	return missing, nil
+	copyErr := copyOpen(file, filepath.Join(staging, relative))
+	_ = file.Close()
+	if copyErr != nil {
+		return false, failure("a cached bootstrap archive could not be copied into staging")
+	}
+	return true, nil
 }
 
-// installKitPayloads installs uv, CPython and Go into staging, links the
-// current toolchains and swaps staging into place.
-func installKitPayloads(ctx context.Context, root, host, staging, kit string, ids [3]string) error {
-	if _, err := InstallUV(ctx, root, host, staging, ids[1]); err != nil {
-		return err
-	}
-	python, err := InstallPython(ctx, root, host, staging, ids[0])
+// installKitPayload installs Go into staging, links the current toolchain and
+// swaps staging into place.
+func installKitPayload(ctx context.Context, root, host, staging, kit, id string) error {
+	golang, err := InstallGo(ctx, root, host, staging, id)
 	if err != nil {
 		return err
 	}
-	golang, err := InstallGo(ctx, root, host, staging, ids[2])
-	if err != nil {
-		return err
-	}
-	if os.Symlink(filepath.Base(python.Path), filepath.Join(staging, "python", currentLink)) != nil ||
-		os.Symlink(filepath.Base(golang.Path), filepath.Join(staging, "go", currentLink)) != nil {
-		return failure("the bootstrap kit toolchain links could not be created")
+	if os.Symlink(filepath.Base(golang.Path), filepath.Join(staging, "go", currentLink)) != nil {
+		return failure("the bootstrap kit toolchain link could not be created")
 	}
 	return replaceKit(staging, kit)
 }
@@ -331,32 +303,6 @@ func copyOpen(input *os.File, target string) error {
 	return errors.Join(copyErr, closeErr)
 }
 
-// relocated reports whether a virtual environment's scripts name another
-// environment path, as a checkout mounted at a second path leaves them.
-func relocated(venv string) bool {
-	expected := "#!" + filepath.Join(venv, "bin", "python")
-	entries, err := os.ReadDir(filepath.Join(venv, "bin"))
-	if err != nil {
-		return false
-	}
-	for _, entry := range entries {
-		if !entry.Type().IsRegular() {
-			continue
-		}
-		file, err := os.Open(filepath.Join(venv, "bin", entry.Name())) // #nosec G304 -- A script of the checkout's own project environment; only its first line is read.
-		if err != nil {
-			continue
-		}
-		line, _ := bufio.NewReader(io.LimitReader(file, shebangLimit)).ReadString('\n')
-		_ = file.Close()
-		line = strings.TrimSpace(strings.ToValidUTF8(line, "�"))
-		if strings.HasSuffix(line, "/.venv/bin/python") && line != expected {
-			return true
-		}
-	}
-	return false
-}
-
 // runSetup runs one fixed setup command with closed input.
 func runSetup(ctx context.Context, root string, environment, argv []string) error {
 	run, cancel := context.WithTimeout(ctx, setupTimeout)
@@ -374,42 +320,132 @@ func runSetup(ctx context.Context, root string, environment, argv []string) erro
 	return nil
 }
 
-func syncProjects(ctx context.Context, root, kit string) error {
-	uv := filepath.Join(kit, "bin", "uv")
-	environment := append(os.Environ(), "UV_PYTHON="+filepath.Join(kit, "python", currentLink, "bin", "python3"), "UV_PYTHON_DOWNLOADS=never")
-	for _, project := range [][]string{{"implementations/python", "--group", "dev", "--group", "docs", "--extra", "distributed", frozenFlag}, {toolingProject, frozenFlag, "--no-default-groups"}} {
-		venv := filepath.Join(root, project[0], ".venv")
-		if relocated(venv) {
-			if err := os.RemoveAll(venv); err != nil {
-				return failure("a relocated project environment could not be removed")
+func kitGo(kit string) string { return filepath.Join(kit, "go", currentLink, "bin", "go") }
+
+func goEnvironment() []string {
+	return append(os.Environ(), "GOENV=off", "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS=-mod=readonly")
+}
+
+func verifyModules(ctx context.Context, root, kit string) error {
+	for _, module := range []string{"implementations/go", toolingModule} {
+		for _, operation := range []string{"download", "verify"} {
+			if err := runSetup(ctx, root, goEnvironment(), []string{kitGo(kit), "-C", module, "mod", operation}); err != nil {
+				return err
 			}
 		}
-		if err := runSetup(ctx, root, environment, append([]string{uv, "sync", "--project", project[0]}, project[1:]...)); err != nil {
+	}
+	return nil
+}
+
+// installHooks installs the native commit hook. It keeps a hook or a hooks
+// path of the user.
+func installHooks(ctx context.Context, root, kit string) (string, error) {
+	directory, err := gitOutput(ctx, root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+	if err != nil {
+		return "", err
+	}
+	if !regularDirectory(directory) {
+		return "skipped: the checkout's git directory is not inside the container", nil
+	}
+	hooks, err := gitOutput(ctx, root, "config", "--get", "core.hooksPath")
+	if err != nil {
+		return "", err
+	}
+	if hooks != "" {
+		return "skipped: the checkout sets core.hooksPath", nil
+	}
+	target := filepath.Join(directory, "hooks", "pre-commit")
+	current, err := os.ReadFile(target) // #nosec G304 -- The commit hook of the user's own checkout.
+	if err == nil && !strings.Contains(string(current), hookCommand) || err != nil && !errors.Is(err, os.ErrNotExist) {
+		return "skipped: the checkout has another pre-commit hook", nil //nolint:nilerr // An unreadable hook belongs to the user.
+	}
+	if err := installVerifier(ctx, root, kit); err != nil {
+		return "", err
+	}
+	hook, err := os.ReadFile(filepath.Join(root, hookSource)) // #nosec G304 -- The reviewed hook of this checkout.
+	if err != nil {
+		return "", failure("the reviewed commit hook could not be read")
+	}
+	if publishExecutable(target, hook) != nil {
+		return "", failure("the commit hook could not be installed")
+	}
+	return "installed", nil
+}
+
+// installVerifier puts the hook's verifier, its scanner and the scanner
+// configuration in the kit, outside the checkout. The hook refuses a scanner
+// input from the checkout that it inspects.
+func installVerifier(ctx context.Context, root, kit string) error {
+	binaries := filepath.Join(kit, "bin")
+	if os.MkdirAll(binaries, 0o750) != nil {
+		return failure("the kit command directory could not be created")
+	}
+	build := []string{kitGo(kit), "-C", toolingModule, "build", "-trimpath", "-o", filepath.Join(binaries, "goverify"), "./cmd/goverify"}
+	if err := runSetup(ctx, root, goEnvironment(), build); err != nil {
+		return err
+	}
+	if os.Chmod(filepath.Join(binaries, "goverify"), 0o700) != nil { // #nosec G302 -- A private executable needs the owner execute bit.
+		return failure("the commit verifier could not be installed")
+	}
+	scanner, err := ensureTool(ctx, root, "gitleaks", "")
+	if err != nil {
+		return err
+	}
+	for _, input := range []struct{ source, name, setting string }{
+		{scanner, filepath.Join("bin", "gitleaks"), "raes.hookGitleaksBinary"},
+		{filepath.Join(root, ".gitleaks.toml"), "gitleaks.toml", "raes.hookGitleaksConfig"},
+	} {
+		data, err := os.ReadFile(input.source) // #nosec G304 -- The verified scanner and the reviewed scanner configuration.
+		if err != nil {
+			return failure("a commit scanner input could not be read")
+		}
+		target := filepath.Join(kit, input.name)
+		if publishExecutable(target, data) != nil {
+			return failure("a commit scanner input could not be installed")
+		}
+		if err := runSetup(ctx, root, os.Environ(), []string{gitExecutable, "config", "--local", input.setting, target}); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func installHooks(ctx context.Context, root, kit string) (string, error) {
+// gitOutput returns one line from the git client. A command that git refuses
+// has no output.
+func gitOutput(ctx context.Context, root string, arguments ...string) (string, error) {
 	run, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	command := exec.CommandContext(run, gitExecutable, "rev-parse", "--path-format=absolute", "--git-common-dir") // #nosec G204 -- fixed argv.
+	command := exec.CommandContext(run, gitExecutable, arguments...) // #nosec G204 -- fixed argv.
 	command.Dir = root
 	output, err := command.Output()
-	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && (!exited || run.Err() != nil) {
-		return "", failure("the checkout's git directory could not be resolved")
+	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && (!exited || run.Err() != nil) || !utf8.Valid(output) {
+		return "", failure("the checkout's git state could not be read")
 	}
-	if !utf8Valid(output) {
-		return "", failure("the checkout's git directory could not be resolved")
+	if err != nil {
+		return "", nil //nolint:nilerr // Git reports an absent repository or setting with its exit status.
 	}
-	if err != nil || !regularDirectory(strings.TrimSpace(string(output))) {
-		return "skipped: the checkout's git directory is not inside the container", nil
+	return strings.TrimSpace(string(output)), nil
+}
+
+// publishExecutable writes a private executable through a durable temporary
+// file and an atomic replace.
+func publishExecutable(destination string, content []byte) error {
+	if err := os.MkdirAll(filepath.Dir(destination), 0o750); err != nil {
+		return err
 	}
-	environment := append(os.Environ(), "UV_PYTHON_DOWNLOADS=never")
-	argv := []string{filepath.Join(kit, "bin", "uv"), "run", "--project", toolingProject, frozenFlag, "--no-default-groups", "pre-commit", "install"}
-	if err := runSetup(ctx, root, environment, argv); err != nil {
-		return "", err
+	output, err := os.CreateTemp(filepath.Dir(destination), "."+filepath.Base(destination)+"-")
+	if err != nil {
+		return err
 	}
-	return "installed", nil
+	defer func() { _ = os.Remove(output.Name()) }()
+	_, writeErr := output.Write(content)
+	syncErr := output.Sync()
+	closeErr := output.Close()
+	if err := errors.Join(writeErr, syncErr, closeErr); err != nil {
+		return err
+	}
+	if err := os.Chmod(output.Name(), 0o700); err != nil { // #nosec G302 -- A private executable needs the owner execute bit.
+		return err
+	}
+	return os.Rename(output.Name(), destination)
 }

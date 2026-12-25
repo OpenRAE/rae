@@ -10,8 +10,7 @@ import (
 const toolingPolicyCheck = "tooling-artifact-policy"
 
 // toolingArtifactPolicy evaluates the closed development-artifact policy
-// without acquisition. The Python-closure rules stay with the Python gate
-// until the cutover removes them.
+// and the consumer license inventory without acquisition.
 func (c *checker) toolingArtifactPolicy(ctx context.Context, r *repository) (Report, error) {
 	documents, findings, err := loadToolingDocuments(r)
 	if err != nil {
@@ -25,6 +24,7 @@ func (c *checker) toolingArtifactPolicy(ctx context.Context, r *repository) (Rep
 	findings = append(findings, workflowFindings(r, paths)...)
 	findings = append(findings, selectorFindings(r, documents)...)
 	findings = append(findings, containerFindings(r, documents)...)
+	findings = append(findings, licenseFindings(r)...)
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}

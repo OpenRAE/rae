@@ -46,20 +46,15 @@
       ],
       "supported_artifact_ids": [
         "conftest",
-        "cpython-3.14",
-        "cpython-3.14t",
         "devcontainer-base-image",
         "doc-tools",
         "gitleaks",
         "go",
         "hugo",
         "osv-scanner",
-        "postgresql-runtime-test",
         "scorecard-action-image",
         "sonar-scanner-cli",
         "ste-cli",
-        "temporal-cli-runtime-test",
-        "uv",
         "vale",
         "z3-analysis"
       ]
@@ -93,14 +88,12 @@
       ],
       "supported_artifact_ids": [
         "conftest",
-        "cpython-3.14",
         "doc-tools",
         "gitleaks",
         "go",
         "hugo",
         "osv-scanner",
         "ste-cli",
-        "uv",
         "vale"
       ]
     },
@@ -133,13 +126,11 @@
       ],
       "supported_artifact_ids": [
         "conftest",
-        "cpython-3.14",
         "doc-tools",
         "gitleaks",
         "go",
         "osv-scanner",
         "ste-cli",
-        "uv",
         "vale"
       ]
     },
@@ -168,8 +159,7 @@
         }
       ],
       "supported_artifact_ids": [
-        "isabelle",
-        "uv"
+        "isabelle"
       ]
     },
     {
@@ -229,165 +219,6 @@
       ]
     }
   ],
-  "python_package_contexts": [
-    {
-      "context_id": "python-public",
-      "mode": "public",
-      "locator_ref": "pypi-simple",
-      "namespace_mapping": [
-        {
-          "namespace": "*",
-          "locator_ref": "pypi-simple"
-        }
-      ],
-      "credential_refs": [],
-      "public_fallback": "prohibited"
-    }
-  ],
-  "python_closure_profiles": [
-    {
-      "python_closure_profile_id": "public-linux-x86_64-cp314-all-extras",
-      "owner_roles": [
-        "Maintainer"
-      ],
-      "purposes": [
-        "tool",
-        "build",
-        "wheel-smoke",
-        "sdist-smoke",
-        "compatibility",
-        "docs"
-      ],
-      "host_profile_id": "public-ubuntu-24.04-x86_64",
-      "python": {
-        "implementation": "cpython",
-        "version": "3.14",
-        "abi": "cp314",
-        "platform": "x86_64-unknown-linux-gnu"
-      },
-      "project_extras": [
-        "distributed"
-      ],
-      "tool_groups": [
-        "default",
-        "build"
-      ],
-      "acquisition_context_ids": [
-        "python-public"
-      ],
-      "project_lock": "implementations/python/uv.lock",
-      "tool_lock": "implementations/tooling/python/uv.lock",
-      "build_constraints": "implementations/tooling/python/build-constraints.txt",
-      "smoke_requirements": "implementations/tooling/python/smoke/linux-x86_64-cp314.txt",
-      "wheelhouse_manifest": "implementations/tooling/python/smoke/linux-x86_64-cp314.wheelhouse-manifest.json",
-      "source_build_disposition": "wheels-only",
-      "test_case_ids": [
-        "T03",
-        "T10",
-        "T11",
-        "T13",
-        "T23"
-      ],
-      "project_groups": [
-        "dev",
-        "docs"
-      ]
-    },
-    {
-      "python_closure_profile_id": "public-linux-arm64-cp314-all-extras",
-      "owner_roles": [
-        "Maintainer"
-      ],
-      "purposes": [
-        "tool",
-        "build",
-        "wheel-smoke",
-        "sdist-smoke",
-        "compatibility"
-      ],
-      "host_profile_id": "public-linux-arm64",
-      "python": {
-        "implementation": "cpython",
-        "version": "3.14",
-        "abi": "cp314",
-        "platform": "aarch64-unknown-linux-gnu"
-      },
-      "project_extras": [
-        "distributed"
-      ],
-      "tool_groups": [
-        "default",
-        "build"
-      ],
-      "acquisition_context_ids": [
-        "python-public"
-      ],
-      "project_lock": "implementations/python/uv.lock",
-      "tool_lock": "implementations/tooling/python/uv.lock",
-      "build_constraints": "implementations/tooling/python/build-constraints.txt",
-      "smoke_requirements": "implementations/tooling/python/smoke/linux-arm64-cp314.txt",
-      "wheelhouse_manifest": "implementations/tooling/python/smoke/linux-arm64-cp314.wheelhouse-manifest.json",
-      "source_build_disposition": "wheels-only",
-      "test_case_ids": [
-        "T03",
-        "T10",
-        "T11",
-        "T13",
-        "T23"
-      ],
-      "project_groups": [
-        "dev",
-        "docs"
-      ]
-    },
-    {
-      "python_closure_profile_id": "public-macos-arm64-cp314-all-extras",
-      "owner_roles": [
-        "Maintainer"
-      ],
-      "purposes": [
-        "tool",
-        "build",
-        "wheel-smoke",
-        "sdist-smoke",
-        "compatibility"
-      ],
-      "host_profile_id": "public-macos-arm64",
-      "python": {
-        "implementation": "cpython",
-        "version": "3.14",
-        "abi": "cp314",
-        "platform": "aarch64-apple-darwin"
-      },
-      "project_extras": [
-        "distributed"
-      ],
-      "tool_groups": [
-        "default",
-        "build"
-      ],
-      "acquisition_context_ids": [
-        "python-public"
-      ],
-      "project_lock": "implementations/python/uv.lock",
-      "tool_lock": "implementations/tooling/python/uv.lock",
-      "build_constraints": "implementations/tooling/python/build-constraints.txt",
-      "smoke_requirements": "implementations/tooling/python/smoke/macos-arm64-cp314.txt",
-      "wheelhouse_manifest": "implementations/tooling/python/smoke/macos-arm64-cp314.wheelhouse-manifest.json",
-      "source_build_disposition": "wheels-only",
-      "test_case_ids": [
-        "T03",
-        "T10",
-        "T11",
-        "T13",
-        "T23"
-      ],
-      "project_groups": [
-        "dev",
-        "docs"
-      ]
-    }
-  ],
   "host_profiles": [
     {
       "host_profile_id": "public-ubuntu-24.04-x86_64",
@@ -407,15 +238,12 @@
       "credential_refs": [],
       "bootstrap_payload_ids": [
         "conftest",
-        "cpython-3.14",
         "doc-tools",
         "gitleaks",
         "go",
         "osv-scanner",
         "ste-cli",
-        "uv",
         "vale",
-        "temporal-cli-runtime-test",
         "z3-analysis"
       ],
       "required_capability_ids": [
@@ -425,8 +253,6 @@
         "ca-roots",
         "sha256",
         "curl-unknown-length-max-filesize",
-        "uv",
-        "cpython",
         "gh-cli",
         "generic-tools"
       ],
@@ -443,7 +269,8 @@
         "curl",
         "gh",
         "libstdc++6",
-        "libgcc-s1"
+        "libgcc-s1",
+        "jq"
       ]
     },
     {
@@ -464,11 +291,9 @@
       "credential_refs": [],
       "bootstrap_payload_ids": [
         "conftest",
-        "cpython-3.14",
         "gitleaks",
         "go",
         "osv-scanner",
-        "uv",
         "vale"
       ],
       "required_capability_ids": [
@@ -478,8 +303,6 @@
         "ca-roots",
         "sha256",
         "curl-unknown-length-max-filesize",
-        "uv",
-        "cpython",
         "gh-cli",
         "generic-tools"
       ],
@@ -494,7 +317,8 @@
         "ca-certificates",
         "coreutils",
         "curl",
-        "gh"
+        "gh",
+        "jq"
       ]
     },
     {
@@ -516,11 +340,9 @@
       "credential_refs": [],
       "bootstrap_payload_ids": [
         "conftest",
-        "cpython-3.14",
         "gitleaks",
         "go",
         "osv-scanner",
-        "uv",
         "vale"
       ],
       "required_capability_ids": [
@@ -530,8 +352,6 @@
         "ca-roots",
         "sha256",
         "curl-unknown-length-max-filesize",
-        "uv",
-        "cpython",
         "gh-cli",
         "generic-tools"
       ],
@@ -546,7 +366,8 @@
         "ca-certificates",
         "coreutils",
         "curl",
-        "gh"
+        "gh",
+        "jq"
       ]
     },
     {
@@ -568,9 +389,7 @@
       ],
       "credential_refs": [],
       "bootstrap_payload_ids": [
-        "cpython-3.14",
-        "isabelle",
-        "uv"
+        "isabelle"
       ],
       "required_capability_ids": [
         "base-image",
@@ -618,11 +437,9 @@
       "credential_refs": [],
       "bootstrap_payload_ids": [
         "conftest",
-        "cpython-3.14",
         "gitleaks",
         "go",
         "osv-scanner",
-        "uv",
         "vale"
       ],
       "required_capability_ids": [
@@ -632,8 +449,6 @@
         "ca-roots",
         "sha256",
         "curl-unknown-length-max-filesize",
-        "uv",
-        "cpython",
         "gh-cli",
         "generic-tools"
       ],
@@ -645,10 +460,7 @@
         "curl",
         "gh",
         "git",
-        "python3",
-        "python3-jsonschema",
-        "python3-packaging",
-        "python3-yaml"
+        "jq"
       ]
     },
     {

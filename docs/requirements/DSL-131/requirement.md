@@ -22,7 +22,7 @@ Issue #430 identifies a downstream inventory blocker from APTL TechVault Suricat
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `430` (SDL has no typed IDS/NDR detection-engine runtime service family)
-- TESTS → TEST `implementations/python/tests/test_runtime_network_detection.py` (Runtime network detection-engine tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (SDL sections documentation for network detection engines)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/validation.md` (SDL validation documentation for network detection engines)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (SDL lineage documentation for network detection engines)

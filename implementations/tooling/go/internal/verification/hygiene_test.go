@@ -88,7 +88,7 @@ func TestNativeHygieneReferenceValidSyntax(t *testing.T) {
 	}
 }
 
-func TestNativeHygienePrivateKeysAndExactExceptions(t *testing.T) {
+func TestNativeHygieneRefusesEachPrivateKeyKind(t *testing.T) {
 	for _, kind := range []string{"RSA", "DSA", "EC", "OPENSSH", "", "SSH2 ENCRYPTED", "PGP", "ENCRYPTED", "OpenVPN Static key V1"} {
 		marker := "BEGIN " + kind + " PRIVATE KEY"
 		if kind == "" {
@@ -108,9 +108,8 @@ func TestNativeHygienePrivateKeysAndExactExceptions(t *testing.T) {
 		t.Error("missed PuTTY marker")
 	}
 	key := []byte("BEGIN " + "PRIVATE KEY\n")
-	if len(hygieneFindings("implementations/python/tests/key.txt", key, false)) != 0 ||
-		len(hygieneFindings("implementations/go/testdata/key.txt", key, false)) != 1 {
-		t.Fatal("private-key exclusion was broadened")
+	if len(hygieneFindings("implementations/go/testdata/key.txt", key, false)) != 1 {
+		t.Fatal("a private key fixture was accepted")
 	}
 }
 
@@ -131,12 +130,10 @@ func TestNativeHygieneBoundsLicenseEvidence(t *testing.T) {
 	large := func(name string, size int) bool {
 		return slices.ContainsFunc(hygieneFindings(name, make([]byte, size), true), func(f governance.Finding) bool { return f.RuleID == "added-large-file" })
 	}
-	for _, name := range []string{"implementations/tooling/license-inventory.json", "implementations/tooling/licenses/native-builds/example.json"} {
-		if large(name, 2048*1024) || !large(name, 2048*1024+1) {
-			t.Errorf("%s does not have the 2 MiB limit", name)
-		}
+	if name := "implementations/tooling/license-inventory.json"; large(name, 2048*1024) || !large(name, 2048*1024+1) {
+		t.Errorf("%s does not have the 2 MiB limit", name)
 	}
-	for _, name := range []string{"implementations/tooling/licenses/example.txt", "implementations/tooling/license-policy.json"} {
+	for _, name := range []string{"implementations/tooling/licenses/example.txt", "implementations/tooling/licenses/example.json", "implementations/tooling/license-policy.json"} {
 		if !large(name, 500*1024+1) {
 			t.Errorf("%s has the license evidence limit", name)
 		}
@@ -147,7 +144,7 @@ func TestNativeHygieneKeepsSupplierNoticeBytes(t *testing.T) {
 	has := func(name, data, rule string) bool {
 		return slices.ContainsFunc(hygieneFindings(name, []byte(data), true), func(f governance.Finding) bool { return f.RuleID == rule })
 	}
-	const supplier = "implementations/tooling/licenses/notices/docutils/METADATA"
+	const supplier = "implementations/tooling/licenses/notices/go/example.com/module/LICENSE"
 	if got := hygieneFindings(supplier, []byte("Purpose \n=======\ntext"), true); len(got) != 0 {
 		t.Errorf("supplier bytes were refused: %+v", got)
 	}
@@ -162,8 +159,6 @@ func TestNativeHygieneKeepsSupplierNoticeBytes(t *testing.T) {
 		}
 	}
 	for _, name := range []string{
-		"implementations/tooling/licenses/notices/option-ext/NOTICE",
-		"implementations/tooling/licenses/notices/webpki-root-certs/NOTICE",
 		"implementations/tooling/licenses/notices-copy/METADATA",
 		"implementations/tooling/licenses/blueoak-v16.json",
 	} {
@@ -180,7 +175,6 @@ func TestNativeHygieneMetadataSizeExemptionsFollowRetainedPolicy(t *testing.T) {
 		"implementations/architecture.json",
 		"implementations/architecture-api/shared/decl.json",
 		"implementations/architecture-api/planned/runtime.go",
-		"implementations/go/runtime/httpapi/openapi.json",
 	} {
 		if slices.ContainsFunc(hygieneFindings(name, bytes.Repeat([]byte{0}, 500*1024+1), true), func(f governance.Finding) bool { return f.RuleID == "added-large-file" }) {
 			t.Fatalf("metadata size exemption was lost for %s", name)

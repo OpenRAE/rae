@@ -2,9 +2,6 @@ package governance
 
 import (
 	"encoding/json"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -27,7 +24,6 @@ func TestResearchEvidenceEqualityPreservesIntegerPrecision(t *testing.T) {
 		{`{"value":9007199254740992}`, `{"value":9007199254740993}`, false},
 	} {
 		t.Run(row.left+"_"+row.right, func(t *testing.T) {
-			checkResearchEqualityPython(t, row.left, row.right, row.equal)
 			left := researchEqualityValue(t, []byte(row.left))
 			right := researchEqualityValue(t, []byte(row.right))
 			if got := dslSame(left, right); got != row.equal {
@@ -44,26 +40,6 @@ func researchEqualityValue(t *testing.T, raw []byte) any {
 		t.Fatal(err)
 	}
 	return value
-}
-
-func checkResearchEqualityPython(t *testing.T, left, right string, expected bool) {
-	t.Helper()
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter == "" {
-		return
-	}
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be absolute")
-	}
-	const script = "import json,sys; print(json.loads(sys.argv[1]) == json.loads(sys.argv[2]))"
-	command := exec.CommandContext(t.Context(), interpreter, "-B", "-c", script, left, right) // #nosec G204 G702 -- Explicit frozen interpreter, fixed comparison, and literal JSON test inputs.
-	out, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("reference equality failed: %v: %s", err, out)
-	}
-	if got := strings.TrimSpace(string(out)) == "True"; got != expected {
-		t.Fatalf("Python equality = %v; want %v", got, expected)
-	}
 }
 
 func TestDSLStoredAggregateRejectsOneUnitDriftAboveFloatRange(t *testing.T) {

@@ -29,13 +29,8 @@ Current state: implemented. Fail-closed validation prevents unresolved meaning f
 - CONSTRAINS → POLICY `docs/explain/reference/coding-standards.md` (Coding Standards for Semantic Systems)
 - CONSTRAINS → SPEC `specs/formal/README.md` (Formal Specs Overview)
 - CONSTRAINS → SPEC `specs/formal/workflows/README.md` (Workflow Semantics Overview)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (SDL Validator Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (SDL Parser Tests)
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (Cross-Stage FM2 Semantic Agreement Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_realworld.py` (Real-World SDL Semantic Validation Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_fuzz.py` (SDL Fuzz Validation Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (SDL Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Compilation Tests)
-- TESTS → TEST `implementations/python/tests/test_authored_domain_topology.py` (Authored domain-topology regression tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/source/fuzz_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
 - IMPLEMENTS → ADR `ADR-082` (Authored Identity Domain Topology)
 - IMPLEMENTS → GITHUB_ISSUE `763` (SDL gap: authored domain topology (DC role / domain-join) for domain-backed realization)

@@ -22,40 +22,9 @@
     "docs/requirements/SEM-232/requirement.md": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/README.md": [
+    "implementations/tooling/go/cmd/crossingcheck": [
+      "ASR-535",
       "SEM-232"
-    ],
-    "implementations/formal/participant_crossing/reproduction.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/reproduction_checks.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/reproduction_sandbox.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_checks.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_record.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_sandbox.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_workflow.py": [
-      "SEM-232",
-      "ASR-535"
     ],
     "specs/formal/participant-semantics/participant-crossing-reproduction.md": [
       "SEM-232",

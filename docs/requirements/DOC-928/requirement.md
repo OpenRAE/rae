@@ -24,16 +24,12 @@ Issue #928 establishes a public documentation publication boundary and adds an e
 - IMPLEMENTS → DOCUMENTATION `docs/public/index.md` (RAES public documentation index)
 - IMPLEMENTS → DOCUMENTATION `docs/public/quickstart.md` (Public quickstart guide)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/documentation-style-guide.md` (Documentation style guide with Stripe exemplar)
-- IMPLEMENTS → CODE_FILE `tools/check_public_docs.py` (Public docs policy checker)
-- IMPLEMENTS → CODE_FILE `tools/public_docs_guard.py` (Sphinx publication guard and cache invalidation)
-- IMPLEMENTS → CODE_FILE `tools/public_docs_markup.py` (MyST publication-boundary source checks)
-- IMPLEMENTS → CONFIG `docs/public/conf.py` (Public documentation build and guard registration)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/docs_sources.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/docs_markup.go`
 - IMPLEMENTS → CONFIG `docs/governance/requirement-scopes/954.json` (Issue-bound documentation verification scope)
 - IMPLEMENTS → GITHUB_ISSUE `954` (Publication-boundary enforcement and reporting contact)
-- TESTS → TEST `implementations/python/tests/test_issue_954_docs_publication_boundary.py` (Static boundary checks and Sphinx build regressions)
-- IMPLEMENTS → CODE_FILE `tools/vale_tool.py` (Pinned Vale tooling helper)
-- TESTS → CODE_FILE `implementations/python/tests/test_public_docs_policy.py` (Public docs policy tests)
+- TESTS → TEST `implementations/tooling/go/governance/docs_markup_test.go`
+- TESTS → CODE_FILE `implementations/go/cmd/researchobserve/behavioral_claims_test.go`
 - IMPLEMENTS → CODE_FILE `.github/workflows/docs.yml` (Documentation build and policy workflow)
 - IMPLEMENTS → CODE_FILE `.github/workflows/scorecard.yml` (OpenSSF Scorecard workflow)
 - IMPLEMENTS → CONFIG `.vale.ini` (Vale style configuration)
-- TESTS → CODE_FILE `implementations/python/tests/test_public_project_readiness.py` (Public project readiness tests)

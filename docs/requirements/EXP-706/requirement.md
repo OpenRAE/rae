@@ -21,12 +21,14 @@ Requirement inventory expansion. Experiment systems must represent repeat trials
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/trial_replacement.py` (Author-selected replacement triggers and additional-trial limits)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/trial_replacement_archive.py` (Evidence-preserving archival supersession)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/trial_replacement_analysis.py` (Single-count original-slot lineage and explicit shortfalls)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/trial_compiler/replacement.py` (Separately admitted fresh trials with shared lineage bounds)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/experiment_local.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/trial_supersession.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/comparison/document.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/trial/replacement.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/trial/replacement_history.go`
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/trial-replacement-migration.md` (Author migration, explicit allocation and coordinator durability prerequisites)
-- TESTS → TEST `implementations/python/tests/test_issue_1396_trial_replacement.py` (Replacement allocation, retention, exhaustion and study evidence validation)
+- TESTS → TEST `implementations/go/contract/admission/coverage_experiment_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_relation_test.go`
 
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-068-experiment-trials-replication-and-replay-claims.md` (ADR-068: Experiment Trials, Replication, and Replay Claims)
 - DOCUMENTS → SPEC `specs/formal/experiment-core/README.md` (Experiment Core Formal Specification)
@@ -36,5 +38,6 @@ Requirement inventory expansion. Experiment systems must represent repeat trials
 - IMPLEMENTS → DOCUMENTATION `docs/research/experiment-core/traceability-matrix-exp-706-712.md` (EXP-706/EXP-712 Clause Matrix)
 - IMPLEMENTS → DOCUMENTATION `docs/research/experiment-core/issue-105-exp-706-712-reproducibility-replay-preflight-guardrails.md` (Issue #105 Experiment Reproducibility and Replay Preflight Guardrails)
 - IMPLEMENTS → DOCUMENTATION `docs/research/experiment-core/issue-267-exp-706-trial-replication-preflight-guardrails.md` (Issue #267 EXP-706 Trial Replication Preflight Guardrails)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract tests for experiment study allocation and run provenance)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `267` (Trial And Replication Model (EXP-706))

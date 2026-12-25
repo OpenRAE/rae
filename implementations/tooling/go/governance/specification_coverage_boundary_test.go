@@ -140,7 +140,6 @@ func TestSpecificationCoverageBundleCancellation(t *testing.T) {
 
 func assertSpecificationCoverageTestBundle(t *testing.T, root, manifestPath string, findings ...Finding) {
 	t.Helper()
-	compareSpecificationCoverageTestPython(t, root, manifestPath, findings)
 	want := Report{Findings: findings}
 	if len(findings) > 0 {
 		want.ExitCode = 1

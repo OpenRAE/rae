@@ -165,76 +165,58 @@
     "docs/research/specification-coverage/index.md": [
       "API-424"
     ],
-    "implementations/python/packages/raes/observability_plane_semantics.py": [
+    "implementations/go/conformance/contract.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_backend_protocols/protocols.py": [
+    "implementations/go/contract/admission/capability_authority.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_conformance/conformance/validators.py": [
+    "implementations/go/contract/admission/control_composition_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/_participant_control_exports.py": [
+    "implementations/go/contract/admission/control_effect_plan.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/bundle_runtime.py": [
+    "implementations/go/contract/admission/control_models.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_applicability.py": [
+    "implementations/go/contract/admission/control_models_test.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_composition_v2.py": [
+    "implementations/go/contract/admission/control_resolution_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_decisions_v2.py": [
+    "implementations/go/contract/admission/control_support_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_evaluation_v2.py": [
+    "implementations/go/internal/contract/sdlrules/runtime_inventory.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_invocation.py": [
+    "implementations/go/internal/sdl/source/identifier_paths.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py": [
+    "implementations/go/processor/analysis/exploit_test.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_support_v2.py": [
+    "implementations/tooling/go/cmd/contractgen/main.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/manifest_authority.py": [
+    "implementations/tooling/go/governance/formal_validation_archive.go": [
       "API-424"
     ],
-    "implementations/python/tests/test_formal_semantic_validation.py": [
+    "implementations/tooling/go/governance/formal_validation_boundary_test.go": [
       "API-424"
     ],
-    "implementations/python/tests/test_issue_1365_applicable_contracts.py": [
+    "implementations/tooling/go/governance/formal_validation_history.go": [
       "API-424"
     ],
-    "implementations/python/tests/test_issue_989_versioned_evidence.py": [
+    "implementations/tooling/go/governance/formal_validation_semantics_test.go": [
       "API-424"
     ],
-    "implementations/python/tests/test_specification_coverage.py": [
+    "implementations/tooling/go/governance/specification_coverage_semantics_test.go": [
       "API-424"
     ],
-    "tools/check_specification_coverage.py": [
-      "API-424"
-    ],
-    "tools/formal_semantic_validation/_baseline.py": [
-      "API-424"
-    ],
-    "tools/formal_semantic_validation/_loading.py": [
-      "API-424"
-    ],
-    "tools/formal_semantic_validation/_release_revisions.py": [
-      "API-424"
-    ],
-    "tools/formal_semantic_validation/_releases.py": [
-      "API-424"
-    ],
-    "tools/formal_semantic_validation/_retest.py": [
-      "API-424"
-    ],
-    "tools/generate_contract_schemas.py": [
+    "implementations/tooling/go/internal/researchcapture/inventory.go": [
       "API-424"
     ],
     "tools/policy/requirement_order.yaml": [

@@ -29,9 +29,6 @@ Current state: implemented. Cross-cutting references are central to scenario mea
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-004-sdl-runtime-layer.md` (ADR-004: canonical runtime addresses and fail-closed bound reference resolution)
 - CONSTRAINS → SPEC `specs/formal/objectives/window-consistency.md` (Formal window-reference normalization and composition-ready invariants)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema exposing imports, objectives, workflows, and named cross-section surfaces)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Validator tests for ambiguous bare refs, qualified refs, named services/ACLs, and target resolution)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Parser tests for namespaced imports rewriting cross-section references)
-- TESTS → TEST `implementations/python/tests/test_sdl_module_registry.py` (Module registry tests for namespaced imports, collisions, and semantic validation after expansion)
-- TESTS → TEST `implementations/python/tests/test_semantics_objectives.py` (Semantic tests for normalized workflow step references and fail-closed window analysis)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime compiler tests for namespaced workflows/objectives and canonical resolved addresses)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Planner tests for ambiguous bound condition refs failing closed)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`

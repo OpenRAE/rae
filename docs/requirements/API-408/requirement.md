@@ -26,9 +26,10 @@ Requirement inventory expansion. Participant execution must be observable throug
 - DOCUMENTS → SPEC `contracts/schemas/control-plane/participant-status-view-v1.json` (Generated participant status view schema)
 - DOCUMENTS → SPEC `contracts/schemas/control-plane/participant-history-view-v1.json` (Generated participant history view schema)
 - DOCUMENTS → SPEC `contracts/schemas/control-plane/participant-context-view-v1.json` (Generated participant context view schema)
-- TESTS → TEST `implementations/python/tests/test_participant_backend_contracts.py` (Participant retrieval-view fixture and schema tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime participant retrieval projection tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (HTTP participant retrieval route tests)
-- TESTS → TEST `implementations/python/tests/test_act_614_temporal_durability.py` (Temporal assessments through history retrieval and durable readback)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/contract/admission/temporal_assessment_test.go`
+- TESTS → TEST `implementations/go/contract/runtime/owned_boundaries_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-history-view-v1.json` (participant-history-view-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-status-view-v1.json` (participant-status-view-v1 published schema)

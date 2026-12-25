@@ -3,10 +3,8 @@ package governance
 import (
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
 
@@ -122,11 +120,6 @@ func seedSpecificationCoverageTestBundle(t *testing.T) string {
 		digest := record.(map[string]any)["sha256"].(string) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
 		copySpecificationCoverageTestFile(t, root, specificationCoverageTestArchiveDir+digest+".json")
 	}
-	for _, name := range []string{"raes", "raes_contracts", "raes_processor"} {
-		if err := os.MkdirAll(filepath.Join(root, "implementations/python/packages", name), 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
 	return root
 }
 
@@ -194,60 +187,6 @@ func marshalSpecificationCoverageTestObject(t *testing.T, document map[string]an
 
 func specificationCoverageTestRow(document map[string]any, key string) map[string]any {
 	return document[key].([]any)[0].(map[string]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-}
-
-//nolint:dupword // The Python reference fixture needs separate exception scopes.
-const specificationCoverageTestPython = `import json
-import sys
-from pathlib import Path
-from tools import check_specification_coverage as reference
-from tools.policy.common import InvalidInputError, load_bounded_json_object
-from tools.specification_coverage._keys import MANIFEST_PATH
-
-root, path = Path(sys.argv[1]), sys.argv[2]
-try:
-    try:
-        manifest = load_bounded_json_object(root, path, max_bytes=2 * 1024 * 1024)
-    except (OSError, InvalidInputError) as exc:
-        raise InvalidInputError(f"cannot load evidence record {path!r}") from exc
-    documents = reference._load_bundle_record(root, path, manifest)
-except (OSError, InvalidInputError) as exc:
-    findings = [reference._failure("specification-coverage-bundle-invalid", str(exc), MANIFEST_PATH)]
-else:
-    findings = reference.validate_historical_bundle(root, *documents)
-print(json.dumps([{"rule_id": f.rule_id, "message": f.message, "path": f.path} for f in findings]))
-raise SystemExit(bool(findings))
-`
-
-func compareSpecificationCoverageTestPython(t *testing.T, root, path string, want []Finding) {
-	t.Helper()
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter == "" {
-		return
-	}
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	command := exec.CommandContext(t.Context(), interpreter, "-B", "-c", specificationCoverageTestPython, root, path) // #nosec G204 G702 -- Explicit reference interpreter, fixed script and test fixture root.
-	command.Dir = specificationCoverageTestRepository
-	output, runErr := command.Output()
-	var exit *exec.ExitError
-	if runErr != nil && (!errors.As(runErr, &exit) || exit.ExitCode() != 1 || len(exit.Stderr) > 0 || len(want) == 0) {
-		t.Fatalf("reference execution failed: %v", runErr)
-	}
-	if runErr == nil && len(want) != 0 {
-		t.Error("reference exited successfully on rejected input")
-	}
-	var got []Finding
-	if err := json.Unmarshal(output, &got); err != nil {
-		t.Fatalf("reference output %q: %v", output, err)
-	}
-	if len(got) == 0 {
-		got = nil
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("recorded reference findings differ from Python (-want +Python):\n%s", diff)
-	}
 }
 
 func TestSpecificationCoveragePortableReplay(t *testing.T) {

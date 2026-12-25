@@ -102,7 +102,7 @@ surfaces:
     summary: Participant action contracts, observation boundaries, behavior specifications, and agent bindings.
     worked_examples:
       - id: sem-208-participant-behavior
-        path: implementations/python/tests/test_sem_208_participant_behavior.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
         source_refs: [docs/explain/sdl/validation.md]
         validation_status: guidance
         sdl_sections: [agents, action_contracts, observation_boundaries, behavior_specifications]

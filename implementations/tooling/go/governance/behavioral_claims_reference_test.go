@@ -106,7 +106,7 @@ func TestBehavioralClaimsProseReference(t *testing.T) {
 			request := claimTestRequest(t, claimTestAcceptCatalog)
 			path := claimTestTextPath
 			if tc.name == "legacy-alias" {
-				path = "implementations/python/packages/example.py"
+				path = "implementations/go/example.go"
 			}
 			testWrite(t, request.Root, path, []byte(tc.text))
 			if tc.phrase == "" {
@@ -129,7 +129,7 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"examples/example.toml",
 		"contracts/profiles/example.yml",
 		"contracts/fixtures/example/invalid/prose.json",
-		"implementations/python/packages/example.py",
+		"implementations/go/example.go",
 	}
 	for _, path := range slices.Backward(paths) {
 		testWrite(t, request.Root, path, []byte(prose))
@@ -139,8 +139,8 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"docs/_build/example.md",
 		"docs/decisions/issue-001-example-preflight.md",
 		"docs/raw.txt",
-		"implementations/python/tests/example.py",
-		"implementations/go/example.md",
+		"implementations/go/example.txt",
+		"implementations/tooling/go/example.go",
 	} {
 		testWrite(t, request.Root, ignored, []byte(prose))
 	}

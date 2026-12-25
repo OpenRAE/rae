@@ -3,8 +3,8 @@
 // Host profiles list bootstrap payloads and native prerequisites. This
 // package reports prerequisites without running package managers, observes
 // native clients through fixed probes, fetches exact payloads with the
-// maintained client, installs the locked Go, CPython and uv clients into a
-// kit, and prepares the optional development container.
+// maintained client, installs the locked Go toolchain into a kit, and
+// prepares the optional development container.
 package bootstrap
 
 import (

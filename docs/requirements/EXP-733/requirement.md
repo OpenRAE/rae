@@ -20,8 +20,8 @@ Current state: identified gap. If the same scenario can be driven by different p
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_participant_implementation_manifest.py` (Participant implementation provenance validation tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Participant provenance schema bundle tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → ADR `ADR-041` (Participant Implementation Manifest and Provenance Surface)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-implementation-provenance/participant-implementation-provenance-v1.json` (Participant implementation provenance v1 JSON Schema)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-implementation-configuration/participant-configuration-result-v1.json` (participant-configuration-result-v1 published schema)

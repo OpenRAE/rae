@@ -16,6 +16,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
 const readOnlyModuleFlag = "-mod=readonly"
@@ -103,7 +105,7 @@ func recordBuildInputs(ctx context.Context, root, goBinary, toolchain string) (b
 	if err != nil {
 		return buildInputRecord{}, err
 	}
-	if err := verifyGitInputs(ctx, root, revision, slices.Concat(record.Checkout, record.Sources)); err != nil {
+	if err := verifyGitInputs(ctx, root, slices.Concat(record.Checkout, record.Sources)); err != nil {
 		return buildInputRecord{}, err
 	}
 	if err := verifyProofRebuild(ctx, root, goBinary, record.BinarySHA256); err != nil {
@@ -148,12 +150,12 @@ func proofGit(ctx context.Context, root string, limit int64, arguments ...string
 	return output, errors.Join(err, cmd.Wait())
 }
 
-func verifyGitInputs(ctx context.Context, root, revision string, pins []materialPin) error {
+func verifyGitInputs(ctx context.Context, root string, pins []materialPin) error {
 	for _, pin := range pins {
-		if pin.Repository != proofRepository || pin.Revision != revision {
+		if pin.Repository != proofRepository {
 			continue
 		}
-		committed, err := proofGit(ctx, root, 8<<20, "show", "--end-of-options", revision+":"+pin.Path)
+		committed, err := proofGit(ctx, root, 8<<20, "show", "--end-of-options", pin.Revision+":"+pin.Path)
 		if err != nil || bytesDigest(committed) != pin.SHA256 {
 			return refusal("proof input differs from its committed bytes: " + pin.Path)
 		}
@@ -272,6 +274,10 @@ func proofMaterial(repo *os.Root, manifest proofObject, revision string) ([]mate
 	paths = slices.Compact(paths)
 	pins := make([]materialPin, 0, len(paths))
 	for _, path := range paths {
+		if origin, digest, retired := governance.RetiredSource(path); retired {
+			pins = append(pins, materialPin{Repository: proofRepository, Revision: origin, Path: path, SHA256: digest})
+			continue
+		}
 		file, err := openProofFile(repo, path)
 		if err != nil {
 			return nil, err
@@ -464,7 +470,7 @@ func validateBuildHandoff(ctx context.Context, root string, repo *os.Root, manif
 	if err != nil || !slices.Equal(input.Checkout, pins) {
 		return buildInputRecord{}, refusal("proof checkout inputs differ from the build record")
 	}
-	if err := verifyGitInputs(ctx, root, revision, pins); err != nil {
+	if err := verifyGitInputs(ctx, root, pins); err != nil {
 		return buildInputRecord{}, err
 	}
 	return input, nil

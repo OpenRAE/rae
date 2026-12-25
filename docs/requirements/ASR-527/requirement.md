@@ -20,8 +20,8 @@ Current state: identified gap. Participant implementations should not be allowed
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_participant_implementation_manifest.py` (Participant implementation conformance and invalid-fixture tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Runtime conformance registration tests)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - DOCUMENTS → ADR `ADR-041` (Participant Implementation Manifest and Provenance Surface)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-implementation-manifest/participant-implementation-manifest-v1.json` (Participant implementation manifest v1 JSON Schema)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-implementation-provenance/participant-implementation-provenance-v1.json` (Participant implementation provenance v1 JSON Schema)

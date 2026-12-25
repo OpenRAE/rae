@@ -2,14 +2,9 @@ package governance
 
 import (
 	"encoding/json"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
 func TestMergePolicyPortRejectsMissingProducersAndWeakenedGates(t *testing.T) {
@@ -88,7 +83,6 @@ func checkMergePolicyPortCase(t *testing.T, mutation string) {
 	} else if report.ExitCode != 1 || !slices.ContainsFunc(report.Findings, func(f Finding) bool { return f.RuleID == want }) {
 		t.Fatalf("missing failure %q: %+v", want, report)
 	}
-	compareMergePolicyReference(t, root, report.Findings)
 }
 
 func TestMergePolicyPortRetainsBoundedJSONFailures(t *testing.T) {
@@ -111,40 +105,6 @@ func TestMergePolicyPortRetainsBoundedJSONFailures(t *testing.T) {
 			if err != nil || got.ExitCode != 1 || len(got.Findings) != 1 || got.Findings[0].Message != tc.message {
 				t.Fatalf("bounded loader mismatch: %+v %v, want %s", got, err, tc.message)
 			}
-			compareMergePolicyReference(t, root, got.Findings)
 		})
-	}
-}
-
-func compareMergePolicyReference(t *testing.T, root string, got []Finding) {
-	t.Helper()
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_TOOLING_PYTHON")
-	if interpreter == "" {
-		return
-	}
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	source, err := filepath.Abs("../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	const script = `import json, sys
-from pathlib import Path
-sys.path[:0] = [sys.argv[1], str(Path(sys.argv[1]) / "implementations/python/packages")]
-from tools.check_merge_queue_policy import evaluate_merge_queue_policy
-print(json.dumps([{"rule_id": f.rule_id, "message": f.message, "path": f.path} for f in evaluate_merge_queue_policy(Path(sys.argv[2]))]))
-`
-	cmd := exec.CommandContext(t.Context(), interpreter, "-c", script, source, root) // #nosec G204 G702 -- The explicitly frozen reference interpreter runs fixed local comparison code; fixture paths are arguments.
-	data, err := cmd.Output()
-	if err != nil {
-		t.Fatal("reference merge-policy check failed", err)
-	}
-	var want []Finding
-	if err := json.Unmarshal(data, &want); err != nil {
-		t.Fatal(err)
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Fatal("merge-policy findings differ from the reference:\n" + diff)
 	}
 }

@@ -33,13 +33,7 @@ func (site specificationSite) surfacePins() {
 			continue
 		}
 		current := root + paths[0]
-		resolved, err := researchPath(site.bundle.repo, current)
-		if err != nil {
-			site.add(rule, prefix+" is unsafe or missing")
-			continue
-		}
-		info, err := site.bundle.repo.root.Stat(resolved)
-		if err != nil || !info.IsDir() {
+		if !retiredDirectory(current) {
 			site.add(rule, prefix+" is unsafe or missing")
 		} else if !relatedWorkSHA.MatchString(scientificString(row, "content_sha256")) {
 			(specificationSite{site.bundle, current}).add(rule, prefix+" historical digest is invalid")

@@ -24,15 +24,15 @@ Requirement inventory expansion. Realistic scenarios require first-class specifi
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/autonomous-execution.md` (Autonomous participant execution formal specification)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-213-act-605-baseline-behavior-profiles-preflight.md` (ACT-605 reconciliation preflight)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-092-autonomous-benign-participants-under-shared-time.md` (ADR-092 autonomous participant authority)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/participant_behavior_specification.py` (Participant behavior specification autonomous policy ingress)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/participant_execution.py` (Versioned autonomous participant execution policies)
-- TESTS → TEST `implementations/python/tests/test_issue_898_participant_execution_control.py` (Autonomous participant control and lifecycle coverage)
-- TESTS → TEST `implementations/python/tests/test_issue_899_participant_resource_budgets.py` (Autonomous participant v3 resource-budget coverage)
-- TESTS → TEST `implementations/python/tests/test_dsl_437_benign_participant_execution.py` (Autonomous participant behavior execution coverage)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_propositions.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_execution.go`
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/contract/admission/sdl_process_limits_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `213` (Issue #213)
-- TESTS → TEST `implementations/python/tests/test_dsl_437_evaluation_authority.py` (Autonomous participant evaluation-authority coverage)
-- TESTS → TEST `implementations/python/tests/test_dsl_437_snapshot_durability_conformance.py` (Autonomous participant durability and conformance coverage)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/participant_autonomous_execution.py` (Autonomous participant runtime compilation)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantics/participant_behavior/__init__.py` (Autonomous participant semantic validation)
+- TESTS → TEST `implementations/go/contract/admission/temporal_assessment_test.go`
+- TESTS → TEST `implementations/go/processor/participant_history_replay_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_budget.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_activity_policy.go`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-execution-control-v1.json` (participant-execution-control-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-execution-service-state-v1.json` (participant-execution-service-state-v1 published schema)

@@ -65,7 +65,7 @@ func (scan behavioralScan) findings(ctx context.Context) ([]Finding, error) {
 		}
 		findings = append(findings, readme...)
 	}
-	roots := []string{"docs", "specs", "examples", "contracts/profiles", "contracts/fixtures", semanticPackagesRoot}
+	roots := []string{"docs", "specs", "examples", "contracts/profiles", "contracts/fixtures", "implementations/go"}
 	for _, root := range roots {
 		part, err := scan.directory(ctx, root)
 		if err != nil {
@@ -104,7 +104,7 @@ func behavioralClaimSurface(name string) bool {
 		strings.HasPrefix(name, "docs/decisions/issue-") && strings.HasSuffix(name, "-preflight.md") {
 		return false
 	}
-	suffixes := strings.Fields(".json .md .py .toml .yaml .yml")
+	suffixes := strings.Fields(".json .md .go .toml .yaml .yml")
 	return slices.Contains(suffixes, strings.ToLower(filepath.Ext(name)))
 }
 

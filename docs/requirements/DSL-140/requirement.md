@@ -20,5 +20,5 @@ Issue #460 blocks APTL TechVault SDL reconciliation because Wazuh sidecar contai
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_forwarding_agent.py` (Scenario-level forwarding agent parser and validator tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `460` (Runtime SDL: forwarding_edge cannot represent off-node sidecar forwarders)

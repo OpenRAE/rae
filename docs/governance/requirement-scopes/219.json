@@ -60,9 +60,6 @@
     "docs/research/specification-coverage/captures/capture-5d13883d4d64630b4495667dc0b85db2c87987421371d16e883741383d0c3118/snapshot.json": [
       "ASR-506"
     ],
-    "implementations/python/tests/test_issue_219_participant_semantic_coverage.py": [
-      "ASR-506"
-    ],
     "specs/formal/assurance-fulfillment.yaml": [
       "ASR-506"
     ],

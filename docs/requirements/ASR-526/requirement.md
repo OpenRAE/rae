@@ -24,19 +24,16 @@ People validating their own processors or backends need more than a binary pass/
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `222`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/report.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/report_text.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/processor.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/fixture_suite.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/profiles.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/target.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/validators.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/__init__.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_cli/conformance.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_cli/processor.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/text.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/processor.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/fixtures.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/contract.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/adapter/cli/processor.go`
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/backend-conformance.md`
 - IMPLEMENTS → CONFIG `tools/policy/requirement_order.yaml`
-- TESTS → TEST `implementations/python/tests/test_issue_222_conformance_reporting.py`
-- TESTS → TEST `implementations/python/tests/test_issue_222_conformance_cli.py`
-- TESTS → TEST `implementations/python/tests/test_conformance_facade_parity.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1678_sweep_pf.py`
+- TESTS → TEST `implementations/go/conformance/processor_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/internal/adapter/cli/processor_test.go`
+- TESTS → TEST `implementations/go/conformance/text_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`

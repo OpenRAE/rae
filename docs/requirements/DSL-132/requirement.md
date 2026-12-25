@@ -21,17 +21,16 @@ APTL TechVault SCN-010 capture of wazuh.indexer (#341), thehive-es (#352), shuff
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_issue_1206_review_regressions.py` (Unknown replication does not impose base-description completeness)
 
-- TESTS → TEST `implementations/python/tests/test_runtime_datastore.py` (test_runtime_datastore.py)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-048-datastore-service-runtime-inventory.md` (ADR-048 Datastore Service Runtime Inventory)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_datastore.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_inventory.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_runtime_concern_profiles.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_specialized_projection.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_datastore.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_runtime.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/compile_recursive.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection.go`
 - IMPLEMENTS → SPEC `specs/sdl/runtime-inventory.md` (Partial description and selected-operation boundary)
 - IMPLEMENTS → GITHUB_ISSUE `1207` (Correct specimen-shaped completeness guards)
-- TESTS → TEST `implementations/python/tests/test_issue_1207_partial_descriptions.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_profile_admission.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_recursive_inventory.py`
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`
+- TESTS → TEST `implementations/go/processor/realization/projection_reference_test.go`

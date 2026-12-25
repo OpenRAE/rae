@@ -23,7 +23,7 @@ Issue #428 identifies a downstream inventory blocker from APTL TechVault Wazuh m
 
 - IMPLEMENTS → GITHUB_ISSUE `428` (SDL gap: SIEM and security-monitoring manager runtime inventory)
 - IMPLEMENTS → PULL_REQUEST `432` (Add security-monitoring manager runtime inventory)
-- TESTS → TEST `implementations/python/tests/test_runtime_security_monitoring.py` (Runtime security-monitoring tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - IMPLEMENTS → CONFIG `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema security-monitoring surface)
 - IMPLEMENTS → CONFIG `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated scenario schema security-monitoring surface)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-040-security-monitoring-manager-runtime-inventory.md` (ADR-040 Security-Monitoring Manager Runtime Inventory)

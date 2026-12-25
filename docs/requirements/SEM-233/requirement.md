@@ -49,24 +49,19 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1354-ifc-profile-variability-preflight.md` (Architecture constraints and current support limits)
 - DOCUMENTS → DOCUMENTATION `docs/research/ifc-profile-variability/cases.md` (Worked cases and bounded evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/migration/ifc-profile-variability.md` (Interpretation, conversion and adoption obligations)
-- TESTS → TEST `implementations/python/tests/ifc_profile_variability_model.py` (Finite design interpretation; not runtime enforcement)
-- TESTS → TEST `implementations/python/tests/test_issue_1354_ifc_profile_variability.py` (Owner, support and publication witnesses)
-- TESTS → TEST `implementations/python/tests/test_issue_1354_governance.py` (Real requirement ownership and scope evaluator)
+- TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
 
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md` (Preserves SEM-233 security semantics within modular control)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/requirements.md` (Issue #1068 reuse disposition; statement and ACTIVE status unchanged)
 
-- TESTS → TEST `implementations/python/tests/test_sem_233_flow_control_contracts.py` (SEM-233 portable flow-control contract tests)
+- TESTS → TEST `implementations/go/contract/admission/crossing_context_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1002` (Issue #1002 portable flow-control contracts)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control.py` (SEM-233 portable flow-control relation contract)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/flow_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/flow_bindings.go`
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1002-sem-233-portable-flow-control-contracts-preflight.md` (Issue #1002 SEM-233 architecture preflight)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control_semantics.py` (SEM-233 participant boundary flow-policy semantics)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/participant_flow_sink.py` (SEM-233 final-sink permit resolution and enforcement in the reference runtime)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/control_plane.py` (SEM-233 fail-closed final-sink enforcement configuration gate)
-- TESTS → TEST `implementations/python/tests/test_issue_1003_final_sink_flow_enforcement.py` (SEM-233 final-sink boundary enforcement tests)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1003-sem-233-final-runtime-sinks-preflight.md` (Issue #1003 SEM-233 final-sink enforcement architecture preflight)
 - IMPLEMENTS → GITHUB_ISSUE `1003` (Issue #1003 enforce participant flow policy at final runtime sinks)
-- TESTS → TEST `implementations/python/tests/test_issue_1004_apparatus_backend_capabilities.py` (SEM-233 boundary-flow-resolution and final-sink-mediation declaration tests)
+- TESTS → TEST `implementations/go/processor/manifest_test.go`
 - DOCUMENTS → GITHUB_ISSUE `https://github.com/OpenRAE/rae/issues/812` (Issue #812 adversarial participant control design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-101-adversarial-participant-flow-control.md` (ADR-101: Adversarial Participant Boundary Flow Control)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/adversarial-flow-control.md` (SEM-233 and ASR-536 formal authority)
@@ -79,4 +74,3 @@ met before claiming those meanings across contracts, live state or history.
 
 - IMPLEMENTS → GITHUB_ISSUE `1070` (Modular participant-control semantic publication)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/modular-participant-control.md` (Preserves incumbent security domain in modular composition)
-- TESTS → TEST `implementations/python/tests/test_sem_235_modular_control.py` (Known adversarial exposure, retained influence and independent inject)

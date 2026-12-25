@@ -144,26 +144,10 @@ func exerciseBaseGuard(t *testing.T, script string, baseGuard, baseJob bool, wan
 
 func TestHostedGates(t *testing.T) {
 	w := workflow(t, "canonical-verification.yml")
-	for _, name := range []string{"go", "go-architecture", "governance-parity"} {
+	for _, name := range []string{"go", "go-architecture"} {
 		if _, ok := w.Jobs[name]; !ok {
 			t.Errorf("canonical graph lacks job %q", name)
 		}
-	}
-	job, ok := w.Jobs["governance-parity"]
-	if !ok {
-		return
-	}
-	found := false
-	for _, step := range job.Steps {
-		if step.ID == "compare-governance" {
-			found = true
-			if !strings.Contains(step.Run, "go -C implementations/tooling/go test ./governance") || !strings.Contains(step.Run, "TestReferenceParity") || !strings.Contains(step.Run, "TestLiveReferenceParity") || !strings.Contains(step.Run, "TestToolingPolicyLiveParity") || step.Env["GOVERNANCE_REFERENCE_PYTHON"] == "" || step.Env["GOVERNANCE_REFERENCE_TOOLING_PYTHON"] == "" {
-				t.Errorf("parity invocation = %+v, want the reference comparison command and explicit interpreter", step)
-			}
-		}
-	}
-	if !found {
-		t.Error("governance parity job lacks its comparison step")
 	}
 }
 

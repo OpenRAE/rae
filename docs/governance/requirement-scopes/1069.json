@@ -124,187 +124,46 @@
     "docs/research/specification-coverage/index.md": [
       "RUN-320"
     ],
-    "implementations/python/packages/raes_contracts/_snapshot_updates.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_composition.py": [
+    "implementations/go/contract/admission/control_composition.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_composition_v2.py": [
+    "implementations/go/contract/admission/control_composition_v2.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py": [
+    "implementations/go/contract/admission/control_models.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py": [
+    "implementations/go/contract/admission/control_effects.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_invocation.py": [
+    "implementations/go/contract/admission/control_composition_projection.go": [
+      "RUN-320"
+    ],
+    "implementations/go/internal/contract/runtimestate/shared.go": [
+      "RUN-320"
+    ],
+    "implementations/go/contract/admission/crossing_context_test.go": [
+      "RUN-320"
+    ],
+    "implementations/tooling/go/governance/formal_validation_boundary_test.go": [
       "API-424"
     ],
-    "implementations/python/packages/raes_contracts/contracts/realization_plans.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_contracts/participant_control_evaluation_history.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_contracts/runtime_state.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/backend_snapshot_contracts.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_api_models.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_audit.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_composition.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_configuration.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_history.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_record_migration.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_snapshots.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/operation_execution_adapter.py": [
-      "API-404"
-    ],
-    "implementations/python/packages/raes_runtime/participant_action_validation.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_binding.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_causal_state.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_cut.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_effects.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_evaluation_v2.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_orchestration.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_provider_state.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_receipts.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_records.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_crossing_boundary.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_crossing_egress.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_crossing_state_cut.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_flow_sink.py": [
-      "RUN-320"
-    ],
-    "implementations/python/packages/raes_runtime/participant_result_contracts.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/participant_control_runtime_fixtures.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/participant_control_v2_fixtures.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/participant_crossing_fixtures.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/sem233_flow_sink_fixtures.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_api_424_composition_derivation.py": [
+    "implementations/tooling/go/governance/formal_validation_semantics_test.go": [
       "API-424"
     ],
-    "implementations/python/tests/test_formal_semantic_validation.py": [
-      "API-424"
-    ],
-    "implementations/python/tests/test_issue_1003_final_sink_flow_enforcement.py": [
+    "implementations/go/processor/analysis/exploit_test.go": [
       "RUN-320"
     ],
-    "implementations/python/tests/test_issue_1069_control_evaluation_authority.py": [
+    "implementations/tooling/go/governance/specification_coverage_semantics_test.go": [
       "RUN-320"
     ],
-    "implementations/python/tests/test_issue_1069_control_evaluation_carrier.py": [
+    "implementations/tooling/go/governance/formal_validation_history.go": [
       "RUN-320"
     ],
-    "implementations/python/tests/test_issue_1069_participant_control_binding.py": [
+    "implementations/tooling/go/internal/researchcapture/inventory.go": [
       "RUN-320"
     ],
-    "implementations/python/tests/test_issue_1069_participant_control_durability.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1069_participant_control_effects.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1069_participant_control_orchestration.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1069_provider_evaluation_v2.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1092_control_plane_crash_consistency.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1180_snapshot_revision_cas.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1184_atomic_idempotency_claims.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_1186_control_plane_recovery_operations.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_issue_989_versioned_evidence.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_participant_concurrent_batch_reservations.py": [
-      "RUN-320"
-    ],
-    "implementations/python/tests/test_specification_coverage.py": [
-      "RUN-320"
-    ],
-    "tools/check_specification_coverage.py": [
-      "RUN-320"
-    ],
-    "tools/formal_semantic_validation/_baseline.py": [
-      "RUN-320"
-    ],
-    "tools/formal_semantic_validation/_loading.py": [
-      "RUN-320"
-    ],
-    "tools/formal_semantic_validation/_releases.py": [
-      "RUN-320"
-    ],
-    "tools/formal_semantic_validation/_retest.py": [
+    "implementations/tooling/go/governance/formal_validation_archive.go": [
       "RUN-320"
     ],
     "tools/policy/requirement_order.yaml": [

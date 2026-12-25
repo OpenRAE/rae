@@ -23,7 +23,8 @@ Primary-source review shows that interoperable ecosystems repeatedly depend on s
 
 - IMPLEMENTS → SPEC `contracts/concept-authority/reference-models-v1.json` (Shared reference model catalog)
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/reference-models-v1.json` (Reference model catalog JSON Schema)
-- TESTS → TEST `implementations/python/tests/test_reference_models.py` (Reference model catalog validation tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Reference model schema publication tests)
+- TESTS → TEST `implementations/go/contract/admission/reference_models_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → SPEC `specs/concept-authority/reference-models.md` (Shared reference models specification)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-concept-model.md` (Shared reference model design guidance)

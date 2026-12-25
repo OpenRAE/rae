@@ -111,52 +111,28 @@
     "docs/research/specification-coverage/execution-snapshot-v31.json": [
       "SEM-234"
     ],
-    "implementations/python/packages/raes_conformance/conformance/validators.py": [
+    "implementations/go/conformance/contract.go": [
       "SEM-234"
     ],
-    "implementations/python/packages/raes_contracts/contracts/__init__.py": [
-      "SEM-234"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/_exports.py": [
-      "SEM-234"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/bundle.py": [
-      "SEM-234"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/mixed_composition.py": [
-      "SEM-234",
-      "SCE-002",
+    "implementations/go/contract/admission/mixed_local.go": [
       "API-407",
-      "API-423"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/mixed_composition_validation.py": [
-      "SEM-234",
+      "API-423",
       "SCE-002",
-      "API-407",
-      "API-423"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/mixed_composition_resolution.py": [
-      "SEM-234",
-      "SCE-002",
-      "API-407",
-      "API-423"
-    ],
-    "implementations/python/packages/raes_contracts/json_ingress.py": [
       "SEM-234"
     ],
-    "implementations/python/packages/raes_contracts/versions.py": [
+    "implementations/go/base/ingress/ingress.go": [
       "SEM-234"
     ],
-    "implementations/python/tests/test_issue_1014_mixed_composition_contracts.py": [
-      "SEM-234",
-      "SCE-002",
+    "implementations/go/contract/admission/capability_authority.go": [
+      "SEM-234"
+    ],
+    "implementations/go/contract/admission/mixed_local_test.go": [
       "API-407",
-      "API-423"
-    ],
-    "implementations/python/tests/test_issue_1014_mixed_composition_governance.py": [
+      "API-423",
+      "SCE-002",
       "SEM-234"
     ],
-    "tools/generate_contract_schemas.py": [
+    "implementations/tooling/go/cmd/contractgen/main.go": [
       "SEM-234"
     ],
     "tools/policy/requirement_order.yaml": [

@@ -48,8 +48,8 @@ func TestSemanticCoveragePathBoundary(t *testing.T) {
 	testWrite(t, outside, "note.md", []byte(semanticFixtureTable(semanticFixturePlanned)))
 	testWrite(t, outside, "adr.md", []byte("See `"+semanticFixtureNote+"`.\n"))
 	testWrite(t, outside, "realization.md", []byte("# Objective windows\n"))
-	testWrite(t, outside, "__init__.py", []byte(semanticFixtureImport))
-	testWrite(t, outside, "test.py", []byte(semanticFixtureImport+semanticFixtureAssert))
+	testWrite(t, outside, "go.mod", []byte("module example.test/product\n"))
+	testWrite(t, outside, "check_test.go", []byte(semanticFixtureImport+semanticFixtureAssert))
 	testWrite(t, outside, "exceptions.yaml", []byte("exceptions:\n  - rule_id: coverage-note-missing\n"))
 	t.Run("escaping-note", func(t *testing.T) {
 		root := semanticFixtureRepo(t, semanticFixtureTable(semanticFixturePlanned))
@@ -69,14 +69,14 @@ func TestSemanticCoveragePathBoundary(t *testing.T) {
 			semanticFixtureRow("coverage-incomplete", "status 'active'"+semanticFixtureSpecNeed),
 		)
 	})
-	t.Run("escaping-reexport", func(t *testing.T) {
-		root := semanticEvidenceRepo(t, semanticFixtureWidget, "", "from widget import VALUE\n"+semanticFixtureAssert)
-		semanticReplaceWithLink(t, root, semanticFixtureInit, filepath.Join(outside, "__init__.py"))
+	t.Run("escaping-module", func(t *testing.T) {
+		root := semanticEvidenceRepo(t, semanticFixtureWidget, "", semanticFixtureImport+semanticFixtureAssert)
+		semanticReplaceWithLink(t, root, semanticFixtureMod, filepath.Join(outside, "go.mod"))
 		semanticWantRefusal(t, root)
 	})
 	t.Run("escaping-test-source", func(t *testing.T) {
 		root := semanticEvidenceRepo(t, semanticFixtureWidget, "", "")
-		semanticReplaceWithLink(t, root, semanticFixtureTest, filepath.Join(outside, "test.py"))
+		semanticReplaceWithLink(t, root, semanticFixtureTest, filepath.Join(outside, "check_test.go"))
 		semanticWantRefusal(t, root)
 	})
 	t.Run("escaping-waiver", func(t *testing.T) {
@@ -114,12 +114,12 @@ func TestSemanticCoverageFIFORefusal(t *testing.T) {
 		{semanticFixtureADR, true},
 		{semanticFixtureSpec, false},
 		{semanticFixtureTest, true},
-		{semanticFixtureInit, true},
+		{semanticFixtureMod, true},
 		{"tools/policy/exceptions.yaml", false},
 	} {
 		path := tc.path
 		t.Run(filepath.Base(path), func(t *testing.T) {
-			root := semanticEvidenceRepo(t, semanticFixtureWidget+"\n"+semanticFixtureActive, semanticFixtureImport, "from widget import VALUE\n"+semanticFixtureAssert)
+			root := semanticEvidenceRepo(t, semanticFixtureWidget+"\n"+semanticFixtureActive, "", semanticFixtureImport+semanticFixtureAssert)
 			testWrite(t, root, "tools/policy/exceptions.yaml", []byte("exceptions: []\n"))
 			semanticCheckFIFO(t, root, path, tc.wantCheckRefusal)
 		})

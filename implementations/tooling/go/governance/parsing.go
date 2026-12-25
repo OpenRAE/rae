@@ -2,14 +2,10 @@ package governance
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"io"
-	"sync/atomic"
 	"unicode/utf8"
 
-	ts "github.com/odvcencio/gotreesitter"
-	"github.com/odvcencio/gotreesitter/grammars"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/extension"
@@ -38,37 +34,6 @@ func yamlDocument(data []byte) (*yaml.Node, error) {
 		return nil, errors.New("expected a single YAML document")
 	}
 	return &node, nil
-}
-
-// pythonSyntax parses repository Python without executing it. Callers release
-// the returned arena-backed tree after use.
-func pythonSyntax(ctx context.Context, source []byte) (*ts.Tree, error) {
-	if !utf8.Valid(source) || bytes.IndexByte(source, 0) >= 0 {
-		return nil, errors.New("not valid Python source")
-	}
-	lang := grammars.PythonLanguage()
-	p := ts.NewParser(lang)
-	var cancelled uint32
-	p.SetCancellationFlag(&cancelled)
-	stop := context.AfterFunc(ctx, func() { atomic.StoreUint32(&cancelled, 1) })
-	defer stop()
-	tree, err := p.ParseStrict(source)
-	if err != nil {
-		if tree != nil {
-			tree.Release()
-		}
-		return nil, err
-	}
-	if err := ctx.Err(); err != nil {
-		tree.Release()
-		return nil, err
-	}
-	if tree.RootNode().HasErrorOrMissing() {
-		tree.Release()
-		return nil, errors.New("not valid Python source")
-	}
-
-	return tree, nil
 }
 
 // markdownSyntax retains reference definitions, including unused definitions.

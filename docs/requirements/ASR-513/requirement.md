@@ -22,10 +22,10 @@ Requirement inventory expansion. Stronger experiment and scenario claims may req
 ## Traceability
 
 - IMPLEMENTS → SPEC `contracts/concept-authority/behavioral-relations-v1.json` (Governed behavioral relation catalog)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/necessity_validation.py` (Bounded but-for necessity comparator)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/necessity_evidence.py` (Trusted necessity evidence assembler)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/necessity_types.py` (Sealed necessity evidence types)
-- TESTS → TEST `implementations/python/tests/test_necessity_validation.py` (ASR-513 bounded necessity validation tests)
-- TESTS → TEST `implementations/python/tests/test_behavioral_relation_claims.py` (Behavioral relation claim governance tests)
-- TESTS → TEST `implementations/python/tests/test_behavioral_validation_probes.py` (Behavioral validation probe tests)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/necessity_compare.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/necessity.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/necessity_assembly.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/assembly_vectors_test.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/compare_vectors_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/behavioral_claims_reference_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `261` (Counterfactual And Necessity Validation (ASR-513))

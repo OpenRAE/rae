@@ -25,16 +25,17 @@ Academic review and range integration require a reproducible, machine-checkable 
 - IMPLEMENTS → SPEC `contracts/profiles/scientific-completeness/delivery-assessment-2026-07-12.json` (Scientific completeness delivery assessment)
 - IMPLEMENTS → SPEC `contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json` (Current scientific completeness delivery assessment selected by the package loader)
 - IMPLEMENTS → SPEC `specs/sdl/scientific-scenario-completeness.md` (Scientific scenario completeness specification)
-- IMPLEMENTS → CODE_FILE `tools/check_scientific_scenario_completeness.py` (Scientific completeness policy checker)
-- TESTS → TEST `implementations/python/tests/test_scientific_scenario_completeness.py` (Scientific completeness contract and policy tests)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/scientific_completeness.go`
+- TESTS → TEST `implementations/tooling/go/governance/scientific_completeness_reference_test.go`
+- TESTS → TEST `implementations/go/contract/profile/claims_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `727` (Define a REV1 scientific-scenario completeness profile and gap disposition)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (MCP completeness profile integration tests)
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - IMPLEMENTS → SPEC `contracts/concept-authority/behavioral-relations-v1.json` (Revisioned behavioral-relation taxonomy and claim authority)
 - IMPLEMENTS → SPEC `specs/formal/behavioral-relations/README.md` (Behavioral-relation formal specification)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-081-behavioral-relation-taxonomy-and-claim-discipline.md` (ADR-081 behavioral-relation taxonomy and claim discipline)
-- IMPLEMENTS → POLICY `tools/check_behavioral_relation_claims.py` (Behavioral-relation semantic claim policy gate)
-- TESTS → TEST `implementations/python/tests/test_behavioral_relations.py` (Behavioral-relation catalog, binding, and counterexample tests)
-- TESTS → TEST `implementations/python/tests/test_behavioral_relation_claims.py` (Behavioral-relation claim policy tests)
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/behavioral_claims.go`
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/behavioral_claims_prose.go`
+- TESTS → TEST `implementations/tooling/go/governance/behavioral_claims_reference_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `747` (Define behavioral-relation taxonomy and prevent conformance/equivalence conflation)
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/behavioral-relations-v1.json` (behavioral-relations-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/scientific-completeness-assessment-v1.json` (scientific-completeness-assessment-v1 published schema)

@@ -24,6 +24,6 @@ Current state: identified gap. Authors need to be able to leave concerns open in
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (SDL lineage and prior work)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/precedents.md` (SDL design precedents for participant semantics and language adequacy)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/explicitness-realization-semantics.md` (DSL-115 authoring specificity reference)
-- TESTS → TEST `implementations/python/tests/test_dsl_115_authoring_specificity.py` (DSL-115 authoring specificity regression tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_explicitness_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `73` (Author-selectable specificity & constraint surface (DSL-115))
 - IMPLEMENTS → PULL_REQUEST `710` (feat(sdl): add DSL-115 authoring specificity helper)

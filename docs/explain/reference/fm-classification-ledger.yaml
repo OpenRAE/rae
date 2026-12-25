@@ -8,11 +8,11 @@ entries:
       - kind: invariant_list
         path: specs/sdl/participant-identity.md
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_1338_participant_identity.py
+        path: implementations/go/processor/participant_relation_bounds_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_issue_1338_participant_identity.py
+        path: implementations/go/processor/participant_relation_bounds_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_issue_1338_identity_stages.py
+        path: implementations/go/internal/sdl/authoring/editor_complete_test.go
     waived_artifacts: []
   - adr: ADR-023
     surface: Container image build provenance surface
@@ -21,7 +21,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-023-container-image-build-provenance-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_scenarios.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-024
     surface: Local identity inventory surface
@@ -30,7 +30,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-024-local-identity-inventory-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_models.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-025
     surface: Container network realization surface
@@ -39,9 +39,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-025-container-network-realization-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -52,7 +52,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-026-application-http-surface-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-027
     surface: Container init and reaper runtime surface
@@ -61,7 +61,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-027-container-init-reaper-runtime-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-028
     surface: Container seccomp and security options surface
@@ -70,7 +70,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-028-container-seccomp-security-options-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-029
     surface: Database logical-state runtime surface
@@ -79,9 +79,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-029-database-logical-state-runtime-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_datastore.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -92,7 +92,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-030-process-scoped-linux-capability-policy.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
   - adr: ADR-031
     surface: SSH server configuration surface
@@ -101,7 +101,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-031-ssh-server-configuration-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_ssh_server.py
+        path: implementations/go/processor/realization/concerns_test.go
     waived_artifacts: []
   - adr: ADR-032
     surface: Directory and domain identity runtime surface
@@ -110,9 +110,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-032-directory-domain-identity-runtime-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -123,9 +123,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-033-scenario-delivery-boundary-for-runtime-node-state.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -136,7 +136,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-034-runtime-software-component-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_models.py
+        path: implementations/go/contract/admission/decision_test.go
     waived_artifacts: []
   - adr: ADR-035
     surface: Service-manager unit state runtime surface
@@ -145,9 +145,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-035-service-manager-unit-state-runtime-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_service_units.py
+        path: implementations/go/processor/realization/concerns_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -160,7 +160,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_contract_boundaries.py
+        path: implementations/go/contract/admission/decision_test.go
       - kind: typed_ir_or_contract_coverage
         path: tools/policy/adr_policy.yaml
     waived_artifacts:
@@ -173,9 +173,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-037-runtime-file-service-and-filesystem-presence-semantics.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -186,9 +186,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-038-runtime-mail-service-logical-state.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_mail_service.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -201,9 +201,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-039-dns-service-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_validator.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -214,9 +214,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-040-security-monitoring-manager-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_security_monitoring.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -227,7 +227,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-041-participant-implementation-manifest-and-provenance.md
       - kind: unit_tests
-        path: implementations/python/tests/test_participant_implementation_manifest.py
+        path: implementations/go/contract/admission/participant_configuration_test.go
     waived_artifacts: []
   - adr: ADR-042
     surface: Network sensor runtime monitoring posture
@@ -236,9 +236,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-042-network-sensor-runtime-monitoring.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_network_sensor.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -249,9 +249,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-043-runtime-service-listener-surface.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_service_listeners.py
+        path: implementations/go/processor/planning/prepared_listeners_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -262,9 +262,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-044-network-detection-engine-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_network_detection.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -275,9 +275,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-045-security-monitoring-detection-definition-semantics.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_security_monitoring.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -288,9 +288,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-046-app-authorization-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_app_authorization.py
+        path: implementations/go/internal/contract/sdlrules/runtime_inventory_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -301,9 +301,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-047-scheduled-job-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_scheduled_job.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -316,9 +316,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-048-datastore-service-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_datastore.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -329,9 +329,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-049-platform-application-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_platform_application.py
+        path: implementations/go/internal/contract/sdlrules/runtime_inventory_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -342,9 +342,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-050-forwarding-agent-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_forwarding_agent.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -355,9 +355,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-051-orchestration-authority-runtime-inventory.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_orchestration.py
+        path: implementations/go/internal/contract/sdlrules/runtime_inventory_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -370,9 +370,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_family_invariants.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -383,9 +383,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-053-sdl-module-composition-for-inventory-backed-scenarios.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_module_registry.py
+        path: implementations/go/sdl/module/verify_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -396,13 +396,13 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-054-participant-runtime-observable-lifecycle.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_control_plane.py
+        path: implementations/go/processor/participant_decision_surface_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_participant_runtime_invariants.py
+        path: implementations/go/processor/participant_history_replay_test.go
       - kind: abstract_state_machine_model
-        path: implementations/python/tests/test_participant_runtime_invariants.py
+        path: specs/formal/participant-runtime/README.md
   - adr: ADR-055
     surface: Experiment core contract boundary
     fm_level: FM2
@@ -410,9 +410,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-055-experiment-core-contract-boundary.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -423,7 +423,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-056-runtime-observed-values-and-credential-posture.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_observed_values.py
+        path: implementations/go/internal/contract/sdlrules/runtime_inventory_test.go
     waived_artifacts: []
   - adr: ADR-057
     surface: Runtime scenario value realizability and explicit redaction
@@ -432,7 +432,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-057-runtime-secret-name-classifier-boundaries.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_observed_values.py
+        path: implementations/go/internal/contract/sdlrules/runtime_inventory_test.go
     waived_artifacts: []
   - adr: ADR-058
     surface: Datastore node engine provenance and endpoints
@@ -441,9 +441,9 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-058-datastore-node-engine-provenance-and-endpoints.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_datastore.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         rationale: Historical backfill records current evidence; no dedicated property-based or differential artifact was recorded for this accepted ADR.
@@ -454,11 +454,11 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-076-portable-sdl-identifiers-and-canonical-addresses.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_identifiers.py
+        path: implementations/go/internal/sdl/authoring/instantiate_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/_declarations.py
+        path: implementations/go/internal/sdl/authoring/declarations.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sdl_identifiers.py
+        path: implementations/go/internal/sdl/authoring/instantiate_test.go
     waived_artifacts: []
   - adr: ADR-078
     surface: Closed SDL phase contracts and portable derivation evidence
@@ -467,11 +467,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/sdl-phases/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sdl_phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance_test.go
     waived_artifacts: []
   - adr: ADR-080
     surface: Revision-pinned SDL lineage and third-party provenance ledger
@@ -480,7 +480,7 @@ entries:
       - kind: invariant_list
         path: docs/decisions/adrs/adr-080-revision-pinned-sdl-lineage-and-provenance-ledger.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_lineage.py
+        path: implementations/tooling/go/governance/sdl_lineage_reference_test.go
     waived_artifacts: []
   - adr: ADR-081
     surface: Behavioral-relation taxonomy and claim discipline
@@ -489,9 +489,9 @@ entries:
       - kind: invariant_list
         path: specs/formal/behavioral-relations/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_behavioral_relations.py
+        path: implementations/tooling/go/governance/behavioral_claims_reference_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_contracts/behavioral_relations.py
+        path: implementations/go/cmd/researchobserve/behavioral_claims.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_behavioral_relations.py
+        path: implementations/tooling/go/governance/behavioral_claims_reference_test.go
     waived_artifacts: []

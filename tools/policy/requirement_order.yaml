@@ -246,28 +246,22 @@ ownership:
     - docs/requirements/SEM-233/requirement.md
     - docs/research/adversarial-participant-control
     - docs/research/modular-participant-control
-    - implementations/python/tests/issue_1007_intentional_subversion_harness.py
-    - implementations/python/tests/issue_1008_harness_publication.py
-    - implementations/python/tests/test_issue_1008_evaluation_backed_claims.py
+    - implementations/tooling/go/cmd/crossingcheck/mapping_test.go
+    - implementations/tooling/go/governance/requirement_record_test.go
     # Preserve the harness's value-free diagnostic boundary in CI.
-    - implementations/python/tests/test_issue_1678_operational_logging.py
     - specs/formal/assurance-fulfillment.yaml
     - specs/formal/participant-semantics/README.md
     - specs/formal/participant-semantics/adversarial-flow-control.md
   participant-relation-assurance:
     # Issue #973 bounded negative evidence; no runtime or tooling ownership.
-    - implementations/formal/participant_crossing/counterexample_corpus.py
-    - implementations/formal/participant_crossing/counterexample_witnesses.py
-    - implementations/python/tests/test_issue_973_crossing_corpus.py
-    - implementations/python/tests/test_issue_973_crossing_witnesses.py
+    - implementations/tooling/go/cmd/crossingcheck
+    - implementations/tooling/go/cmd/crossingcheck/machine_test.go
+    - implementations/tooling/go/cmd/crossingcheck/witness_test.go
     - docs/research/participant-bisimulation/worked-evidence.md
     # Issue #974 finite decision, built and checked from the current sources.
-    - implementations/formal/participant_crossing/machine_check.py
-    - implementations/formal/participant_crossing/machine_check_evidence.py
-    - implementations/python/tests/test_issue_974_machine_check.py
-    - implementations/python/tests/test_issue_974_machine_check_publication.py
-    - implementations/python/tests/test_issue_976_evidence_identity.py
-    - tools/check_participant_opacity_proof.py
+    - implementations/tooling/go/cmd/prooftool/mcrl2_test.go
+    - implementations/tooling/go/cmd/prooftool/toolchain.go
+    - implementations/tooling/go/cmd/prooftool/claims.go
     - specs/formal/participant-semantics/participant-opacity-proof-evidence.json
   authoring-adapter-conformance:
     - contracts/README.md
@@ -304,58 +298,56 @@ ownership:
     - docs/research/specification-coverage/historical-artifacts/issue-1005-pre-refinement-release-v21.json
     - docs/research/specification-coverage/historical-artifacts/issue-1005-pre-sync-release-v20.json
     - docs/research/specification-coverage/historical-artifacts/489eeab3ce682627682311581eb98af9abb9ff42a437145af266eefb71dc7fc4.json
-    - implementations/python/packages/raes_conformance/authoring_adapters.py
-    - implementations/python/packages/raes_conformance/_authoring_observations.py
-    - implementations/python/packages/raes_conformance/conformance/validators.py
-    - implementations/python/packages/raes_contracts/authoring_adapters.py
-    - implementations/python/packages/raes_contracts/schema_contributions.py
-    - implementations/python/tests/test_authoring_adapters.py
-    - implementations/python/tests/test_authoring_adapter_governance.py
-    - implementations/python/tests/test_corpus_packaging.py
-    - implementations/python/tests/test_specification_coverage.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
+    - implementations/go/processor/analysis/authoring.go
+    - implementations/go/processor/analysis/authoring_observation.go
+    - implementations/go/conformance/contract.go
+    - implementations/go/processor/analysis/authoring_test.go
+    - implementations/tooling/go/governance/requirement_record_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/go/processor/analysis/exploit_test.go
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
   realization-honesty-conformance:
     - docs/requirements/ASR-519/requirement.md
-    - implementations/python/packages/raes_conformance/_realization_validation.py
-    - implementations/python/tests/test_realization_honesty_conformance.py
+    - implementations/go/conformance/realization/realization.go
+    - implementations/go/conformance/realization/vectors_test.go
   experiment-evidence:
-    - implementations/python/tests/test_exp_732_evidence_provenance.py
+    - implementations/go/contract/admission/evidence_binding_boundaries_test.go
     - docs/requirements/ASR-530/requirement.md
     - docs/research/formal-semantic-validation
     - docs/research/specification-coverage
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_specification_coverage.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/go/processor/analysis/exploit_test.go
     - docs/decisions/issue-1237-capture-proof-authority-preflight.md
     - docs/migration/required-capture-admission.md
     - docs/requirements/DSL-124/requirement.md
     - docs/requirements/EXP-708/requirement.md
     - docs/requirements/EXP-715/requirement.md
-    - implementations/python/packages/raes_backend_protocols/observation_capture.py
-    - implementations/python/packages/raes_backend_protocols/observation_manifest.py
-    - implementations/python/packages/raes_contracts/contracts/evidence_satisfaction.py
-    - implementations/python/packages/raes_contracts/capture_dimensions.py
-    - implementations/python/packages/raes_contracts/evidence_output_validation.py
-    - implementations/python/packages/raes_contracts/contracts/experiment_analysis.py
-    - implementations/python/packages/raes_contracts/contracts/experiment_conditions.py
-    - implementations/python/packages/raes_contracts/contracts/experiment_run.py
-    - implementations/python/packages/raes_contracts/contracts/experiment_study_run_validation.py
-    - implementations/python/packages/raes_contracts/contracts/observation_capture.py
-    - implementations/python/packages/raes_processor/capture_admission.py
-    - implementations/python/tests/test_issue_1237_capture_dimensions.py
-    - implementations/python/tests/test_issue_1237_capture_ingress.py
-    - implementations/python/tests/test_issue_1237_evidence_proof.py
-    - implementations/python/tests/test_issue_1237_governance.py
-    - implementations/python/tests/test_issue_1237_output_registry.py
+    - implementations/go/contract/admission/backend_capability_models.go
+    - implementations/go/processor/evidence.go
+    - implementations/go/contract/admission/experiment_evidence_records.go
+    - implementations/go/contract/admission/experiment_local.go
+    - implementations/go/internal/contract/capture/capture.go
+    - implementations/go/contract/admission/experiment_evidence_content.go
+    - implementations/go/contract/admission/study_joins.go
+    - implementations/go/contract/admission/run_joins.go
+    - implementations/go/contract/admission/study_conditions.go
+    - implementations/go/processor/capture_inputs.go
+    - implementations/go/internal/contract/capture/capture_test.go
+    - implementations/go/contract/admission/whole_file_evidence_test.go
+    - implementations/tooling/go/governance/requirement_record_test.go
+    - implementations/go/contract/admission/coverage_experiment_evidence_test.go
   evidence-provenance:
-    - implementations/python/packages/raes_contracts/contracts/evidence_satisfaction.py
-    - implementations/python/tests/test_exp_732_evidence_provenance.py
-    - implementations/python/tests/test_requirement_governance.py
-    - implementations/python/tests/test_specification_coverage.py
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
+    - implementations/go/contract/admission/experiment_evidence_records.go
+    - implementations/go/contract/admission/experiment_local.go
+    - implementations/go/contract/admission/evidence_binding_boundaries_test.go
+    - implementations/tooling/go/governance/requirement_http_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
+    - implementations/go/processor/analysis/exploit_test.go
     - docs/requirements/EXP-732/requirement.md
     - docs/research/experiment-core/issue-342-exp-732-evidence-provenance-2026-09-15.md
     - docs/research/specification-coverage/index.md
@@ -375,8 +367,10 @@ ownership:
     - docs/explain/reference/backend-conformance.md
     - docs/requirements/ASR-525/requirement.md
     - specs/formal/observability-evidence-plane.md
-    - implementations/python/tests/test_observability_evidence_conformance.py
-    - implementations/python/tests/test_runtime_contracts.py
+    - implementations/go/processor/participant_history_replay_test.go
+    - implementations/go/internal/contract/runtimestate/vectors_test.go
+    - implementations/go/contract/admission/whole_file_evidence_test.go
+    - implementations/go/contract/admission/evidence_binding_boundaries_test.go
   semantic-migration:
     - contracts/schemas/provenance/sdl-lineage-ledger-v1.json
     - docs/research/lineage/source-audit-2026-09-14.md
@@ -409,11 +403,12 @@ ownership:
     - docs/requirements/ASR-530/requirement.md
     - specs/evolution
     - specs/sdl
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_cli
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor
+    - implementations/go/command
   gov-concept-authority:
     - specs/concept-authority
     - specs/sdl
@@ -440,14 +435,17 @@ ownership:
     - docs/research/specification-coverage
     - docs/requirements/GOV-922
     - docs/decisions/adrs
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_processor
-    - implementations/python/pyproject.toml
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
+    - implementations/go/processor
+    - implementations/go/go.mod
+    - implementations/go/go.sum
     - CHANGELOG.md
   # DSL-120 keeps the shared sdl-language roots it reached through ^DSL-,
   # without the paths named there for other issues and requirements, and adds
@@ -462,7 +460,6 @@ ownership:
     - implementations/go/contract/admission/testdata/runtime-constructors-002.json
     - implementations/go/contract/admission/testdata/runtime-constructors.json
     - implementations/go/internal/sdl/authoring/testdata/provenance.json
-    # These constructor facts retain their cases and refresh only the Python source reference.
     - implementations/go/contract/admission/testdata/sdl-constructors.json
     - implementations/go/contract/validation/sdl-field-patterns.json
     - implementations/go/internal/sdl/source/testdata/reference.json
@@ -501,21 +498,19 @@ ownership:
     - docs/research/formal-semantic-validation
     - docs/research/specification-coverage
     - docs/research/lineage/source-audit-2026-07-12.md
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes
-    - implementations/python/tests
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
     - specs/concept-authority/semantic-profiles.md
     - specs/formal/assurance-fulfillment.yaml
     - specs/formal/participant-behavior-model/README.md
     - specs/formal/participant-semantics
     - specs/formal/sdl-phases
     - specs/sdl
-    - tools/check_sdl_catalog_parity.py
-    - tools/check_specification_coverage.py
-    - tools/formal_semantic_validation
     - tools/policy/requirement_order.yaml
     - CHANGELOG.md
     # The canonical CI repair carried from #1474 (#1637) documents its locator here.
@@ -531,7 +526,7 @@ ownership:
     - implementations/go/contract/validation/sdl-field-patterns.json
     - implementations/go/internal/contract/sdlrules/testdata/runtime-inventory.json
     - implementations/go/cmd/researchobserve/formal_model_layout.json
-    # Native SDL and its generated contracts use the same language ownership as Python (#2116).
+    # The SDL and its generated contracts have the same language owner (#2116).
     - implementations/go/internal/sdl/authoring
     - implementations/go/sdl
     - implementations/go/contract/binding
@@ -542,75 +537,6 @@ ownership:
     - implementations/go/contract/admission/testdata/full-admission-cases-02.json
     - implementations/go/contract/admission/testdata/full-admission-verdicts.json
     - implementations/go/internal/contract/sdlrules/testdata/constructed-reference.json.gz
-    - implementations/go/internal/parity/corpus_test.go
-    - implementations/go/internal/parity/testdata/cases/canonical/encode/745fc8faf543562c537a0990c35645bb8f4c206eb1b434550e7a707b043b6e59.json
-    - implementations/go/internal/parity/testdata/cases/canonical/encode/ddaaebba8f9a05abb290f3f5d1a77de7b4dfcc490d0ab5c7d55dbcf0b4f35dbb.json
-    - implementations/go/internal/parity/testdata/cases/cli/conformance-backend/52367a6622b19f08825e915fad80c542ad4f4c34dbcebad9f5007994b3e39208.json
-    - implementations/go/internal/parity/testdata/cases/cli/sdl-resolve/ddb3d0d906ee92c44b8a0d49011fa280772a20917afc0bb72a66678d3c965908.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/07a52a9fba43dd1ba65f1115ae9fd253c82146a3688ba91cfa9e762b18b93f92.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/0d3cc79f5f2c05f9a8cb7a34c0eb0f2a9c43fc4610a301b00809d9086b1905bc.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/0f719c9b456505f19d21715fa777c02d2896a503ec14813884dd7821dce36f50.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/18a102b6840bb7c545d8640f267e020bffb0714a03cfa23a42b2a765361d9f6f.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/244d573b436f5681cddc52b625f5038fd7200d5cd5766a900d4f7b0072954963.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/24c8d7e680440b8c81d3ae4a2962617dff8807104d9fadb32c57ba6e67e8aae3.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/260330fdbb69dd856e4d01e2c8e2f69627feb0db5b3621b3d397c6e0e9296b3d.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/327f0230462c03cfc7e5b0b361cab8553abcada81b6a563ba15f1c57247738f5.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/4080e3cc0f57c84e4b4504e4206f578bb12d7d5eae2a3704aad21eb9353079c8.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/4cbd7caa13a3a27eaf4d97ab7a90c03828c2526d9e9b92395d28c7a297f53641.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/50ad9d483eb3b80fd94e3125d5d4dac1eaba38e938e8427e404b1ef15f9b14d1.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/50f5da61044f9c9d645eb629a8bf0a2b8e23632878f2cde912555b12b8cbcac1.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/5b542ccd62ca5f2de55defc2759a14ef32e5f258d671c889c982ae02950c6e8b.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/5d767c06cd1216eda6df7112f241022ce26175f850038d8adb56230e8d27f939.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/6f295eb6cfe0c5748e03a918bd913900029aed2bc09142da5c38e89caa1d8ed7.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/74c3b009f3def4d136f7e720cc04445a2d4ef68c0db70abd253e820b061d228d.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/76b9e5aeb516adf88a43e79ed145b7a715f578def8a92b71b8ab2359b1b5af17.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/77061cdb58b6d452f8b5e728fd06fe9309742b4d975c1c2b93d03498bc165f19.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/78bc7671eab7d0ecd55924df35463c63fc9add14c0df07acea7c40d6dcdfde74.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/8174b7dcb99ca63517992b09ae8b67f8e567d1b1824dc3e2166f65035a174225.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/8809ab3bc504884afc518167c622f2a0d7fcc0d94e8a8b1c79ba54751a3b035f.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/9bfe460cfe17772dcb15d773f705648b96dd2a408d886601b5bf22ecda3f3167.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/a076dcb651f3e255730d4dda2999879a5c3808ca61ca0cead71551b584986004.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/a8258b96c7e76ac5a5310411acaaf7c0408551e1e6d53a20a233b16c5e7abcf6.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/b9828bddd98174cc7e87135aa9ca4d35751e87d22d813b8b2954c83dbcd37682.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/ba34ec250d287fc4f1283d46c626f4ed0cf3381740a55c3ab93c777e7bac4e77.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/be7ff3332396c3914864ef74f32c2276192a8be3ea2c4fbff7b6658f2c3c5e36.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/dde1eb51e61eabe6ded465d4430f54b3486c872d63de1d513256e8497ddbf234.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/e205fa7ba0ef174f3812a213e3c925cd5ba0ab6088e3c777d31acf473ce20c89.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/e771fd359ae0b9220e7fc49a1179e12b788306623ae81a019631f264b531398e.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/eeab0eb79ba81a19ff900bd04c2e56e3452dd15da254c62b5970e66397818900.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/f6eb1da12494a796ea96577c14f2100f8caac4744ee208513cab833a415a5237.json
-    - implementations/go/internal/parity/testdata/cases/mcp/sdl_parse/f774409c2cfa03215a14d7c5bdf91452da30132b32cc0c8aec07001f73dd5b3a.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/745fc8faf543562c537a0990c35645bb8f4c206eb1b434550e7a707b043b6e59.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/8c7fb502c8fa4737bffa59590c54da732c1045157c531a2c925e26347858aa15.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/8ed89677656875a1e430041c4cf157938b086345d11f3810f823d98906c3f04c.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/a577f6bb1f4e040eca634e6f7e96c37912039b6f5a919db871bdb09195ff68ed.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/ab57a42204bfe370100c11113f65cb746b7e5ed4ee9a92ec6bd19a27f201418a.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/ddaaebba8f9a05abb290f3f5d1a77de7b4dfcc490d0ab5c7d55dbcf0b4f35dbb.json
-    - implementations/go/internal/parity/testdata/cases/schema/validate/f7d1a60437571e0ebf08305f7f5fc9289d005cd2b69e6e908e3f9a25434a6e1d.json
-    - implementations/go/internal/parity/testdata/inputs/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1
-    - implementations/go/internal/parity/testdata/inputs/66703ca92f2830af0178769da839f11f6077d1e07e0e4055d7006c3bb856a66f
-    - implementations/go/internal/parity/testdata/inputs/9d4c868a773702cb1bb385569cc32cf289b44e21b83a87ec9be834e07416aa75
-    - implementations/go/internal/parity/testdata/inputs/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d
-    - implementations/go/internal/parity/testdata/inventory.json
-    - implementations/go/internal/parity/testdata/manifest.json
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/0
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/1
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/2
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/3
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/4
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/5
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/6
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/7
-    - implementations/go/internal/parity/testdata/pieces/0ed96c3d02008d7ca5c95b7339e6c54fec5728507505817cd04476762dd247c1/8
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/0
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/1
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/2
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/3
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/4
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/5
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/6
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/7
-    - implementations/go/internal/parity/testdata/pieces/c0fd055fa09d6c0343bd8b974c016682b5e96b2bfc22ebc0dd652de9caf6be6d/8
     - implementations/go/processor/comparison/testdata/reference.json
     - implementations/go/processor/comparison/testdata/source-case-map.json
     - contracts/fixtures/sdl/sdl-semantic-migration-context-v1
@@ -656,8 +582,6 @@ ownership:
     - docs/decisions/issue-298-tool-authoring.md
     - docs/governance/requirement-scopes/298.json
     - docs/research/formal-semantic-validation
-    - tools/check_specification_coverage.py
-    - tools/formal_semantic_validation
     - docs/requirements/DSL-435
     - docs/explain/sdl
     - docs/index.md
@@ -667,28 +591,23 @@ ownership:
     - docs/research/specification-coverage
     - docs/research/lineage/source-audit-2026-07-12.md
     - docs/research/participant-interactive-access
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor
+    - implementations/go/internal/sdl
     # Issue #1276 threads value-free run/instantiation scope identity through the
     # runtime plan API round-trip and RuntimeManager, and rejoins direct-plan
     # content projections to their declared placements at submission admission.
-    - implementations/python/packages/raes_runtime/control_plane_api_models.py
-    - implementations/python/packages/raes_runtime/control_plane_submission.py
-    - implementations/python/packages/raes_runtime/manager.py
     # Issue #298 rechecks typed descriptor profile admission at runtime plan admission (ADR-120).
-    - implementations/python/packages/raes_runtime/manager_plan_admission.py
     # Issue #298 repins the ADR index identity digests for ADR-120.
     - tools/policy/historical_identity_records.json
-    - implementations/python/tests
     - specs/formal/participant-semantics
     - specs/formal/sdl-phases
     - specs/sdl
-    - tools/check_sdl_catalog_parity.py
     # Issue #1353 restricts the delivery finalizer to merged-PR issue writes.
-    - tools/tooling_artifact_policy_actions.py
+    - implementations/tooling/go/governance/tooling_workflows.go
     - tools/policy/requirement_order.yaml
     - CHANGELOG.md
   api400-core:
@@ -696,24 +615,30 @@ ownership:
     - contracts/fixtures/processor-manifest
     - contracts/schemas/backend-manifest
     - contracts/schemas/processor-manifest
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_processor
-    - implementations/python/tests/test_backend_manifest.py
-    - implementations/python/tests/test_processor_manifest.py
-    - implementations/python/tests/test_runtime_conformance.py
-    - implementations/python/tests/test_runtime_contracts.py
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor
+    - implementations/go/contract/admission/capability_models_test.go
+    - implementations/go/backend/stub/manifest_test.go
+    - implementations/go/contract/concept/concept_test.go
+    - implementations/go/conformance/fixtures_test.go
+    - implementations/go/conformance/contract_test.go
+    - implementations/go/contract/admission/whole_file_evidence_test.go
+    - implementations/go/contract/admission/evidence_binding_boundaries_test.go
     - CHANGELOG.md
-    - tools/generate_contract_schemas.py
+    - implementations/tooling/go/cmd/contractgen/main.go
   runtime-core:
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/tests
+    - implementations/go/processor
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
+    - implementations/go/backend
+    - implementations/go/contract/admission
     - contracts/schemas/control-plane
     - contracts/schemas/snapshots
     - contracts/schemas/backend-manifest
@@ -724,8 +649,6 @@ ownership:
     - docs/decisions/adrs
     - CHANGELOG.md
   reference-implementations:
-    - implementations/python/packages
-    - implementations/python/tests
     - contracts/fixtures
     - CHANGELOG.md
   # SEM-218 uses shared semantic contracts and their generated/evidence closure.
@@ -755,22 +678,20 @@ ownership:
     - docs/requirements/ASR-530
     - docs/research/specification-coverage
     - docs/research/formal-semantic-validation
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_contracts
+    - implementations/go/processor
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/contract
+    - implementations/go/internal/contract
     # Retain SEM-218's exact shared description-evidence owners from issue #1209.
-    - implementations/python/packages/raes_runtime/observation_execution.py
-    - implementations/python/packages/raes_runtime/observation_results.py
     # Prepared-resource provenance remains runtime-owned (issue #1697).
-    - implementations/python/packages/raes_runtime/backend_apply_results.py
     # Issue #298: runtime plan admission rechecks typed descriptor profiles (ADR-120).
-    - implementations/python/packages/raes_runtime/manager_plan_admission.py
     - docs/migration/runtime-lifetime.md
     - contracts/fixtures/experiment-core/experiment-evidence-record-v1
-    - implementations/python/tests
-    - implementations/python/pyproject.toml
-    - implementations/python/uv.lock
-    - implementations/tooling/python/smoke
+    - implementations/go/go.mod
+    - implementations/go/go.sum
+    - implementations/tooling/go/go.mod
+    - implementations/tooling/go/go.sum
     - implementations/tooling/profiles/development-profiles.json
     - specs/formal
     - specs/sdl
@@ -784,9 +705,6 @@ ownership:
     - contracts/fixtures/plans/backend-augmentation-scope-v1/invalid/partial-coverage.json
     - docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md
     - docs/decisions/issue-1242-scenario-scope-preflight.md
-    - implementations/python/packages/raes_backend_protocols/augmentation.py
-    - implementations/python/packages/raes_runtime/backend_augmentation.py
-    - implementations/python/packages/raes_runtime/manager_augmentation.py
     - specs/sdl/augmentation-scope.md
     - specs/sdl/sections.md
     - contracts/schemas/artifact-requirements/artifact-requirement-v1.json
@@ -859,30 +777,14 @@ ownership:
     - docs/requirements/SEM-225/requirement.md
     - docs/research/formal-semantic-validation
     - docs/research/specification-coverage
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_backend_stubs/manifest.py
-    - implementations/python/packages/raes_conformance/conformance/validators.py
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_operations/run_artifacts.py
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_runtime/backend_calls.py
-    - implementations/python/packages/raes_runtime/backend_effect_transitions.py
-    - implementations/python/packages/raes_runtime/backend_input_contracts.py
-    - implementations/python/packages/raes_runtime/backend_materialization.py
-    - implementations/python/packages/raes_runtime/backend_observation_calls.py
-    - implementations/python/packages/raes_runtime/backend_realization_authority.py
-    - implementations/python/packages/raes_runtime/backend_snapshot_contracts.py
-    - implementations/python/packages/raes_runtime/control_plane.py
-    - implementations/python/packages/raes_runtime/control_plane_api_models.py
-    - implementations/python/packages/raes_runtime/control_plane_configuration.py
-    - implementations/python/packages/raes_runtime/control_plane_execution.py
-    - implementations/python/packages/raes_runtime/control_plane_plan_authorization.py
-    - implementations/python/packages/raes_runtime/control_plane_store_snapshots.py
-    - implementations/python/packages/raes_runtime/manager.py
-    - implementations/python/packages/raes_runtime/manager_plan_admission.py
-    - implementations/python/packages/raes_runtime/participant_action_validation.py
-    - implementations/python/packages/raes_runtime/participant_execution_control.py
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/contract/admission/capability_authority.go
+    - implementations/go/contract/admission/manifest_models.go
+    - implementations/go/conformance/contract.go
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor
     - specs/formal/sdl-phases/README.md
     - specs/sdl/README.md
     - specs/sdl/document-model.md
@@ -896,9 +798,7 @@ ownership:
     - docs/governance/requirement-scopes/1354.json
     - docs/migration/ifc-profile-variability.md
     - docs/research/ifc-profile-variability/cases.md
-    - implementations/python/tests/ifc_profile_variability_model.py
-    - implementations/python/tests/test_issue_1354_governance.py
-    - implementations/python/tests/test_issue_1354_ifc_profile_variability.py
+    - implementations/tooling/go/governance/requirement_record_test.go
     - specs/formal/participant-semantics/ifc-profile-variability.md
     - tools/policy/historical_identity_records.json
     - tools/policy/requirement_order.yaml
@@ -910,9 +810,6 @@ ownership:
     - docs/decisions/issue-1352-control-applicability-preflight.md
     - docs/governance/requirement-scopes/1352.json
     - docs/research/control-applicability/cases.md
-    - implementations/python/tests/control_applicability_model.py
-    - implementations/python/tests/test_issue_1352_control_applicability.py
-    - implementations/python/tests/test_issue_1352_governance.py
     - specs/formal/participant-semantics/control-applicability-and-evaluation.md
     # SEM-235 owns semantic publication and finite witnesses (#1070).
     # Contracts, providers and runtime implementations have separate phases.
@@ -928,9 +825,6 @@ ownership:
     - docs/requirements/SEM-230/requirement.md
     - docs/requirements/SEM-233/requirement.md
     - contracts/provenance/sdl-lineage-ledger-v2.json
-    - implementations/python/tests/sem235_modular_control_model.py
-    - implementations/python/tests/test_sem_235_modular_control.py
-    - implementations/python/tests/test_sem_235_governance.py
   modular-control-runtime:
     - docs/research/formal-semantic-validation/capture-records/capture-76a22200630a0f623823cce738ef5d90a5984d9d4a69208005548975c980698b.json
     - docs/research/formal-semantic-validation/captures/capture-76a22200630a0f623823cce738ef5d90a5984d9d4a69208005548975c980698b
@@ -957,59 +851,15 @@ ownership:
     - docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1069-v40.json
     - docs/research/specification-coverage/execution-snapshot-v40.json
     - docs/research/specification-coverage/index.md
-    - implementations/python/packages/raes_contracts/contracts/realization_plans.py
-    - implementations/python/packages/raes_contracts/participant_control_evaluation_history.py
-    - implementations/python/packages/raes_contracts/runtime_state.py
-    - implementations/python/packages/raes_runtime/backend_snapshot_contracts.py
-    - implementations/python/packages/raes_runtime/control_plane.py
-    - implementations/python/packages/raes_runtime/control_plane_api_models.py
-    - implementations/python/packages/raes_runtime/control_plane_audit.py
-    - implementations/python/packages/raes_runtime/control_plane_composition.py
-    - implementations/python/packages/raes_runtime/control_plane_configuration.py
-    - implementations/python/packages/raes_runtime/control_plane_store_history.py
-    - implementations/python/packages/raes_runtime/control_plane_store_record_migration.py
-    - implementations/python/packages/raes_runtime/control_plane_store_snapshots.py
-    - implementations/python/packages/raes_runtime/participant_action_validation.py
-    - implementations/python/packages/raes_runtime/participant_control.py
-    - implementations/python/packages/raes_runtime/participant_control_binding.py
-    - implementations/python/packages/raes_runtime/participant_control_causal_state.py
-    - implementations/python/packages/raes_runtime/participant_control_cut.py
-    - implementations/python/packages/raes_runtime/participant_control_effects.py
-    - implementations/python/packages/raes_runtime/participant_control_orchestration.py
-    - implementations/python/packages/raes_runtime/participant_control_receipts.py
-    - implementations/python/packages/raes_runtime/participant_control_records.py
-    - implementations/python/packages/raes_runtime/participant_crossing_boundary.py
-    - implementations/python/packages/raes_runtime/participant_crossing_egress.py
-    - implementations/python/packages/raes_runtime/participant_crossing_state_cut.py
-    - implementations/python/packages/raes_runtime/participant_flow_sink.py
-    - implementations/python/tests/test_issue_1092_control_plane_crash_consistency.py
-    - implementations/python/tests/test_issue_1180_snapshot_revision_cas.py
-    - implementations/python/tests/test_issue_1184_atomic_idempotency_claims.py
-    - implementations/python/tests/test_issue_1186_control_plane_recovery_operations.py
-    - implementations/python/packages/raes_runtime/participant_result_contracts.py
-    - implementations/python/tests/participant_control_runtime_fixtures.py
-    - implementations/python/tests/participant_crossing_fixtures.py
-    - implementations/python/tests/sem233_flow_sink_fixtures.py
-    - implementations/python/tests/test_issue_1003_final_sink_flow_enforcement.py
-    - implementations/python/tests/test_issue_1069_control_evaluation_authority.py
-    - implementations/python/tests/test_issue_1069_control_evaluation_carrier.py
-    - implementations/python/tests/test_issue_1069_participant_control_binding.py
-    - implementations/python/tests/test_issue_1069_participant_control_durability.py
-    - implementations/python/tests/test_issue_1069_participant_control_effects.py
-    - implementations/python/tests/test_issue_1069_participant_control_orchestration.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
-    - implementations/python/tests/test_participant_concurrent_batch_reservations.py
-    - implementations/python/tests/test_specification_coverage.py
-    - tools/check_specification_coverage.py
-    - tools/formal_semantic_validation/_baseline.py
-    - tools/formal_semantic_validation/_loading.py
-    - tools/formal_semantic_validation/_releases.py
-    - tools/formal_semantic_validation/_retest.py
+    - implementations/go/contract/admission/control_composition_projection.go
+    - implementations/go/internal/contract/runtimestate/shared.go
+    - implementations/go/contract/admission/crossing_context_test.go
+    - implementations/go/processor/analysis/exploit_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/tooling/go/governance/formal_validation_history.go
+    - implementations/tooling/go/internal/researchcapture/inventory.go
+    - implementations/tooling/go/governance/formal_validation_archive.go
     - tools/policy/requirement_order.yaml
-    - implementations/python/packages/raes_runtime/participant_control_evaluation_v2.py
-    - implementations/python/packages/raes_runtime/participant_control_provider_state.py
-    - implementations/python/tests/participant_control_v2_fixtures.py
-    - implementations/python/tests/test_issue_1069_provider_evaluation_v2.py
   modular-control-contracts:
     # Issue #1370 source-bound evidence after validator maintainability repairs.
     - docs/research/formal-semantic-validation/capture-records/capture-18d6e4dac262c76b9b27a96b316fb95126d81043ba2c7897388e4966714b1164.json
@@ -1082,46 +932,39 @@ ownership:
     - docs/research/specification-coverage/captures/capture-37102d61ffe88ba5d97f95faee0a4e2efa81b609f30b1a3e00f370bf76c31584/analysis.json
     - docs/research/specification-coverage/captures/capture-37102d61ffe88ba5d97f95faee0a4e2efa81b609f30b1a3e00f370bf76c31584/manifest.json
     - docs/research/specification-coverage/captures/capture-37102d61ffe88ba5d97f95faee0a4e2efa81b609f30b1a3e00f370bf76c31584/snapshot.json
-    - implementations/python/packages/raes_contracts/schema_contributions.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_security_resolution.py
-    - implementations/python/packages/raes_contracts/contracts/participant_flow_control.py
-    - implementations/python/packages/raes_contracts/contracts/participant_flow_control_context.py
-    - implementations/python/packages/raes_contracts/contracts/participant_flow_control_semantics.py
-    - implementations/python/packages/raes_contracts/contracts/participant_flow_control_validation.py
-    - implementations/python/packages/raes_contracts/contracts/participant_owner_flow.py
-    - implementations/python/packages/raes_contracts/contracts/participant_owner_flow_admission.py
-    - implementations/python/tests/test_issue_1370_ifc_admission.py
-    - implementations/python/tests/test_issue_1370_ifc_profiles.py
-    - implementations/python/tests/test_issue_1370_ifc_runtime.py
+    - implementations/go/conformance/contract.go
+    - implementations/go/contract/admission/control_resolution_security.go
+    - implementations/go/contract/admission/flow_bindings.go
+    - implementations/go/contract/admission/flow_models.go
+    - implementations/go/contract/admission/control_support.go
+    - implementations/go/contract/admission/control_models.go
+    - implementations/go/contract/admission/control_models_test.go
+    - implementations/go/contract/admission/flow_models_test.go
     # Issue #1352 semantic-design publication; no expanded runtime ownership.
     - docs/migration/control-applicability-and-evaluation.md
-    - implementations/python/tests/test_issue_1352_governance.py
+    - implementations/tooling/go/governance/requirement_record_test.go
     # API-424 also owns the public composition derivation RUN-320 consumes, and
     # the exact-cut coordinates its portable validator resolves (#1069).
-    - implementations/python/packages/raes_contracts/contracts/participant_control_composition.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py
+    - implementations/go/contract/admission/control_composition.go
+    - implementations/go/contract/admission/control_effects.go
     - contracts/schemas/participant-runtime/participant-control-evaluation-v1.json
     - contracts/schema-publication/entries/participant-control-evaluation-v1.json
-    - implementations/python/tests/test_api_424_composition_derivation.py
     - docs/research/formal-semantic-validation/analysis-v37.json
     - docs/research/formal-semantic-validation/bundles/retest-v37.json
     - docs/research/formal-semantic-validation/execution-snapshot-v37.json
     - docs/research/specification-coverage/analysis-v37.json
     - docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1072-v37.json
     - docs/research/specification-coverage/execution-snapshot-v37.json
-    - implementations/python/packages/raes_contracts/contracts/_candidate_synthesis_facade.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
+    - implementations/go/processor/analysis/exploit_test.go
     - docs/research/formal-semantic-validation/index.md
     - docs/research/specification-coverage/index.md
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_specification_coverage.py
-    - tools/check_specification_coverage.py
-    - tools/check_json_artifacts.py
-    - tools/formal_semantic_validation/_baseline.py
-    - tools/formal_semantic_validation/_loading.py
-    - tools/formal_semantic_validation/_releases.py
-    - tools/formal_semantic_validation/_retest.py
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/tooling/go/governance/json_routes.go
+    - implementations/tooling/go/governance/formal_validation_history.go
+    - implementations/tooling/go/internal/researchcapture/inventory.go
+    - implementations/tooling/go/governance/formal_validation_archive.go
     - docs/research/formal-semantic-validation/analysis-v36.json
     - docs/research/formal-semantic-validation/bundles/retest-v36.json
     - docs/research/formal-semantic-validation/execution-snapshot-v36.json
@@ -1129,10 +972,6 @@ ownership:
     - docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1072-v36.json
     - docs/research/specification-coverage/execution-snapshot-v36.json
     - contracts/fixtures/participant-runtime/participant-control-evaluation-v1/valid/exhausted-replay.json
-    - implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py
-    - implementations/python/packages/raes_contracts/contracts/_participant_control_exports.py
-    - implementations/python/tests/test_api_424_review_regressions.py
-    - implementations/python/packages/raes_contracts/contracts/participant_flow_policy_profiles.py
     - contracts/fixtures/backend-manifest/backend-manifest-v2/valid/stub.json
     - contracts/fixtures/concept-authority/controlled-vocabularies-v1/valid/reference.json
     # API-424 publishes closed contracts, not RUN-320 orchestration (#1072).
@@ -1165,33 +1004,16 @@ ownership:
     - docs/governance/requirement-scopes/1072.json
     - docs/public/participant-control.md
     - docs/requirements/API-424/requirement.md
-    - implementations/python/packages/raes/observability_plane_semantics.py
-    - implementations/python/packages/raes_backend_protocols/participant_control_admission.py
-    - implementations/python/packages/raes_backend_protocols/protocols.py
-    - implementations/python/packages/raes_conformance/conformance/validators.py
-    - implementations/python/packages/raes_contracts/contracts/__init__.py
-    - implementations/python/packages/raes_contracts/contracts/_exports.py
-    - implementations/python/packages/raes_contracts/contracts/bundle_runtime.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_composition.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_effects.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_profiles.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_results.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_selection.py
-    - implementations/python/packages/raes_contracts/json_ingress.py
-    - implementations/python/packages/raes_contracts/manifest_authority.py
-    - implementations/python/tests/participant_control_contract_fixtures.py
-    - implementations/python/tests/test_api_424_capability_admission.py
-    - implementations/python/tests/test_api_424_composition_boundaries.py
-    - implementations/python/tests/test_api_424_control_effects.py
-    - implementations/python/tests/test_api_424_control_resolution.py
-    - implementations/python/tests/test_api_424_governance.py
-    - implementations/python/tests/test_api_424_participant_control_contracts.py
-    - implementations/python/tests/test_api_424_publication.py
-    - implementations/python/tests/test_api_424_security_profile.py
-    - implementations/python/tests/test_corpus_packaging.py
-    - implementations/python/tests/test_json_ingress.py
+    - implementations/go/internal/contract/sdlrules/runtime_inventory.go
+    - implementations/go/internal/sdl/source/identifier_paths.go
+    - implementations/go/contract/admission/capability_authority.go
+    - implementations/go/base/ingress/ingress.go
+    - implementations/go/contract/admission/control_resolution_test.go
+    - implementations/go/processor/participant_decision_anchor_test.go
+    - implementations/go/processor/manifest_test.go
+    - implementations/go/contract/admission/crossing_context_test.go
+    - implementations/go/conformance/contract_test.go
+    - implementations/go/base/ingress/ingress_test.go
     # Issue #1365 publishes the applicability amendment as separately negotiated v2 contracts.
     - contracts/fixtures/participant-runtime/participant-control-evaluation-v2/context-invalid/missing-obligation.json
     - contracts/fixtures/participant-runtime/participant-control-evaluation-v2/invalid/unknown-field.json
@@ -1237,15 +1059,11 @@ ownership:
     - docs/research/specification-coverage/analysis-v59.json
     - docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1365-v59.json
     - docs/research/specification-coverage/execution-snapshot-v59.json
-    - implementations/python/packages/raes_contracts/contracts/participant_control_applicability.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_composition_v2.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_decisions_v2.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_evaluation_v2.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_invocation.py
-    - implementations/python/packages/raes_contracts/contracts/participant_control_support_v2.py
-    - implementations/python/tests/test_issue_1365_applicable_contracts.py
-    - tools/formal_semantic_validation/_release_revisions.py
-    - tools/generate_contract_schemas.py
+    - implementations/go/contract/admission/control_composition_v2.go
+    - implementations/go/contract/admission/control_effect_plan.go
+    - implementations/go/contract/admission/control_resolution_v2.go
+    - implementations/go/contract/admission/control_support_v2.go
+    - implementations/tooling/go/cmd/contractgen/main.go
     - tools/policy/requirement_order.yaml
   mixed-participant-composition:
     # SEM-234 publishes semantics and composes incumbent SCE-002 authority into
@@ -1300,12 +1118,10 @@ ownership:
     - docs/research/specification-coverage/analysis-v54.json
     - docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1389-v54.json
     - docs/research/specification-coverage/execution-snapshot-v54.json
-    - tools/check_json_artifacts.py
-    - tools/check_specification_coverage.py
-    - tools/formal_semantic_validation/_baseline.py
-    - tools/formal_semantic_validation/_loading.py
-    - tools/formal_semantic_validation/_releases.py
-    - tools/formal_semantic_validation/_retest.py
+    - implementations/tooling/go/governance/json_routes.go
+    - implementations/tooling/go/governance/formal_validation_history.go
+    - implementations/tooling/go/internal/researchcapture/inventory.go
+    - implementations/tooling/go/governance/formal_validation_archive.go
     - docs/explain/sdl/lineage.md
     - docs/public/participant-control.md
     - docs/requirements/SEM-234/requirement.md
@@ -1315,64 +1131,22 @@ ownership:
     - docs/requirements/API-423/requirement.md
     - docs/requirements/RUN-310/requirement.md
     - docs/requirements/RUN-319/requirement.md
-    - implementations/python/tests/sem234_mixed_composition_model.py
-    - implementations/python/tests/test_sem_234_mixed_composition.py
-    - implementations/python/tests/test_sem_234_governance.py
-    - implementations/python/packages/raes_contracts/contracts/mixed_composition.py
-    - implementations/python/packages/raes_contracts/contracts/mixed_composition_validation.py
-    - implementations/python/packages/raes_contracts/contracts/mixed_composition_resolution.py
-    - implementations/python/packages/raes_contracts/contracts/mixed_runtime.py
-    - implementations/python/packages/raes_contracts/contracts/mixed_runtime_history.py
-    - implementations/python/packages/raes_contracts/operation_lifecycle.py
-    - implementations/python/packages/raes_contracts/runtime_state.py
-    - implementations/python/packages/raes_contracts/contracts/realization_plans.py
-    - implementations/python/packages/raes_contracts/contracts/admitted_trial_plan.py
-    - implementations/python/packages/raes_contracts/contracts/admitted_trial_plan_components.py
-    - implementations/python/packages/raes_contracts/contracts/trial_compilation.py
-    - implementations/python/packages/raes_contracts/json_ingress.py
-    - implementations/python/packages/raes_contracts/schema_contributions.py
-    - implementations/python/packages/raes_contracts/contracts/__init__.py
-    - implementations/python/packages/raes_contracts/contracts/_exports.py
-    - implementations/python/packages/raes_contracts/contracts/_mixed_composition_exports.py
-    - implementations/python/packages/raes_contracts/versions.py
-    - implementations/python/packages/raes_conformance/conformance/validators.py
-    - implementations/python/tests/test_issue_1014_mixed_composition_contracts.py
-    - implementations/python/tests/test_issue_1014_mixed_composition_governance.py
-    - implementations/python/tests/test_issue_1015_mixed_staged_trial_admission.py
-    - implementations/python/tests/test_issue_1016_mixed_runtime_coordination.py
-    - implementations/python/tests/test_specification_coverage.py
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_issue_1355_mixed_mapping_time.py
-    - implementations/python/packages/raes_runtime/__init__.py
-    - implementations/python/packages/raes_runtime/backend_snapshot_contracts.py
-    - implementations/python/packages/raes_runtime/control_plane.py
-    - implementations/python/packages/raes_runtime/control_plane_configuration.py
-    - implementations/python/packages/raes_runtime/control_plane_recovery.py
-    - implementations/python/packages/raes_runtime/control_plane_resolution_records.py
-    - implementations/python/packages/raes_runtime/control_plane_store_history.py
-    - implementations/python/packages/raes_runtime/control_plane_store_snapshots.py
-    - implementations/python/packages/raes_runtime/control_plane_store.py
-    - implementations/python/packages/raes_runtime/control_plane_store_local_records.py
-    - implementations/python/packages/raes_runtime/control_plane_store_memory.py
-    - implementations/python/packages/raes_runtime/mixed_runtime.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_dispatch.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_edge.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_edge_execution.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_handoff.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_handoff_execution.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_phase.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_recovery.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_result.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_lifecycle.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_state.py
-    - implementations/python/packages/raes_runtime/participant_action_validation.py
-    - implementations/python/packages/raes_runtime/participant_crossing_action.py
-    - implementations/python/packages/raes_runtime/participant_control.py
-    - implementations/python/packages/raes_runtime/participant_crossing_boundary.py
-    - implementations/python/packages/raes_runtime/participant_crossing_policy.py
-    - implementations/python/packages/raes_runtime/participant_episode_control.py
-    - implementations/python/packages/raes_runtime/participant_submission_options.py
-    - implementations/python/packages/raes_runtime/participant_result_contracts.py
+    - implementations/tooling/go/governance/requirement_record_test.go
+    - implementations/go/contract/admission/mixed_local.go
+    - implementations/go/contract/admission/mixed_phases.go
+    - implementations/go/contract/runtime/recovery.go
+    - implementations/go/internal/contract/runtimestate/shared.go
+    - implementations/go/contract/admission/trial_plan.go
+    - implementations/go/processor/trial/compiler.go
+    - implementations/go/contract/admission/fragment_ports.go
+    - implementations/go/contract/admission/trial_fragment.go
+    - implementations/go/base/ingress/ingress.go
+    - implementations/go/conformance/contract.go
+    - implementations/go/contract/admission/capability_authority.go
+    - implementations/go/contract/admission/mixed_local_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
     - contracts/schemas/backend-manifest/backend-manifest-v2.json
     - contracts/schemas/control-plane/operation-receipt-v1.json
     - contracts/schemas/control-plane/operation-status-v1.json
@@ -1381,10 +1155,7 @@ ownership:
     - contracts/schema-publication/entries/operation-receipt-v1.json
     - contracts/schema-publication/entries/operation-status-v1.json
     - contracts/schema-publication/entries/runtime-snapshot-v1.json
-    - implementations/python/tests/test_participant_concurrent_batch_reservations.py
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_specification_coverage.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
+    - implementations/go/processor/analysis/exploit_test.go
     - contracts/schemas/plans/mixed-participant-composition-profile-v1.json
     - contracts/schemas/plans/admitted-trial-plan-v1.json
     - contracts/schema-publication/entries/mixed-participant-composition-profile-v1.json
@@ -1399,34 +1170,25 @@ ownership:
     - contracts/fixtures/plans/mixed-participant-composition-profile-v1/invalid/simultaneous-single-form.json
     - contracts/fixtures/plans/mixed-participant-composition-profile-v1/invalid/staged-unadmitted-member.json
     - contracts/fixtures/plans/mixed-participant-composition-profile-v1/invalid/unknown-revision.json
-    - tools/generate_contract_schemas.py
-    - implementations/python/packages/raes_processor/trial_compiler/__init__.py
-    - implementations/python/packages/raes_processor/trial_compiler/apparatus.py
-    - implementations/python/packages/raes_processor/trial_compiler/compiler.py
-    - implementations/python/packages/raes_processor/trial_compiler/inputs.py
-    - implementations/python/packages/raes_processor/trial_compiler/models.py
-    - implementations/python/packages/raes_processor/trial_compiler/profiles.py
-    - implementations/python/packages/raes_processor/trial_compiler/realization_admission.py
-    - implementations/python/packages/raes_processor/trial_realization.py
+    - implementations/tooling/go/cmd/contractgen/main.go
+    - implementations/go/processor/trial/mixed_apparatus.go
+    - implementations/go/processor/trial/apparatus.go
+    - implementations/go/processor/trial/entry_compile.go
+    - implementations/go/processor/trial/plan_compile.go
+    - implementations/go/processor/trial/inputs.go
+    - implementations/go/processor/trial/types.go
+    - implementations/go/processor/trial/mixed.go
+    - implementations/go/processor/trial/mixed_source.go
+    - implementations/go/contract/admission/run_provenance.go
     - tools/policy/historical_identity_records.json
     - tools/policy/requirement_order.yaml
-    - tools/verify_all.py
     # Supporting delivery-hook regression requested during #1013 review.
-    - implementations/python/tests/test_nox_shard_wiring.py
-    - implementations/python/tests/test_issue_1238_development_container.py
+    - implementations/tooling/go/governance/tooling_cases_test.go
+    - implementations/tooling/go/bootstrap/bootstrap_test.go
     - docs/explain/development-container.md
   mixed-participant-runtime:
     - docs/requirements/RUN-310/requirement.md
     - docs/requirements/RUN-319/requirement.md
-    - implementations/python/packages/raes_runtime/mixed_runtime_lifecycle.py
-    - implementations/python/packages/raes_runtime/mixed_runtime_phase.py
-    - implementations/python/packages/raes_runtime/participant_action_validation.py
-    - implementations/python/packages/raes_runtime/participant_control.py
-    - implementations/python/packages/raes_runtime/participant_crossing_boundary.py
-    - implementations/python/packages/raes_runtime/participant_crossing_policy.py
-    - implementations/python/packages/raes_runtime/participant_episode_control.py
-    - implementations/python/packages/raes_runtime/participant_submission_options.py
-    - implementations/python/tests/test_issue_1016_mixed_runtime_coordination.py
   semantics-expansion:
     # Issue #2118 binds closure validation and its architecture to the episode owners.
     - docs/decisions/issue-2118-episode-closure-design.md
@@ -1442,7 +1204,7 @@ ownership:
     - implementations/go/internal/sdl/authoring/episode_closure_test.go
     # Issue #1354 semantic publication; formal specs/tests already belong here.
     # The crossing model and its offline execution mapping share this formal boundary.
-    - implementations/formal/participant_crossing
+    - implementations/tooling/go/cmd/crossingcheck
     - docs/decisions/issue-972-runtime-crossing-mapping-preflight.md
     - docs/decisions/issue-974-finite-crossing-bisimulation-preflight.md
     - docs/governance/requirement-scopes/974.json
@@ -1476,9 +1238,8 @@ ownership:
     - contracts/schema-publication/entries/experiment-evidence-record-v1.json
     - contracts/schema-publication/entries/experiment-run-v1.json
     - contracts/fixtures/experiment-core/experiment-evidence-record-v1
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_runtime/observation_execution.py
-    - implementations/python/packages/raes_runtime/observation_results.py
+    - implementations/go/contract
+    - implementations/go/internal/contract
     - docs/requirements/SEM-218
     - docs/research/specification-coverage
     - docs/research/formal-semantic-validation
@@ -1486,9 +1247,9 @@ ownership:
     - docs/decisions/issue-1209-partial-capture-descriptions-preflight.md
     - specs/sdl/recursive-realization-constraints.md
     - docs/explain/reference
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes
-    - implementations/python/tests
+    - implementations/go/processor
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
     - specs/formal
     - CHANGELOG.md
   # ACT-623 keeps the participant-model roots it reached through ^ACT- and adds
@@ -1509,13 +1270,15 @@ ownership:
     - docs/research/formal-semantic-validation
     - specs/formal
     - specs/sdl
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_runtime
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/processor
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
     - tools/policy/requirement_order.yaml
     - CHANGELOG.md
     - docs/governance/requirement-scopes/309.json
@@ -1534,13 +1297,15 @@ ownership:
     - docs/research/formal-semantic-validation
     - specs/formal
     - specs/sdl
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_runtime
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/processor
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
     - tools/policy/requirement_order.yaml
     - CHANGELOG.md
   documentation-surfaces:
@@ -1560,30 +1325,25 @@ ownership:
     - SUPPORT.md
     - docs
     - examples/library/catalog.yaml
-    - implementations/python/pyproject.toml
-    - implementations/python/uv.lock
-    - implementations/python/packages/raes_mcp
-    - implementations/python/tests/test_project_positioning.py
-    - implementations/python/tests/test_public_docs_policy.py
-    - implementations/python/tests/test_issue_954_docs_publication_boundary.py
-    - implementations/python/tests/test_public_project_readiness.py
-    - implementations/python/tests/test_repo_policy_tools.py
-    - implementations/python/tests/test_vale_tool.py
-    - implementations/python/tests/test_verification_plan.py
-    - implementations/python/tests/test_mcp_server.py
-    - noxfile.py
+    - implementations/go/go.mod
+    - implementations/go/go.sum
+    - implementations/go/internal/adapter/mcp
+    - implementations/go/cmd/raes-mcp
+    - implementations/tooling/go/governance/positioning_test.go
+    - implementations/go/cmd/researchobserve/behavioral_claims_test.go
+    - implementations/tooling/go/governance/docs_markup_test.go
+    - implementations/tooling/go/internal/verification/remaining_test.go
+    - implementations/go/internal/adapter/mcp/server_test.go
+    - implementations/tooling/go/internal/verification
     - specs/agent-guidance
     - specs/authority/authority-boundary.yaml
     - styles/RAES
     - styles/config/vocabularies/RAES
-    - tools/check_project_positioning.py
-    - tools/check_public_docs.py
-    - tools/public_docs_guard.py
-    - tools/public_docs_markup.py
+    - implementations/tooling/go/governance/positioning.go
+    - implementations/tooling/go/governance/docs_sources.go
+    - implementations/tooling/go/governance/docs_markup.go
     - tools/policy/requirement_order.yaml
-    - tools/tool_versions.py
-    - tools/vale_tool.py
-    - tools/verification_plan.py
+    - implementations/tooling/go/internal/verification/changes.go
     - CHANGELOG.md
   project-identity-migration:
     - .github
@@ -1594,13 +1354,13 @@ ownership:
     - docs
     - examples/README.md
     - implementations/README.md
-    - implementations/python/pyproject.toml
-    - implementations/python/packages/raes_cli
-    - implementations/python/packages/raes_mcp
-    - implementations/python/packages/raes_runtime/control_plane_api
-    - implementations/python/tests/test_mcp_server.py
-    - implementations/python/tests/test_version_classification.py
-    - implementations/python/tests/test_project_positioning.py
+    - implementations/go/go.mod
+    - implementations/go/go.sum
+    - implementations/go/command
+    - implementations/go/internal/adapter/mcp
+    - implementations/go/cmd/raes-mcp
+    - implementations/go/internal/adapter/mcp/server_test.go
+    - implementations/tooling/go/governance/positioning_test.go
     - specs/README.md
     - specs/agent-guidance
     - specs/sdl/README.md
@@ -1612,22 +1372,23 @@ ownership:
     - contracts/schemas
     - docs
     - examples
-    - implementations/python/hatch_build.py
-    - implementations/python/packages
-    - implementations/python/pyproject.toml
-    - implementations/python/tests
-    - noxfile.py
+    - implementations/go/go.mod
+    - implementations/go/go.sum
+    - implementations/tooling/go/internal/verification
     - specs
     - tools
   modularity-initiative:
-    - implementations/python/packages/raes
-    - implementations/python/packages/raes_processor
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_conformance
-    - implementations/python/packages/raes_backend_protocols
-    - implementations/python/packages/raes_backend_stubs
-    - implementations/python/packages/raes_mcp
-    - implementations/python/tests
+    - implementations/go/sdl
+    - implementations/go/internal/sdl
+    - implementations/go/processor
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/conformance
+    - implementations/go/internal/conformance
+    - implementations/go/backend
+    - implementations/go/contract/admission
+    - implementations/go/internal/adapter/mcp
+    - implementations/go/cmd/raes-mcp
     - docs/api
     - docs/decisions/adrs
     - docs/explain/sdl
@@ -1635,15 +1396,14 @@ ownership:
     - CHANGELOG.md
     # Issue #1734 (ADR-117): the structural checks need import-linter in the
     # locked tooling environment, and their design and workflow notes.
-    - implementations/tooling/python/pyproject.toml
-    - implementations/tooling/python/uv.lock
+    - implementations/tooling/go/go.mod
+    - implementations/tooling/go/go.sum
     - docs/decisions/issue-1734-structural-policy-preflight.md
     - docs/decisions/issue-1734-structural-checks-design.md
     - docs/DEVELOPMENT_WORKFLOW.md
   decision-record-governance:
     - docs/decisions/adrs
     - docs/index.md
-    - implementations/python/tests
   experiment-core:
     - contracts/README.md
     - contracts/profiles/semantic-comparison/reference-v2.json
@@ -1666,26 +1426,31 @@ ownership:
     - docs/research/specification-coverage
     - docs/index.md
     - docs/specs/formal.md
-    - implementations/python/packages/raes_contracts
-    - implementations/python/packages/raes_processor/capture_admission.py
-    - implementations/python/packages/raes_processor/semantic_comparison_adapters.py
-    - implementations/python/packages/raes_processor/semantic_comparison_projections.py
-    - implementations/python/packages/raes_processor/trial_compiler/compiler.py
-    - implementations/python/packages/raes_processor/trial_realization.py
-    - implementations/python/tests/test_exp_731_archival_validation.py
-    - implementations/python/tests/test_exp_731_evidence_requirement_refinement.py
-    - implementations/python/tests/test_exp_731_trial_realization.py
-    - implementations/python/tests/test_formal_semantic_validation.py
-    - implementations/python/tests/test_issue_1210_semantic_comparison.py
-    - implementations/python/tests/test_issue_989_versioned_evidence.py
-    - implementations/python/tests/test_runtime_contracts.py
-    - implementations/python/tests/test_specification_coverage.py
-    - tools/generate_contract_schemas.py
+    - implementations/go/contract
+    - implementations/go/internal/contract
+    - implementations/go/processor/evidence.go
+    - implementations/go/processor/capture_inputs.go
+    - implementations/go/processor/comparison/document.go
+    - implementations/go/contract/profile/comparison.go
+    - implementations/go/processor/trial/entry_compile.go
+    - implementations/go/processor/trial/plan_compile.go
+    - implementations/go/contract/admission/run_provenance.go
+    - implementations/go/contract/admission/evidence_relation_test.go
+    - implementations/go/contract/admission/coverage_experiment_evidence_test.go
+    - implementations/go/contract/admission/whole_file_evidence_test.go
+    - implementations/tooling/go/governance/formal_validation_boundary_test.go
+    - implementations/tooling/go/governance/formal_validation_semantics_test.go
+    - implementations/go/contract/admission/observation_normalization_test.go
+    - implementations/go/processor/analysis/exploit_test.go
+    - implementations/go/contract/admission/evidence_binding_boundaries_test.go
+    - implementations/tooling/go/governance/specification_coverage_semantics_test.go
+    - implementations/tooling/go/cmd/contractgen/main.go
     - CHANGELOG.md
 
 traceability:
   required_code_roots:
-    - implementations/python/packages
-    - implementations/python/src
+    - implementations/go
+    - implementations/tooling/go
   required_test_roots:
-    - implementations/python/tests
+    - implementations/go
+    - implementations/tooling/go

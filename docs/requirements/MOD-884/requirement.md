@@ -1,11 +1,11 @@
 ---
 id: MOD-884
 title: "Hard-cut Python SDL imports from the legacy namespace to raes"
-status: DRAFT
+status: DEPRECATED
 type: CONSTRAINT
 priority: MUST
 created_at: 2026-07-25T18:22:10.174781Z
-updated_at: 2026-07-25T18:22:14.794227Z
+updated_at: 2026-12-25T00:00:00Z
 ---
 
 # MOD-884 — Hard-cut Python SDL imports from the legacy namespace to raes

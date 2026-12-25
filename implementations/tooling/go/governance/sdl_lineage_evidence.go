@@ -26,7 +26,7 @@ func lineageProsePaths() []string {
 		"docs/explain/sdl/lineage.md",
 		"docs/explain/sdl/related-work-comparison.md",
 		"docs/explain/sdl/validation.md",
-		"implementations/python/packages/raes/__init__.py",
+		"implementations/go/sdl/scenario.go",
 	}
 }
 

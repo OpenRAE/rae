@@ -24,7 +24,6 @@ Requirement inventory expansion. Participant behavior needs normative semantic a
 - DOCUMENTS → GITHUB_ISSUE `487` (Executable invariant oracle for participant-semantics abstract model (I1-I18) (review FM-2))
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design executable invariant oracle mapping)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity participant-semantics oracle coverage rows)
-- DOCUMENTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle: spec-sync and discrimination checks over a test-local model, not production coverage)
 - DOCUMENTS → GITHUB_ISSUE `219` (Reconcile participant semantic specifications with current contracts)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/semantic-coverage.md` (Participant semantic coverage matrix index: scope, evidence classes, coverage rule, parts, and open-row owners)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/semantic-coverage/design-commitments-sem-208-to-211.md` (Coverage rows for the SEM-208 to SEM-211 design commitments)
@@ -34,9 +33,7 @@ Requirement inventory expansion. Participant behavior needs normative semantic a
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/semantic-coverage/family-rows.md` (Coverage rows for requirement families and focused specifications)
 - DOCUMENTS → SPEC `specs/formal/participant-behavior-model/README.md` (Participant behavior model formal design and PBM cross-clause invariants)
 - DOCUMENTS → SPEC `specs/formal/participant-runtime/README.md` (Participant runtime formal design and V1 traceability criteria)
-- TESTS → TEST `implementations/python/tests/test_issue_219_participant_semantic_coverage.py` (Coverage matrix parity and integrity guard for participant semantic artifacts)
 
-- TESTS → TEST `implementations/python/tests/test_issue_972_mapping_export.py` (Fresh public execution must match the source-bound runtime-mapping capture)
 
 ## Coverage boundary
 

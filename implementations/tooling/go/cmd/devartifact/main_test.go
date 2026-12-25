@@ -48,8 +48,6 @@ func TestCommandErrors(t *testing.T) {
 		"image flag":       {[]string{"devcontainer-image"}, 2, "--host-profile-id is required"},
 		"image host":       {[]string{"devcontainer-image", "--host-profile-id", "public-ubuntu-24.04-x86_64"}, 1, "devcontainer-image: host profile must name"},
 		"setup arguments":  {[]string{"devcontainer-setup", "extra"}, 2, "takes no arguments"},
-		"temporal":         {[]string{"runtime-execution-ci", "one"}, 2, "an archive and a destination are required"},
-		"temporal missing": {[]string{"runtime-execution-ci", "/nonexistent/archive", "/tmp/x"}, 1, "runtime-execution-ci: Temporal CLI input could not be read"},
 		"tool":             {[]string{"tool"}, 2, "invalid arguments"},
 		"unknown tool":     {[]string{"tool", "absent"}, 1, "devartifact: development artifact policy failed before acquisition: selection rejected"},
 		"osv flags":        {[]string{"osv-scan"}, 2, "--lockfile and --report are required"},
@@ -72,8 +70,8 @@ func TestCommandErrors(t *testing.T) {
 
 func TestParseAcceptsIntermixedOptions(t *testing.T) {
 	var ids repeated
-	values, err := parse("fetch-inputs", []string{"--artifact-id", "go", "host", "--artifact-id=uv", "kit"}, 2, func(f *flag.FlagSet) { f.Var(&ids, "artifact-id", "") })
-	if err != nil || strings.Join(values, ",") != "host,kit" || strings.Join(ids, ",") != "go,uv" {
+	values, err := parse("fetch-inputs", []string{"--artifact-id", "go", "host", "--artifact-id=vale", "kit"}, 2, func(f *flag.FlagSet) { f.Var(&ids, "artifact-id", "") })
+	if err != nil || strings.Join(values, ",") != "host,kit" || strings.Join(ids, ",") != "go,vale" {
 		t.Errorf("parse() = %v, %v, %v", values, ids, err)
 	}
 	if _, err := parse("x", []string{"--unknown", "v"}, 0, nil); err == nil {
@@ -94,8 +92,6 @@ func TestBootstrapOperationsReachTheirOwners(t *testing.T) {
 		"generic local root": {[]string{"bootstrap", "generic-tools", "--local-input-root", "/nonexistent"}, "bootstrap-profile: generic-tool local input root must be a regular directory"},
 		"fetch unreviewed":   {[]string{"bootstrap", "fetch-inputs", "public-ubuntu-24.04-x86_64", kit, "--artifact-id", "mcrl2"}, "bootstrap-profile: bootstrap fetch must select reviewed payload ids"},
 		"install go":         {[]string{"bootstrap", "install-go", "public-ubuntu-24.04-x86_64", kit, "--go-artifact-id", "go"}, "bootstrap-profile: bootstrap Go archive differs from the validated lock"},
-		"install python":     {[]string{"bootstrap", "install-python", "public-ubuntu-24.04-x86_64", kit, "--python-artifact-id", "cpython-3.14"}, "bootstrap-profile: bootstrap Python archive differs from the validated lock"},
-		"install uv":         {[]string{"bootstrap", "install-uv", "public-ubuntu-24.04-x86_64", kit, "--uv-artifact-id", "uv"}, "bootstrap-profile: bootstrap uv archive differs from the validated lock"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

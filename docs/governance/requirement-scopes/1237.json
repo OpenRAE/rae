@@ -10,13 +10,13 @@
     "ASR-519"
   ],
   "bindings": {
-    "implementations/python/tests/test_exp_732_evidence_provenance.py": [
+    "implementations/go/contract/admission/evidence_binding_boundaries_test.go": [
       "EXP-708"
     ],
-    "implementations/python/tests/test_reference_backend_provisioner.py": [
+    "implementations/go/contract/admission/observation_normalization_test.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1212_observation_demand.py": [
+    "implementations/go/contract/admission/realization_observation_test.go": [
       "SEM-218"
     ],
     "docs/requirements/SEM-218/requirement.md": [
@@ -25,26 +25,29 @@
     "docs/requirements/ASR-519/requirement.md": [
       "ASR-519"
     ],
-    "implementations/python/packages/raes_processor/semantics/realization.py": [
+    "implementations/go/processor/realization/envelope_diagnostics.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/semantics/realization_compute_substrate.py": [
+    "implementations/go/processor/realization/evaluation.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_contracts/realization_operational_observation.py": [
+    "implementations/go/processor/realization/evaluation_substrate.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_conformance/_realization_validation.py": [
+    "implementations/go/processor/realization/compile_bounds.go": [
+      "SEM-218"
+    ],
+    "implementations/go/contract/admission/materialization_support.go": [
+      "SEM-218"
+    ],
+    "implementations/go/conformance/realization/realization.go": [
       "ASR-519"
     ],
-    "implementations/python/tests/test_issue_1237_source_sufficiency.py": [
+    "implementations/go/backend/stub/observations_test.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_realization_honesty_conformance.py": [
+    "implementations/go/conformance/realization/vectors_test.go": [
       "ASR-519"
-    ],
-    "implementations/python/tests/test_corpus_packaging.py": [
-      "GOV-913"
     ],
     ".github/workflows/canonical-verification.yml": [
       "GOV-913"
@@ -91,115 +94,96 @@
     "docs/research/specification-coverage/index.md": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_backend_protocols/observation_capture.py": [
+    "implementations/go/contract/admission/backend_capability_models.go": [
       "EXP-715"
     ],
-    "implementations/python/packages/raes_backend_protocols/observation_manifest.py": [
+    "implementations/go/processor/evidence.go": [
       "EXP-715"
     ],
-    "implementations/python/packages/raes_contracts/_evidence_content_validation.py": [
-      "EXP-708"
-    ],
-    "implementations/python/packages/raes_contracts/capture_dimensions.py": [
+    "implementations/go/internal/contract/capture/capture.go": [
       "EXP-715"
     ],
-    "implementations/python/packages/raes_contracts/contracts/experiment_analysis.py": [
+    "implementations/go/contract/admission/study_joins.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/contracts/experiment_conditions.py": [
+    "implementations/go/contract/admission/run_joins.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/contracts/experiment_run.py": [
+    "implementations/go/contract/admission/study_conditions.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/contracts/experiment_study_run_validation.py": [
+    "implementations/go/contract/admission/experiment_local.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/contracts/observation_capture.py": [
+    "implementations/go/contract/admission/experiment_evidence_content.go": [
+      "EXP-708"
+    ],
+    "implementations/go/processor/capture_inputs.go": [
       "EXP-715"
     ],
-    "implementations/python/packages/raes_contracts/evidence_output_validation.py": [
+    "implementations/tooling/go/governance/formal_validation_boundary_test.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/evidence_proof.py": [
+    "implementations/tooling/go/governance/formal_validation_semantics_test.go": [
       "EXP-708"
     ],
-    "implementations/python/packages/raes_contracts/evidence_satisfaction.py": [
-      "EXP-708"
-    ],
-    "implementations/python/packages/raes_processor/capture_admission.py": [
+    "implementations/go/internal/contract/capture/capture_test.go": [
       "EXP-715"
     ],
-    "implementations/python/tests/test_formal_semantic_validation.py": [
-      "EXP-708"
-    ],
-    "implementations/python/tests/test_issue_1237_capture_dimensions.py": [
+    "implementations/go/contract/admission/whole_file_evidence_test.go": [
+      "EXP-708",
       "EXP-715"
     ],
-    "implementations/python/tests/test_issue_1237_capture_ingress.py": [
-      "EXP-715"
-    ],
-    "implementations/python/tests/test_issue_1237_evidence_proof.py": [
-      "EXP-708"
-    ],
-    "implementations/python/tests/test_issue_1237_governance.py": [
-      "EXP-708"
-    ],
-    "implementations/python/tests/test_issue_1237_output_registry.py": [
-      "EXP-708"
-    ],
-    "implementations/python/tests/test_issue_1237_requirement_scope.py": [
+    "implementations/tooling/go/governance/requirement_record_test.go": [
+      "EXP-708",
       "GOV-913"
     ],
-    "implementations/python/tests/test_issue_989_versioned_evidence.py": [
+    "implementations/go/contract/admission/coverage_experiment_evidence_test.go": [
       "EXP-708"
     ],
-    "implementations/python/tests/test_repo_policy_tools.py": [
+    "implementations/go/processor/analysis/exploit_test.go": [
+      "EXP-708"
+    ],
+    "implementations/tooling/go/internal/verification/remaining_test.go": [
       "GOV-913"
     ],
-    "implementations/python/tests/test_specification_coverage.py": [
+    "implementations/tooling/go/governance/specification_coverage_semantics_test.go": [
       "EXP-708"
     ],
-    "implementations/python/tests/test_tooling_artifact_policy.py": [
+    "implementations/tooling/go/governance/tooling_cases_test.go": [
       "GOV-913"
     ],
-    "tools/check_requirement_governance.py": [
+    "implementations/tooling/go/governance/requirement_workflow.go": [
       "GOV-913"
     ],
-    "tools/check_specification_coverage.py": [
+    "implementations/tooling/go/governance/formal_validation_history.go": [
       "EXP-708"
     ],
-    "tools/formal_semantic_validation/_archival_shape.py": [
+    "implementations/tooling/go/internal/researchcapture/inventory.go": [
       "EXP-708"
     ],
-    "tools/formal_semantic_validation/_baseline.py": [
+    "implementations/tooling/go/governance/formal_validation_archive.go": [
       "EXP-708"
     ],
-    "tools/formal_semantic_validation/_loading.py": [
+    "implementations/tooling/go/governance/formal_validation_analysis.go": [
       "EXP-708"
     ],
-    "tools/formal_semantic_validation/_releases.py": [
+    "implementations/tooling/go/governance/formal_validation_supplement.go": [
       "EXP-708"
     ],
-    "tools/formal_semantic_validation/_retest.py": [
-      "EXP-708"
-    ],
-    "tools/formal_semantic_validation/_types.py": [
-      "EXP-708"
-    ],
-    "tools/nox_support/policy_lanes.py": [
+    "implementations/tooling/go/internal/verification/hygiene.go": [
       "GOV-913"
     ],
-    "tools/nox_support/runner.py": [
+    "implementations/tooling/go/internal/verification/prose.go": [
       "GOV-913"
     ],
     "tools/policy/requirement_order.yaml": [
       "EXP-708"
     ],
-    "tools/policy/requirement_scope.py": [
+    "implementations/tooling/go/governance/requirement_scope.go": [
       "GOV-913"
     ],
-    "tools/requirement_context.py": [
+    "implementations/tooling/go/governance/requirement_context.go": [
       "GOV-913"
     ],
     "docs/research/specification-coverage/historical-artifacts/issue-1237-pre-provenance-sync-release-v16.json": [

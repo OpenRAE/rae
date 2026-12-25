@@ -3,10 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -53,7 +51,7 @@ func TestRelatedWorkCLIReference(t *testing.T) {
 		{"render-invalid-json", broken, []string{"--render-publication", "--json"}, true, relatedWorkCLIOutput{code: 1, stdout: relatedWorkCLIDupJSON}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			checkRelatedWorkCLI(t, repo, tc.root, tc.options, tc.jsonOutput, tc.want)
+			checkRelatedWorkCLI(t, tc.root, tc.options, tc.jsonOutput, tc.want)
 		})
 	}
 }
@@ -87,8 +85,8 @@ func TestRelatedWorkCLIReadOnlyRender(t *testing.T) {
 	}
 	t.Setenv("PATH", t.TempDir())
 	want := relatedWorkCLIOutput{stdout: relatedWorkCLIStart + block + relatedWorkCLIEnd + "\n"}
-	checkRelatedWorkCLI(t, repo, root, []string{"--render-publication"}, false, want)
-	checkRelatedWorkCLI(t, repo, root, []string{"--render-publication", "--json"}, false, want)
+	checkRelatedWorkCLI(t, root, []string{"--render-publication"}, false, want)
+	checkRelatedWorkCLI(t, root, []string{"--render-publication", "--json"}, false, want)
 	if got := relatedWorkCLIReadTree(t, root); !cmp.Equal(inputs, got) {
 		t.Error("render changed the files in the repository")
 	}
@@ -123,16 +121,12 @@ func relatedWorkCLIReadTree(t *testing.T, root string) map[string]string {
 	return files
 }
 
-func checkRelatedWorkCLI(t *testing.T, repo, root string, options []string, jsonOutput bool, want relatedWorkCLIOutput) {
+func checkRelatedWorkCLI(t *testing.T, root string, options []string, jsonOutput bool, want relatedWorkCLIOutput) {
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	args := append([]string{"--tool", relatedWorkCLITool, "--repo-root", root}, options...)
 	code := run(args, &stdout, &stderr)
 	compareRelatedWorkCLIOutput(t, "Go", relatedWorkCLIOutput{code: code, stdout: stdout.String(), stderr: stderr.String()}, want, jsonOutput)
-	if interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON"); interpreter != "" {
-		got := runRelatedWorkCLIPython(t, interpreter, repo, root, options)
-		compareRelatedWorkCLIOutput(t, "Python", got, want, jsonOutput)
-	}
 }
 
 func compareRelatedWorkCLIOutput(t *testing.T, checker string, got, want relatedWorkCLIOutput, jsonOutput bool) {
@@ -165,24 +159,3 @@ from tools import check_related_work_comparison as reference
 reference.REPO_ROOT = Path(sys.argv.pop(1))
 raise SystemExit(reference.main())
 `
-
-func runRelatedWorkCLIPython(t *testing.T, interpreter, repo, root string, options []string) relatedWorkCLIOutput {
-	t.Helper()
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	args := append([]string{"-B", "-c", relatedWorkCLIPython, root}, options...)
-	command := exec.CommandContext(t.Context(), interpreter, args...) // #nosec G204 G702 -- Explicit reference interpreter, fixed command and test fixture root.
-	command.Dir = repo
-	var stdout, stderr bytes.Buffer
-	command.Stdout, command.Stderr = &stdout, &stderr
-	var code int
-	if err := command.Run(); err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
-			t.Fatal(err)
-		}
-		code = exit.ExitCode()
-	}
-	return relatedWorkCLIOutput{code: code, stdout: stdout.String(), stderr: stderr.String()}
-}
