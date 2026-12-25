@@ -901,52 +901,6 @@
     },
     {
       "attribution": "",
-      "component_id": "github.com/autonubil/go-wazuh",
-      "execution_boundary": "",
-      "expression": "Apache-2.0 AND Zlib",
-      "kind": "software",
-      "name": "github.com/autonubil/go-wazuh",
-      "native": false,
-      "native_inputs": [],
-      "notices": [
-        {
-          "path": "implementations/tooling/licenses/notices/go/github.com/autonubil/go-wazuh/LICENSE",
-          "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
-          "kind": "supplier-license"
-        },
-        {
-          "path": "implementations/tooling/licenses/notices/go/zlib/LICENSE",
-          "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243",
-          "kind": "supplier-license"
-        }
-      ],
-      "obligations": [
-        "Apache-2.0",
-        "Zlib"
-      ],
-      "origin": "github.com/autonubil/go-wazuh",
-      "outputs": [],
-      "paths": [],
-      "provenance": [
-        {
-          "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
-          "kind": "module-lock"
-        },
-        {
-          "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
-          "kind": "module-lock"
-        }
-      ],
-      "rationale": "Reviewed supplier notices.",
-      "scope": "consumer",
-      "selected": "Apache-2.0 AND Zlib",
-      "sha256": "620566c65000bf38db12c4a18a7932abd47bd5a574690842f169f63550c57a49",
-      "version": "v1.4.0"
-    },
-    {
-      "attribution": "",
       "component_id": "github.com/goccy/go-yaml",
       "execution_boundary": "",
       "expression": "MIT",
@@ -970,12 +924,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1010,12 +964,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1050,12 +1004,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1090,12 +1044,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1130,12 +1084,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1170,12 +1124,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1211,12 +1165,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1251,12 +1205,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1291,12 +1245,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1331,12 +1285,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1371,12 +1325,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1411,12 +1365,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1451,12 +1405,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1497,12 +1451,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1537,12 +1491,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1582,12 +1536,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1627,12 +1581,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1672,12 +1626,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1717,12 +1671,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -1749,7 +1703,7 @@
         },
         {
           "path": "THIRD_PARTY_NOTICES.md",
-          "sha256": "27ef498a00fdd7abb3faf0a06a4758a6f06b91c470cd377f6ee04af9c9f9183d",
+          "sha256": "17cd3303620827aeb1850b1d53ab81d2a86b5fd103088e861a393238a58a2935",
           "kind": "repository-notices"
         }
       ],
@@ -1762,19 +1716,19 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
       "rationale": "First-party Go module and command.",
       "scope": "consumer",
       "selected": "MIT",
-      "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+      "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
       "version": "source"
     },
     {
@@ -6650,12 +6604,12 @@
       "provenance": [
         {
           "path": "implementations/tooling/release/sdl/sdl.mod",
-          "sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+          "sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
           "kind": "module-lock"
         },
         {
           "path": "implementations/tooling/release/sdl/sdl.sum",
-          "sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+          "sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
           "kind": "module-lock"
         }
       ],
@@ -6788,19 +6742,9 @@
       "evidence_sha256": "0e3be78efd1bd471a13b6ded48e982545390376550d5d94a2aa15ac45701787a"
     },
     {
-      "child": "github.com/autonubil/go-wazuh",
-      "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
-      "extra": "",
-      "marker": "",
-      "parent": "openrae-sdl",
-      "profile": "linux-x86_64",
-      "relationship": "module"
-    },
-    {
       "child": "github.com/goccy/go-yaml",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6810,7 +6754,7 @@
     {
       "child": "github.com/google/go-cmp",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6820,7 +6764,7 @@
     {
       "child": "github.com/google/jsonschema-go",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6830,7 +6774,7 @@
     {
       "child": "github.com/gowebpki/jcs",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6840,7 +6784,7 @@
     {
       "child": "github.com/klauspost/cpuid/v2",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6850,7 +6794,7 @@
     {
       "child": "github.com/knqyf263/go-rpm-version",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6860,7 +6804,7 @@
     {
       "child": "github.com/modelcontextprotocol/go-sdk",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6870,7 +6814,7 @@
     {
       "child": "github.com/santhosh-tekuri/jsonschema/v6",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6880,7 +6824,7 @@
     {
       "child": "github.com/segmentio/asm",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6890,7 +6834,7 @@
     {
       "child": "github.com/segmentio/encoding",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6900,7 +6844,7 @@
     {
       "child": "github.com/spf13/pflag",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6910,7 +6854,7 @@
     {
       "child": "github.com/yosida95/uritemplate/v3",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6920,7 +6864,7 @@
     {
       "child": "github.com/zeebo/blake3",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6930,7 +6874,7 @@
     {
       "child": "go.yaml.in/yaml/v3",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6940,7 +6884,7 @@
     {
       "child": "golang.org/x/oauth2",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6950,7 +6894,7 @@
     {
       "child": "golang.org/x/sync",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6960,7 +6904,7 @@
     {
       "child": "golang.org/x/sys",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6970,7 +6914,7 @@
     {
       "child": "golang.org/x/text",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6980,7 +6924,7 @@
     {
       "child": "golang.org/x/time",
       "configuration": "base",
-      "evidence_sha256": "7513e4888f0e8811bfc52932cc11a5d9bac00e6edf17a6fa789f737930515e69",
+      "evidence_sha256": "4695351fe7861fd4ea8e4bcbb5528b6ee01243f4ee070330cf8fff8bb6c2c086",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",
@@ -6990,7 +6934,7 @@
     {
       "child": "std",
       "configuration": "base",
-      "evidence_sha256": "00bddcdc66b89540898adb0b719f36e06c8679fc07f6da3b511de245e4e6b743",
+      "evidence_sha256": "dc46290b134a8766ae76592adf290be1c1c2a0d4679e5fb7eb13e7e7bf4d5de3",
       "extra": "",
       "marker": "",
       "parent": "openrae-sdl",

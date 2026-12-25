@@ -210,10 +210,6 @@ The list is `governance/spdx_identifiers.json`, taken from the locked Python `pa
 The inventory has no native build evidence for Go, so a native consumer record is refused.
 The findings keep the existing rule identifiers.
 
-The module `github.com/autonubil/go-wazuh` declares Apache-2.0.
-Its `pkg/zlib` package states that it is a port of the C zlib library.
-Its record uses the expression `Apache-2.0 AND Zlib` and needs the notices of both suppliers.
-
 The two authorized exceptions apply to code in the Python `temporalio` distribution.
 They leave the policy with that distribution.
 `governance/tooling_policy_test.go` removes license and interpreter findings from the Python comparison.

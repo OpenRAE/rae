@@ -105,10 +105,6 @@
         {
           "path": "github.com/google/go-cmp/cmp",
           "reason": "Structured source-value, range and diagnostic comparisons in tests, as required by the Google Go style decisions."
-        },
-        {
-          "path": "github.com/autonubil/go-wazuh/pkg/zlib",
-          "reason": "Pure-Go zlib-compatible raw deflate for the established Python publisher byte profile; the standard Go compressor emits different bytes and therefore different signed content identities. Only the encoder is used; standard-library gzip/tar retain all untrusted decoding."
         }
       ]
     },
@@ -3019,7 +3015,7 @@
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
     "docs/decisions/issue-1799-go-governance-design.md": "68408b3a85c8e61b90b9544416506161c2e072f3c19f6fa9a719e3ff5edd2c8d",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "79ca5ca45a4ff6f3192cff1ac7cfddf052777baff78531c41f6a42e72d4ae7fd",
-    "docs/decisions/issue-1785-sdl-operations-design.md": "7d626972902d0b098856828fef78389ee25300410927548c58e820b5c43eee83",
+    "docs/decisions/issue-1785-sdl-operations-design.md": "c594a5e07c2df9706c1eaeb5d5dcab56ab7aa4e207fdc31d69dac55a6fc8d500",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "de85ca76b1c263f93f6d27b2883167e08ce0af8b01b2d7a6de90f300df8fe2e9",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
     "docs/decisions/issue-1787-processor-design.md": "dac0a28f2475e5f0a6b833cd663c1a9b5075273e486aee0376830fbff79c51a2",

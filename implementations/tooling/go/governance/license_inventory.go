@@ -21,7 +21,6 @@ const (
 	licenseProduct         = "openrae-sdl"
 	licenseStandardLibrary = "std"
 	licenseWholeInventory  = "inventory"
-	licenseWazuhModule     = "github.com/autonubil/go-wazuh"
 	licenseScopeTool       = "tool"
 	licenseKindData        = "data"
 	licenseReconciliation  = "component-reconciliation"
@@ -254,38 +253,25 @@ func (i *licenseInventory) evidenceFindings(r *repository, record licenseCompone
 }
 
 // supplierLicenseFindings requires the stored notices of a shipped module in
-// its record. Supplier metadata is a Python format without a Go reader, so a
-// record that relies on it is refused.
+// its record. The product and data have no module directory. Supplier metadata
+// is a Python format without a Go reader, so a record that relies on it is
+// refused.
 func supplierLicenseFindings(r *repository, record licenseComponent) []Finding {
 	metadata := slices.ContainsFunc(record.Provenance, func(evidence licenseEvidence) bool { return evidence.Kind == "supplier-metadata" })
-	incomplete := slices.ContainsFunc(record.suppliers(), func(supplier string) bool { return !record.citesNotices(r, supplier) })
-	if metadata || incomplete {
+	supplied := record.ID != licenseProduct && record.Kind != licenseKindData
+	if metadata || (supplied && !record.citesNotices(r)) {
 		return []Finding{licenseFinding("supplier-legal-evidence", record.ID)}
 	}
 	return nil
 }
 
-// suppliers returns the notice directories that the component needs. The
-// product and data have no module directory. The go-wazuh module contains a
-// port of the C zlib library, which has separate terms.
-func (c licenseComponent) suppliers() []string {
-	switch {
-	case c.ID == licenseProduct || c.Kind == licenseKindData:
-		return nil
-	case c.Name == licenseWazuhModule:
-		return []string{c.Name, "zlib"}
-	default:
-		return []string{c.Name}
-	}
-}
-
 // citesNotices reports whether the supplier has stored notices and the record
 // cites each of them. A nested directory belongs to a different module.
-func (c licenseComponent) citesNotices(r *repository, supplier string) bool {
-	if !portableLicensePath(supplier) {
+func (c licenseComponent) citesNotices(r *repository) bool {
+	if !portableLicensePath(c.Name) {
 		return false
 	}
-	directory := path.Join(licenseNoticeRoot, supplier)
+	directory := path.Join(licenseNoticeRoot, c.Name)
 	stored, err := fs.ReadDir(r.root.FS(), directory)
 	if err != nil {
 		return false

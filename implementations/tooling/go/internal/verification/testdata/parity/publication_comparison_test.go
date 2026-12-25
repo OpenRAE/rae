@@ -8,33 +8,46 @@ import (
 
 func TestPublicationComparisonKeepsStableIdentity(t *testing.T) {
 	caseValue := Case{Surface: "cli", Command: "sdl publish", Args: []string{"sdl", "publish", "root.yaml", "--output-dir", "dist"}}
-	observation := func(nonce string) json.RawMessage {
-		hash := strings.Repeat("a", 64)
+	observation := func(hash, content string, size int, nonce string) string {
 		layout := "dist/example_module-1.0.0.oci/versions/" + hash[:20] + "-" + nonce
-		result := map[string]any{"exit_code": 0, "stdout": map[string]any{"module_id": "example/module", "module_version": "1.0.0", "manifest_digest": "sha256:" + hash, "content_digest": "sha256:" + strings.Repeat("b", 64), "layout_dir": layout}, "generated_files": map[string]any{layout + "/index.json": map[string]any{"manifest": "sha256:" + hash}}}
+		entry := map[string]any{"digest": "sha256:" + hash, "size": size, "mediaType": "manifest-type"}
+		result := map[string]any{
+			"exit_code":       0,
+			"stdout":          map[string]any{"module_id": "example/module", "module_version": "1.0.0", "export_hash": "exports", "manifest_digest": "sha256:" + hash, "content_digest": "sha256:" + content, "layout_dir": layout},
+			"generated_files": map[string]any{layout + "/index.json": map[string]any{"schemaVersion": 2, "manifests": []any{entry}}},
+		}
 		raw, err := json.Marshal(result)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return raw
+		return string(raw)
 	}
-	want, got := observation(strings.Repeat("1", 20)), observation(strings.Repeat("2", 20))
-	diff, err := compareCaseResults(caseValue, want, got)
+	manifest, content, nonce := strings.Repeat("d", 64), strings.Repeat("e", 64), strings.Repeat("2", 20)
+	want := json.RawMessage(observation(strings.Repeat("a", 64), strings.Repeat("b", 64), 498, strings.Repeat("1", 20)))
+	got := observation(manifest, content, 500, nonce)
+	diff, err := compareCaseResults(caseValue, want, json.RawMessage(got))
 	if err != nil || diff != "" {
-		t.Fatalf("independent valid nonces differ: %s %v", diff, err)
+		t.Fatalf("independent compressed bytes and nonces differ: %s %v", diff, err)
 	}
-	for name, mutate := range map[string]func(string) string{
-		"content digest": func(s string) string { return strings.ReplaceAll(s, strings.Repeat("b", 64), strings.Repeat("c", 64)) },
-		"index content":  func(s string) string { return strings.Replace(s, `"manifest":"sha256:`, `"manifest":"changed:`, 1) },
-		"wrong prefix": func(s string) string {
-			return strings.ReplaceAll(s, "/versions/"+strings.Repeat("a", 20), "/versions/"+strings.Repeat("b", 20))
-		},
-		"wrong slot":         func(s string) string { return strings.ReplaceAll(s, "example_module-1.0.0.oci", "other-1.0.0.oci") },
-		"invalid nonce":      func(s string) string { return strings.ReplaceAll(s, strings.Repeat("2", 20), "invalid") },
-		"inconsistent index": func(s string) string { return strings.Replace(s, "/index.json", "/other.json", 1) },
+	for name, change := range map[string][2]string{
+		"content digest":       {"sha256:" + content, "sha256:invalid"},
+		"index digest":         {`"digest":"sha256:` + manifest, `"digest":"sha256:` + content},
+		"index size":           {`"size":500`, `"size":0`},
+		"index media type":     {"manifest-type", "other-type"},
+		"index schema version": {`"schemaVersion":2`, `"schemaVersion":1`},
+		"empty index":          {`"manifests":[`, `"other":[`},
+		"export hash":          {`"export_hash":"exports"`, `"export_hash":"changed"`},
+		"wrong prefix":         {"/versions/" + manifest[:20], "/versions/" + content[:20]},
+		"wrong slot":           {"example_module-1.0.0.oci", "other-1.0.0.oci"},
+		"invalid nonce":        {nonce, "invalid"},
+		"inconsistent index":   {"/index.json", "/other.json"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			diff, err := compareCaseResults(caseValue, want, []byte(mutate(string(got))))
+			changed := strings.ReplaceAll(got, change[0], change[1])
+			if changed == got {
+				t.Fatal("the case did not change the publication")
+			}
+			diff, err := compareCaseResults(caseValue, want, json.RawMessage(changed))
 			if err == nil && diff == "" {
 				t.Fatal("stable publication change was ignored")
 			}
@@ -46,12 +59,12 @@ func TestPublicationComparisonRefusesAnIncompletePublication(t *testing.T) {
 	hash := strings.Repeat("a", 64)
 	layout := "dist/example_module-1.0.0.oci/versions/" + hash[:20] + "-" + strings.Repeat("1", 20)
 	stdout := func() map[string]any {
-		return map[string]any{"module_id": "example/module", "module_version": "1.0.0", "manifest_digest": "sha256:" + hash, "layout_dir": layout}
+		return map[string]any{"module_id": "example/module", "module_version": "1.0.0", "manifest_digest": "sha256:" + hash, "content_digest": "sha256:" + hash, "layout_dir": layout}
 	}
 	for name, result := range map[string]any{
 		"not an object":     []any{},
 		"no result":         map[string]any{"exit_code": 0},
-		"untagged digest":   map[string]any{"exit_code": 0, "stdout": map[string]any{"manifest_digest": hash}},
+		"untagged digest":   map[string]any{"exit_code": 0, "stdout": map[string]any{"manifest_digest": hash, "content_digest": "sha256:" + hash}},
 		"no files":          map[string]any{"exit_code": 0, "stdout": stdout()},
 		"two files":         map[string]any{"exit_code": 0, "stdout": stdout(), "generated_files": map[string]any{"a": 1, "b": 2}},
 		"another directory": map[string]any{"exit_code": 0, "stdout": stdout(), "generated_files": map[string]any{"elsewhere/index.json": 1}},

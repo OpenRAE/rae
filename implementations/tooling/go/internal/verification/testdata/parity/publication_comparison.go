@@ -8,9 +8,11 @@ import (
 	"strings"
 )
 
-// Publication digests and paths are stable except for the independently drawn
-// nonce of a new immutable version directory. Validate that coordinate before
-// projecting the nonce out of both observations. The runner never sees the oracle.
+// Issue #2186 permits different compressed bundle bytes. Thus the bundle and
+// manifest digests, the manifest size and the version directory can differ.
+// Validate their relations in each observation before projecting them out.
+// The SDL layout tests check them against the published blobs.
+// The runner never sees the oracle.
 func compareCaseResults(c Case, want, got json.RawMessage) (string, error) {
 	if namesRetiredSources(c) {
 		expected, err := currentNames(want)
@@ -65,9 +67,11 @@ func publicationComparison(args []string, raw json.RawMessage) (json.RawMessage,
 		return nil, errors.New("publication has no result")
 	}
 	manifest, _ := stdout["manifest_digest"].(string)
+	content, _ := stdout["content_digest"].(string)
 	hash, tagged := strings.CutPrefix(manifest, "sha256:")
-	if !tagged || !hexDigest(hash, 64) {
-		return nil, errors.New("publication manifest digest is invalid")
+	contentHash, contentTagged := strings.CutPrefix(content, "sha256:")
+	if !tagged || !contentTagged || !hexDigest(hash, 64) || !hexDigest(contentHash, 64) {
+		return nil, errors.New("publication digest is invalid")
 	}
 	layout, _ := stdout["layout_dir"].(string)
 	id, _ := stdout["module_id"].(string)
@@ -86,8 +90,31 @@ func publicationComparison(args []string, raw json.RawMessage) (json.RawMessage,
 	if !present {
 		return nil, errors.New("publication index does not belong to its immutable layout")
 	}
-	projected := path.Join(prefix, stable+"-<nonce>")
+	if err = projectIndexManifest(index, manifest); err != nil {
+		return nil, err
+	}
+	projected := path.Join(prefix, "<digest>-<nonce>")
 	stdout["layout_dir"] = projected
+	delete(stdout, "manifest_digest")
+	delete(stdout, "content_digest")
 	result["generated_files"] = map[string]any{path.Join(projected, "index.json"): index}
 	return json.Marshal(result)
+}
+
+// projectIndexManifest removes the digest and size of the one indexed manifest
+// after it checks that the index names the reported manifest.
+func projectIndexManifest(index any, manifest string) error {
+	document, _ := index.(map[string]any)
+	entries, _ := document["manifests"].([]any)
+	if len(entries) != 1 {
+		return errors.New("publication index does not have one manifest")
+	}
+	entry, _ := entries[0].(map[string]any)
+	size, _ := entry["size"].(json.Number)
+	if count, err := size.Int64(); err != nil || count <= 0 || entry["digest"] != manifest {
+		return errors.New("publication index does not name the reported manifest")
+	}
+	delete(entry, "digest")
+	delete(entry, "size")
+	return nil
 }
