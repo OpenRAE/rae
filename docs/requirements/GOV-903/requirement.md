@@ -21,6 +21,12 @@ Requirement inventory expansion. Evolution requires explicit migration and upgra
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/versioned_source.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/transformation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/specificity.go`
+- TESTS → TEST `implementations/go/sdl/versioned_source_test.go`
+- TESTS → TEST `implementations/go/sdl/transformation_test.go`
+- TESTS → TEST `implementations/go/sdl/specificity_test.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/migration_classification.go`
 - TESTS → TEST `implementations/go/contract/concept/bindings_test.go`
 

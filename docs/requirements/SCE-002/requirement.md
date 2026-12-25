@@ -30,6 +30,7 @@ These show that the use of parameters is standard practice.
 
 ## Traceability
 
+- TESTS → TEST `implementations/go/contract/admission/trial_replacement_accounting_test.go`
 - TESTS → TEST `implementations/go/contract/admission/factorial_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/scenario-family-admission.md` (Describe the pure family admission boundary and its security controls.)
 

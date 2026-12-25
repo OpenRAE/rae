@@ -21,6 +21,9 @@ Portability breaks down when SDL, processor manifests, backend manifests, and re
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/semantic_projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/semantic_facts.go`
+- TESTS → TEST `implementations/go/contract/admission/semantic_projection_test.go`
 - TESTS → TEST `implementations/tooling/go/governance/concept_authority_test.go`
 - TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
 - TESTS → TEST `implementations/go/backend/stub/manifest_test.go`

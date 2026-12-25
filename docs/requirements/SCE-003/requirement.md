@@ -21,6 +21,10 @@ Fixed difficulty doesn't serve the full range of users (novice students to advan
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/difficulty_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/difficulty_resolution.go`
+- TESTS → TEST `implementations/go/contract/admission/difficulty_models_test.go`
+- TESTS → TEST `implementations/go/contract/admission/difficulty_resolution_test.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/run_difficulty.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/accounting.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/experiment_evidence_files.go`

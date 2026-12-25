@@ -21,6 +21,13 @@ Current state: identified gap. Honest portability requires normative semantics f
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/constraint_composition.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/description_assertions.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/description_coverage.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/description_projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/description_promotion.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/description_reporting.go`
+- TESTS → TEST `implementations/go/contract/admission/description_operations_test.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/planned.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/planned_evaluation.go`
 - TESTS → TEST `implementations/go/processor/realization/relations_reference_test.go`

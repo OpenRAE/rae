@@ -20,6 +20,9 @@ Primary-source refresh shows that participant execution is often shaped by expli
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_authored_exposure.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_event_reference.go`
+- TESTS → TEST `implementations/go/processor/participant_event_reference_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `302`
 - IMPLEMENTS → SPEC `specs/supply-chain/participant-control-context-assets.md`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-context-asset-v1.json`

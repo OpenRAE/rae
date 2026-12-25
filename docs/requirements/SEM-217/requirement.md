@@ -21,6 +21,8 @@ Requirement inventory expansion. External knowledge bindings need explicit seman
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/concept/effects.go`
+- TESTS → TEST `implementations/go/contract/concept/effects_test.go`
 - TESTS → TEST `implementations/go/contract/concept/bindings_test.go`
 
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/README.md` (SEM-217 external knowledge binding effect semantics)
