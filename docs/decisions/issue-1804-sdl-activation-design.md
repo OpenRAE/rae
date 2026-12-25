@@ -155,6 +155,7 @@ One difference stays.
 Python writes `then_step`, `else_step`, `default_step` and `next_step` in snapshot profile v2.
 The published schema permits only `then`, `else`, `default` and `next`, and Go writes these names.
 Thus the v2 digest of a scenario with a workflow branch is different in Go.
+The maintainer decided on 2026-12-25 that Go must not reproduce this Python bug, because OpenRAE is the authority.
 `sdl/emitted_snapshot_test.go` checks the Go output against the schema.
 
 ### Python test files without an earlier record
