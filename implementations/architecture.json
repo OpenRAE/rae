@@ -192,6 +192,10 @@
         {
           "path": "github.com/google/go-cmp/cmp",
           "reason": "Test comparisons of command output and tool registries; tests only."
+        },
+        {
+          "path": "go.yaml.in/yaml/v3",
+          "reason": "Existing admitted YAML parser; reads YAML tool results for comparison with the recorded results; tests only."
         }
       ]
     },
@@ -1153,7 +1157,7 @@
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
           "implementations/architecture-api/shared/70a6d2f97159ae3415685b688dde6c4ecc8fc908a65d56d985a881a4458378cf.json",
-          "implementations/architecture-api/shared/9725dc477ab6c8903f0486ccca276cfafd2d53bd66c2a11389e997c46d7b7ff7.json",
+          "implementations/architecture-api/shared/ed086249a55bb70e32c85ae63161e8a2f3a7386f26e24db4e8a2ec07d63a24e6.json",
           "implementations/architecture-api/shared/78817321ce0d5f67a964b2eb2aa1ec79995f2c0ebb2180fc58cd4e46b64a8ed8.json",
           "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
           "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
@@ -1484,7 +1488,7 @@
           "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
           "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/036c671006abfd21828b815a2ded87edb4e1a8ae0be0ac5959fe91bf15ac5bac.json",
+          "implementations/architecture-api/shared/0dc1e6cba7c905a1ae71f6f0a6d9226ca40673ebb11f42d779a393227d49d18a.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
           "implementations/architecture-api/shared/70a6d2f97159ae3415685b688dde6c4ecc8fc908a65d56d985a881a4458378cf.json",
           "implementations/architecture-api/shared/8129a32570933a7d6051b724b503de2450c9b69508141194555bb92644287fb3.json",
@@ -1552,7 +1556,7 @@
           "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
           "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
           "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
-          "implementations/architecture-api/shared/8f9cf8cad54a42a89131c234f7b88050ddedb6439e4c590c1785977c34885dde.json",
+          "implementations/architecture-api/shared/99b1e81373a087e48989b18feb6aad329b76064d4e56e11c63ee77f18f261930.json",
           "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
           "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
@@ -2093,7 +2097,7 @@
           "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
           "implementations/architecture-api/shared/20d3831dc0e26a4fce2886891d951c217b8b21cc754b16aa0d691f020600eb76.json",
           "implementations/architecture-api/shared/22134868fb05cd2add97a4c9fe2266b3e4c8ece0911358420641e227f292e998.json",
-          "implementations/architecture-api/shared/d1794d2748befa62b5e3ba0b92f06c23d7763a690d78ca764d52f244fad5120d.json",
+          "implementations/architecture-api/shared/35b360cd6c158807c8b304edecbaaa7210e2097ef35b0fd8fe4298685dfd5d99.json",
           "implementations/architecture-api/shared/38349e74582c968874f1fe408c7de00f84e8c4513157c7c3180c8949328370b6.json",
           "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
           "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
@@ -2175,7 +2179,7 @@
       "design": "docs/decisions/issue-1786-authoring-services-design.md",
       "api_files": {
         "linux-amd64": [
-          "implementations/architecture-api/shared/04ba5246c6d3c7bc0361fd5e8a7d5d260ca79d9af4789f42e2aee2be03696fce.json",
+          "implementations/architecture-api/shared/605af43b194682dac64a8e7aa1406624adaaec51a52087c4363ef47264209ef6.json",
           "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
           "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
           "implementations/architecture-api/shared/1e9a58af8deec64e9bdf371a713b37fcd8a5d43acead3b2cb2321fc8f31cc518.json",
@@ -3018,14 +3022,14 @@
     "docs/decisions/issue-1785-sdl-operations-design.md": "bff6349419cdd813b61c9179d40a9eef08f6ac2a805b85c22171212391cef6e5",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "de85ca76b1c263f93f6d27b2883167e08ce0af8b01b2d7a6de90f300df8fe2e9",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
-    "docs/decisions/issue-1787-processor-design.md": "dac0a28f2475e5f0a6b833cd663c1a9b5075273e486aee0376830fbff79c51a2",
+    "docs/decisions/issue-1787-processor-design.md": "4bdaedbc047bd82b0aefbddecef7b820e414ae6e9904c18f45fd54a5f29ca193",
     "docs/decisions/issue-1787-processor-semantics-preflight.md": "471fa33574478dfd84ae888ae9a11355227f72357dc31f63deb11ba6b303729a",
     "docs/decisions/issue-1781-concept-profile-design.md": "63e97f843e6651738e1f91945645b81961959b13a9dfeb2d378f262310feace3",
-    "docs/decisions/issue-1788-experiments-design.md": "70ffc55bb9fdfa59271b767ca8bc14f97c6dda06798be49101f81c67f690648b",
+    "docs/decisions/issue-1788-experiments-design.md": "60afdff00a97f4df0b3fcfb1802df8fb37cdba39064f7d08acd1940ba881966e",
     "docs/decisions/issue-1788-experiments-trials-preflight.md": "51f544453cc003b8ed438dfbce65c2970741c61e1e1cbded32db0f44fe2b4be6",
     "docs/decisions/issue-1788-validator-key-decision.md": "c781e3ca480df4429459b7ef51fc932ddbf14ee500b8ed8e5cae5b4c15f271af",
     "docs/decisions/issue-1790-backend-design.md": "153df4aef19b9d42e3ca07ecc7b9a227acd975468b79f86c7c7d90c549f9dfdb",
-    "docs/decisions/issue-1789-processor-analysis-design.md": "52a185ebb6281db0930c35dbeac00cca36e2b76d1c6402a74d12a597c7d97dfe",
+    "docs/decisions/issue-1789-processor-analysis-design.md": "65b971dcb41d9463feeb72b17a90fcf9164a74b2d1125491d4cddc49fc1e5c73",
     "docs/decisions/issue-1800-research-instruments-design.md": "bed48ad3dd20ed30911f3a5d37d2662fc6edd4399354f29cbadb2daca5791736",
     "docs/decisions/issue-1794-participant-semantics-design.md": "121f14ef8bf007b47b034059d8b4fd460cddb95ebd9231c3818f09c47717a0ee",
     "docs/decisions/issue-1795-participant-runtime-design.md": "69ffde08c88b2532c60f2e2973c74073c8dd3256cac9f1eae25e9968e169f0c3",

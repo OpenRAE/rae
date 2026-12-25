@@ -62,9 +62,16 @@ The translation SHALL recognize only whole-token occurrences `${name}` at:
 The translator SHALL recursively inspect every other authored scenario field.
 It excludes the variable declarations, import declarations, module marker, and
 expansion-provenance carrier. The translator SHALL produce a stable
-`unsupported` diagnostic for each of these conditions: an embedded occurrence,
-an unsupported sort, an unbounded domain, an unrecognized address, a missing
-symbol, or an exceeded resource bound. No occurrence may be silently dropped.
+`unsupported` diagnostic for each of these conditions:
+
+- an embedded occurrence;
+- an unsupported sort;
+- an unbounded domain;
+- an unrecognized address;
+- a missing symbol;
+- an exceeded resource bound.
+
+No occurrence may be silently dropped.
 
 ## Solver semantics
 
@@ -154,8 +161,11 @@ It does not demonstrate these properties:
 - universal soundness or completeness.
 
 A change to any of these items requires a new governed profile or version:
-sorts, targets, theories, encodings, solver versions, witness orders, core
-algorithms, or evidence meaning.
+
+- sorts, targets, theories or encodings;
+- solver versions or witness orders;
+- core algorithms;
+- evidence meaning.
 
 ## Evidence v2
 

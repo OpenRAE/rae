@@ -34,7 +34,7 @@ The `internal/sdl/authoring` package owns imports, references, and semantic vali
 Exit `0` means the selected cases passed.
 It does not qualify a backend or establish complete requirement coverage.
 
-### Fuzz tests (CI only)
+### Fuzz tests
 
 CI runs the native Go fuzz targets.
 Do not run fuzz suites locally.

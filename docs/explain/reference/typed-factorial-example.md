@@ -2,8 +2,8 @@
 
 Use `factorial-treatments-v1` for a crossed experiment with structural choices.
 Use acquired trusted inputs with `implementations/go/processor/trial`.
-The steps use the authoring loader, the trial compiler, source-aware readmission, and the one-entry realizer.
-They make no network request and execute no backend.
+The steps load the design, compile it, admit it again and realize one entry.
+They make no network request and run no backend.
 
 ## Declare the effects
 
@@ -29,8 +29,8 @@ Model levels contain scalar `bindings` for the exact selected participant manife
 Prompt levels also contain scalar bindings.
 Their values name SDL control-context declarations from the manifest's pinned `control_context` domain.
 
-Supply `admission.ParticipantControlContextValidator` through the trusted validator map.
-The compiler checks its pins and applicability against each selected concrete scenario.
+Supply `sdl.ControlContextOwner` through the trusted validator map.
+The compiler checks its pins and its use against each selected scenario.
 Content stays in consumer-controlled storage.
 Selection does not establish prompt delivery or permission to disclose content.
 
@@ -53,7 +53,7 @@ validator_version: '1'
 ```
 
 Use the actual manifest registry owner for participant bindings.
-Set family pins with `sdl.CanonicalDigest(family).value` after trusted composition.
+Set family pins with `sdl.CanonicalDigest` after trusted composition.
 Do not copy pins from an unrelated example.
 
 ## Fix invariant points
@@ -84,8 +84,8 @@ Arbitrary patches, nested writes, and unsupported configurations fail.
 
 Supply an admitted `trial.Request` with the compact design and exact owner artifacts.
 Call `trial.Compile` with that request.
-The loader regenerates criteria and rejects inconsistent supplied materializations.
-The compiler validates every requested combination before returning a sealed plan.
+The loader makes the criteria again and refuses a supplied copy that differs.
+The compiler checks each combination before it returns a sealed plan.
 
 One invalid combination rejects the entire design.
 It never removes or repairs a condition silently.
@@ -101,13 +101,13 @@ It does not execute the experiment.
 The caller must trust those inputs and expected pins independently of the candidate plan.
 Plan-only reload checks internal consistency.
 
-Source-aware readmission also detects valid-looking resealed omissions or substitutions.
-The full realizer checks authoring coordinates, bindings, typed selections, and fixed choices.
+It also finds a plan that was changed and then sealed again.
+The realizer checks the coordinates, the bindings, the typed selections and the fixed choices.
 Supply participant manifests in `trial.RealizationInputs` when aliases need canonical resolution.
 Dispatch does not rerun participant normalization.
 
 Different labels cannot make equal effects distinct.
-Comparison uses selected scenario content, operative realization constraints, complete defaults, and resolved pinned prompt content.
+The comparison uses the selected scenario, its realization constraints, all defaults and the pinned prompt content.
 Provenance-only descriptor changes do not create a new prompt treatment.
 Exact source labels and pins still remain mandatory in archive matching.
 Runs carry `realized_selections` and `realized_bindings` from admitted records.

@@ -24,10 +24,11 @@ Authored interpretations use the standalone
 | Manifest `concept_bindings`, capabilities and support declarations | Native operational semantics | Retained: apparatus vocabulary and admission claims; distinct from authored external bindings. |
 | Projection `witness`, `gap`, `unknown`, `ambiguous`, `excluded` | Derived report outcomes | Retained within the exact report frame; never native configuration labels. |
 
-The removal includes canonical/instantiated models, generated schemas,
-language metadata, declaration aliases, temporal subjects, composition,
-variation slots, compiler tuples and raw specifications, vulnerability template
-counts, comparison projections and MCP inspection. Optional pinned ATT&CK,
+The removal includes canonical and instantiated models, generated schemas,
+language metadata, declaration aliases, temporal subjects and composition. It
+also includes variation slots, compiler tuples, raw specifications and
+vulnerability template counts. Comparison projections and MCP inspection are
+included too. Optional pinned ATT&CK,
 ATLAS and NIST source catalogs remain available, with no governed SDL scope.
 Adding another scheme requires data in the existing generic contract.
 
@@ -43,8 +44,8 @@ or a refusal report with no output artifacts.
 
 Every legacy association is identified by its exact source JSON pointer.
 Each supplied assertion names that pointer and the source digest in a typed
-`authoring-input` provenance reference, and names the exact native subject in
-the same source artifact. The migrator changes only the subject digest to the
+`authoring-input` provenance reference. It also names the exact native subject
+in the same source artifact. The migrator changes only the subject digest to the
 new SDL digest. Relationship, semantic effect, perspective, authority basis,
 assertion time, source refs, confidence, approximation/loss, limitations and
 review are explicitly authored. No field receives a guessed value.

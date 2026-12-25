@@ -62,8 +62,9 @@ the same rule. A changed requirement, budget, scope or command is a different
 request, not a transport retry of an existing invocation.
 
 Before `StartOperation`, the current authenticated RAE authority must validate
-the command, current scope authorization, budget, capability and willingness,
-then consume the one-use invocation claim specified by ADR-113. The first
+the command, current scope authorization, budget, capability and willingness.
+
+It must then consume the one-use invocation claim specified by ADR-113. The first
 confirmed consumer may invoke. A lost claim acknowledgement grants no usable
 permission. No database transaction spans the backend call. Duplicate delivery
 observes the same invocation and cannot cause another effect or authored
@@ -112,8 +113,8 @@ willing answer is not an irrevocable promise. No missing guarantee becomes
 best effort, a shorter duration, a replacement backend or an implicit retry.
 
 Each request/control carries a positive finite integral apparatus budget in
-milliseconds, its immutable origin ID, a valid RFC 3339 origin instant and the
-remaining allowance. Integers are strict and bounded to the interoperable JSON
+milliseconds and the remaining allowance. It also carries its immutable origin
+ID and a valid RFC 3339 origin instant. Integers are strict and bounded to the interoperable JSON
 integer range. The remaining allowance cannot exceed the original limit.
 
 It is a ceiling, not a restartable timer: the runtime tracks elapsed apparatus

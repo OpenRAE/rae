@@ -1,64 +1,80 @@
 # Authoring-adapter conformance
 
-Use the published authoring vectors to compare the output of two paths through
-an adapter. The same interface supports a CLI, MCP or agent tool, graphical
-editor, and documentation workflow. The reference runner tests the submitted
-results; it does not launch those products or authenticate their identities.
+Use the published authoring vectors to compare two paths through an adapter.
+A path can be a CLI, an MCP or agent tool, a graphical editor or a documentation workflow.
+The reference runner tests the results that you submit.
+It does not start those products or check who they are.
 
 The normative contract is
 [`specs/conformance/authoring-adapters.md`](../../../specs/conformance/authoring-adapters.md).
-Vectors and their fixed expected observations ship under
-`contracts/fixtures/authoring-adapters-v1/cases`. The first profile covers strict,
-self-contained SDL validation and declaration rename, including parse and
-rename refusals. It does not cover module composition, materialized artifacts,
-unstructured advisory prose, pack operations, or runtime outcomes.
-The `rename-invalid-source` vector covers rejection before rename executes:
-it requires structured parser diagnostics, but no transformation report.
-Rename refusals after successful source admission still require provenance.
+The vectors and their fixed expected results are in
+`contracts/fixtures/authoring-adapters-v1/cases`.
+The first profile covers strict SDL validation of one self-contained source.
+It also covers declaration rename, with parse and rename refusals.
+It does not cover:
+
+- module composition
+- materialized artifacts
+- unstructured advice in prose
+- pack operations
+- runtime outcomes
+
+The `rename-invalid-source` vector covers a refusal before the rename starts.
+It needs structured parser diagnostics, but no transformation report.
+A rename that fails after the source is accepted still needs provenance.
 
 ## Submit two results
 
-Use a vector from `contracts/fixtures/authoring-adapters-v1/cases`. Give its `input_source` and `operation`
-to both paths. For each result, construct an `analysis.AuthoringOutput` with the
-exact input, emitted SDL source (or `nil` on refusal), incumbent structured
-diagnostics, and the existing transformation report when the operation produces
-one. Put both in an `analysis.AuthoringInput` and call `analysis.Analyze`. `LeftPath` and
-`RightPath` are optional descriptive identifiers.
+1. Select a vector from `contracts/fixtures/authoring-adapters-v1/cases`.
+2. Give its `input_source` and `operation` to both paths.
+3. Make one `analysis.AuthoringOutput` for each result.
+4. Put both outputs in an `analysis.AuthoringInput`.
+5. Call `analysis.Analyze`.
 
-The runner reparses emitted source and derives artifact evidence itself.
-`reference_authoring_output(vector)` exercises the production parser, renderer
-and rename API for a local baseline. Its output is checked against the fixed
-fixture oracle; it does not replace that oracle. Actual transport integration
-tests should submit results captured from their own adapter boundary.
+Each output contains:
+
+- the exact input
+- the emitted SDL source, or `nil` for a refusal
+- the structured diagnostics of the path
+- the transformation report, when the operation makes one
+
+`LeftPath` and `RightPath` are optional labels.
+
+The runner parses the emitted source again and finds the artifact evidence itself.
+Submit results that you captured at the boundary of your own adapter.
+The fixed fixture remains the oracle. A local baseline does not replace it.
 
 ## Read the result
 
-`comparison.report` separates canonical artifact, diagnostic, provenance and
-semantic relations. `left_matches_expected` and `right_matches_expected` check
-each path independently. A comparison conforms only if both
-match the vector and all four relations are equivalent or not applicable.
-This verdict is derived; portable JSON consumers apply the same rule to the
-published fields.
+The report separates four relations: canonical artifact, diagnostic, provenance and semantic.
+`left_matches_expected` and `right_matches_expected` check each path on its own.
+A comparison conforms only when both paths match the vector.
+All four relations must also be equivalent or not applicable.
+This verdict is derived. Readers of the JSON apply the same rule to the published fields.
 
-`comparison.semantic_result` retains the existing semantic comparison result
-when both paths return artifacts. Keep it alongside the report and verify its
-digest against `semantic_result_digest`. It identifies changed subjects and
-preserves uncertainty. The canonical artifact digest and semantic comparator
-coordinate use different named projections; do not interchange them.
+When both paths return artifacts, the result also has a semantic comparison.
+Keep it with the report. Check its digest against `semantic_result_digest`.
+It names the changed subjects and keeps uncertainty.
+The canonical digest and the semantic comparison use different named projections.
+Do not use one in place of the other.
 
-For example, an editorial description change can produce `artifact_relation:
-different` and `semantic_relation: equivalent`. A changed declaration produces
-a semantic difference. A stale transformation source digest makes the
-observation invalid. An alternative derivation digest produces a provenance
-difference even if artifact semantics match. Two identical wrong outputs fail
-their independent oracle checks.
+These examples show the difference:
 
-Diagnostic equality uses code, domain or stage, severity and canonical address,
-including duplicate counts. It excludes human wording and source ranges.
-Retain the original diagnostic carriers and transformation reports to review
-their evidence digests. Invalid observations produce fixed reason codes; the
-comparison report never copies source text or exception details.
+| Change | Result |
+| --- | --- |
+| An edit to a description | `artifact_relation: different` and `semantic_relation: equivalent` |
+| A changed declaration | A semantic difference |
+| A stale source digest in the transformation report | An invalid observation |
+| A different derivation digest | A provenance difference, even if the artifact meaning is the same |
+| Two identical wrong outputs | Each path fails its own check |
 
-The result establishes consistency for the exact vector and profile digests.
-It does not prove universal adapter equivalence, stronger validation assurance,
-backend behavior, or completion of a user journey.
+Diagnostic equality uses the code, domain or stage, severity and canonical address.
+It includes the count of duplicates.
+It does not use the message text or source ranges.
+Keep the original diagnostics and transformation reports so that you can check their digests.
+An invalid observation gives a fixed reason code.
+The report never copies source text or exception details.
+
+The result shows consistency for the exact vector and profile digests only.
+It does not prove that adapters are equivalent in general.
+It gives no proof of stronger validation, backend behavior or a complete user journey.

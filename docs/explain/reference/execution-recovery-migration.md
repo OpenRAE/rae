@@ -1,16 +1,16 @@
 # Author execution and recovery requirements
 
-The optional SDL `execution_policy` section publishes complete, scoped
-requirements under `execution-policy/v1`. See the
-[normative specification](../../../specs/sdl/execution-recovery.md) for field
-meaning and supported scope owners.
+The optional SDL section `execution_policy` gives complete, scoped requirements.
+It uses `execution-policy/v1`.
+The [normative specification](../../../specs/sdl/execution-recovery.md) defines the fields
+and the supported scope owners.
 
-Existing documents need no edit. Omission grants no new permission to repeat
-effects and keeps existing workflow retries and trial cleanup semantics.
-Do not translate transport durability or service restart settings into author
-permission for another scenario effect.
+Existing documents need no edit.
+An omitted section gives no new permission to repeat an effect.
+Workflow retries and trial cleanup keep their meaning.
+Do not turn transport or service restart settings into permission for a second effect.
 
-To make a single invocation explicit:
+To state one invocation explicitly, write:
 
 ```yaml
 name: one-shot
@@ -23,44 +23,64 @@ execution_policy:
     response: terminate
 ```
 
-This complete default has one total attempt and `after_effect_policy: disallow`.
-The selected provider must explicitly support the policy. Existing backend
-manifests omit that support and therefore reject the new request; removing a
-diagnostic or silently dropping the field is not a migration strategy.
+This default has one attempt in total and `after_effect_policy: disallow`.
+The selected provider must support the policy explicitly.
+Older backend manifests do not state that support, so they reject the request.
+Do not remove the diagnostic or drop the field to avoid this refusal.
 
-For bounded retries, choose `response: retry`, set the existing `retry` record
-with total `max_attempts`, and declare `budget_ms`, `effect_classes` and resolving
-`evidence_refs`. Retry after an absent effect can use `disallow`; applied/partial
-effects need a supported explicit posture. Backend idempotency alone cannot
-override a one-invocation policy. A narrower scope replaces the whole policy,
-so restate every required choice rather than expecting field inheritance.
+## Bounded retries
 
-Import expansion binds module defaults and references to the imported
-definition. Explicit node/application policies can override template policies;
-an unrelated caller default cannot. Plan inspection shows the chosen policy,
-governing scope, version/revision and materialized evidence requirements.
-Nested imports preserve those policies through exported/private declaration
-renames and rewrite node binding keys together with their policy pointers.
-All three native phase plans and HTTP plan reconstruction preserve them, and
-policy-only edits change their digests. Recovery must use the admitted plan,
-not recompute policy from an edited source document.
+1. Set `response: retry`.
+2. Set the total `max_attempts` in the `retry` record.
+3. Declare `budget_ms`, `effect_classes` and `evidence_refs` that resolve.
 
-`resume`, fresh-trial selection and reset/compensate postures are preserved as
-requests but rejected by the current native carrier until their owning
-continuation/allocation/cleanup authority can be established. A fresh-trial
-limit is distinct from operation attempts. The feature adds neither an
-automatic recovery engine nor an experiment requirement for ordinary scenarios.
+A retry after an absent effect can use `disallow`.
+Applied or partial effects need an explicit choice that the provider supports.
+An idempotent backend cannot override a policy of one invocation.
+A narrower scope replaces the whole policy, and no field is inherited.
+Thus, state each choice again.
 
-Providers using the optional
-[backend operation protocol](backend-operation-supervision.md) can use
-`admission.BackendAdmissionContext` after resolving the native command
-artifact. It verifies the exact native commitment and declared policy support
-before requiring current contextual willingness. It performs no effect call or
-authorization. Keep the existing authorization and terminal-result gates.
+## Imports and plans
 
-Schema consumers should update the affected draft SDL, native plan, backend
-manifest, operation capability and embedding schemas together. Fields remain
-closed and optional, and omission preserves existing wire payloads. The
-published schemas and per-contract publication ledger include the extension
-and portable semantic-invariant annotations; JSON Schema shape validation alone
-does not execute those semantic obligations.
+Import expansion binds the module defaults and references to the imported definition.
+An explicit node or application policy can override a template policy.
+An unrelated default of the caller cannot.
+The plan shows the policy, its scope, its version and the evidence that it needs.
+Nested imports keep these policies when a declaration gets a new name.
+Node binding keys change together with their policy pointers.
+
+All three native phase plans keep the policies. The HTTP plan does too.
+An edit to a policy changes the plan digests.
+Recovery must use the admitted plan. It must not read a policy again from edited source.
+
+## Unsupported responses
+
+A document can request `resume`, a fresh trial, `reset` or `compensate`.
+The native carrier keeps these requests and refuses to run them.
+Each one needs an owner for continuation, allocation or cleanup.
+A limit on fresh trials is different from a limit on attempts.
+This section adds no automatic recovery.
+An ordinary scenario needs no experiment.
+
+## Providers and schema readers
+
+A provider can use the [backend operation protocol](backend-operation-supervision.md).
+Resolve the native command artifact first.
+Then use `admission.BackendAdmissionContext`.
+
+It checks the exact native commitment and the declared policy support.
+It asks for the current willingness of the provider only after that.
+It calls no effect and gives no authorization.
+Keep the existing authorization and terminal-result gates.
+
+If you read the schemas, update these together:
+
+- the draft SDL
+- the native plan
+- the backend manifest
+- the operation capability
+- the embedding schemas
+
+The fields stay closed and optional. An omitted field keeps the existing wire payload.
+The published schemas and publication records include the extension and its semantic annotations.
+JSON Schema checks the shape only. It does not check those semantic rules.

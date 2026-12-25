@@ -175,9 +175,10 @@ probe set.
 
 SEM-225 is realized as run-level augmentation disclosure on
 `experiment-run-v1`. Each `augmentation_disclosures` entry records the
-augmentation purpose, realization layer, additive classifications, processor or
-backend authority, first-class carrier refs, disclosure policy, markings,
-observer/comparability effects, and evidence-record refs. The run validator
+augmentation purpose, the realization layer, the additive classifications and
+the processor or backend authority. It also records the first-class carrier
+refs, the disclosure policy and the markings. The last items are the
+observer/comparability effects and the evidence-record refs. The run validator
 keeps augmentation evidence refs tied to `traceability.evidence_record_refs` so
 augmentation claims do not float free of captured evidence.
 

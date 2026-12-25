@@ -7,32 +7,31 @@ this note is the working summary.
 
 ## What an objective is
 
-A declarative *objective* binds, in one place:
+A declarative *objective* binds these items in one place:
 
-- an organizational **owner** and/or an **assigned participant**, using `owner`
-  (entity) and `assigned_participant` (agent). These are independent relations,
-  not realized actor attribution or beneficiary identity. Every `actions` entry
-  must name a declared action contract; when assigned, it must also be available
-  to that participant;
-- zero or more **targets**, resolved through the objective-subject purpose of
-  the named-reference index (bare or section-qualified): participants,
-  organizations, resources, relationships, propositions, and assertions;
-- a **success** interpretation — `mode` (`all_of` / `any_of` / `at_least`) over
-  referenced invariant or postcondition assertions. Assertions use typed,
-  backend-neutral propositions; executable `conditions` only bind probes. The
-  OCR scoring surfaces `metrics`, `evaluations`, `tlos`, and `goals` were
-  removed by
-  [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md);
-- an optional **window** that constrains when the objective matters (the
-  story/script/event/workflow/workflow-step reachability and consistency rules
-  live with the window helper — see
-  {download}`specs/formal/objectives/window-consistency.md <../../../specs/formal/objectives/window-consistency.md>`);
-- a `depends_on` **ordering** relation onto other objectives, which must be
-  acyclic.
+- An **owner** (entity), an **assigned participant** (agent), or both. The
+  fields are `owner` and `assigned_participant`. The two relations are
+  independent. They do not record who acted or who benefits.
+- Its **actions**. Each `actions` entry must name a declared action contract.
+  If a participant is assigned, that participant must also have the action.
+- Zero or more **targets**. A target name can be bare or can include its
+  section. It can name a participant, an organization, a resource, a
+  relationship, a proposition or an assertion.
+- A **success** rule. Its `mode` is `all_of`, `any_of` or `at_least`. It names
+  invariant or postcondition assertions, which use typed propositions that do
+  not depend on a backend.
+- An optional **window**, which limits when the objective matters. See
+  {download}`specs/formal/objectives/window-consistency.md <../../../specs/formal/objectives/window-consistency.md>`
+  for the rules on stories, scripts, events and workflows.
+- A `depends_on` **order** relation to other objectives. It must have no cycle.
 
-Objective semantics are declarative SDL meaning. They do not choose participant
-implementations, backend probes, evaluator queries, execution adapters, prompts,
-credentials, polling loops, or live control-plane behavior.
+Executable `conditions` only bind probes.
+[ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)
+removed the OCR scoring sections `metrics`, `evaluations`, `tlos` and `goals`.
+
+An objective states SDL meaning only. It does not select a participant
+implementation, a backend probe, an evaluator query or an execution adapter.
+It does not set prompts, credentials, polling loops or live control behavior.
 
 ## Owners of the rules
 
@@ -92,14 +91,18 @@ authoring rules.
 
 ## Anti-patterns
 
-- a second objective schema beside `implementations/go/internal/sdl/authoring`, or a second reference
-  resolver beside `sdl.Validate`'s named-reference index / the compiler's
-  canonical address helpers;
-- duplicating the window, dependency, or reference-resolution rules in compiler,
-  planner, or tests;
-- mixing objective actor binding with participant episode lifecycle or apparatus
-  realization, or treating objective targets as backend execution targets;
-- encoding evaluator query language, probe commands, credentials, or polling
-  behavior in objective `success`;
-- editing generated schemas under `contracts/schemas/` directly;
-- a `SEM-207`-specific exception, logging, persistence, or audit stack.
+Do not do these things:
+
+- Do not add a second objective schema. The owner is
+  `implementations/go/internal/sdl/authoring`.
+- Do not add a second reference resolver. Use the name index of `sdl.Validate`
+  and the address helpers of the compiler.
+- Do not copy the window, dependency or reference rules into the compiler, the
+  planner or a test.
+- Do not mix the actors of an objective with the participant episode lifecycle
+  or the apparatus.
+- Do not use an objective target as a backend execution target.
+- Do not put a query language, a probe command, a credential or a polling rule
+  in `success`.
+- Do not edit the generated schemas in `contracts/schemas/` directly.
+- Do not add an exception, logging, storage or audit stack for `SEM-207` only.

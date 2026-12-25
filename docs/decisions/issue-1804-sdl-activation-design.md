@@ -110,6 +110,28 @@ A description promotion returns new constraints and leaves its inputs unchanged.
 These operations grant no execution authority.
 `contract/runtime.CheckSnapshotResults` keeps the replay of outcome history.
 
+### Completed public operations
+
+These public Go operations replace Python operations that had no Go equivalent.
+
+| Requirement | Operation | Test |
+| --- | --- | --- |
+| DSL-125 | `sdl.ControlContextOwner` | `sdl/control_context_test.go` |
+| DSL-125, ACT-620 | `processor.AuthoredExposureResolver`, `processor.DeliverParticipantDecisionSurfaceV2` | `processor/participant_authored_exposure_test.go` |
+| ACT-620 | `processor.ResolveParticipantDecisionAnchor` | `processor/participant_event_reference_test.go` |
+| Language | `sdl.AuthoringSpecificity`, `sdl.Migrate`, `sdl.Transform`, `sdl.LegacyClassificationDigest` | `sdl/specificity_test.go`, `sdl/transformation_test.go` |
+| SCE-002 | `admission.ReconcileReplacementTrials` | `contract/admission/trial_replacement_accounting_test.go` |
+
+A v2 decision surface now refuses an authored asset without its disclosure record.
+It also refuses a withheld asset.
+The delivery operation resolves the records again with current authority.
+
+The digest of a history event now includes the default fields, as in Python.
+A runtime that computed this digest from the raw row must use `ResolveParticipantDecisionAnchor`.
+
+The MCP and command adapters replay recorded Python results from their own test data.
+The recorded set is a small part of the golden corpus, and it covers each MCP tool.
+
 ## Comparison boundary
 
 The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
@@ -389,12 +411,14 @@ These records bind the reviewed interface of each changed package.
 
 <!-- go-api implementations/go/internal/base/value 6bd0b44effb8e454d34053b85412eb0a8eed58085754da3a8937f815670d43c9 -->
 
-<!-- go-api implementations/go/internal/app/pipeline 26560e0f4d9b4b6972d6a8608c19803ac5fe32d60168a224aa67d4ee21a94473 -->
-
-<!-- go-api implementations/go/internal/sdl/authoring 3679ab3f957c3131471233d24cb236322838300aedff48af361e29748c5c539e -->
-
-<!-- go-api implementations/go/sdl e91e7d602be1f8a2490bd558c16ef69acd25363f1f1f389a0821374f4266340c -->
-
-<!-- go-api implementations/go/internal/sdl/language 3f14bcfb949e143f228c87ff85d29cad587f9914d61a0a3f83cace1dd2423483 -->
-
 <!-- go-api implementations/go/contract/admission 1e894d9edceb0824c3d7ce0caa55aa51c48e2d33fe7549e9eab9ab79e8108912 -->
+
+<!-- go-api implementations/go/internal/sdl/authoring 4a5e14335641c2f1da34d274f2a5a04eac85cedb0789d2ef1c7588dc6f0071cd -->
+
+<!-- go-api implementations/go/sdl ee7c01f383fde8377f5795272c4368141a589a79600ed26cb5a8dcc2f2c73c67 -->
+
+<!-- go-api implementations/go/processor a76905596badff65961312a1d887832efad76add1ef55a46aa4faf318769b5a2 -->
+
+<!-- go-api implementations/go/internal/sdl/language 0b7adf1c191006f9b36062bee7863663792c78c06c03e7abe19b119d6652f6d7 -->
+
+<!-- go-api implementations/go/internal/app/pipeline 4c06663995db8e792d32870dfe3b9e5bee38ad240e94612bb9535761915ed550 -->

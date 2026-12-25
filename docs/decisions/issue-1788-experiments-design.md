@@ -275,7 +275,7 @@ It uses the same compiler, lineage and selection checks as archive admission.
 `Parser.TransformContext` applies a transformation with caller cancellation. `Parser.Transform` uses a background context.
 
 <!-- go-api implementations/go/contract/admission 2cf3c032f334c04a50da0147d8bcc2b92c3ba1ead3f7f5fe5bf11bfbbb297d53 -->
-<!-- go-api implementations/go/internal/sdl/authoring 3679ab3f957c3131471233d24cb236322838300aedff48af361e29748c5c539e -->
+<!-- go-api implementations/go/internal/sdl/authoring 4a5e14335641c2f1da34d274f2a5a04eac85cedb0789d2ef1c7588dc6f0071cd -->
 <!-- go-api implementations/go/sdl ec51c7e22544b4cf42006b37d12dce96f7769b0aca2bd1f939ac56949cd8ca4b -->
 <!-- go-api implementations/go/processor/trial 90225a0239fb33b05268989903025a3d5d80d4871da2de477f14c8df33215207 -->
 <!-- go-api implementations/go/runtime/experiment bde07dbad0faf616add22de2b39186f6cc9a97ac05561067b0bfd30d64a54a5c -->

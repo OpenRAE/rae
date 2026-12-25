@@ -32,9 +32,9 @@ See the [current contract](../../specs/sdl/participant-identity.md) and
 | `objectives.O.agent: P` | `objectives.O.assigned_participant: P` | Deterministic; no owner is invented. |
 | `objectives.O.entity: E` | `objectives.O.owner: E` | Explicit owner-only decision, or add an explicitly selected `assigned_participant`. Never choose from affiliated participants automatically. |
 
-Actions now always reference declared action contracts. Assigned objectives
-additionally constrain actions to those available to the selected participant.
-Do not create a dummy participant or action declaration merely to pass migration.
+Each action now names a declared action contract. When an objective has an
+assigned participant, that participant must also have each action.
+Do not create a dummy participant or action only to pass migration.
 An invalid legacy label needs an authoring correction and a new source digest.
 
 ## Explicit migration
@@ -81,18 +81,21 @@ The following failures produce no partial output:
 - Unknown or conflicting fields.
 - Unresolved participant relation variables.
 - Dangling references or invalid action constraints.
- Imports and materialized
-artifacts are refused: migrate source modules separately, then explicitly update
-their version/digest bindings. Rebind linked external-concept bindings to the new source/target digest through their existing admission workflow.
-This function does not migrate linked artifacts. Historical compiled snapshots,
-participant episodes, action histories, and stored evidence retain their original
-schema identifiers and coordinates.
 
-The explicit reader supports the pre-1338 authoring lineage without a scheduled end.
-A separately reviewed deprecation notice must establish any removal window. This is
-not a promise that canonical parsing accepts legacy fields. The
-[deprecation record](../../specs/evolution/deprecation-records.yaml) records
-field removal eligibility and source-reader retention.
+The function refuses imports and materialized artifacts.
+Migrate each source module separately. Then update its version and digest bindings.
+
+This function does not migrate linked artifacts.
+Bind each linked external concept to the new source and target digests.
+Use its existing admission workflow for that step.
+Old compiled snapshots, episodes, action histories and stored evidence do not change.
+They keep their schema identifiers and coordinates.
+
+The explicit reader supports the pre-1338 sources and has no planned end date.
+Only a separately reviewed deprecation notice can set a removal window.
+The normal parser does not accept the old fields. The
+[deprecation record](../../specs/evolution/deprecation-records.yaml) states
+when a field can go and how long the reader stays.
 
 ## Author-task walkthrough and checks
 
@@ -101,11 +104,11 @@ No organization or component inventory is required. Declare two keys with `affil
 to retain two identities. Add `role: blue` to override the single-affiliation
 fallback; two affiliations without direct role yield no effective role.
 
-An objective with `owner: team` and valid success assertions is organizational
-intent. Add `assigned_participant: harness` only when that subject is designated
-to pursue it. A global action contract is required even before assignment;
-assignment adds the participant action-subset check. Relationship and autonomous
-evaluation references follow this explicit assignment, not `owner`.
+An objective with `owner: team` and valid success assertions states what the
+organization wants. Add `assigned_participant: harness` only when that subject
+must pursue it. An action contract is necessary before assignment too.
+Assignment adds the check of the participant's own actions. Relationship and
+autonomous evaluation references follow this assignment, not `owner`.
 
 These tests exercise the author tasks and their negative cases:
 

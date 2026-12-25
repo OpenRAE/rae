@@ -31,5 +31,6 @@ Primary-source refresh shows that participant execution is often shaped by expli
 - IMPLEMENTS → CODE `implementations/go/conformance/contract.go`
 - IMPLEMENTS → CODE `implementations/go/contract/admission/control_context.go`
 - TESTS → TEST `implementations/go/contract/admission/control_context_test.go`
+- TESTS → TEST `implementations/go/processor/participant_authored_exposure_test.go`
 - TESTS → TEST `implementations/go/contract/admission/associated_public_test.go`
 - TESTS → TEST `implementations/go/contract/admission/associated_test.go`

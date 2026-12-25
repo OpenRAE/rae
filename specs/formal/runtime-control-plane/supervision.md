@@ -269,10 +269,10 @@ Neither replay nor successful workflow completion establishes a physical outcome
 ## Bounded verification and implementation boundary
 
 `implementations/tooling/go/internal/formalmodel/supervision_model_test.go` is a finite
-abstract oracle. `supervision_test.go` in the same package checks S1–S6 through
-admission refusal, cancellation/completion order, 64 effect-evidence
-combinations, late/stale completion, atomic publication uncertainty, monotonic
-expiry and continuation counterexamples. Evidence booleans are assumptions
+abstract oracle. `supervision_test.go` in the same package checks S1–S6. It
+covers admission refusal, cancellation/completion order, 64 effect-evidence
+combinations and late/stale completion. It also covers atomic publication
+uncertainty, monotonic expiry and continuation counterexamples. Evidence booleans are assumptions
 supplied by the modeled boundary; they do not implement or prove those witnesses.
 
 The model covers one operation and one conflicting-effect scope. It is not a
