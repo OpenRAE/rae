@@ -59,7 +59,7 @@
           "taxonomy_id": "raes-behavioral-relations", "taxonomy_revision": "rev8", "relation_id": "semantic-validity",
           "subject": "An artifact admitted by the valid-sdl-fragment profile", "left_carrier_ref": "scientific-scenario-completeness@rev1:valid-sdl-fragment",
           "quantifier_scope": "single-artifact", "evidence_scope": "structural", "evidence_boundary": "Parser and semantic validator acceptance for the submitted SDL artifact under its declared profile.",
-          "assurance_status": "tested", "evidence_refs": ["implementations/go/internal/sdl/authoring/semantic.go", "implementations/go/internal/sdl/authoring/semantic_corpus_test.go"],
+          "assurance_status": "tested", "evidence_refs": ["implementations/go/internal/sdl/authoring/semantic.go", "implementations/go/internal/sdl/authoring/semantic_api_test.go"],
           "limitations": ["Acceptance applies only to the submitted artifact and the declared SDL profile revision."],
           "explicit_non_claims": ["Semantic validity does not establish backend realization or behavioral equivalence."]
         }

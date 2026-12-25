@@ -195,6 +195,21 @@ Its evidence references name the Python files that produced the evidence for tha
 The published proof and crossing records bind this revision, so this change keeps its bytes.
 The participant crossing profiles in `contracts/profiles/behavioral-relation/` have the same disposition.
 
+### Scientific completeness assessment
+
+The published 2026-07-12 and 2026-10-31 assessments keep their bytes and their Python paths.
+The 2026-12-25 assessment is the governed successor, and the package loader selects it.
+It binds each evidence claim to the Go code and the Go test that establish the claim.
+The delivery statuses and the profile outcomes do not change.
+
+The corpus recorded the 2026-10-31 assessment in its MCP results.
+The comparison first checks the recorded result against that published assessment.
+It then checks the Go result against the successor.
+The two results must agree in all other content.
+
+The taxonomy stays at revision `rev1`, because its concerns and profiles keep their meaning.
+Its evidence references name the current Go sources.
+
 ### Python functions without a Go operation of the same name
 
 | Python function | Disposition |
@@ -480,8 +495,6 @@ These records bind the reviewed interface of each changed package.
 
 <!-- go-api implementations/go/contract/concept 56e094beede49812b188f4ad4534027a0bec98cdb94add4e1b0971310964f2bd -->
 
-<!-- go-api implementations/go/contract/profile 507cdb2ef90aabd02b155ebf6c0a043828c7f2bd92a42dcea852c60ab11142b9 -->
-
 <!-- go-api implementations/tooling/go/internal/formalmodel aced27286a149412088cd1202ecd95c4669dc457ce616804760e2839359a8d0f -->
 
 <!-- go-api implementations/go/internal/base/value 6bd0b44effb8e454d34053b85412eb0a8eed58085754da3a8937f815670d43c9 -->
@@ -499,3 +512,5 @@ These records bind the reviewed interface of each changed package.
 <!-- go-api implementations/go/sdl 363187cf0a2256eedf8ec08fbbea764752ba12abed9f711e87592bcc30c0f714 -->
 
 <!-- go-api implementations/tooling/go/governance 688e102bcb331ef4d825c2406fad11080020aee72d209314399343e7d3801448 -->
+
+<!-- go-api implementations/go/contract/profile e8e0bbcac1b3ede891bcc44ee5d137480d93288150edaf361bed298404217444 -->

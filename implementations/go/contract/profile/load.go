@@ -13,6 +13,7 @@ import (
 const (
 	contractBackendProfile  = "backend-profile-v1"
 	contractRelationProfile = "behavioral-relation-profile-v1"
+	contractAssessment      = "scientific-completeness-assessment-v1"
 	relationDir             = "profiles/behavioral-relation/"
 	comparisonDir           = "profiles/semantic-comparison/"
 	completenessDir         = "profiles/scientific-completeness/"
@@ -46,8 +47,9 @@ func packagedFiles() []packaged.File {
 		{ContractID: "participant-information-reconstruction-profile-v1", Path: "profiles/participant-information-reconstruction/occurrence-prefix-evidence-v1.json"},
 		{ContractID: "random-stream-profile-v1", Path: "profiles/random-stream/blake3-xof-participant-v1.json"},
 		{ContractID: "random-stream-profile-v1", Path: "profiles/random-stream/blake3-xof-v1.json"},
-		{ContractID: "scientific-completeness-assessment-v1", Path: completenessDir + "delivery-assessment-2026-07-12.json"},
-		{ContractID: "scientific-completeness-assessment-v1", Path: completenessDir + "delivery-assessment-2026-10-31.json"},
+		{ContractID: contractAssessment, Path: completenessDir + "delivery-assessment-2026-07-12.json"},
+		{ContractID: contractAssessment, Path: completenessDir + "delivery-assessment-2026-10-31.json"},
+		{ContractID: contractAssessment, Path: completenessDir + "delivery-assessment-2026-12-25.json"},
 		{ContractID: "scientific-completeness-taxonomy-v1", Path: pathTaxonomy},
 		{Path: comparisonDir + "reference-v1.json"},
 		{Path: comparisonDir + "reference-v2.json"},

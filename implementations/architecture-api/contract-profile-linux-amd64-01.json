@@ -4,7 +4,7 @@
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.CoordinateCollision github.com/OpenRAE/rae/implementations/go/contract/profile.DomainResolutionOutcome = \"coordinate-collision\"",
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.CrossingKind untyped string = \"participant-crossing-dpbb/v1\"",
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.CrossingMultiKind untyped string = \"participant-crossing-multi-dpbb/v1\"",
-  "const github.com/OpenRAE/rae/implementations/go/contract/profile.CurrentAssessmentRevision untyped string = \"2026-10-31\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/profile.CurrentAssessmentRevision untyped string = \"2026-12-25\"",
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.DefinitionUnavailable github.com/OpenRAE/rae/implementations/go/contract/profile.DomainResolutionOutcome = \"definition-unavailable\"",
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.DigestMismatch github.com/OpenRAE/rae/implementations/go/contract/profile.DomainResolutionOutcome = \"digest-mismatch\"",
   "const github.com/OpenRAE/rae/implementations/go/contract/profile.Execution github.com/OpenRAE/rae/implementations/go/contract/profile.DomainOperation = \"execution\"",

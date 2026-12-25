@@ -929,7 +929,7 @@
           "implementations/architecture-api/shared/5662807ee7804f0b8452bbb1d9ad62a885b094a72a7674f33997cb7f481009cd.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/efde7cead7bcd6a777a64952e498162e78500dc118cb67f86b635ced10d1701f.json",
+          "implementations/architecture-api/shared/4f1a4b6fa04d262f8b84272477a3ee2c4f7580854db8cee987280ab8a84daf54.json",
           "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
           "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
@@ -3499,7 +3499,7 @@
           "runtime"
         ],
         "declarations": "implementations/architecture-api/planned/rae/contract/profile.go.txt",
-        "declarations_sha256": "6993b89491623937480d9dc20e5aec8ca9078fce02256e4b5e447241fa0a61ce"
+        "declarations_sha256": "e1adb8c7f6ea01a882be92b554f4ff56f8fb912619c711c09dd5caa51e0debdf"
       },
       {
         "owner": "rae",

@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/OpenRAE/rae/implementations/go/base/digest"
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
 	"github.com/OpenRAE/rae/implementations/go/contract/concept"
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
@@ -57,8 +58,8 @@ func faultCode(err error) (fault.Category, string) {
 func TestLoadReadsEveryPackagedProfile(t *testing.T) {
 	p := mustLoad(t)
 	documents := p.Documents()
-	if len(documents) != 26 {
-		t.Fatalf("len(Documents()) = %d, want the 26 schema-bound profiles", len(documents))
+	if len(documents) != 27 {
+		t.Fatalf("len(Documents()) = %d, want the 27 schema-bound profiles", len(documents))
 	}
 	for i, document := range documents {
 		if document.ContractID == "" || len(document.JSON) == 0 || i > 0 && documents[i-1].Path >= document.Path {
@@ -157,6 +158,25 @@ func TestLoadRefusesDamagedProfiles(t *testing.T) {
 }
 
 func replace(text, old, replacement string) string { return strings.Replace(text, old, replacement, 1) }
+
+// A published assessment is a dated record. New evidence needs a new revision.
+func TestPublishedAssessmentsKeepTheirBytes(t *testing.T) {
+	documents := map[string][]byte{}
+	for _, document := range mustLoad(t).Documents() {
+		documents[document.Path] = document.JSON
+	}
+	for revision, want := range map[string]string{
+		"2026-07-12": "sha256:cf059e8d77f6ed1d1e702c30e90d113abedef5e7454670afae1483e58d026521",
+		"2026-10-31": "sha256:26d183dd4a69b5e8add93b1531961e7b572afd0bff536527d3c5c25e1e5154ed",
+	} {
+		if got := digest.SHA256(documents[completenessDir+"delivery-assessment-"+revision+".json"]); got != want {
+			t.Errorf("assessment %s has digest %s, want %s", revision, got, want)
+		}
+	}
+	if CurrentAssessmentRevision != "2026-12-25" {
+		t.Errorf("current assessment = %s, want 2026-12-25", CurrentAssessmentRevision)
+	}
+}
 
 func TestComparisonProfilesMatchTheReferenceDigests(t *testing.T) {
 	p := mustLoad(t)

@@ -8,29 +8,29 @@
     {
       "concern_id": "source-profile-validity", "status": "implemented", "limitation": "Admission proves the governed source profile, not scientific adequacy.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/source/source.go", "claim": "Safe YAML ingress and source-profile enforcement."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/source/boundaries_test.go", "claim": "Source-profile and parser rejection coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/_yaml_loader.py", "claim": "Safe YAML ingress and source-profile enforcement."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_parser.py", "claim": "Source-profile and parser rejection coverage."}
       ]
     },
     {
       "concern_id": "closed-structural-model", "status": "implemented", "limitation": "Closed structure permits a name-only fragment and is not a completeness claim.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/models.go", "claim": "Closed Scenario model."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/authoring/semantic_corpus_test.go", "claim": "Closed-model validation coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/scenario.py", "claim": "Closed Scenario model."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_models.py", "claim": "Closed-model validation coverage."}
       ]
     },
     {
       "concern_id": "semantic-reference-integrity", "status": "implemented", "limitation": "Semantic admission covers declared SDL references, not backend realization.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic.go", "claim": "Collect-all semantic validation."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/authoring/semantic_corpus_test.go", "claim": "Cross-section semantic validation coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/validator/_core.py", "claim": "Collect-all semantic validation."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_validator.py", "claim": "Cross-section semantic validation coverage."}
       ]
     },
     {
       "concern_id": "topology-and-resource-intent", "status": "implemented", "limitation": "The SDL expresses intent; realizability remains apparatus and backend relative.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/models.go", "claim": "Typed scenario topology and resource surfaces."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/authoring/semantic_corpus_test.go", "claim": "Real-world scenario authoring coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/scenario.py", "claim": "Typed scenario topology and resource surfaces."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_realworld.py", "claim": "Real-world scenario authoring coverage."}
       ]
     },
     {
@@ -39,13 +39,13 @@
     },
     {
       "concern_id": "scoped-specificity-open-world-intent", "status": "partial", "limitation": "Realization envelopes and explicitness semantics exist, but scenario-scoped default and most-specific override authority remain open.", "issue_refs": ["#539"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_explicitness.go", "claim": "Current explicitness analysis."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes/explicitness.py", "claim": "Current explicitness analysis."}]
     },
     {
       "concern_id": "parameter-typing", "status": "implemented", "limitation": "SDL variables instantiate scenario values; they do not define an experimental factor design.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/instantiate.go", "claim": "Typed variable binding and instantiation."},
-        {"kind": "test", "path": "implementations/go/contract/admission/source_provenance_test.go", "claim": "Instantiation and closed-phase coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/instantiate.py", "claim": "Typed variable binding and instantiation."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_phase_contracts.py", "claim": "Instantiation and closed-phase coverage."}
       ]
     },
     {
@@ -77,34 +77,34 @@
     {
       "concern_id": "propositions", "status": "implemented", "limitation": "The model defines claims and truth domains; it does not guarantee a backend can decide them.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/contract/admission/sdl_propositions.go", "claim": "Typed proposition model."},
-        {"kind": "test", "path": "implementations/go/contract/admission/sdl_models_test.go", "claim": "Predicate, subject, and truth-composition coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes_contracts/propositions.py", "claim": "Typed proposition model."},
+        {"kind": "test", "path": "implementations/python/tests/test_proposition_semantics.py", "claim": "Predicate, subject, and truth-composition coverage."}
       ]
     },
     {
       "concern_id": "assertions", "status": "implemented", "limitation": "Assertion composition is not evaluator lifecycle success or graded scoring.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/contract/admission/sdl_propositions.go", "claim": "Role-constrained assertion model."},
-        {"kind": "test", "path": "implementations/go/contract/admission/fixtures_test.go", "claim": "Assertion truth-result integrity coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes_contracts/propositions.py", "claim": "Role-constrained assertion model."},
+        {"kind": "test", "path": "implementations/python/tests/test_truth_result_contracts.py", "claim": "Assertion truth-result integrity coverage."}
       ]
     },
     {
       "concern_id": "condition-probe-binding", "status": "implemented", "limitation": "Conditions are probe realizations and cannot substitute command success for truth.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_propositions.go", "claim": "Explicit condition-to-proposition binding."},
-        {"kind": "test", "path": "implementations/go/processor/planning/capability_refusals_test.go", "claim": "Backend binding capability and rejection coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/conditions.py", "claim": "Explicit condition-to-proposition binding."},
+        {"kind": "test", "path": "implementations/python/tests/test_proposition_capabilities.py", "claim": "Backend binding capability and rejection coverage."}
       ]
     },
     {
       "concern_id": "workflow-compensation", "status": "implemented", "limitation": "Compensation is bounded workflow behavior, not universal resource rollback.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_workflows.go", "claim": "Workflow compensation surface."},
-        {"kind": "test", "path": "implementations/go/internal/contract/runtimestate/vectors_test.go", "claim": "Workflow semantic invariants."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/orchestration/__init__.py", "claim": "Workflow compensation surface."},
+        {"kind": "test", "path": "implementations/python/tests/test_fm2_semantics.py", "claim": "Workflow semantic invariants."}
       ]
     },
     {
       "concern_id": "backend-teardown-reconciliation", "status": "partial", "limitation": "RAES reconciles operations whose effects are unknown, but native teardown belongs to backend distributions (ADR-115). Portable authored cleanup and cross-backend reconciliation guarantees are incomplete.", "issue_refs": ["#658", "#967"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/contract/runtime/recovery.go", "claim": "Closed classification of a read-only recovery observation for an operation."}, {"kind": "test", "path": "implementations/go/contract/runtime/recovery_test.go", "claim": "Recovery classification and snapshot rule coverage."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes_runtime/control_plane_recovery.py", "claim": "Runtime-owned startup reconciliation and linked administrative resolution of indeterminate operations."}, {"kind": "test", "path": "implementations/python/tests/test_issue_1179_startup_reconciliation.py", "claim": "Startup reconciliation and indeterminate-resolution regressions."}]
     },
     {
       "concern_id": "manual-rollback", "status": "missing", "limitation": "No general authored manual or advanced rollback contract exists.", "issue_refs": ["#658"], "evidence": []
@@ -119,11 +119,11 @@
     },
     {
       "concern_id": "temporal-ordering-causality", "status": "partial", "limitation": "Workflow and participant records preserve bounded order, but general causal and partial-order SDL semantics remain open.", "issue_refs": ["#285", "#288"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/internal/contract/runtimestate/concurrency.go", "claim": "Participant concurrency and order invariants."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes_contracts/participant_concurrency.py", "claim": "Participant concurrency and order invariants."}]
     },
     {
       "concern_id": "deadlines-and-windows", "status": "partial", "limitation": "Objective windows exist, but a complete time-domain-bound deadline surface is not published.", "issue_refs": ["#285", "#288"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/processor/objectives.go", "claim": "Current objective-window analysis."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes/semantics/objectives.py", "claim": "Current objective-window analysis."}]
     },
     {
       "concern_id": "pacing-and-synchronization", "status": "partial", "limitation": "Participant time-management records exist; general advancement and synchronization semantics remain open.", "issue_refs": ["#284", "#287", "#290"],
@@ -132,22 +132,22 @@
     {
       "concern_id": "participant-declaration", "status": "implemented", "limitation": "Participant declaration does not prove that an implementation respects every authority or observation boundary.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_agents.go", "claim": "Participant identity, scope, and boundary references."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/authoring/semantic_corpus_test.go", "claim": "Participant semantic validation coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/agents.py", "claim": "Participant identity, scope, and boundary references."},
+        {"kind": "test", "path": "implementations/python/tests/test_sem_208_participant_behavior.py", "claim": "Participant semantic validation coverage."}
       ]
     },
     {
       "concern_id": "participant-action-observation", "status": "partial", "limitation": "Action contracts, observation boundaries, and reference-runtime participant information-flow admission exist with bounded falsification evidence; native-backend realization and universal noninterference remain unestablished.", "issue_refs": ["#747", "#800"],
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_participant_behavior.go", "claim": "Current action-contract and observation-boundary models."},
-        {"kind": "implementation", "path": "implementations/go/contract/admission/crossing_stages.go", "claim": "Admission of crossing occurrence records in their declared stage order."},
-        {"kind": "conformance", "path": "implementations/go/conformance/live_types.go", "claim": "Closed report binding for finite participant-policy cases, with observation and execution assumptions."},
-        {"kind": "test", "path": "implementations/go/contract/admission/opacity_evidence_reference_test.go", "claim": "Bounded opacity evidence admission and refusal cases."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/participant_behavior/__init__.py", "claim": "Current action-contract and observation-boundary models."},
+        {"kind": "implementation", "path": "implementations/python/packages/raes_runtime/participant_crossing_policy.py", "claim": "Deny-first crossing gates for authority, admission, visibility, marking, declassification, transformation, and backend support."},
+        {"kind": "conformance", "path": "implementations/python/packages/raes_conformance/conformance/participant_policy_probes.py", "claim": "Finite participant-policy probes that record a declared capability no harness executed as unsupported rather than passing."},
+        {"kind": "test", "path": "implementations/python/tests/test_asr_535_participant_flow_assurance.py", "claim": "Bounded denial, withholding, redaction, governed declassification, transformation, stale-policy, cross-participant-leakage, inject-delivery, weakening, unsupported-capability, and overclaim cases."}
       ]
     },
     {
       "concern_id": "participant-episode-reset", "status": "partial", "limitation": "Runtime episode lifecycle is implemented, while complete authored episode/reset semantics and conformance remain open.", "issue_refs": ["#305", "#307", "#311", "#314"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/internal/contract/runtimestate/episode.go", "claim": "Runtime episode lifecycle invariants."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes_contracts/participant_episode.py", "claim": "Runtime episode lifecycle invariants."}]
     },
     {
       "concern_id": "participant-budgets", "status": "missing", "limitation": "Portable authored budget, exhaustion, and usage-accounting contracts are not complete.", "issue_refs": ["#306", "#308", "#312", "#313"], "evidence": []
@@ -177,7 +177,7 @@
     },
     {
       "concern_id": "credential-intent", "status": "partial", "limitation": "Account and runtime-value posture exists, but authored credential-bearing setup remains unresolved.", "issue_refs": ["#673", "#708"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_accounts.go", "claim": "Current account and credential-posture authoring."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes/accounts.py", "claim": "Current account and credential-posture authoring."}]
     },
     {
       "concern_id": "credential-materialization", "status": "missing", "limitation": "No complete portable binding materializes authored credential-bearing accounts while preserving secret boundaries.", "issue_refs": ["#708"], "evidence": []
@@ -196,8 +196,8 @@
     {
       "concern_id": "vulnerability-inventory", "status": "implemented", "limitation": "A declared vulnerability is not proof of reachability, exploitability, or observation.",
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/models.go", "claim": "Typed vulnerability inventory."},
-        {"kind": "test", "path": "implementations/go/internal/sdl/authoring/semantic_corpus_test.go", "claim": "Vulnerability model validation coverage."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/vulnerabilities.py", "claim": "Typed vulnerability inventory."},
+        {"kind": "test", "path": "implementations/python/tests/test_sdl_models.py", "claim": "Vulnerability model validation coverage."}
       ]
     },
     {
@@ -206,13 +206,13 @@
     },
     {
       "concern_id": "flexible-step-tooling", "status": "partial", "limitation": "Scripts and workflows exist, but portable tool selection and affordance binding remain incomplete.", "issue_refs": ["#653"],
-      "evidence": [{"kind": "implementation", "path": "implementations/go/internal/sdl/authoring/semantic_workflows.go", "claim": "Current script and workflow step surfaces."}]
+      "evidence": [{"kind": "implementation", "path": "implementations/python/packages/raes/orchestration/__init__.py", "claim": "Current script and workflow step surfaces."}]
     },
     {
       "concern_id": "portable-behavior-contracts", "status": "partial", "limitation": "Behavior specifications and action contracts exist, but portable participant affordance and realization coverage is incomplete.", "issue_refs": ["#653", "#800"],
       "evidence": [
-        {"kind": "implementation", "path": "implementations/go/contract/admission/sdl_propositions.go", "claim": "Current behavior specification surface."},
-        {"kind": "test", "path": "implementations/go/contract/admission/opacity_evidence_reference_test.go", "claim": "Finite adversarial cases showing a declared participant-policy capability does not by itself establish portable realization."}
+        {"kind": "implementation", "path": "implementations/python/packages/raes/participant_behavior_specification.py", "claim": "Current behavior specification surface."},
+        {"kind": "test", "path": "implementations/python/tests/test_asr_535_participant_flow_assurance.py", "claim": "Finite adversarial cases showing a declared participant-policy capability does not by itself establish portable realization."}
       ]
     },
     {
@@ -220,13 +220,13 @@
       "evidence": [
         {"kind": "normative-spec", "path": "specs/formal/behavioral-relations/README.md", "claim": "Normative relation definitions, dimensions, claim surfaces, assurance states, and counterexamples."},
         {"kind": "published-schema", "path": "contracts/schemas/concept-authority/behavioral-relations-v1.json", "contract_id": "behavioral-relations-v1", "claim": "Published closed contract for the revisioned taxonomy."},
-        {"kind": "implementation", "path": "implementations/tooling/go/governance/behavioral_claims.go", "claim": "Semantic claim-binding and overclaim gate."},
-        {"kind": "conformance", "path": "implementations/go/conformance/report.go", "claim": "Backend conformance reports disclose bounded-probe relation, projection, case boundary, and nonclaims."},
-        {"kind": "test", "path": "implementations/tooling/go/governance/behavioral_claims_reference_test.go", "claim": "Catalog, binding, counterexample, and property-based relation tests."},
-        {"kind": "conformance", "path": "implementations/go/conformance/live_report.go", "claim": "Cross-field report validation binding relation, quantifier, evidence scope, claimed case set, and execution basis before serialization or persistence."},
+        {"kind": "implementation", "path": "tools/check_behavioral_relation_claims.py", "claim": "Semantic claim-binding and overclaim gate."},
+        {"kind": "conformance", "path": "implementations/python/packages/raes_conformance/conformance/__init__.py", "claim": "Backend conformance reports disclose bounded-probe relation, projection, case boundary, and nonclaims."},
+        {"kind": "test", "path": "implementations/python/tests/test_behavioral_relations.py", "claim": "Catalog, binding, counterexample, and property-based relation tests."},
+        {"kind": "conformance", "path": "implementations/python/packages/raes_conformance/conformance/report.py", "claim": "Cross-field report validation binding relation, quantifier, evidence scope, claimed case set, and execution basis before serialization or persistence."},
         {"kind": "documentation", "path": "docs/research/behavioral-relations/conflation-audit-2026-07-13.md", "claim": "Claim-surface conflation audit and remediation record."},
         {"kind": "normative-spec", "path": "specs/formal/participant-semantics/participant-crossing-machine-check.md", "claim": "Finite divergence-preserving branching-bisimulation check boundary, subject identity, and nonclaims for participant-crossing-dpbb-finite-v1@rev2."},
-        {"kind": "test", "path": "implementations/tooling/go/cmd/prooftool/mcrl2_test.go", "claim": "Complete-carrier, negative-control, and source-drift refusals for the finite model check built from the current sources."}
+        {"kind": "test", "path": "implementations/python/tests/test_issue_974_machine_check.py", "claim": "Complete-carrier, negative-control, and source-drift refusals for the finite model check built from the current sources."}
       ]
     },
     {

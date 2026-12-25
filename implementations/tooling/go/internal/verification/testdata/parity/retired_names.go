@@ -5,10 +5,10 @@ import (
 	"os"
 )
 
-// Two MCP results publish repository evidence. The corpus recorded the names of
-// sources and claims that the Go cutover retired.
+// The agent guidance names its sources. The corpus recorded the names of
+// sources that the Go cutover replaced.
 func namesRetiredSources(c Case) bool {
-	return c.Key() == "mcp raes_agent_guidance" || c.Key() == "mcp raes_intended_use_profiles"
+	return c.Key() == "mcp raes_agent_guidance"
 }
 
 func retiredNames() (map[string]string, error) {

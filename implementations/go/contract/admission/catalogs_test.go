@@ -17,8 +17,8 @@ func TestConsumedCatalogsPassTheProductionChecks(t *testing.T) {
 		t.Fatal(err)
 	}
 	documents := e.documents
-	if len(documents) != 42 {
-		t.Fatalf("len(documents) = %d, want the 42 schema-bound packaged documents", len(documents))
+	if len(documents) != 43 {
+		t.Fatalf("len(documents) = %d, want the 43 schema-bound packaged documents", len(documents))
 	}
 	damaged := append([]concept.Document(nil), documents...)
 	for i, document := range damaged {

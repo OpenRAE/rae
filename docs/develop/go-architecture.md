@@ -451,7 +451,7 @@ flowchart BT
 | --- | --- | --- | --- |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 06661acef68cc0f1ced56f372c0ec81647bb97bf3782dffc11a2a784ce67eb0e -->
+<!-- go-consumer 81305d0fdea9a414a02ff9741f69c246fb0763a659bb4a6161f6a98b81f83ea0 -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -504,7 +504,7 @@ flowchart BT
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `b1dfa25a31930d77c77f1011d5a734d40220515122e9455fb068fc92401eb5a7` |
 <!-- go-component base afbd5ace6a8d82b522022b509c441d052b6e0b12bf39a31e4aeff9d5e969cd5e -->
-<!-- go-component contract 20e9f8c0f3ad593942f46bb8ee18aece45130d449243bad0c60bfe3d07ee5c7e -->
+<!-- go-component contract 35634057e7f36b1367177a343e907180fdf9401650811765dc30ce34d0fd9906 -->
 <!-- go-component sdl 67d3cca272a16b94a79ef893e4b0a22becca0ed29eca43f56df40a05a3099dd3 -->
 <!-- go-component processor e6f38180c09cfbacff62a82c59905895025d7e0d09a1735636eec1a84f3957db -->
 <!-- go-component backend 6c3c526441e03421ac0c79e92527c6e414c16e05c860552ff47fc38121d6b163 -->

@@ -88,7 +88,7 @@ guidance:
       source_refs:
         - specs/sdl/scientific-scenario-completeness.md
         - contracts/profiles/scientific-completeness/scientific-scenario-completeness-rev1.json
-        - contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json
+        - contracts/profiles/scientific-completeness/delivery-assessment-2026-12-25.json
 
   invariants:
     - id: validate-before-return
