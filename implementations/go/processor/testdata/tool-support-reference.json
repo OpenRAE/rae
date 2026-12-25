@@ -1,8 +1,8 @@
 {
   "reference":"implementations/python/tests/test_issue_304_tool_support.py",
   "sources":{
-    "toolkit":{"path":"implementations/python/tests/fixtures/tool-profiles/two-role-toolkit.sdl.yaml"},
-    "imported":{"path":"implementations/python/tests/fixtures/tool-profiles/imports-profile-twice.sdl.yaml"},
+    "toolkit":{"path":"testdata/tool-profiles/two-role-toolkit.sdl.yaml"},
+    "imported":{"path":"testdata/tool-profiles/imports-profile-twice.sdl.yaml"},
     "empty":{"text":"name: no-tools"}
   },
   "backends":{

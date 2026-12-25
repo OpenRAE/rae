@@ -62,7 +62,7 @@ func toolSupportModel(t *testing.T, input toolSupportSource) processor.RuntimeMo
 	var scenario sdl.Scenario
 	var err error
 	if input.Path != "" {
-		scenario, err = sdl.ParseFile(os.DirFS("../../.."), input.Path, sdl.DefaultParseOptions())
+		scenario, err = sdl.ParseFile(os.DirFS("."), input.Path, sdl.DefaultParseOptions())
 	} else {
 		scenario, err = sdl.Parse([]byte(input.Text), sdl.DefaultParseOptions())
 	}
