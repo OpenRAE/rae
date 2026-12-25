@@ -129,9 +129,9 @@ func catalogParityRegressions() []catalogRegression {
 			catalogParityFinding(catalogTestReferences, "reference-domain", "('features', 'dependencies') expects domain 'features', catalog says None"),
 			catalogReferencePathFinding("features.*.dependency_refs[]"),
 		}},
-		{"nonnormative-reference-owner", catalogTestReferences, "[reference rules](#5-cross-section-reference-edge-catalog)", "[implementation](../../implementations/python/packages/raes/scenario.py)", []Finding{
+		{"nonnormative-reference-owner", catalogTestReferences, "[reference rules](#5-cross-section-reference-edge-catalog)", "[implementation](../../implementations/example/scenario.go)", []Finding{
 			catalogParityFinding(catalogTestReferences, "reference-owner", "'nodes.*.features[]' has no normative prose/ADR owner"),
-			catalogParityFinding(catalogTestReferences, "link-target", "internal Markdown target at line 303 does not exist: ../../implementations/python/packages/raes/scenario.py"),
+			catalogParityFinding(catalogTestReferences, "link-target", "internal Markdown target at line 303 does not exist: ../../implementations/example/scenario.go"),
 		}},
 		{"missing-link", catalogTestSections, "[README](README.md)", "[README](missing-authority.md)", []Finding{
 			catalogParityFinding(catalogTestSections, "link-target", "internal Markdown target at line 8 does not exist: missing-authority.md"),

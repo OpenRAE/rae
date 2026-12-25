@@ -16,7 +16,7 @@ func runCommand(args ...string) (int, string, string) {
 	return status, stdout.String(), stderr.String()
 }
 
-func TestBootstrapOutputsUsePythonJSON(t *testing.T) {
+func TestBootstrapOutputsUseSpacedJSON(t *testing.T) {
 	status, stdout, stderr := runCommand("bootstrap", "proof-support", "linux-x86_64")
 	if status != 0 || stdout != "{\"platform_id\": \"linux-x86_64\", \"proof_support\": \"required\"}\n" {
 		t.Errorf("proof-support = %d %q %q", status, stdout, stderr)

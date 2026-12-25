@@ -44,7 +44,7 @@ func TestRetiredSDLRuntimeLaneIsUnknown(t *testing.T) {
 	}
 }
 
-func TestCanonicalGateRequiresNativeGraphSuccess(t *testing.T) {
+func TestCanonicalGateRequiresEachJobSuccess(t *testing.T) {
 	data, err := os.ReadFile("../../../../../.github/workflows/canonical-verification.yml")
 	if err != nil {
 		t.Fatal(err)
@@ -66,20 +66,29 @@ func TestCanonicalGateRequiresNativeGraphSuccess(t *testing.T) {
 		t.Fatal("detached native verification lost the caller's requirement context")
 	}
 	gate := workflow.Jobs["gate"].Steps[0]
-	for _, outcome := range []string{"success", "failure", "cancelled", "skipped"} {
-		cmd := exec.CommandContext(t.Context(), "bash", "-c", gate.Run) // #nosec G204 G702 -- Execute the repository-owned gate in an isolated directory with synthetic results and no credentials.
-		cmd.Dir = t.TempDir()
-		cmd.Env = append(commandEnvironment(), "GITHUB_OUTPUT="+filepath.Join(cmd.Dir, "output"))
-		for key := range gate.Env {
-			if key != "NATIVE_GRAPH_RESULT" {
-				cmd.Env = append(cmd.Env, key+"=success")
-			}
+	if len(gate.Env) == 0 {
+		t.Fatal("the gate reads no job result")
+	}
+	for job := range gate.Env {
+		for _, outcome := range []string{"success", "failure", "cancelled", "skipped"} {
+			t.Run(job+" "+outcome, func(t *testing.T) { checkCanonicalGate(t, gate.Run, gate.Env, job, outcome) })
 		}
-		cmd.Env = append(cmd.Env, "NATIVE_GRAPH_RESULT="+outcome)
-		output, err := cmd.CombinedOutput()
-		if (err == nil) != (outcome == "success") {
-			t.Fatalf("native graph %s: gate error %v, output %s", outcome, err, output)
+	}
+}
+
+func checkCanonicalGate(t *testing.T, script string, results map[string]string, job, outcome string) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), "bash", "-c", script) // #nosec G204 G702 -- Execute the repository-owned gate in an isolated directory with synthetic results and no credentials.
+	cmd.Dir = t.TempDir()
+	cmd.Env = append(commandEnvironment(), "GITHUB_OUTPUT="+filepath.Join(cmd.Dir, "output"))
+	for key := range results {
+		if key != job {
+			cmd.Env = append(cmd.Env, key+"=success")
 		}
+	}
+	cmd.Env = append(cmd.Env, job+"="+outcome)
+	if output, err := cmd.CombinedOutput(); (err == nil) != (outcome == "success") {
+		t.Fatalf("gate error %v, output %s", err, output)
 	}
 }
 

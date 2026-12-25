@@ -1,13 +1,12 @@
 # Go implementation
 
-The Go port develops on `go-cutover`.
-Python remains the released implementation until the hard cutover.
+This module is the SDL implementation.
 The published contracts remain the authority.
 
 ## Public packages
 
 The [consumer API reference](../../docs/decisions/issue-1825-public-go-api.md) lists the supported packages and their future repository owners.
-Public packages include SDL, processor, contracts, portable backend interfaces, and the staged runtime.
+Public packages include SDL, processor, contracts, and portable backend interfaces.
 Packages below `internal` remain private implementation details.
 The [external consumer fixture](testdata/consumer) imports these packages at a pinned module version.
 It uses `GOWORK=off` and read-only module resolution.

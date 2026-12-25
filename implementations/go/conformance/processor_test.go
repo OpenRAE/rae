@@ -61,7 +61,6 @@ func processorReport(t *testing.T, target Processor, features []string, probes [
 	return report, string(encoded)
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_processor_reports_actual_checks_versions_and_bounded_evidence.
 func TestReferenceProcessorPassesWithBoundedEvidence(t *testing.T) {
 	report, _ := processorReport(t, ReferenceProcessor(testVersion), nil, nil)
 	if !report.Passed || report.SubjectKind != subjectProcessor || report.Profile != processorSuite || report.NativeConformance {
@@ -77,7 +76,6 @@ func TestReferenceProcessorPassesWithBoundedEvidence(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_processor_unsupported_request_never_achieves_a_profile.
 func TestUnsupportedProcessorRequestNeverPasses(t *testing.T) {
 	for _, feature := range []string{"runtime-control-plane", "unregistered-feature"} {
 		t.Run(feature, func(t *testing.T) {
@@ -92,7 +90,6 @@ func TestUnsupportedProcessorRequestNeverPasses(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_processor_missing_probes_remain_incomplete.
 func TestMissingProcessorProbesStayIncomplete(t *testing.T) {
 	report, _ := processorReport(t, ReferenceProcessor(testVersion), nil, []Probe{})
 	if report.Passed || !slices.ContainsFunc(report.Diagnostics, func(item diagnostic.Diagnostic) bool { return item.Code == codeProcessorProbesMissing }) {
@@ -100,7 +97,6 @@ func TestMissingProcessorProbesStayIncomplete(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_false_processor_support_and_unrelated_negative_failure_are_not_passes.
 func TestProcessorFailureIsNotAPass(t *testing.T) {
 	broken := stubProcessor{realize: func(context.Context, []byte, binding.BackendManifestV2) (Realization, error) {
 		return Realization{}, errors.New("SECRET-provider-error")
@@ -116,7 +112,6 @@ func TestProcessorFailureIsNotAPass(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_processor_manifest_failure_stays_structured_and_does_not_execute.
 func TestInvalidProcessorManifestDoesNotExecute(t *testing.T) {
 	invalid := stubProcessor{
 		manifest: func() (binding.ProcessorManifestV2, error) { return binding.ProcessorManifestV2{}, nil },
@@ -137,7 +132,6 @@ func TestInvalidProcessorManifestDoesNotExecute(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_default_processor_probe_detects_a_canned_empty_plan.
 func TestEmptyPlanFailsThePlanningProbe(t *testing.T) {
 	empty := stubProcessor{realize: func(ctx context.Context, source []byte, backend binding.BackendManifestV2) (Realization, error) {
 		if string(source) == "name: [\n" {
@@ -151,7 +145,6 @@ func TestEmptyPlanFailsThePlanningProbe(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_processor_keeps_stage_codes_without_private_diagnostic_values.
 func TestStageDiagnosticsKeepCodesWithoutPrivateValues(t *testing.T) {
 	failing := stubProcessor{realize: func(ctx context.Context, source []byte, backend binding.BackendManifestV2) (Realization, error) {
 		result, err := reference(ctx, source, backend)
@@ -190,7 +183,6 @@ func planningRefusal(code string) stubProcessor {
 	}}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_compilation_only_success_is_independent_of_planning_refusal.
 func TestCompilationSuccessIsIndependentOfPlanningRefusal(t *testing.T) {
 	const code = "provisioner.unsupported-node-type"
 	compilation, _ := processorReport(t, planningRefusal(code), []string{featureCompilation}, nil)
@@ -213,7 +205,6 @@ func TestCompilationSuccessIsIndependentOfPlanningRefusal(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_compilation_negative_cannot_borrow_a_planning_refusal.
 func TestCompilationNegativeCannotBorrowAPlanningRefusal(t *testing.T) {
 	const code = "provisioner.unsupported-node-type"
 	probe := Probe{Name: "negative", Source: "name: conformance\n", ExpectedErrorCodes: []string{code}}

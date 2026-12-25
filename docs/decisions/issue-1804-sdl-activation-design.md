@@ -157,6 +157,28 @@ The published schema permits only `then`, `else`, `default` and `next`, and Go w
 Thus the v2 digest of a scenario with a workflow branch is different in Go.
 `sdl/emitted_snapshot_test.go` checks the Go output against the schema.
 
+### Python test files without an earlier record
+
+This table gives the disposition of the other Python test files that no design record cites.
+The paths are below `implementations/tooling/go/`.
+
+| Python subject | Disposition |
+| --- | --- |
+| Privileged workflow exceptions for CodeQL, issue finalization, the queue label and SonarCloud | `governance/tooling_privileged_workflow_test.go` refuses each wider job. |
+| Merge-group credentials and permissions | `governance/tooling_cases_test.go` |
+| Queued pull request, SonarCloud target and mutation promotion steps | `internal/verification/merge_group_steps_test.go` runs the live steps. |
+| Canonical gate results | `internal/verification/entrypoints_test.go` refuses each result other than success for each job. |
+| Scorecard, documentation workflow and Read the Docs publication limits | `internal/verification/publication_authority_test.go` |
+| Secret scanner exceptions | `internal/verification/secret_exceptions_test.go` runs the locked scanner. |
+| Path ownership of GOV-903, SEM-218, SEM-225, SEM-234, SEM-235, API-424 and DSL-120 | `governance/requirement_ownership_policy_test.go` |
+| Release evidence verifier | `internal/release/reference_test.go` replays the recorded results. |
+| Tool archives, solver installation and documentation tools | `archive/archive_test.go` and `devtool/devtool_test.go` |
+| Policy evaluation errors | `governance/repo_rego_test.go` |
+| Corpus storage | `internal/verification/testdata/parity/storage_test.go` |
+| Corpus recorders, corpus refresh and reference recorders | Retired with the Python recorders. The recorded corpus stays. |
+| Python class ancestry, installed wheel, smoke sandbox and pull request body migration | Retired with the Python distribution and its checks. |
+| Design record checks for #794, #811, #812, #813 and #1151 | History. The records stay unchanged. |
+
 ## Comparison boundary
 
 The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
@@ -410,7 +432,7 @@ flowchart TB
 | Build to privileged job | Candidate code can read credentials. The build has no write token. Signing jobs execute no candidate code. | The `tooling-action-permissions` policy check and hosted permission evidence |
 | Git to verifier | A missing object or changed record produces a false claim. Exact blob and replay checks protect provenance. | `TestSDLFixtureRecordRefusals`, `TestRetiredSourceRecordMatchesHistory` |
 | Artifacts to consumer | A foreign subject, license gap or partial output reaches a consumer. Exact inventory and new private output prevent reuse. | `TestLicenseCheckOfShippedModules`, `TestSDLStageInterruptionPermitsRetry`, `TestSDLReleaseInventory` |
-| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestCanonicalGateRequiresNativeGraphSuccess` and live check readback |
+| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestCanonicalGateRequiresEachJobSuccess` and live check readback |
 | Installed server to client | A stale module or unavailable process passes a build. An external consumer checks resolution and real MCP results. | `implementations/tooling/release/sdl/distribution.sh` |
 
 The [release design](issue-1802-go-release-design.md) retains input limits, process deadlines, atomic output and refusal codes.

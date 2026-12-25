@@ -21,7 +21,6 @@ func hasCode(items []diagnostic.Diagnostic, code string) bool {
 
 const minimalProfile = `{"schema_version": "backend-profile/v1", "profile": "minimal", "required_contracts": ["backend-manifest-v2"]}`
 
-// Source: test_issue_222_conformance_reporting.py::test_empty_valid_fixture_directory_is_incomplete.
 func TestEmptyValidFixtureDirectoryIsIncomplete(t *testing.T) {
 	checker, err := testChecker()
 	if err != nil {
@@ -40,7 +39,6 @@ func TestEmptyValidFixtureDirectoryIsIncomplete(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_missing_positive_fixtures_do_not_hide_invalid_fixture_results.
 // The profile omits its schema version, which defaults.
 func TestMissingPositiveFixturesKeepInvalidResults(t *testing.T) {
 	checker, err := testChecker()
@@ -67,7 +65,6 @@ func TestMissingPositiveFixturesKeepInvalidResults(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_reporting.py::test_backend_fixture_report_binds_profile_contracts_and_fixture_provenance.
 func TestFixtureReportBindsProfileContractsAndProvenance(t *testing.T) {
 	checker, err := testChecker()
 	if err != nil {
