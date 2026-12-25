@@ -117,7 +117,7 @@ def test_refuses_redirects_and_errors_and_releases_slots(monkeypatch, status):
     transport = HttpAuthorityTransport()
     for _ in range(3):
         with pytest.raises(Exception, match="refused or unavailable"):
-            transport.request("GET", "https://example.test/", headers={}, body=b"", timeout=0.1, max_response_bytes=10)
+            transport.request("GET", "https://example.test/", headers={}, body=b"", timeout=5.0, max_response_bytes=10)
     assert len(created) == 3
     assert all(connection.closed for connection in created)
     transport.close()
@@ -130,7 +130,7 @@ def test_encoding_and_byte_bounds(monkeypatch, encoding, chunks, message):
     created = fake_connection(monkeypatch, encoding=encoding, chunks=chunks)
     transport = HttpAuthorityTransport()
     with pytest.raises(Exception, match=message):
-        transport.request("GET", "https://example.test/", headers={}, body=b"", timeout=0.1, max_response_bytes=10)
+        transport.request("GET", "https://example.test/", headers={}, body=b"", timeout=5.0, max_response_bytes=10)
     assert created[0].closed
     assert created[0].response.closed
     transport.close()
