@@ -90,20 +90,29 @@ func TestGoInstallerNeverRunsFromACandidate(t *testing.T) {
 		}
 		for _, name := range names {
 			for job, steps := range allWorkflowSteps(t, root, name) {
-				install, candidate := installerOrder(steps)
-				if install < 0 {
-					continue
-				}
-				installs++
-				if candidate >= 0 && candidate < install {
-					t.Errorf("%s: job %s installs Go after the candidate checkout", name, job)
-				}
+				installs += checkCandidateOrder(t, name+": job "+job, steps)
 			}
 		}
 	}
 	if installs == 0 {
 		t.Fatal("no workflow installs Go")
 	}
+}
+
+// checkCandidateOrder checks one job and returns 1 if the job installs Go.
+func checkCandidateOrder(t *testing.T, job string, steps []protectedStep) int {
+	t.Helper()
+	install, candidate := installerOrder(steps)
+	if install < 0 {
+		return 0
+	}
+	if candidate >= 0 && candidate < install {
+		t.Errorf("%s installs Go after the candidate checkout", job)
+	}
+	if script := candidateScript(steps, candidate); script != "" {
+		t.Errorf("%s runs a candidate shell script in step %q", job, script)
+	}
+	return 1
 }
 
 func allWorkflowSteps(t *testing.T, root fs.FS, name string) map[string][]protectedStep {
@@ -125,6 +134,19 @@ func allWorkflowSteps(t *testing.T, root fs.FS, name string) map[string][]protec
 		jobs[job] = definition.Steps
 	}
 	return jobs
+}
+
+// candidateScript names a step that runs a shell script of the candidate.
+func candidateScript(steps []protectedStep, candidate int) string {
+	if candidate < 0 {
+		return ""
+	}
+	for _, step := range steps[candidate:] {
+		if strings.Contains(step.Run, "bash implementations/") {
+			return step.Name
+		}
+	}
+	return ""
 }
 
 // installerOrder returns the last installer step and the first checkout of a

@@ -2,21 +2,33 @@ package parity
 
 import (
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
 )
 
-func solverComparisonFixture(t *testing.T, native bool, mutate func(map[string]any)) json.RawMessage {
+// recordedSolverEvidence returns the published evidence that the corpus holds.
+func recordedSolverEvidence(t *testing.T) []byte {
 	t.Helper()
-	raw, err := os.ReadFile("../../../../contracts/fixtures/satisfiability/scenario-satisfiability-evidence-v1/valid/unsupported-target.json")
+	cases, err := loadTestCases()
 	if err != nil {
 		t.Fatal(err)
 	}
+	const name = "contracts/fixtures/satisfiability/scenario-satisfiability-evidence-v1/valid/unsupported-target"
+	for _, c := range cases {
+		if c.Name == name && c.Key() == "schema validate" {
+			return c.Files["payload.json"]
+		}
+	}
+	t.Fatal("the corpus does not hold the solver evidence")
+	return nil
+}
+
+func solverComparisonFixture(t *testing.T, native bool, mutate func(map[string]any)) json.RawMessage {
+	t.Helper()
 	var evidence map[string]any
-	if err = json.Unmarshal(raw, &evidence); err != nil {
+	if err := json.Unmarshal(recordedSolverEvidence(t), &evidence); err != nil {
 		t.Fatal(err)
 	}
 	config := solverTestObject(t, evidence["solver_configuration"])

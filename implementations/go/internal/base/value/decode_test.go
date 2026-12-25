@@ -2,9 +2,8 @@ package value
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
 func TestDecodeExactKeepsNumberText(t *testing.T) {
@@ -15,8 +14,9 @@ func TestDecodeExactKeepsNumberText(t *testing.T) {
 	if err := DecodeExact([]byte(`{"value":[1.0,12345678901234567890,"it's"]}`), &got); err != nil {
 		t.Fatal(err)
 	}
-	if difference := cmp.Diff([]any{json.Number("1.0"), json.Number("12345678901234567890"), "it's"}, got.Value); difference != "" {
-		t.Fatal(difference)
+	items, _ := got.Value.([]any)
+	if !slices.Equal(items, []any{json.Number("1.0"), json.Number("12345678901234567890"), "it's"}) {
+		t.Fatalf("decoded %v", got.Value)
 	}
 	var empty any = "kept"
 	if err := DecodeExact([]byte("null"), &empty); err != nil || empty != nil {

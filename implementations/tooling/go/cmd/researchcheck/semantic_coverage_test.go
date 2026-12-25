@@ -31,7 +31,7 @@ const (
 ## partial (0)
 
 ## planned (1)
-  - Future thing [ABC-001]: 0 test(s), 0 phase(s), no importable modules
+  - Future thing [ABC-001]: 0 test(s), 0 phase(s), no Go packages
 
 `
 )

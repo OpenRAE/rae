@@ -26,31 +26,48 @@ func TestSourceCorpusBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	checked, other := 0, 0
 	for _, c := range cases {
 		if c.Key() != "cli semantic parse" {
 			continue
 		}
-		t.Run(c.Name, func(t *testing.T) { checkSourceBoundary(t, parser, c) })
+		expected, want, owned := recordedSourceResult(t, c)
+		if !owned {
+			other++
+			continue
+		}
+		checked++
+		t.Run(c.Name, func(t *testing.T) { checkSourceBoundary(t, parser, c, expected, want) })
 	}
+	if checked == 0 {
+		t.Fatal("the corpus holds no source result")
+	}
+	t.Logf("%d source results; TestCorpus owns %d other results", checked, other)
 }
-func checkSourceBoundary(t *testing.T, parser *authoring.Parser, c Case) {
+
+type recordedSource struct {
+	Exit   int `json:"exit_code"`
+	Output *struct {
+		Contract    string `json:"contract_id"`
+		Migration   string `json:"migration_policy"`
+		Diagnostics []struct {
+			Code     string `json:"code"`
+			Severity string `json:"severity"`
+		} `json:"diagnostics"`
+	} `json:"stdout"`
+}
+
+// recordedSourceResult returns the recorded source diagnostics. A result
+// without an SDL source document, or a refusal by model admission or a later
+// operation, does not belong to the source package.
+func recordedSourceResult(t *testing.T, c Case) (recordedSource, []string, bool) {
 	t.Helper()
-	var expected struct {
-		Exit   int `json:"exit_code"`
-		Output *struct {
-			Contract    string `json:"contract_id"`
-			Migration   string `json:"migration_policy"`
-			Diagnostics []struct {
-				Code     string `json:"code"`
-				Severity string `json:"severity"`
-			} `json:"diagnostics"`
-		} `json:"stdout"`
-	}
+	var expected recordedSource
 	if err := json.Unmarshal(c.Result, &expected); err != nil {
-		t.Fatal(err)
+		t.Fatal(c.Name, err)
 	}
 	if expected.Output == nil || expected.Output.Contract != "sdl-yaml/v1" {
-		t.Skip("the recorded case does not expose an SDL source result")
+		return expected, nil, false
 	}
 	var want []string
 	for _, d := range expected.Output.Diagnostics {
@@ -58,9 +75,11 @@ func checkSourceBoundary(t *testing.T, parser *authoring.Parser, c Case) {
 			want = append(want, d.Code+":"+d.Severity)
 		}
 	}
-	if expected.Exit != 0 && len(want) == 0 {
-		t.Skip("the refusal belongs to model admission or a later operation")
-	}
+	return expected, want, expected.Exit == 0 || len(want) != 0
+}
+
+func checkSourceBoundary(t *testing.T, parser *authoring.Parser, c Case, expected recordedSource, want []string) {
+	t.Helper()
 	options := source.DefaultOptions()
 	options.RequireMapping = true
 	if expected.Output.Migration != "" {
