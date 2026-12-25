@@ -1,4 +1,4 @@
-# Scenario-Family Variation Points
+# Scenario-family variation points
 
 Use `variation_points` when one SDL document should describe a finite family of
 valid scenarios. A point declares what may vary and where; a later experiment
@@ -90,8 +90,63 @@ qualifies point ids, target refs, relation refs, and parameter-owned variables.
 An empty registry preserves the canonical bytes and digest of an ordinary SDL
 document.
 
-Selection and trial allocation are intentionally outside this feature. Until
-the recorded-selection transition is available, trying to instantiate a
-non-empty family fails with an unresolved-variation diagnostic. That prevents
-variable defaults or declaration order from becoming accidental selection
-policy.
+## Select a complete family member
+
+Select one member of a family from Python. The result is an
+`InstantiatedScenario`, which contains no variation points.
+
+Save the document in [A small family](#a-small-family) as
+`payload-family.sdl.yaml`. Then supply one outcome for each variation point:
+
+```python
+from pathlib import Path
+
+from raes import admit_scenario_family, parse_sdl_file, select_scenario_family
+from raes_contracts.contracts import (
+    ExperimentSelectionMemberOutcomeModel,
+    LiteralBindingValueModel,
+)
+
+family = admit_scenario_family(parse_sdl_file(Path("payload-family.sdl.yaml")))
+selected = select_scenario_family(
+    family,
+    {
+        "payload-path": LiteralBindingValueModel(kind="literal", value="/opt/payload-b"),
+        "payload-host": ExperimentSelectionMemberOutcomeModel(
+            kind="member", member_id="secondary-host"
+        ),
+    },
+)
+
+payload = selected.content["payload"]
+print(payload.target, payload.path)
+```
+
+The program prints the selected host and path:
+
+```text
+secondary /opt/payload-b
+```
+
+`select_scenario_family` makes no choice for you. It raises `SDLSelectionError`
+when an outcome is missing, unknown, or outside its domain. It also refuses
+outcomes that break a `requires` or `excludes` relation. It applies the
+outcomes, instantiates the scenario, and validates the complete result.
+
+The [selection tests](../../../implementations/python/tests/test_sce_002_selected_scenario.py)
+show an outcome for each kind of variation point and the refused selections.
+
+### Why direct instantiation fails
+
+`instantiate_scenario` still raises `SDLInstantiationError` for a family with
+variation points. A value in `parameters` does not resolve a point. This refusal
+prevents variable defaults or declaration order from becoming accidental
+selection policy. Call `select_scenario_family` instead.
+
+### Allocate selections to trials
+
+Selection gives one scenario. An experiment separately declares how its trials
+use the variation points. The
+[variation selection example](../../../examples/experiments/techvault-variation-selection.exp.yaml)
+fixes the payload path and enumerates the payload hosts across two runs. It
+applies to a different family, and the file alone produces no trial entries.
