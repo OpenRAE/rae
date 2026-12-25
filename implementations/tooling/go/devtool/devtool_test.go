@@ -2,6 +2,7 @@ package devtool
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -62,6 +63,20 @@ func gitleaksArchive(t *testing.T, body string) []byte {
 // x86-64 gitleaks entry to a synthetic carrier.
 func toolRepository(t *testing.T, carrier []byte, binary string, change func(map[string]any)) string {
 	t.Helper()
+	return reboundRepository(t, "gitleaks", func(entry map[string]any) {
+		platform := asMap(t, entry["platform"])
+		platform["raw_manifest"] = []any{map[string]any{"path": "gitleaks.tar.gz", "sha256": digest(carrier), "size": len(carrier)}}
+		platform["installed_manifest"] = []any{map[string]any{"path": "gitleaks", "sha256": digest([]byte(binary)), "size": len(binary), "executable": true}}
+		if change != nil {
+			change(entry)
+		}
+	})
+}
+
+// reboundRepository copies the reviewed authorities and changes the Linux
+// x86-64 entry of one artifact.
+func reboundRepository(t *testing.T, artifactID string, change func(map[string]any)) string {
+	t.Helper()
 	base := t.TempDir()
 	root := filepath.Join(base, "repo")
 	t.Cleanup(func() { restoreOwnerAccess(base) })
@@ -79,7 +94,7 @@ func toolRepository(t *testing.T, carrier []byte, binary string, change func(map
 	}
 	for _, value := range asSlice(t, lock["artifacts"]) {
 		artifact := asMap(t, value)
-		if artifact["artifact_id"] != "gitleaks" {
+		if artifact["artifact_id"] != artifactID {
 			continue
 		}
 		for _, platformValue := range asSlice(t, artifact["platforms"]) {
@@ -87,11 +102,7 @@ func toolRepository(t *testing.T, carrier []byte, binary string, change func(map
 			if platform["platform_id"] != "linux-x86_64" {
 				continue
 			}
-			platform["raw_manifest"] = []any{map[string]any{"path": "gitleaks.tar.gz", "sha256": digest(carrier), "size": len(carrier)}}
-			platform["installed_manifest"] = []any{map[string]any{"path": "gitleaks", "sha256": digest([]byte(binary)), "size": len(binary), "executable": true}}
-			if change != nil {
-				change(map[string]any{"artifact": artifact, "platform": platform})
-			}
+			change(map[string]any{"artifact": artifact, "platform": platform})
 		}
 	}
 	encoded, err := json.Marshal(lock)
@@ -181,6 +192,51 @@ func TestEnsureInstallsFromAnExplicitLocalInput(t *testing.T) {
 	}
 	if again, err := Ensure(context.Background(), root, "gitleaks", filepath.Join(t.TempDir(), "absent")); err != nil || again != executable {
 		t.Errorf("warm reuse = %s, %v", again, err)
+	}
+}
+
+// TestEnsureInstallsTheAnalysisSolver installs the executable and the license
+// notice that the solver entry locks.
+func TestEnsureInstallsTheAnalysisSolver(t *testing.T) {
+	useLinux(t)
+	files := map[string]string{"z3/bin/z3": "#!/bin/sh\necho z3\n", "z3/LICENSE.txt": "notice"}
+	var buffer bytes.Buffer
+	writer := zip.NewWriter(&buffer)
+	installed := []any{}
+	for _, name := range []string{"z3/bin/z3", "z3/LICENSE.txt"} {
+		member, err := writer.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := member.Write([]byte(files[name])); err != nil {
+			t.Fatal(err)
+		}
+		installed = append(installed, map[string]any{"path": name, "sha256": digest([]byte(files[name])), "size": len(files[name]), "executable": name == "z3/bin/z3"})
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	root := reboundRepository(t, "z3-analysis", func(entry map[string]any) {
+		platform := asMap(t, entry["platform"])
+		platform["raw_manifest"] = []any{map[string]any{"path": "z3.zip", "sha256": digest(buffer.Bytes()), "size": buffer.Len()}}
+		platform["installed_manifest"] = installed
+	})
+	local := filepath.Join(t.TempDir(), "z3.zip")
+	if err := os.WriteFile(local, buffer.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	executable, err := Ensure(context.Background(), root, "z3-analysis", local)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Base(executable) != "z3" || !strings.HasPrefix(executable, root) {
+		t.Errorf("executable = %s", executable)
+	}
+	if err := os.WriteFile(local, append(buffer.Bytes(), 0), 0o600); err != nil { // #nosec G703 -- The local input in this test's private temporary directory.
+		t.Fatal(err)
+	}
+	if _, err := Ensure(context.Background(), reboundRepository(t, "z3-analysis", func(map[string]any) {}), "z3-analysis", local); err == nil || !strings.Contains(err.Error(), "local input failed locked identity validation") {
+		t.Errorf("foreign solver archive error = %v", err)
 	}
 }
 

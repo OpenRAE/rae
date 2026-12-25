@@ -1667,27 +1667,16 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          ref: 456687cb4aee353587a8d81eb16dcd6d6c416e8f
           path: bootstrap
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain and test image
         working-directory: bootstrap
         run: |
           set -euo pipefail
           kit="${RUNNER_TEMP}/go-regression-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
           docker pull --platform linux/amd64 "${RAES_GO_TEST_SANDBOX_IMAGE}"
       - name: Checkout the workflow launcher
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -1953,28 +1942,29 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          ref: 456687cb4aee353587a8d81eb16dcd6d6c416e8f
           path: native-bootstrap
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain and analysis solver
         working-directory: native-bootstrap
         run: |
+          set -euo pipefail
           kit="${RUNNER_TEMP}/sdl-candidate-go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+          # The protected revision selects the solver and its digest.
+          inputs="${RUNNER_TEMP}/solver-kit"
+          mkdir -m 700 "${inputs}"
+          "${go_bin}/go" -C implementations/tooling/go build -trimpath -o "${inputs}/devartifact" ./cmd/devartifact
+          archive=$("${inputs}/devartifact" --repo-root "${PWD}" bootstrap fetch-inputs \
+            public-ubuntu-24.04-x86_64 "${inputs}" --artifact-id z3-analysis | jq -er '.[0].path')
+          read -r member digest < <(jq -er '.artifacts[] | select(.artifact_id == "z3-analysis") | .platforms[] |
+            select(.host_profile_ids | index("public-ubuntu-24.04-x86_64")) | .installed_manifest[] |
+            select(.executable) | "\(.path) \(.sha256)"' implementations/tooling/artifacts.lock.json)
+          solver="${kit}/z3"
+          unzip -p "${inputs}/${archive}" "${member}" > "${solver}"
+          echo "${digest}  ${solver}" | sha256sum --check --strict
+          chmod 500 "${solver}"
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
       - name: Checkout the exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -2019,32 +2009,31 @@ jobs:
       - name: Checkout the reviewed toolchain bootstrap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          ref: 456687cb4aee353587a8d81eb16dcd6d6c416e8f
           path: native-bootstrap
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain and research solver
         working-directory: native-bootstrap
         run: |
+          set -euo pipefail
           kit="${RUNNER_TEMP}/native-graph-go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-          solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
-          cp -- "${solver}" "${kit}/z3"
-          chmod 500 "${kit}/z3"
-          echo "RAES_NATIVE_SOLVER=${kit}/z3" >> "${GITHUB_ENV}"
-          echo "RAES_NATIVE_SOLVER_SHA256=$(sha256sum "${kit}/z3" | cut -d ' ' -f 1)" >> "${GITHUB_ENV}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+          # The protected revision selects the solver and its digest.
+          inputs="${RUNNER_TEMP}/solver-kit"
+          mkdir -m 700 "${inputs}"
+          "${go_bin}/go" -C implementations/tooling/go build -trimpath -o "${inputs}/devartifact" ./cmd/devartifact
+          archive=$("${inputs}/devartifact" --repo-root "${PWD}" bootstrap fetch-inputs \
+            public-ubuntu-24.04-x86_64 "${inputs}" --artifact-id z3-analysis | jq -er '.[0].path')
+          read -r member digest < <(jq -er '.artifacts[] | select(.artifact_id == "z3-analysis") | .platforms[] |
+            select(.host_profile_ids | index("public-ubuntu-24.04-x86_64")) | .installed_manifest[] |
+            select(.executable) | "\(.path) \(.sha256)"' implementations/tooling/artifacts.lock.json)
+          solver="${kit}/z3"
+          unzip -p "${inputs}/${archive}" "${member}" > "${solver}"
+          echo "${digest}  ${solver}" | sha256sum --check --strict
+          chmod 500 "${solver}"
+          echo "RAES_NATIVE_SOLVER=${solver}" >> "${GITHUB_ENV}"
+          echo "RAES_NATIVE_SOLVER_SHA256=$(sha256sum "${solver}" | cut -d ' ' -f 1)" >> "${GITHUB_ENV}"
       - name: Checkout the exact candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

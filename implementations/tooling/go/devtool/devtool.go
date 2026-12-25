@@ -36,6 +36,7 @@ const (
 	toolHugo       = "hugo"
 	toolDocTools   = "doc-tools"
 	toolSTE        = "ste-cli"
+	toolSolver     = "z3-analysis"
 )
 
 var carriers = map[string]toolCarrier{ //nolint:gochecknoglobals // Fixed carrier table; code, never a lock entry, selects each carrier.
@@ -45,10 +46,11 @@ var carriers = map[string]toolCarrier{ //nolint:gochecknoglobals // Fixed carrie
 	toolOSVScanner: {archive.Direct, toolOSVScanner},
 }
 
-var documentationCarriers = map[string]toolCarrier{ //nolint:gochecknoglobals // These carriers are admitted only when explicitly requested.
+var requestedCarriers = map[string]toolCarrier{ //nolint:gochecknoglobals // These carriers are admitted only when explicitly requested.
 	toolHugo:     {archive.TarGz, "Hugo"},
 	toolDocTools: {archive.TarGz, "DocTools"},
 	toolSTE:      {archive.TarGz, "ste-cli"},
+	toolSolver:   {archive.Zip, "Z3"},
 }
 
 // policyError is an acquisition-gate refusal.
@@ -84,7 +86,7 @@ func Ensure(ctx context.Context, root, artifactID, localInput string) (string, e
 	}
 	carrier, known := carriers[artifactID]
 	if !known {
-		carrier, known = documentationCarriers[artifactID]
+		carrier, known = requestedCarriers[artifactID]
 	}
 	if !known {
 		return "", policyError("development artifact policy failed before acquisition: selection rejected")
@@ -102,7 +104,7 @@ func Ensure(ctx context.Context, root, artifactID, localInput string) (string, e
 		return "", err
 	}
 	locators, raw := selection.Locators(), selection.Raw()
-	if len(locators) != 1 || len(raw) != 1 || artifactID != toolDocTools && len(selection.Installed()) != 1 {
+	if len(locators) != 1 || len(raw) != 1 || artifactID != toolDocTools && artifactID != toolSolver && len(selection.Installed()) != 1 {
 		return "", policyError(carrier.label + " lock selection must contain one source, raw asset, and installed binary")
 	}
 	fetch := func(ctx context.Context) ([]byte, error) {
