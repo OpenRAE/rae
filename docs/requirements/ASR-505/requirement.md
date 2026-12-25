@@ -28,6 +28,7 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/coding-standards.md` (Coding Standards: contributor-facing classification ladder reference)
 - IMPLEMENTS → DOCUMENTATION `docs/specs/formal.md` (Formal Specifications overview (FM Classification reference))
 - TESTS → TEST `implementations/tooling/go/governance/assurance_policy_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/trace_test.go`
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/fm-classification-ledger.yaml` (FM classification ledger for ADR-023 through ADR-058)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/adrs/TEMPLATE.md` (ADR template classification record fields)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity reference for FM classification ledger location and gate)

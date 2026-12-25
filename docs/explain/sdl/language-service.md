@@ -196,16 +196,13 @@ be JSON strings:
 }
 ```
 
-The Python helper receives the already-decoded `value`:
+The Go function receives the already-decoded `Value`:
 
-```python
-from raes.language_service import apply_structured_edit
-
-result = apply_structured_edit(
-    sdl_content,
-    operation="append",
-    pointer="/infrastructure/web/links",
-    value="net2",
+```go
+result, err := language.ApplyEdit(
+	sdl.SourceContext{Root: "scenario.sdl.yaml", RootBytes: content},
+	sdl.DefaultParseOptions(),
+	language.Edit{Operation: "append", Pointer: "/infrastructure/web/links", Value: "net2"},
 )
 ```
 

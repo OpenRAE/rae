@@ -65,7 +65,7 @@ references for that time/clock work are reviewed in the
 
 ## Current use boundary
 
-The current Python package supports parsing SDL, semantic validation,
+The current Go module supports parsing SDL, semantic validation,
 variable instantiation, runtime-model compilation, planning against backend
 manifests, control-plane contract exercise, and backend conformance checks.
 It does not deploy scenarios to a real range by itself. Participant
@@ -167,21 +167,22 @@ describes.
 
 ## Usage
 
-```python
-from raes import parse_sdl, parse_sdl_file
+The public package is `github.com/OpenRAE/rae/implementations/go/sdl`.
 
-# From a string
-scenario = parse_sdl(yaml_string)
+```go
+options := sdl.DefaultParseOptions()
 
-# From a file
-scenario = parse_sdl_file(Path("scenarios/my-scenario.yaml"))
+// From bytes
+scenario, err := sdl.Parse(source, options)
 
-# Skip semantic validation (structural only)
-scenario = parse_sdl(yaml_string, skip_semantic_validation=True)
+// From a file
+scenario, err = sdl.ParseFile(os.DirFS("scenarios"), "my-scenario.yaml", options)
 
-# Non-fatal authoring advisories
-for advisory in scenario.advisories:
-    print(advisory)
+// Skip semantic validation (structural only)
+scenario, err = sdl.AuthoredScenario(source, options)
+
+// Non-fatal authoring advisories
+advisories, err := sdl.Validate(scenario)
 ```
 
 ## Format boundary

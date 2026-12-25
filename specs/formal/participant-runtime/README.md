@@ -44,8 +44,8 @@ What exists:
 - The bounded RUN-305 runtime state/history slice has contract, schema,
   semantic-validator, runtime-adapter, control-plane, and focused integration
   coverage in `OpenRAE/runtime/implementations/go/runtime/control`.
-- `implementations/go/processor/participant_history_replay_test.go` is separately a closed, test-local
-  oracle for selected formal trace predicates; it is not production runtime
+- `implementations/tooling/go/internal/formalmodel/trace_model_test.go` is separately a closed, test-local
+  model of selected formal trace predicates; it is not production runtime
   enforcement evidence.
 
 What is missing:
@@ -165,9 +165,9 @@ on it must be downgraded.
 Enforcement columns mean:
 
 - `Contract field` - the runtime/support record field that carries the claim.
-- `Schema gate` - JSON Schema or Pydantic shape constraints that can reject the
+- `Schema gate` - JSON Schema shape constraints that can reject the
   invalid shape without whole-trace knowledge.
-- `Semantic gate` - Python semantic validation, conformance validation, or an
+- `Semantic gate` - Go semantic validation, conformance validation, or an
   executable abstract-model check needed when schema shape is insufficient.
 - `Probe` - a negative fixture or adversarial trace that must be rejected or
   forced to downgrade.
@@ -5516,25 +5516,25 @@ execution runtime surfaces.
 
 Implementation artifact:
 
-- `implementations/go/processor/participant_history_replay_test.go`
+- `implementations/tooling/go/internal/formalmodel/trace_model_test.go` states the predicates.
+- `implementations/tooling/go/internal/formalmodel/trace_test.go` checks them.
 
-Bidirectional predicate mapping:
+Predicate mapping:
 
-| Spec predicate | Spec anchor | Oracle/test coverage |
+| Spec predicate | Spec anchor | Model predicate |
 | --- | --- | --- |
-| `ValidTrace(tr)` | `Valid Trace Predicate` | `valid_trace`, `test_valid_trace_accepts_generated_valid_traces`, `test_valid_trace_rejects_targeted_mutations` |
-| `MonotoneSequence(tr)` | `Valid Trace Predicate` / predicate bullet | `monotone_sequence`, `test_monotone_sequence_accepts_generated_valid_traces`, `test_monotone_sequence_rejects_sequence_regression` |
-| `RevisionDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `revision_discipline`, `test_revision_discipline_accepts_generated_valid_traces`, `test_revision_discipline_accepts_known_unknown_and_unsupported_write_support`, `test_revision_discipline_rejects_unknown_prior_revision`, `test_revision_discipline_rejects_invalid_disclosure_specific_writes` |
-| `OrderDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `order_discipline`, `test_order_discipline_accepts_generated_valid_traces`, `test_order_discipline_accepts_supported_order_claim_strengths`, `test_order_discipline_rejects_wall_clock_causality`, `test_order_discipline_rejects_claim_without_declared_basis` |
-| `ConflictOK(j, tr)` | `Concurrent Participant Execution` conflict predicates | `conflict_ok`, `test_conflict_ok_accepts_generated_valid_traces`, `test_conflict_ok_accepts_supported_conflict_policy_variants`, `test_conflict_ok_rejects_undisclosed_concurrent_write_conflict`, `test_conflict_ok_rejects_invalid_policy_specific_records`, `test_conflict_ok_rejects_joint_action_witnesses_that_are_not_exact_permutations` |
-| `TimeManagementOK(tm, tr)` | `Concurrent Participant Execution` time-management predicates | `time_management_ok`, `test_time_management_ok_accepts_generated_valid_traces`, `test_time_management_ok_accepts_supported_time_mode_variants`, `test_time_management_ok_rejects_wall_clock_exact_time_claim`, `test_time_management_ok_rejects_invalid_mode_specific_contexts` |
+| `ValidTrace(tr)` | `Valid Trace Predicate` | `validTrace` |
+| `MonotoneSequence(tr)` | `Valid Trace Predicate` / predicate bullet | `monotoneSequence` |
+| `RevisionDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `revisionDiscipline` |
+| `OrderDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `orderDiscipline` |
+| `ConflictOK(j, tr)` | `Concurrent Participant Execution` conflict predicates | `conflictsOK` |
+| `TimeManagementOK(tm, tr)` | `Concurrent Participant Execution` time-management predicates | `timeManagementOK` |
 
-The test module maps back to these spec anchors in its module docstring and
-predicate docstrings. Its Hypothesis generator varies valid abstract traces
-across revision-support disclosures, order-claim strengths, conflict policies,
-and time-management modes. Its mutation helpers isolate sequence regression,
-revision violation, order violation, invalid conflict witnesses/policies, and
-time-domain violations as negative evidence.
+`TestEachPermittedTraceVariantIsValid` accepts each combination of the permitted variants.
+The variants are the revision-support disclosures, order-claim strengths, conflict policies, time-management modes and four trace lengths.
+`TestEachTraceViolationFailsOnlyItsPredicate` applies each violation to each combination.
+A violation must fail its own predicate, and the other predicates must stay true.
+`TestTraceEventsNeedDistinctIdentities` refuses an empty trace and an empty or repeated event identity.
 
 <!-- vale RAES.HeadingCase = NO -->
 ## RUN-306 - participant decision and execution lifecycle

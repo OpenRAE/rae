@@ -400,9 +400,9 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: implementations/go/contract/admission/fixtures_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/go/processor/participant_history_replay_test.go
+        path: implementations/tooling/go/internal/formalmodel/trace_test.go
       - kind: abstract_state_machine_model
-        path: specs/formal/participant-runtime/README.md
+        path: implementations/tooling/go/internal/formalmodel/trace_model_test.go
   - adr: ADR-055
     surface: Experiment core contract boundary
     fm_level: FM2
