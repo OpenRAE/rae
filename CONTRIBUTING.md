@@ -113,8 +113,39 @@ hosted reader guide.
 6. Use a [Conventional Commit](https://www.conventionalcommits.org/) PR title,
    such as `feat:` or `fix:`. Release Please reads that title.
 7. Run the relevant checks locally.
-8. Open a pull request against `dev` with a concrete description of what
+8. [Sign off](#sign-off-your-commits) each commit.
+9. Open a pull request against `dev` with a concrete description of what
    changed and why.
+
+## Sign off your commits
+
+Each commit in a pull request must have a `Signed-off-by` line.
+The line is your statement, under the
+[Developer Certificate of Origin](https://developercertificate.org/), that you
+have the right to submit the work. Read the certificate before you sign off.
+
+Use the `-s` option to add the line with your configured Git name and email:
+
+```shell
+git commit -s
+```
+
+The line has this form:
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+GitHub adds the line to commits that you make in its web interface.
+
+The required `sign-off` check fails when a commit has no `Signed-off-by` line.
+It does not examine merge commits or commits that are already on an integration branch.
+To add the line to the commits of your branch, rebase the branch and push it again:
+
+```shell
+git rebase --signoff origin/dev
+git push --force-with-lease
+```
 
 ## Run the checks
 

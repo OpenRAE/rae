@@ -1,0 +1,44 @@
+name: Sign-off
+
+# Each commit in a pull request must have a Signed-off-by line (#2188).
+# CONTRIBUTING.md explains the sign-off.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sign-off-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sign-off:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # The default ref contains the pull request commits. The job runs no file from it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - name: Require a sign-off on each commit
+        # Commits that are already on an integration branch are not new, so a
+        # promotion does not check them again. Merge commits are exempt.
+        run: |
+          set -euo pipefail
+          merged="$(git for-each-ref --format='%(refname)' \
+            refs/remotes/origin/dev refs/remotes/origin/main refs/remotes/origin/go-cutover)"
+          # shellcheck disable=SC2086 # one argument for each ref
+          unsigned="$(git log --no-merges --format=%H --extended-regexp --invert-grep \
+            --grep='^Signed-off-by: .+ <.+@.+>$' HEAD --not ${merged})"
+          if [ -n "${unsigned}" ]; then
+            echo "These commits have no Signed-off-by line:" >&2
+            printf '%s\n' "${unsigned}" >&2
+            echo "CONTRIBUTING.md tells you how to sign off your commits." >&2
+            exit 1
+          fi
