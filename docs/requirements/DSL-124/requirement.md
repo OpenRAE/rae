@@ -39,3 +39,4 @@ Scenario authors may need to require that particular data be captured from parti
 - TESTS → TEST `implementations/go/internal/contract/capture/capture_test.go`
 - TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
 - TESTS → TEST `implementations/go/contract/admission/coverage_experiment_evidence_test.go`
+- TESTS → TEST `implementations/go/sdl/observability_refs_test.go`

@@ -147,6 +147,8 @@ Neither they nor the amendment certify that a live backend executed, delivered, 
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-inject-delivery-v1.json` (Carries content projected by its owner with explicit encoding. Does not implicitly copy world evidence.)
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-inject-delivery-receipt-v1.json` (Carries the durable delivery operation identity and its governed local result.)
 - TESTS → TEST `implementations/go/contract/admission/participant_inject_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/inject_test.go` (Tests a bounded projection of delivery reservation and composition. Does not realize delivery.)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/occurrence_test.go` (Tests a bounded exact control/delivery join projection. Does not realize delivery.)
 - DOCUMENTS → DOCUMENTATION `docs/public/guides/external-injects.md` (Explains how to execute an externally triggered inject and retain its checked world-effect result.)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/inject-occurrence-contracts.md` (Explains the inject trigger, occurrence, and readback contracts and their claim limits.)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1368-directed-inject-occurrence-preflight.md` (Records design guidance for issue #1368. Does not certify runtime conformance.)

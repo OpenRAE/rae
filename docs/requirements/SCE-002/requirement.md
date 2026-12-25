@@ -110,3 +110,4 @@ These show that the use of parameters is standard practice.
 
 - TESTS → TEST `implementations/go/contract/admission/accounting_boundaries_test.go`
 - TESTS → TEST `implementations/go/contract/admission/evidence_owner_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_test.go` (Test composition within bounds. Use existing SCE-002 authority.)

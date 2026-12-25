@@ -148,7 +148,7 @@ The minimum adversarial fixture set for implementation is:
 
 SEM-224 is realized as a carrier-oriented plane classifier plus portable plane
 traceability over the existing carriers. The classifier
-`raes.observability_plane_semantics` is the single source of plane ownership.
+`implementations/go/contract/admission/observability_planes.go` is the single source of plane ownership.
 It assigns exactly one primary plane by contract role or runtime
 family identity and never by a free string (OE-01, OE-11). The three
 claim-bearing experiment-core carriers publish their plane as an `x-raes-plane`
@@ -159,22 +159,22 @@ probe set.
 
 <!-- vale RAES.HeadingCase = YES -->
 
-| Invariant / matrix row | Realizing artifact | Test | New in #334? |
-| --- | --- | --- | --- |
-| OE-01 single primary plane | `observability_plane_semantics.classify_contract_plane`, `assert_single_primary_plane` | `test_each_claim_bearing_contract_maps_to_exactly_one_plane`, `test_assert_single_primary_plane_rejects_zero_or_multiple` | yes |
-| OE-11 carrier, not string, decides plane | `classify_contract_plane` (fail-closed), `token_decides_plane`, `AMBIGUOUS_PLANE_TOKENS` | `test_classify_contract_plane_fails_closed_on_unknown_carrier`, `test_token_never_decides_plane` | yes |
-| Distinguish scenario-native observability | `SCENARIO_NATIVE_OBSERVABILITY_FAMILIES` over `RUNTIME_SERVICE_FAMILIES`; SEM-216 B5 boundary | `test_scenario_native_observability_families_are_registered_and_distinct`, `test_backend_observability_is_not_a_participant_observation` | classifier new; B5 reused |
-| OE-04 capture requirement is not proof of capture | required `capture_requirement_ref` on `ExperimentEvidenceRecordModel` | `test_capture_record_without_requirement_ref_is_rejected` (fixture `sem224-capture-record-without-requirement-ref.json`) | probe new |
-| Distinguish processor/backend operational | `PLANE_BY_CONTRACT_ID` (manifests, apparatus context) | `test_operational_carriers_map_to_processor_backend_plane` | yes |
-| OE-05 captured evidence is not derived analysis | `ExperimentEvidenceRecordModel` shape; SEM-216 B3 | `test_derived_analysis_is_not_captured_evidence` | classifier new; B3 reused |
-| OE-06 derived analysis must cite source evidence | `ExperimentDerivedMeasureModel.source_evidence_refs` (`min_length=1`) | `test_derived_measure_without_source_evidence_is_rejected`, `test_reference_derived_measure_cites_source_evidence` | pre-existing rule, SEM-224 probe |
-| Plane traceability published portably | `x-raes-plane` on the three experiment-core schemas | `test_claim_bearing_contracts_publish_their_plane_annotation` | yes |
+| Invariant / matrix row | Go artifact | Go test |
+| --- | --- | --- |
+| OE-01 single primary plane | `ContractPlane`, `SinglePrimaryPlane` | `TestEachCarrierHasOnePrimaryPlane`, `TestSinglePrimaryPlaneRefusesZeroOrMultiple` |
+| OE-11 carrier, not string, decides plane | `ContractPlane` refuses an unknown carrier | `TestTextNeverDecidesAPlane`, `TestEachCarrierHasOnePrimaryPlane` |
+| Distinguish scenario-native observability | `RuntimeFamilyPlane`; SEM-216 B5 boundary | `TestEachCarrierHasOnePrimaryPlane`; `TestFullValidationGoldenCorpus` (fixture `sem216-backend-observability-as-observation.json`) |
+| OE-04 capture requirement is not proof of capture | required `capture_requirement_ref` of `experiment-evidence-record-v1` | `TestFullValidationGoldenCorpus` (fixture `sem224-capture-record-without-requirement-ref.json`) |
+| Distinguish processor/backend operational | `ContractPlane` (manifests, apparatus context) | `TestEachCarrierHasOnePrimaryPlane` |
+| OE-05 captured evidence is not derived analysis | `experiment-evidence-record-v1` shape; SEM-216 B3 | `TestFullValidationGoldenCorpus` (fixture `sem216-analysis-output-as-evidence.json`) |
+| OE-06 derived analysis must cite source evidence | `source_evidence_refs` of `experiment-derived-measure-v1` | `TestFullValidationGoldenCorpus` (fixture `missing-source-evidence.json`) |
+| Plane traceability published portably | `x-raes-plane` on the three experiment-core schemas | `TestPublishedPlanesAgreeWithTheClassifier` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#335 / SEM-225)
 
 SEM-225 is realized as run-level augmentation disclosure on
-`experiment-run-v1`. `ExperimentAugmentationDisclosureModel` records the
+`experiment-run-v1`. Each `augmentation_disclosures` entry records the
 augmentation purpose, realization layer, additive classifications, processor or
 backend authority, first-class carrier refs, disclosure policy, markings,
 observer/comparability effects, and evidence-record refs. The run validator
@@ -191,14 +191,14 @@ The model keeps the three SEM-225 axes separate:
 - `comparability_relevant` requires both comparability impact and observer
   effect disclosure.
 
-| Invariant / matrix row | Realizing artifact | Test | New in #335? |
-| --- | --- | --- | --- |
-| OE-09 first-class augmentation disclosure | `ExperimentAugmentationDisclosureModel`, `ExperimentRunModel.augmentation_disclosures` | `test_sem_225_accepts_run_augmentation_disclosure`, `test_experiment_run_schema_publishes_sem_225_augmentation_surface` | yes |
-| Environment-visible augmentation is not backend-log-only | portable carrier validation in `ExperimentAugmentationDisclosureModel` | `test_sem_225_rejects_environment_visible_backend_log_only_disclosure` | yes |
-| Participant-visible augmentation carries visibility/marking context | participant visibility and marking validation | `test_sem_225_rejects_participant_visible_augmentation_without_markings` | yes |
-| Comparability-relevant augmentation names observer effect | comparability and observer-effect validation | `test_sem_225_rejects_comparability_relevant_augmentation_without_observer_effect` | yes |
-| Processor/backend authority boundary | `augmented_by_ref` constrained to processor/backend refs | `test_sem_225_rejects_non_processor_backend_augmentation_authority` | yes |
-| Evidence provenance remains traced | run-level augmentation evidence refs checked against traceability | `test_sem_225_augmentation_evidence_refs_must_be_run_traced` | yes |
+| Invariant / matrix row | Go artifact | Go test |
+| --- | --- | --- |
+| OE-09 first-class augmentation disclosure | `augmentation_disclosures` of `experiment-run-v1` | `TestFullValidationGoldenCorpus` (fixture `augmentation-classifications.json`) |
+| Environment-visible augmentation is not backend-log-only | `augmentationClaims` in `run_joins.go` | `TestFullValidationGoldenCorpus` (fixture `augmentation-environment-without-effect.json`), `TestRunJoinRules` |
+| Participant-visible augmentation carries visibility/marking context | `augmentationClaims` | `TestFullValidationGoldenCorpus` (fixture `augmentation-participant-without-markings.json`) |
+| Comparability-relevant augmentation names observer effect | `augmentationClaims` | `TestFullValidationGoldenCorpus` (fixture `augmentation-comparability-without-observer-effect.json`) |
+| Processor/backend authority boundary | `augmentation` in `run_joins.go` limits `augmented_by_ref` | `TestRunJoinRules` |
+| Evidence provenance remains traced | run-level augmentation evidence refs checked against traceability | `TestRunJoinRules` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#336 / DSL-123)
@@ -206,17 +206,17 @@ The model keeps the three SEM-225 axes separate:
 DSL-123 uses existing runtime families and targetable reference edges for SDL scenario-native observability.
 It adds no generic top-level `observability`, `telemetry`, `logs`, or `traces` bag.
 The implementation keeps SEM-224's carrier-oriented plane classifier and exposes a scenario-native observability reference collector.
-Its checks establish that qualified runtime-family refs can serve as relationship endpoints, objective targets, and participant action interaction targets.
+Its tests establish that qualified runtime-family refs can serve as relationship endpoints, objective targets, and participant action interaction targets.
 
 <!-- vale RAES.HeadingCase = YES -->
 
-| Invariant / matrix row | Realizing artifact | Test | New in #336? |
-| --- | --- | --- | --- |
-| Scenario-native observability systems are first-class SDL elements | `SCENARIO_NATIVE_OBSERVABILITY_FAMILIES` validated against `RUNTIME_SERVICE_FAMILIES`; `classify_runtime_family()` | `test_dsl_123_exposes_scenario_native_observability_refs_without_second_resolver` | helper/test coverage new; classifier reused |
-| Observability target refs are explicit runtime-family refs | `collect_scenario_native_observability_refs()` as a filtered view over `collect_qualified_runtime_family_refs()` | `test_dsl_123_exposes_scenario_native_observability_refs_without_second_resolver` | yes |
-| In-world observability systems can be depended on or targeted | `SemanticValidator._named_ref_index(purpose)` for the relationship-endpoint, objective-subject, and action-target purposes, and relationship endpoint validation | `test_dsl_123_observability_refs_are_targetable_relationship_objective_and_action_refs` | test coverage new; resolver reused |
-| Participant actions can interact with in-world observability systems | `ParticipantInteractionDeclaration.target` and `shared_state_refs` validation through `SemanticValidator._named_ref_index(purpose)` for the action-target and shared-state purposes | `test_dsl_123_observability_refs_are_targetable_relationship_objective_and_action_refs` | test coverage new |
-| Bare runtime ids do not resolve by first match | Fail-closed targetable reference resolution requires the qualified runtime-family path | `test_dsl_123_observability_refs_do_not_resolve_by_bare_runtime_id` | test coverage new |
+| Invariant / matrix row | Go artifact | Go test |
+| --- | --- | --- |
+| Scenario-native observability systems are first-class SDL elements | `RuntimeFamilyPlane` | `TestEachCarrierHasOnePrimaryPlane` |
+| Observability target refs are explicit runtime-family refs | `ScenarioObservabilityRefs` | `TestScenarioObservabilityRefsMatchIndependentPython` |
+| In-world observability systems can be depended on or targeted | SDL reference resolution for relationship endpoints, objective subjects, and action targets | `TestObservabilityTargetsNeedTheQualifiedRuntimeName` |
+| Participant actions can interact with in-world observability systems | interaction `target` and `shared_state_refs` resolution | `TestObservabilityTargetsNeedTheQualifiedRuntimeName` |
+| Bare runtime ids do not resolve by first match | reference resolution requires the qualified runtime-family path | `TestObservabilityTargetsNeedTheQualifiedRuntimeName` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#337 / DSL-124)
@@ -231,14 +231,14 @@ vocabularies instead of free-form observability bags.
 
 <!-- vale RAES.HeadingCase = YES -->
 
-| Invariant / matrix row | Realizing artifact | Test | New in #337? |
-| --- | --- | --- | --- |
-| Authored evidence requirements are first-class SDL authoring surfaces | `Scenario.evidence_requirements`, `EvidenceRequirement` | `test_dsl_124_accepts_authored_evidence_requirement_independent_of_objectives` | yes |
-| Requirement records source/scope/window or comparable boundary plus channel and handling expectations | `EvidenceRequirement._validate_capture_intent` and required sensitivity/redaction/integrity/retention/loss fields | `test_dsl_124_rejects_capture_requirement_without_window_trigger_or_boundary` | yes |
-| Scenario-native observability can be a source without satisfying capture | `collect_scenario_native_observability_refs()` plus `EvidenceRequirement.source_refs` | `test_dsl_124_accepts_authored_evidence_requirement_independent_of_objectives` | yes |
-| Source refs fail closed and bare runtime ids do not first-match | `SemanticValidator._verify_evidence_requirements` over `_validate_named_ref(purpose=ReferencePurpose.OBSERVATION_SUBJECT)` | `test_dsl_124_source_refs_fail_closed` | yes |
-| Evidence requirements are independent of participant objectives | `evidence_requirements.` is excluded from targetable refs | `test_dsl_124_evidence_requirements_are_not_objective_targets` | yes |
-| SDL section plane ownership is carrier-based | `PLANE_BY_SDL_SECTION`, `classify_sdl_section_plane()` | `test_dsl_124_accepts_authored_evidence_requirement_independent_of_objectives` | yes |
+| Invariant / matrix row | Go artifact | Go test |
+| --- | --- | --- |
+| Authored evidence requirements are first-class SDL authoring surfaces | `evidence_requirements` section of `sdl-authoring-input-v1` | `TestAuthoredEvidenceRequirementsStaySeparateFromObjectives` |
+| Requirement records source/scope/window or comparable boundary plus channel and handling expectations | `evidenceRequirementModel` | `TestAuthoredEvidenceRequirementsStaySeparateFromObjectives`, `TestWholeFileAuthoredEvidenceRules` |
+| Scenario-native observability can be a source without satisfying capture | `ScenarioObservabilityRefs` plus `source_refs` | `TestAuthoredEvidenceRequirementsStaySeparateFromObjectives` |
+| Source refs fail closed and bare runtime ids do not first-match | SDL reference resolution for observation subjects | `TestAuthoredEvidenceRequirementsStaySeparateFromObjectives` |
+| Evidence requirements are independent of participant objectives | `evidence_requirements` is not a targetable reference domain | `TestAuthoredEvidenceRequirementsStaySeparateFromObjectives` |
+| SDL section plane ownership is carrier-based | `SDLSectionPlane` | `TestEachCarrierHasOnePrimaryPlane` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#128 / RUN-316, API-419, ASR-525, EXP-731, EXP-732)
@@ -252,28 +252,28 @@ carrier.
 <!-- vale RAES.HeadingCase = YES -->
 
 The conformance runner registers `experiment-run-v1` and applies
-`observability_evidence_conformance_diagnostics()` after schema validation. The
+`observabilityDiagnostics` after schema validation. The
 diagnostics keep the declaration/reporting split explicit: manifests declare
 support for the run/evidence carriers, while concrete runs disclose actual
 augmentation and realized-form behavior.
 
-| Invariant / matrix row | Realizing artifact | Test | New in #128? |
-| --- | --- | --- | --- |
-| RUN-316 operational apparatus observability has a portable run carrier | `BACKEND_SUPPORTED_CONTRACT_IDS`, `OBSERVATION_CAPABILITY_REQUIRED_CONTRACTS`, reference/stub observation manifests | `test_backend_manifest_v2_declares_observation_capability_dimensions`, `test_fixture_suite_exercises_experiment_run_observability_semantics` | yes |
-| API-419 augmentation reports name affected carriers | `_augmentation_conformance_diagnostics()` requires `affected_refs` and portable `carrier_refs` | `test_observability_evidence_conformance_requires_affected_refs`; fixture `augmentation-without-affected-refs.json` | yes |
-| ASR-525 conformance validates experiment-run semantics | `_MODEL_VALIDATORS["experiment-run-v1"]`, `_semantic_diagnostics()` | `test_fixture_suite_exercises_experiment_run_observability_semantics` | yes |
-| EXP-731 partial realized-form regression guard | `_run_refinement_conformance_diagnostics()` requires `authored_ref` for capture-window and measurement-channel disclosures but does not establish prospective refinement lineage | `test_observability_evidence_conformance_requires_authored_ref_for_run_refinement` | yes |
-| EXP-732 augmentation and refinements remain evidence-traced | experiment run model traced evidence refs plus conformance evidence-ref checks | `test_observability_evidence_conformance_accepts_traced_augmentation`, `test_observability_evidence_conformance_requires_authored_ref_for_run_refinement` | yes |
+| Invariant / matrix row | Go artifact | Go test |
+| --- | --- | --- |
+| RUN-316 operational apparatus observability has a portable run carrier | `observability-evidence` backend profile | `TestFixtureReportBindsProfileContractsAndProvenance`, `TestObservationCapabilityUsesPublishedScopeAndNonNoneEvidence` |
+| API-419 augmentation reports name affected carriers | `augmentationDisclosure.diagnostics` in `conformance/observability.go` | `TestPortableBoundaryRefinementsRetainTheirOwnSourceAndEvidence`; fixture `augmentation-without-affected-refs.json` |
+| ASR-525 conformance validates experiment-run semantics | `semanticDiagnostics` in `conformance` | `TestSemanticPhaseMatchesRecordedVectors` |
+| EXP-731 partial realized-form regression guard | `observabilityDiagnostics` requires `authored_ref` for capture-window and measurement-channel disclosures but does not establish prospective refinement lineage | `TestPortableBoundaryRefinementsRetainTheirOwnSourceAndEvidence` |
+| EXP-732 augmentation and refinements remain evidence-traced | `observabilityDiagnostics` evidence checks | `TestPortableBoundaryRefinementsRetainTheirOwnSourceAndEvidence` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## conformance corpus (#340 / ASR-525)
 
 The opt-in `contracts/profiles/backend/observability-evidence.json` selects
 the existing manifest, capture-specification, evidence-record, derived-measure,
-and run carriers through `run_fixture_suite()`. Plane ownership comes from the
-SEM-224 classifiers, not fixture labels or the word `telemetry`. The tests in
-`implementations/go/processor/participant_history_replay_test.go`
-bind these carriers to the following executable cases:
+and run carriers through the fixture suite of `implementations/go/conformance`. Plane ownership comes from the
+SEM-224 classifiers, not fixture labels or the word `telemetry`. The fixture
+corpus test `TestFullValidationGoldenCorpus` and the conformance tests bind
+these carriers to the following executable cases:
 
 <!-- vale RAES.HeadingCase = YES -->
 
@@ -296,7 +296,7 @@ actual capture, task satisfaction, or participant visibility projection.
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#341 / evidence requirement refinement)
 
-`ExperimentEvidenceRequirementRelationModel` supplies the missing prospective
+The evidence-requirement relation supplies the missing prospective
 lineage for EXP-731. The existing task, run-plan, archival run, and study
 carriers reuse the same closed relation shape. Each relation identifies an exact
 scope authority, immutable scenario snapshot, canonical authored declaration,
@@ -306,9 +306,9 @@ fail closed. `extend` relations keep the added obligation separately identified.
 
 <!-- vale RAES.HeadingCase = YES -->
 
-`validate_evidence_requirement_relations()` resolves the exact caller-supplied
+`CheckEvidenceRequirementRelations` resolves the exact caller-supplied
 artifacts without rewriting either input. The processor's
-`compile_scoped_evidence_requirement_demands()` then concatenates the incumbent
+`CompileCaptureDemands` then concatenates the incumbent
 SDL and capture-spec demand projections so admission evaluates every base and
 scoped obligation independently.
 
@@ -325,16 +325,16 @@ capture-specification artifacts. Version-2 task, run, and study owner
 projections include the relation set.
 Revision 1 retains its historical meaning and is not accepted for current relation-bearing carrier schemas.
 
-| Invariant / matrix row | Realizing artifact | Test |
+| Invariant / matrix row | Go artifact | Go test |
 | --- | --- | --- |
-| EXP-731 relations cover task, run-plan/run, and study scopes | `ExperimentEvidenceRequirementRelationModel` plus carrier ownership validation | `test_relation_is_reused_by_task_run_plan_run_and_study_carriers` |
-| Authored scenario meaning remains immutable and exactly identified | `validate_evidence_requirement_relations()` canonical scenario and declaration resolution | `test_refinement_resolves_exact_lineage_and_preserves_the_authored_scenario`, `test_refinement_rejects_changed_scenario_identity_and_wrong_authority` |
-| Refinements preserve named base dimensions and strengthen at least one | dimension-keyed fail-closed comparators | `test_refinement_fails_closed_when_a_declared_dimension_is_not_monotone` |
-| Artifact-role alternatives cannot broaden accepted evidence | alternative-set comparator aligned with evidence satisfaction | `test_artifact_role_refinement_rejects_an_added_alternative` |
-| Extensions preserve open scope while composing obligations conjunctively | `compile_scoped_evidence_requirement_demands()` | `test_extension_compiles_base_and_scoped_demands_conjunctively_without_filling_open_detail` |
-| Relation changes are visible to governed task, run, and study comparison | relation-aware version-2 owner projections | `test_semantic_comparison_detects_relation_changes` |
-| Trial compilation and realization enforce authoritative relations | relation-aware compiler and processor-planning paths | `test_trial_compiler_rejects_invalid_authoritative_relations`, `test_trial_realization_revalidates_relations_against_the_authoring_scenario` |
-| Archival run and study validation resolves relation lineage and monotonicity | `validate_experiment_run_against_task()`, `validate_experiment_study_against_tasks_and_runs()` | `test_authoritative_archival_run_validation_resolves_relation_artifacts`, `test_authoritative_archival_study_validation_resolves_relation_artifacts` |
+| EXP-731 relations cover task, run-plan/run, and study scopes | relation shape plus carrier ownership validation | `TestEvidenceRelationOwners` |
+| Authored scenario meaning remains immutable and exactly identified | `CheckEvidenceRequirementRelations` scenario and declaration resolution | `TestEvidenceRelationResolvesExactOwnerArtifacts` |
+| Refinements preserve named base dimensions and strengthen at least one | dimension-keyed fail-closed comparators | `TestEvidenceRefinementPreservesEverySelectedDimension` |
+| Artifact-role alternatives cannot broaden accepted evidence | alternative-set comparator aligned with evidence satisfaction | `TestEvidenceRefinementPreservesEverySelectedDimension` |
+| Extensions preserve open scope while composing obligations conjunctively | `CompileCaptureDemands` | `TestScopedCaptureRelationsMatchIndependentConjunctionReference` |
+| Relation changes are visible to governed task, run, and study comparison | relation-aware version-2 owner projections | `TestEvidenceRelationChangesReachBothCurrentProjections` |
+| Trial compilation and realization enforce authoritative relations | relation-aware compiler and processor-planning paths | `TestCompilerPreservesIndependentCaptureDiagnostics`, `TestCaptureCompileRetainsExplicitAuthoredRelationAuthority` |
+| Archival run and study validation resolves relation lineage and monotonicity | `ValidateExperimentRun`, `ValidateTrialStudy` | `TestArchivalEvidenceRefinementRequiresItsExactScenarioAndCapture`, `TestTrialStudyMatchesIndependentEvidenceAndMembershipVerdicts` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#1212 / scoped observation demand)
@@ -385,9 +385,8 @@ disclosures. Built-in backends can report bound compute-substrate selections
 without a native probe. Nonretained descriptions are immediate manager results
 only; durable operation lookup and recovery expose bodies only under explicit
 retention. Native validation observations use a transient apply-result field,
-never the persisted snapshot. The issue-1212 acceptance suites exercise producer,
-driver, backend-mutation, API, operation-record, and recovery boundaries, including
-the negative cases for independent selectors, mandatory failure, and export.
+never the persisted snapshot. The runtime repository owns the producer,
+driver, backend-mutation, API, operation-record, and recovery behavior.
 
 <!-- vale RAES.HeadingCase = NO -->
 ## Implementation coverage (#1112 / required-capture admission)
@@ -408,14 +407,14 @@ capture requirement, evidence record, emitted artifact, supplied bytes, and
 required JSON fields. Reference-only satisfaction assertions remain descriptive
 metadata and cannot prove capture.
 
-| Invariant | Realizing artifact | Test |
+| Invariant / matrix row | Go artifact | Go test |
 | --- | --- | --- |
-| Coherent, versioned capture offer with exact authored scope targets | `ObservationCaptureOfferModel`, `ObservationCaptureOffer` | `test_manifest_capture_offers_are_closed_and_round_trip`, `test_sdl_scope_refs_require_exact_offer_scope_targets` |
-| Every explicit demand is checked conjunctively | `CaptureDemand`, `capture_admission_diagnostics()` | `test_planner_rejects_every_unmet_capture_dimension_before_execution` |
-| Trial inputs pin exact capture-spec bytes | `AdmittedTrialPlanInputRefsModel.capture_spec_refs`, `TrialCompilationRequest.capture_specs` | `test_capture_specs_are_required_digest_bound_trial_inputs` |
-| All runtime plan domains retain the authorization boundary | `RuntimeControlPlane.register_planner_produced_plan()` and HTTP submission gates | `test_control_plane_rejects_unregistered_effectful_plans` |
-| Emitted content, not an adapter assertion, proves satisfaction | `validate_experiment_run_evidence()` | `test_post_run_validation_requires_emitted_bytes_and_promised_fields`, `test_static_artifact_id_cannot_stand_in_for_the_validated_capture_artifact` |
-| Output-contract schema and owning semantic model, capture-window time, and exact redaction policy are bound to emitted evidence | `validate_experiment_run_evidence()` | `test_output_contract_shape_and_registry_are_enforced_before_selectors`, `test_output_contract_semantic_invariants_are_enforced`, `test_post_run_validation_rejects_evidence_outside_the_capture_window`, `test_redaction_policy_and_artifact_sensitivity_are_bound_to_the_capture` |
-| Authoritative run/study/conformance validation requires content-backed evidence inputs | `validate_experiment_run_against_task()`, `validate_experiment_study_against_tasks_and_runs()` | `test_authoritative_task_run_validation_requires_and_consumes_content_inputs` |
-| Evidence-based study conditions consume only content-proven bindings | `validate_study_run_task_membership()`, `_run_satisfies_condition_assignment()` | `test_study_evidence_conditions_consume_only_validated_bindings` |
-| Trial capture demand is evaluated after concrete family selection | `trial_compiler._validate_selected_scenario()`, `compile_scenario_capture_demands()` | `test_capture_admission_uses_each_selected_scenario_value` |
+| Coherent, versioned capture offer with exact authored scope targets | capture offers in `internal/contract/capture` | `TestCaptureAdmissionCannotCombineOffers` |
+| Every explicit demand is checked conjunctively | `CaptureDemand`, `captureDiagnostics` | `TestCaptureAdmissionCannotCombineOffers`, `TestCaptureDiagnosticsRefuseUnsupportedChecksBeforeOffers` |
+| Trial inputs pin exact capture-spec bytes | `capture_spec_refs` of `admitted-trial-plan-v1` | `TestCapturePinsAndBindingSetsCannotSubstituteDifferentPayloads` |
+| All runtime plan domains retain the authorization boundary | `OpenRAE/runtime/implementations/go/runtime/control` | The runtime repository owns this test. |
+| Emitted content, not an adapter assertion, proves satisfaction | `ValidateExperimentRun` | `TestExperimentEvidenceMatchesIndependentContentVerdicts`, `TestWholeFileCaptureProvesExactRetainedBytes` |
+| Output-contract schema and owning semantic model, capture-window time, and exact redaction policy are bound to emitted evidence | `ValidateExperimentRun` | `TestEvidencePayloadRefusesUnknownContractsAndWrongRepresentations`, `TestEvidenceWindowsRequireKnownTimesWithinTheRun`, `TestEvidenceRecordPinsEveryExecutionAndCaptureAuthority` |
+| Authoritative run/study/conformance validation requires content-backed evidence inputs | `ValidateExperimentRun`, `ValidateTrialStudy` | `TestExperimentEvidenceMatchesIndependentContentVerdicts`, `TestTrialStudyMatchesIndependentEvidenceAndMembershipVerdicts` |
+| Evidence-based study conditions consume only content-proven bindings | `ValidateTrialStudy` | `TestTrialStudyMatchesIndependentEvidenceAndMembershipVerdicts` |
+| Trial capture demand is evaluated after concrete family selection | `CompileCaptureDemands` in the trial compiler | `TestCompilerPreservesIndependentCaptureDiagnostics` |

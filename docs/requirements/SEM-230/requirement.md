@@ -70,4 +70,7 @@ Existing participant action, observation, visibility, runtime, and behavioral-re
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/result.go`
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-machine-check.md` (Finite relation boundary, security and data flows)
 - TESTS → TEST `implementations/tooling/go/cmd/prooftool/mcrl2_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_test.go` (Bounded composition with incumbent SEM-230 authority)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/crossing_test.go` (SEM-230 bounded information-flow control tests)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_test.go` (Incumbent projection for supervisor-only injects)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#974` (Machine-check finite participant-crossing bisimulation)

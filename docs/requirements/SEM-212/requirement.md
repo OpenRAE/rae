@@ -23,6 +23,7 @@ Requirement inventory expansion. Rich experimentation needs portable semantics f
 
 - TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
 - TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-212 attribution semantics)
 - IMPLEMENTS → CONFIG `contracts/schemas/control-plane/participant-behavior-history-event-stream-v1.json` (SEM-212 participant behavior history event-stream schema)
 - IMPLEMENTS → CONFIG `contracts/schemas/snapshots/runtime-snapshot-v1.json` (SEM-212 runtime snapshot attribution schema)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/README.md` (SEM-212 participant attribution formal implementation mapping)

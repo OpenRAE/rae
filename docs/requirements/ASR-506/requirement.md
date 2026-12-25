@@ -33,6 +33,7 @@ Requirement inventory expansion. Participant behavior needs normative semantic a
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/semantic-coverage/family-rows.md` (Coverage rows for requirement families and focused specifications)
 - DOCUMENTS → SPEC `specs/formal/participant-behavior-model/README.md` (Participant behavior model formal design and PBM cross-clause invariants)
 - DOCUMENTS → SPEC `specs/formal/participant-runtime/README.md` (Participant runtime formal design and V1 traceability criteria)
+- DOCUMENTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle: spec-sync and discrimination checks over a test-local model, not production coverage)
 
 
 ## Coverage boundary

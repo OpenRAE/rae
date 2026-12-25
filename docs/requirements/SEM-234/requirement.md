@@ -65,6 +65,8 @@ Executable realization must discharge the admitted edge and time obligations. A 
 - TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
 - TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`
 - TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_model_test.go` (Finite trusted-context composition oracle, not production enforcement)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_test.go` (Admission, projection, phase and progressive-specification witnesses)
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/researchcapture/inventory.go`
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_history.go`
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_archive.go`

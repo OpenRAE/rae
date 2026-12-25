@@ -78,3 +78,5 @@ states the supported-path and evidence boundary.
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_fold_targets.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_occurrence_joins.go`
 - TESTS → TEST `implementations/go/contract/admission/control_fold_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/occurrence_test.go` (Bounded abstract-model falsification; not production realization)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_test.go` (Bounded composition with incumbent RUN-310 authority)

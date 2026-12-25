@@ -73,6 +73,7 @@ explicit matching installed-owner admission retains its refusal.
 - IMPLEMENTS → CONFIG `contracts/schema-publication/entries/participant-control-occurrence-v1.json` (API-409 schema publication entry)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-occurrence-v1.json` (API-409 participant control occurrence v1 schema)
 - TESTS → TEST `implementations/go/contract/admission/control_fold_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/occurrence_test.go` (Bounded abstract-model falsification; not production realization)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-252-api-409-participant-intervention-contracts-preflight.md` (API-409 architecture preflight)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (API-409 participant-control lineage and nonclaims)
 

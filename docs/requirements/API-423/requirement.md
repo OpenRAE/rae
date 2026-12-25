@@ -66,6 +66,7 @@ API-406 and API-409 provide adjacent carriers, but no common contract records th
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/result.go`
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-machine-check.md` (Finite relation boundary, security and data flows)
 - TESTS → TEST `implementations/tooling/go/cmd/prooftool/mcrl2_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/composition_test.go` (Bounded composition with incumbent API-423 authority)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#974` (Machine-check finite participant-crossing bisimulation)
 
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-crossing-evidence-v1.json` (Runtime-owned participant delivery tool composition, issue #1829)

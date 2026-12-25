@@ -67,11 +67,11 @@ func associatedParent(manifest any, parent validation.Value, digest string) erro
 		kindScenario:                   {termSdlAuthoringInputV1, termName, "version"},
 		kindScenarioSnapshot:           {termSdlAuthoringInputV1, termName, "version"},
 		kindMaterializationAttestation: {termMaterializedScenarioV1, "materialization_provenance", ""},
-		kindTask:                         {termExperimentTaskV1, "task_id", "task_version"},
+		kindTask:                       {termExperimentTaskV1, "task_id", "task_version"},
 		termAuthoringInput:             {termExperimentAuthoringInputV1, "spec_id", "spec_version"},
 		"apparatus-context":            {termExperimentApparatusContextV1, "apparatus_context_id", "context_version"},
 		kindRun:                        {termExperimentRunV1, termRunID, "run_version"},
-		kindStudy:                        {contractExperimentStudy, "study_id", "study_version"},
+		kindStudy:                      {contractExperimentStudy, "study_id", "study_version"},
 	}
 	ref := at(manifest, "parent_ref")
 	kind := stringAt(ref, "ref_kind")

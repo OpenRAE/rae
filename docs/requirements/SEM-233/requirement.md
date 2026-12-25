@@ -62,6 +62,8 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1003-sem-233-final-runtime-sinks-preflight.md` (Issue #1003 SEM-233 final-sink enforcement architecture preflight)
 - IMPLEMENTS → GITHUB_ISSUE `1003` (Issue #1003 enforce participant flow policy at final runtime sinks)
 - TESTS → TEST `implementations/go/processor/manifest_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/variability_test.go` (Owner, support and publication witnesses)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_test.go` (Known adversarial exposure, retained influence and independent inject)
 - DOCUMENTS → GITHUB_ISSUE `https://github.com/OpenRAE/rae/issues/812` (Issue #812 adversarial participant control design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-101-adversarial-participant-flow-control.md` (ADR-101: Adversarial Participant Boundary Flow Control)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/adversarial-flow-control.md` (SEM-233 and ASR-536 formal authority)

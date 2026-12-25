@@ -30,5 +30,6 @@ Requirement inventory expansion. Multi-participant behavior cannot remain portab
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL action contract interaction declaration schema)
 - TESTS → TEST `implementations/go/conformance/fixtures_test.go`
 - TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-209 interaction semantics)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/precedents.md` (SEM-209 lineage to participant-semantics primary literature)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (SEM-209 shared semantic integrity reference index)

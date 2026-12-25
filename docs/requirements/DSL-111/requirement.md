@@ -95,3 +95,4 @@ They do not imply that every realization is installed.
 - IMPLEMENTS → GITHUB_ISSUE `1367` (Executes authored external occurrences through the shared runtime.)
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/associated.go`
 - TESTS → TEST `implementations/go/processor/planning/descendants_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/inject_test.go` (Tests bounded claims and lifecycle states. Does not execute a backend.)

@@ -79,3 +79,4 @@ runtime admission refuse that form, so no executable adoption is claimed.
 - IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/references.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_models.go`
 - TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/occurrence_test.go` (Bounded abstract-model falsification; not production realization)

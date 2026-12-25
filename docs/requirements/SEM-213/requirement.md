@@ -37,5 +37,6 @@ Requirement inventory expansion. Temporal behavior must have shared meaning beyo
 - DOCUMENTS → DOCUMENTATION `docs/decisions/sem-213-temporal-participant-preflight.md` (SEM-213 implementation preflight notes)
 - TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
 - TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-213 temporal semantics)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)

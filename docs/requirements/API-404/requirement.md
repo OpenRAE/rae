@@ -315,6 +315,8 @@ It describes recovery and the limits of each composition.
 - IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/associated.go`
 - TESTS → TEST `implementations/go/contract/admission/associated_public_test.go`
 - TESTS → TEST `implementations/go/contract/admission/associated_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/supervision_model_test.go` (Provides a finite abstract model. Does not claim runtime conformance.)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/supervision_test.go` (Shows bounded counterexamples for supervision and recovery.)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-5d274941b97b738f9f2b70d0efd0269f131e26694e1712bf4c807b96d5101b71/manifest.json` (Records a fresh bounded witness against bound source. Keeps the retained research claim limits.)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/captures/capture-a566be978d1c4991f1cba201477c741e49ef98cca9bb6298de1509873538c337/manifest.json` (Records a fresh bounded witness against bound source. Keeps the retained research claim limits.)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-89feff1317c49aebbc096e7f8cb0a4e2235ea10ae386d15f47e33851b28a742e/manifest.json` (Records a fresh bounded witness after inject contract refactoring. Keeps the retained research claim limits.)

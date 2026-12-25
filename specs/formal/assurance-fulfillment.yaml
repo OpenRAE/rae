@@ -366,31 +366,31 @@ entries:
       - kind: invariant_list
         path: specs/formal/participant-semantics/modular-participant-control.md
       - kind: abstract_state_machine_model
-        path: specs/formal/participant-semantics/modular-participant-control.md
+        path: implementations/tooling/go/internal/formalmodel/control_model_test.go
       - kind: unit_tests
-        path: implementations/go/contract/admission/control_models_test.go
+        path: implementations/tooling/go/internal/formalmodel/control_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/go/contract/admission/control_models_test.go
+        path: implementations/tooling/go/internal/formalmodel/control_test.go
       - kind: invariant_list
         path: specs/formal/participant-semantics/cross-backend-participant-control.md
       - kind: abstract_state_machine_model
-        path: specs/formal/participant-semantics/cross-backend-participant-control.md
+        path: implementations/tooling/go/internal/formalmodel/composition_model_test.go
       - kind: unit_tests
-        path: implementations/go/contract/admission/mixed_local_test.go
+        path: implementations/tooling/go/internal/formalmodel/composition_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/go/contract/admission/mixed_local_test.go
+        path: implementations/tooling/go/internal/formalmodel/composition_test.go
       - kind: invariant_list
         path: specs/formal/participant-semantics/README.md
       - kind: unit_tests
-        path: implementations/go/contract/admission/flow_models_test.go
+        path: implementations/tooling/go/internal/formalmodel/crossing_test.go
       - kind: unit_tests
-        path: implementations/go/contract/admission/opacity_evidence_reference_test.go
+        path: implementations/tooling/go/internal/formalmodel/boundary_test.go
       - kind: unit_tests
         path: implementations/go/cmd/researchobserve/behavioral_claims_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/go/contract/admission/flow_models_test.go
+        path: implementations/tooling/go/internal/formalmodel/crossing_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/go/contract/admission/opacity_evidence_reference_test.go
+        path: implementations/tooling/go/internal/formalmodel/boundary_test.go
       - kind: property_based_or_differential_tests
         path: implementations/go/cmd/researchobserve/behavioral_claims_test.go
       - kind: abstract_state_machine_model

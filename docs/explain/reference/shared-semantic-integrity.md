@@ -33,17 +33,17 @@ authority stack rather than introduce another one.
 The current canonical lifecycle is:
 
 1. authored SDL YAML is parsed into closed SDL models
-2. `SemanticValidator` enforces static SDL semantics and collects all authoring
+2. `sdl.Validate` enforces static SDL semantics and collects all authoring
    errors
-3. `instantiate_scenario()` applies parameters/defaults, rejects unresolved
+3. `sdl.Instantiate` applies parameters/defaults, rejects unresolved
    placeholders, rebuilds the closed `InstantiatedScenario` with portable
    derivation evidence, and reruns semantic validation.
-   Direct/deserialized artifacts pass `admit_instantiated_scenario()` before compilation.
-4. `compile_runtime_model()` emits canonical runtime addresses, typed runtime
+   Direct/deserialized artifacts pass `sdl.AdmitInstantiated` before compilation.
+4. `processor.Compile` emits canonical runtime addresses, typed runtime
    resources, and compiled result/execution contracts
-5. `plan()` validates backend capability semantics and derives typed
+5. `planning.Plan` validates backend capability semantics and derives typed
    provisioning, orchestration, and evaluation plans
-6. `RuntimeManager` and `RuntimeControlPlane` accept only plan/result/snapshot
+6. the runtime repository packages `execution` and `control` accept only plan/result/snapshot
    data that passes the published contract and compiled semantic gates
 7. live observation and interpretation consume runtime snapshot, result,
    history, participant-episode, evidence, provenance, and profile surfaces
@@ -57,26 +57,25 @@ construct by local convention.
 Use these existing surfaces before adding anything new:
 
 - SDL shape and local parsing: `implementations/go/internal/sdl/authoring`, `sdl-yaml/v1` source-profile
-  enforcement, explicit migration, variable-key rejection, and `SDLParseError`
-- static SDL validation: `SemanticValidator` and `SDLValidationError`
-- instantiation/admission: `instantiate_scenario()`,
-  `admit_instantiated_scenario()`, `SDLInstantiationError`, and the published
+  enforcement, explicit migration, variable-key rejection, and parse diagnostics
+- static SDL validation: `sdl.Validate` and its diagnostics
+- instantiation/admission: `sdl.Instantiate`,
+  `sdl.AdmitInstantiated`, and the published
   instantiated artifact/snapshot schemas
 - shared SDL semantics: `implementations/go/processor` and
   `implementations/go/internal/contract/runtimestate`
 - runtime graph semantics: `implementations/go/processor/planning`
 - runtime diagnostics: `diagnostic.Diagnostic`
 - contract boundaries: `implementations/go/contract/admission`,
-  `contractgen.Generate`, generated `contracts/schemas/`, and fixture validation
+  the `contractgen` tool, generated `contracts/schemas/`, and fixture validation
 - concept authority: `contracts/concept-authority/`,
   `specs/concept-authority/`, `implementations/go/contract/concept`,
-  `manifest_authority`, `controlled_vocabularies`, `reference_models`, and
-  `semantic_profiles`
+  and `implementations/go/contract/profile`
 - backend and processor declarations: shared `v2` apparatus manifests with
   required `concept_bindings`, controlled vocabulary checks, supported contract
   authority checks, and realization-support disclosures
-- live control plane: `control_plane_security`, `control_plane_api`,
-  `RuntimeControlPlane`, and `ControlPlaneStore`
+- live control plane: the `control`, `httpapi`, and `store` packages of the
+  [runtime repository](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime)
 - formal-methods policy: ADR-007, the coding standards, and the existing
   `specs/formal/<domain>/` artifacts
 
@@ -86,17 +85,17 @@ A SEM-200 implementation must pass every gate it touches:
 
 - SDL parser gate: user-defined symbol keys stay concrete; `${var}` may only
   substitute values, not create or rename semantic identities.
-- SDL model gate: Pydantic models remain closed where the repo already uses
-  `extra="forbid"`; new construct shape belongs in owning SDL models, not
-  untyped `dict` side channels.
+- SDL model gate: the published schemas remain closed with
+  `additionalProperties: false`; new construct shape belongs in the owning SDL
+  schema, not in an untyped map.
 - semantic validation gate: fail closed on missing, ambiguous, cyclic, or
-  out-of-scope references; collect errors through the existing validation
-  exception instead of adding a new hierarchy.
+  out-of-scope references; collect errors through the existing
+  diagnostics instead of adding a new hierarchy.
 - instantiation gate: concrete scenarios must rerun semantic validation after
   parameter/default substitution; direct artifacts must have the closed phase
   shape, portable provenance, and the same semantic admission.
-- contract gate: external payloads use `ContractModel`, published schema
-  generation, fixtures, and `policycheck -tool json-artifacts`; do not edit
+- contract gate: external payloads use `admission.Validator`, the published
+  schemas, fixtures, and `policycheck -tool json-artifacts`; do not edit
   `contracts/schemas/` directly.
 - manifest/profile gate: supported contract versions, SDL versions, concept
   families, binding scopes, controlled vocabulary terms, and semantic profile

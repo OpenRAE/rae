@@ -96,6 +96,10 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/research/ifc-profile-variability/cases.md` (Worked cases and bounded evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/migration/ifc-profile-variability.md` (Interpretation, conversion and adoption obligations)
 - TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/variability_test.go` (Owner, support and publication witnesses)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/applicability_test.go` (Bounded semantic counterexamples)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_model_test.go` (Finite semantic oracle, not runtime realization)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_test.go` (Domain, composition, effect and causal witnesses)
 
 - IMPLEMENTS → GITHUB_ISSUE `1352` (Applicability, dependency and effect semantic amendment)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/control-applicability-and-evaluation.md` (CA-01–CA-09 semantic contract; not runtime adoption)
