@@ -13,6 +13,7 @@
         {"context": "Analyze (actions)", "workflow": ".github/workflows/codeql.yml", "job": "analyze"},
         {"context": "Analyze (python)", "workflow": ".github/workflows/codeql.yml", "job": "analyze"},
         {"context": "GitGuardian Security Checks", "app": "GitGuardian"},
+        {"context": "sign-off", "workflow": ".github/workflows/sign-off.yml", "job": "sign-off"},
         {"context": "title-guard", "workflow": ".github/workflows/pr-title-lint.yml", "job": "title-guard"},
         {"context": "body-guard", "workflow": ".github/workflows/pr-body-policy.yml", "job": "body-guard"}
       ]
@@ -30,6 +31,7 @@
         {"context": "Analyze (actions)", "workflow": ".github/workflows/codeql.yml", "job": "analyze"},
         {"context": "Analyze (python)", "workflow": ".github/workflows/codeql.yml", "job": "analyze"},
         {"context": "GitGuardian Security Checks", "app": "GitGuardian"},
+        {"context": "sign-off", "workflow": ".github/workflows/sign-off.yml", "job": "sign-off"},
         {"context": "title-guard", "workflow": ".github/workflows/pr-title-lint.yml", "job": "title-guard"},
         {"context": "body-guard", "workflow": ".github/workflows/pr-body-policy.yml", "job": "body-guard"}
       ]

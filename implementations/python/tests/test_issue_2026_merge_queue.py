@@ -35,7 +35,9 @@ def _step(job: dict[str, Any], name: str) -> dict[str, Any]:
 # Producers of the required `dev` contexts run on every merge group.
 
 
-@pytest.mark.parametrize("workflow", ["ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml"])
+@pytest.mark.parametrize(
+    "workflow", ["ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml", "sign-off.yml"]
+)
 def test_required_producers_run_on_every_merge_group(workflow: str) -> None:
     assert _triggers(_load(workflow))["merge_group"] == {"types": ["checks_requested"]}
 
@@ -60,7 +62,7 @@ def test_dev_and_main_use_strict_checks_with_gitguardian_app() -> None:
 
 
 def _policy_repo(tmp_path: Path, edit: Any = None, *, enable_dev_queue: bool = False) -> Path:
-    for name in ("ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml"):
+    for name in ("ci.yml", "codeql.yml", "pr-title-lint.yml", "pr-body-policy.yml", "sign-off.yml"):
         target = tmp_path / ".github" / "workflows" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text((WORKFLOWS / name).read_text(encoding="utf-8"), encoding="utf-8")

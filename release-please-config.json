@@ -3,6 +3,7 @@
   "draft": true,
   "force-tag-creation": true,
   "include-component-in-tag": false,
+  "signoff": "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
   "packages": {
     ".": {
       "release-type": "python",
