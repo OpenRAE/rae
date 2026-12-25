@@ -19,7 +19,7 @@ The semantic family has three phase-specific carriers:
 1. `Source.artifact_requirement` is author-owned demand.
 2. `backend-manifest-v2.realization_support[].artifact_mechanisms` is
    backend-owned capability.
-3. `RealizationProvenanceEntry.artifact_satisfaction` is backend-produced,
+3. `RealizationProvenanceEntryModel.artifact_satisfaction` is backend-produced,
    processor-validated runtime disclosure.
 
 The carriers MUST NOT be collapsed. Operational availability is supplied to
@@ -171,7 +171,7 @@ Before accepting a returned snapshot, the processor MUST parse
 Omission, malformed disclosure, route substitution, or exact artifact
 substitution MUST reject the backend result with
 `runtime.backend-contract-invalid`. A valid disclosure is attached to the
-existing `RealizationProvenanceEntry` before snapshot persistence. Exact
+existing `RealizationProvenanceEntryModel` before snapshot persistence. Exact
 satisfaction retains `author-declared` provenance; backend selection on an
 admitted constrained or open surface is `backend-realized`.
 

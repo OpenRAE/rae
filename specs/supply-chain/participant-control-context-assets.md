@@ -17,8 +17,9 @@ Role membership MUST come from trusted context at the selection cut.
 Applicability alone grants no disclosure permission.
 
 The asset reference contains its identity, exact version, and descriptor digest.
-The digest is `canonical_contract_digest()` of the complete asset model.
-The helper uses RFC 8785 and the complete JSON model, including null fields.
+The digest covers the complete asset document.
+It uses RFC 8785 and the complete JSON model, including null fields.
+
 The content checksum separately identifies exact payload bytes.
 Manifest identity, set digest, artifact identity, and asset identity remain distinct.
 Versions are opaque strings. Consumers MUST NOT infer order or select `latest`.
@@ -42,6 +43,7 @@ Unknown or incomparable cuts fail closed.
 The host supplies cut precedence for distinct selection, derivation, and delivery cuts.
 The validator does not infer that relation from unrelated integer order fields.
 Publication requires an unpublished version and publication authority.
+
 Replacement requires an active predecessor and a distinct published successor
 with the same logical asset identity.
 Withdrawal requires an active version.
@@ -64,6 +66,7 @@ The dispositions are `selected`, `withheld`, `disclosed`, and `delivered`.
 A selected record contains no disclosure or delivery reference.
 A withheld record adds withholding authority and no participant-facing reference.
 Withholding changes neither asset lifecycle nor another participant's selection.
+
 A disclosed record names an existing v2 decision surface and exposed item.
 A delivered record additionally names that surface's actual delivery occurrence.
 The record cut identifies the evidence occurrence. It is separate from selection.
@@ -81,6 +84,7 @@ Later dispositions MUST retain their trusted original selection fields.
 Disclosure joins the asset source to the existing ADR-095 exposure binding.
 The binding source is `urn:sha256:<asset descriptor digest hex>`.
 This source binds the exact version descriptor, including its content checksum.
+
 The content URI alone cannot establish that binding.
 The binding MUST match participant, episode, audience, source, and derivation cut.
 Delivery rechecks lifecycle and disclosure authority at the delivery cut.
@@ -95,7 +99,7 @@ Selection, disclosure, delivery, and participant understanding remain separate f
 
 ## Content binding and interfaces
 
-The reference validator reuses `validate_associated_artifact_manifest()`.
+The reference validator reuses `admission.ValidateAssociatedManifest`.
 The caller supplies the concrete supported parent, manifest, and bounded readers.
 The asset content descriptor MUST exactly match its manifest entry.
 Full manifest validation checks parent identity, set identity, checksum, and size.
@@ -106,6 +110,7 @@ The context-view source-layer vocabulary adds `participant_control_context_asset
 This explicit source kind prevents misclassification as an observation or snapshot.
 The resolved participant-visible context view MUST bind that source and its transformed item.
 Its participant, episode, audience, view reference, and payload MUST match the surface.
+
 Existing v2 decision surfaces own participant views and delivery evidence.
 Existing experiment evidence and associated manifests carry the new records as artifacts.
 An evidence artifact attaches to its explicit run; attachment does not imply delivery.
@@ -166,8 +171,6 @@ No new ADR, IAM surface, registry, transport, or storage service is required.
 
 ## References and document review
 
-- [Pydantic models](https://raw.githubusercontent.com/pydantic/pydantic/v2.12.5/docs/concepts/models.md), version 2.12.5:
-  closed nested models and model validation.
 - [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), sections 3.2 and 5:
   canonical descriptor identity remains separate from authorization.
 - [NIST SP 800-162](https://csrc.nist.gov/pubs/sp/800/162/upd2/final), 2019 update,

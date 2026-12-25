@@ -8,7 +8,7 @@ published with no owner. `experiment-authoring-input-v1` was linked to `EXP-736`
 only after review (issue #675, PR #711).
 
 `implementations/tooling/go/governance/contract_tracing.go` closes that gap. It runs as the
-`policy / published contract requirement tracing` stage of `nox -s policy` and
+`policy / published contract requirement tracing` stage of the verification graph and
 reads the whole published inventory on every run, not the changed-file set.
 
 ## The rule
@@ -47,7 +47,7 @@ carries this link to the contract's exact schema path:
 - **One live owner is enough.** A contract may have several.
 
 The gate reads requirement records offline through
-`RepositoryRequirementClient`, the parser behind the repository requirement
+`implementations/tooling/go/governance/requirement_record.go`, the parser behind the repository requirement
 source that `tools/policy/requirement_order.yaml` selects. It makes no Ground
 Control request, so it runs on every CI policy run. The parser can reject a
 record, such as a malformed traceability line, a symlinked record, or a
@@ -57,10 +57,10 @@ directory that is not a canonical requirement UID. Such a record fails closed as
 ## The inventory
 
 The denominator is every `contracts/schemas/**/*.json` file. The contracts lane
-already fails when that tree disagrees with `schema_bundle()`
-(`tools/check_generated_schemas.py`) or with the publication manifest
+already fails when that tree disagrees with the generated bindings
+(`contractgen -check`) or with the publication manifest
 (`implementations/tooling/go/governance/publication_catalog.go`). So the gate reads the tree and does not
-regenerate the bundle. `implementations/tooling/go/governance/contract_tracing_test.go` pins
+regenerate the bindings. `implementations/tooling/go/governance/contract_tracing_test.go` pins
 the three inventories to one set. A removed schema leaves the tree, so its
 tombstone needs no owner.
 
@@ -100,8 +100,8 @@ waiver mechanism exists for a finding that is factually wrong.
 ## Reporting
 
 ```console
-$ uv run --project implementations/python --frozen \
-    python tools/check_contract_requirement_tracing.py --report
+$ go -C implementations/tooling/go run ./cmd/policycheck \
+    -tool contract-requirement-tracing -repo-root "$PWD" -report
 ```
 
 The report lists every published contract with its live owners, marks a

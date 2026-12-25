@@ -52,10 +52,10 @@ durable terminal state and recovery diagnostic:
 Timeout, request cancellation, process exit, and an operator's expectation are
 not evidence of an effect. The parent operation, its claim, timestamps,
 commitment, diagnostics, and audit history remain immutable. Administrative
-resolution uses the existing `INDETERMINATE_RESOLUTION` child operation and an
+resolution uses the existing `indeterminate-resolution` child operation and an
 operator identity bound to the exact target.
 
-Administrative `ACCEPT_CURRENT_SNAPSHOT` resolution acknowledges a selected
+Administrative `accept-current-snapshot` resolution acknowledges a selected
 portable state; it does not prove backend cessation, verified cleanup or
 permission to repeat effects. A fresh idempotency key or different store/run
 identity cannot supply those facts. Required cleanup and clean-state evidence
@@ -114,7 +114,7 @@ Before P1 maintenance or a deployment change:
 4. Close provider resources.
 5. Release the owner lease only after provider close succeeds.
 
-The runtime lifecycle and ASGI lifespan implement this order. Do not delete the
+`Close` of the runtime and of the HTTP handler implement this order. Do not delete the
 owner file, close the store directly from a signal handler, or run maintenance
 against a live service. If close cannot be confirmed, retain the lease and fail
 closed.

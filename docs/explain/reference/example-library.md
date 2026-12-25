@@ -40,27 +40,22 @@ See the [validation procedure](../../../examples/README.md#validate-the-examples
 
 ## Validate an adapted template
 
-Use the frozen [checkout environment](../../../CONTRIBUTING.md#set-up-the-repository).
+Use the [released `raes` executable](../../public/guides/cli.md).
 For an SDL template, save its `body` as `my-scenario.sdl.yaml` at the repository root.
 Run from that directory:
 
 ```shell
-uv run --project implementations/python --frozen raes semantic validate my-scenario.sdl.yaml
+raes semantic validate my-scenario.sdl.yaml
 ```
 
 The command prints `validate: success` and exits with code `0` on acceptance.
 It does not report semantic-validator advisories, such as a compute node without `resources`.
-Use the [file-parser check](../../../examples/README.md#validate-the-examples) to examine advisories too.
+`sdl.Validate` returns the advisories of a parsed scenario.
 
-For an experiment template, save its `body` as `my-experiment.exp.yaml` at the repository root.
-Run:
-
-```shell
-uv run --project implementations/python --frozen python -c "import sys; from pathlib import Path; from raes_contracts.experiment_spec import load_experiment_spec; print(load_experiment_spec(Path(sys.argv[1])).spec_id)" my-experiment.exp.yaml
-```
-
-The command prints the document's `spec_id` and exits with code `0`.
-An invalid document raises `ExperimentSpecValidationError` and exits with code `1`.
+For an experiment template, save its `body` as `my-experiment.exp.yaml`.
+Load it with `admission.LoadExperiment`, as shown above, with a nil task.
+An accepted document returns its admitted value.
+An invalid document returns an error with a stable code.
 
 ## Task, run, and study entries
 
@@ -95,18 +90,38 @@ The loader does not acquire the task named by `task_ref`.
 Without a supplied task, that reference remains unresolved.
 To check against your own task and experiment files, load both explicitly:
 
-```python
-from pathlib import Path
-from raes_contracts.contracts import ExperimentTaskModel
-from raes_contracts.experiment_spec import load_experiment_spec
+```go
+package example
 
-task = ExperimentTaskModel.model_validate_json(Path("my-task.json").read_text())
-plan = load_experiment_spec(Path("my-experiment.exp.yaml"), task=task)
+import (
+    "os"
+
+    "github.com/OpenRAE/rae/implementations/go/base/ingress"
+    "github.com/OpenRAE/rae/implementations/go/contract/admission"
+    "github.com/OpenRAE/rae/implementations/go/contract/validation"
+)
+
+func load() (validation.Value, error) {
+    raw, err := os.ReadFile("my-task.json")
+    if err != nil {
+        return validation.Value{}, err
+    }
+    validator, err := admission.New()
+    if err != nil {
+        return validation.Value{}, err
+    }
+    limits := ingress.Limits{MaxBytes: 1 << 20, MaxDepth: 64}
+    task, err := validator.Validate("experiment-task-v1", raw, limits, nil)
+    if err != nil {
+        return validation.Value{}, err
+    }
+    return admission.LoadExperiment(os.DirFS("."), "my-experiment.exp.yaml", &task)
+}
 ```
 
 The task ID and any version in `task_ref` must match.
-A mismatch raises `ExperimentSpecValidationError` with code `task-reference-mismatch`.
-`parse_experiment_spec(text, task=task)` performs the same check for YAML text.
+A mismatch returns an error with the code `task-reference-mismatch`.
+`admission.ParseExperiment` performs the same check for YAML text.
 Neither function fetches task references or checks scenario or artifact content.
 
 These templates do not admit, schedule, or run a plan.
@@ -147,7 +162,7 @@ context.briefing:
 The participant factor selects the literal `control_context_assets.alpha.shared`.
 The participant and slot must have no competing SDL selection.
 The selected manifest owns the target and pins this domain.
-The existing owner-validator hook accepts a trusted `SDLControlContextConfigurationValidator`.
+The existing owner-validator hook accepts a trusted `admission.ParticipantControlContextValidator`.
 
 The compiler binds it to each concrete trial scenario before sealing the configuration.
 The result retains a typed selection and exact asset pin for the run producer.

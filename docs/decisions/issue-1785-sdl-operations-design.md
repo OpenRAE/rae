@@ -244,6 +244,11 @@ Participant context retains the source digest and exact objective decisions.
 Mixed-control conversion has no author context.
 Success does not prove equal behavior across versions.
 
+`sdl.Migrate` and `sdl.Transform` give consumers these operations.
+Each returns the published report, the linked binding documents, and the new scenario handle.
+A refusal has a report and no scenario.
+`sdl.LegacyClassificationDigest` returns the source digest that classification assertions must reference.
+
 ## Data flow and security
 
 ```mermaid

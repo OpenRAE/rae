@@ -16,7 +16,7 @@ It keeps each episode's original policy and admissions.
 ### API-424 evaluation
 
 The producer negotiates selection/evaluation v2 content hashes.
-It uses `ParticipantControlProviderV2.resolve_stage`.
+It uses `backend.ParticipantControlProviderV2.ResolveStage`.
 The reader checks complete coverage.
 It checks exact predecessor inputs too.
 It checks required support, state authorization, and the commit receipt.
@@ -38,14 +38,14 @@ It includes the exact accepted control occurrence when required.
 
 ### Mixed execution
 
-The host installs exact mixed binding/service pins through `MixedRuntimeBinding.backend_installations`.
+The host installs exact mixed binding/service pins through `control.NewMixedRuntimeBinding`.
 The reader authenticates stage producers.
 It checks committed clocks, mappings, reports, and owner readback.
 Historical callback success is not stage evidence.
 
 ### Opacity harness
 
-The harness supplies `reported_observation()` and fresh `backend_readback()`.
+The harness supplies `ReportedObservation` and fresh `BackendReadback`.
 It also supplies pinned probe points.
 The reader compares reported and measured transcripts.
 Missing or conflicting evidence cannot establish a native claim.

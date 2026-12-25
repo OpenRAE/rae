@@ -287,8 +287,8 @@ shared clock from matching strings.
 | Runtime lifecycle | `OpenRAE/runtime/implementations/go/runtime/control` |
 | Focused evidence | `OpenRAE/runtime/implementations/go/runtime/control` |
 | Portable declaration contracts | `implementations/go/contract/admission` |
-| Backend capability and admission | `raes_backend_protocols.time_capabilities`, `raes_backend_protocols.capability_admission` |
-| Runtime protocol and validated readback | `raes_backend_protocols.protocols.TimeRuntime`, `OpenRAE/runtime/implementations/go/runtime/control` |
+| Backend capability and admission | `implementations/go/backend`, `implementations/go/backend` |
+| Runtime protocol and validated readback | `implementations/go/backend`, `OpenRAE/runtime/implementations/go/runtime/control` |
 | Semantic conformance | `implementations/go/conformance` |
 | Run provenance | `implementations/go/contract/admission` |
 | Focused portable-contract evidence | `OpenRAE/runtime/implementations/go/runtime/control` |

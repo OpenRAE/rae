@@ -286,7 +286,7 @@ binds theorem ids, assumptions, proof-axis claims, and source and dependency dig
 It also binds the pinned Isabelle distribution, offline replay, resource limits,
 and the independently reproduced kernel result. It does not instantiate OpenRAE,
 a runtime, a deployment, or a backend, and it establishes no correspondence
-theorem for the Python finite-analysis implementation.
+theorem for the finite-analysis implementation.
 
 ## Independent assurance lanes
 

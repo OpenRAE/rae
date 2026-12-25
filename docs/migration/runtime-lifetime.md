@@ -2,6 +2,9 @@
 
 # Keep one runtime owner across an interaction
 
+This guide describes the Python runtime before the [Go cutover](go-cutover.md).
+The [control-plane guide](../public/guides/control-plane.md) describes the Go runtime.
+
 ## Versions and purpose
 
 Source: `Single-run calls or stores before scoped engine admission`.

@@ -20,6 +20,7 @@ The Go code shall meet the architecture model in `implementations/architecture.j
 - Each failure shall name the rule and the location, and state how to fix it.
 - Each change shall declare its packages and dependencies in the model and pass the design check before its Go code is written.
 - The Go checks shall have no baseline.
+- No non-test, non-generated Go source file shall have more than 1,000 lines. No allowlist shall exempt a file.
 
 ## Rationale
 
@@ -53,6 +54,7 @@ Layering rules across the codebase prevent the drift that makes modules tightly 
 - TESTS → TEST `implementations/tooling/go/arch/api_test.go` (Typed API regression tests)
 - TESTS → TEST `implementations/tooling/go/arch/documents_test.go` (Stale API design and system-view tests)
 - DOCUMENTS → DOCUMENTATION `docs/develop/go-architecture.md` (Current Go system and trust boundaries)
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/repo_size.go` (Source-file size cap)
 
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/api_files.go` (Bounded shared snapshot fragments and exact canonical declaration comparison)
 - TESTS → TEST `implementations/tooling/go/arch/api_files_test.go` (Shared fragment order, complete closures, duplicate declarations and unchanged snapshot bounds)

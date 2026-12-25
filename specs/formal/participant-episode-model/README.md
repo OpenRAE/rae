@@ -41,7 +41,7 @@ Existing coverage this design **reuses and must not duplicate**:
 
 - **ADR-013** and `implementations/go/internal/contract/runtimestate/episode.go`
   own the runtime/contract episode surface: `ParticipantEpisodeExecutionState`,
-  `ParticipantEpisodeHistoryEvent`, the `ParticipantEpisodeStatus` /
+  `ParticipantEpisodeHistoryEventModel`, the `ParticipantEpisodeStatus` /
   `ParticipantEpisodeTerminalReason` / `ParticipantEpisodeControlAction`
   taxonomies, snapshot-stream integrity, and `RUN-311` runtime realization.
 - **ADR-097** and the `ParticipantResource*` family
@@ -100,7 +100,7 @@ interchangeable (mirroring the ADR-067 behavior model):
    It also projects authored interaction budgets into the ADR-097 canonical `ParticipantResourceBudgetPolicy` demand.
    It also includes backend
    capability/support claims.
-3. **Evidence layer** - the ADR-013 episode state/history stream and the ADR-097 budget state/event/pool records in `RuntimeSnapshot`.
+3. **Evidence layer** - the ADR-013 episode state/history stream and the ADR-097 budget state/event/pool records in `binding.RuntimeSnapshotV1`.
    It also includes terminal-reason events,
    consumption events, exhaustion dispositions, and evidence refs.
 
@@ -191,7 +191,7 @@ Design commitments:
   assert that an episode initialized, a turn was observed, a reset occurred, or a
   terminal condition was realized.
 - **Reuse of closed authoring surfaces.** Conditions, propositions/assertions, temporal contracts, evidence requirements, and participant/deployment identity are the existing closed refs.
-    These are `SDLModel(extra="forbid")`, `parse_sdl`, and `SemanticValidator`.
+    These are `SDLModel(extra="forbid")`, `sdl.Parse`, and `sdl.Validate`.
     They are not a new workflow language, scheduler, generic state
   machine, timeout engine, or free-form policy blob. Authored conditions are
   never backend expressions, callables, or shell/env fragments.
@@ -229,7 +229,7 @@ Design commitments:
 
 - **One budget family (ADR-097 v3), four separated authorities.** Authored/
   admitted demand (`ParticipantResourceBudgetPolicy`), configured pool capacity
-  (`ParticipantResourcePoolCapacity` in `backend-manifest-v2`), runtime
+  (`ParticipantResourcePoolCapacityModel` in `backend-manifest-v2`), runtime
   reservation/use/exhaustion (`ParticipantResourceBudgetState`,
   `ParticipantResourcePoolState`, append-only budget events), and measured
   realization (exact native measurement vector + evidence). Intent ≠ capacity ≠
@@ -390,17 +390,17 @@ The required negative fixtures cover these cases:
 
 | Obligation | Typed contract / helper (incumbent) | Enforcement point | Positive fixture | Negative fixture | Deferred owner |
 | --- | --- | --- | --- | --- | --- |
-| Distinct terminal reasons (EBM-02) | `ParticipantEpisodeTerminalReason`, terminal-event→reason map | `SemanticValidator` + episode history validation | episode declaring each of completed/timed_out/truncated/interrupted with distinct conditions | truncation authored as an alias of timeout / budget exhaustion | #305 SEM-222 |
-| Authored episode policy is intent (EBM-01) | new `participant.episode-policy.<name>` compiled ref; `ParticipantEpisodeExecutionState` | compiler + `SemanticValidator` | authored policy compiling to episode refs | authored policy asserting realized initialization/turn/terminal state | #307 DSL-120 |
-| Reset generation + lineage (EBM-03, EBM-08) | `ParticipantEpisodeControlAction`, snapshot-stream integrity checks | `iter_participant_episode_snapshot_violations` | reset creating gen+1 with `previous_episode_id` | reset rewriting prior history / reusing `episode_id` | #305 SEM-222 |
+| Distinct terminal reasons (EBM-02) | `ParticipantEpisodeTerminalReason`, terminal-event→reason map | `sdl.Validate` + episode history validation | episode declaring each of completed/timed_out/truncated/interrupted with distinct conditions | truncation authored as an alias of timeout / budget exhaustion | #305 SEM-222 |
+| Authored episode policy is intent (EBM-01) | new `participant.episode-policy.<name>` compiled ref; `ParticipantEpisodeExecutionState` | compiler + `sdl.Validate` | authored policy compiling to episode refs | authored policy asserting realized initialization/turn/terminal state | #307 DSL-120 |
+| Reset generation + lineage (EBM-03, EBM-08) | `ParticipantEpisodeControlAction`, snapshot-stream integrity checks | snapshot rules in `runtimestate/episode.go` | reset creating gen+1 with `previous_episode_id` | reset rewriting prior history / reusing `episode_id` | #305 SEM-222 |
 | RL termination/truncation closure record (EBM-10) | closure-record ref over `ParticipantEpisodeTerminalReason` | runtime episode validation | backend truncation mapped via closure record | backend `terminated` equated to episode terminal reason with no record | #305 SEM-222 |
 | Interaction budget projects into ADR-097 demand (EBM-04) | `ParticipantResourceBudgetPolicy`, legacy-maximum projection | `implementations/go/processor` | step/turn/time/token/tool-use budget projecting to canonical demand | a parallel `max_turns` field bypassing the resource family | #308 DSL-121 |
-| Distinct governed dimensions (EBM-05) | governed `resource_kind` + `meter_profile` catalog | planner capability admission (`participant_resource_budget_gaps`) | turn-count and tool-use as separate governed kinds | token count aggregated across incompatible meters; watchdog time as scenario-time quota | #306 SEM-223, #310 ACT-624 |
+| Distinct governed dimensions (EBM-05) | governed `resource_kind` + `meter_profile` catalog | planner capability admission in `processor/planning` | turn-count and tool-use as separate governed kinds | token count aggregated across incompatible meters; watchdog time as scenario-time quota | #306 SEM-223, #310 ACT-624 |
 | Consumption→exhaustion→effect (EBM-06, EBM-08) | `ParticipantResourceBudgetState`, append-only budget events | `reserve/commit/release/reconcile` accounting | exhaustion producing a typed `resource_exhausted` disposition | exhaustion bypassing controlled failure/outcome semantics to force a silent terminal state | #306 SEM-223 |
 | Reset budget scope (EBM-03) | ADR-097 typed reset/reconciliation owner; canonical pool ledger | runtime reconciliation, generation fencing | episode reset preserving tenant/fleet aggregate use | episode reset zeroing a shared pool counter (cross-episode budget leakage) | #306 SEM-223 |
-| Budget-as-participant-local vs aggregate (EBM-03) | owner graph (`ParticipantResourceOwner`) | `participant_resource_budget_owner_errors` | participant-local budget under a distinct owner | a global counter treated as participant-local state | #306 SEM-223, #310 ACT-624 |
+| Budget-as-participant-local vs aggregate (EBM-03) | owner graph (`ParticipantResourceOwner`) | budget-owner rules in `internal/sdl/authoring` | participant-local budget under a distinct owner | a global counter treated as participant-local state | #306 SEM-223, #310 ACT-624 |
 | Hidden limit/quota view rule (EBM-07) | participant context view (SEM-214/216), observation boundaries | view-rule projection | quota surfaced only through an explicit view rule | hidden quota state exposed without a view rule | #308 DSL-121, #306 SEM-223 |
-| First-class attachment across kinds (ACT-623/624) | participant behavior specification aggregate | `SemanticValidator` behavior-spec verification | budget/episode policy attached to a non-autonomous participant | budget available only on the autonomous profile | #309 ACT-623, #310 ACT-624 |
+| First-class attachment across kinds (ACT-623/624) | participant behavior specification aggregate | `sdl.Validate` behavior-spec verification | budget/episode policy attached to a non-autonomous participant | budget available only on the autonomous profile | #309 ACT-623, #310 ACT-624 |
 
 ## Child-issue mapping
 

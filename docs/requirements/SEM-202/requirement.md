@@ -31,3 +31,4 @@ Current state: implemented. Objective windows are a semantic surface whose meani
 - TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - TESTS → TEST `implementations/go/contract/admission/decision_test.go`
 - TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

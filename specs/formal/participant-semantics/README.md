@@ -1324,7 +1324,7 @@ Cross-boundary movement uses only typed references, source layers, traceability 
 The five strata and their governing carriers:
 
 - **runtime-observable state** is live, mutable control-plane/runtime material:
-  `RuntimeSnapshot`, snapshot entries, workflow/evaluation results and history,
+  `binding.RuntimeSnapshotV1`, snapshot entries, workflow/evaluation results and history,
   participant episode/behavior/shared-state/joint-action records, operation
   status, and audit metadata. It is not archival run provenance by itself.
 - **captured evidence** is the EXP-708 `experiment-evidence-record-v1` surface:
@@ -1391,7 +1391,7 @@ Stratum boundary traceability:
 
 | Stratum | Carrier (contract / model) | Enforcement point | Invariant |
 | ------- | -------------------------- | ----------------- | --------- |
-| runtime-observable state | `RuntimeSnapshotEnvelopeModel` / `RuntimeSnapshot` | runtime snapshot diagnostics in `OpenRAE/runtime/implementations/go/runtime/conformance` | I2, I13 |
+| runtime-observable state | `RuntimeSnapshotEnvelopeModel` / `binding.RuntimeSnapshotV1` | runtime snapshot diagnostics in `OpenRAE/runtime/implementations/go/runtime/conformance` | I2, I13 |
 | captured evidence | `experiment-evidence-record-v1` / `ExperimentEvidenceRecordModel` | `implementations/go/contract/admission/experiment_local.go`, closed-world `evidence_kind` (B3, B4) | I3, I13 |
 | derived evaluations | `experiment-derived-measure-v1` / `ExperimentDerivedMeasureModel` | `implementations/go/contract/admission/experiment_local.go`, typed `source_evidence_refs` | I10 |
 | analysis outputs | derived measure `measure_kind: analysis-output` + `ExperimentRunTraceabilityModel` | `implementations/go/contract/admission/experiment_local.go` claim grounding | I10, I15 |
@@ -1652,7 +1652,7 @@ V1 remains valid for historical data.
 It is neither relabelled nor admitted through the v2 path.
 `participant-decision-surface-v2` is the actionable contract and has no `observation_order`.
 
-The retained historical entry `ParticipantControlMixin.admit_participant_decision_surface_selection` still admits v1 selections under their historical behavior-index meaning.
+The retained historical entry `control.ParticipantService.AdmitSelection` still admits v1 selections under their historical behavior-index meaning.
 ADR-095 section 3 limits v1's non-actionability to the new runtime-admission path.
 PR #914 Migration rule 1 permits existing v1 consumers to continue.
 A v1 selection binds no decision epoch, state cut, participant-view digest, or delivery reference.
@@ -1824,7 +1824,7 @@ The joint model preserves meaning across stages:
 - **conformance** compares authored, compiled, selected, realized, and evidenced
   facts and reports disagreement through existing diagnostics.
 
-Live state remains in `RuntimeSnapshot` and `ControlPlaneStore`. Archival
+Live state remains in `binding.RuntimeSnapshotV1` and `provider.AtomicStore`. Archival
 claims remain in existing evidence/provenance contracts. The joint design adds
 no decision-surface side store, metadata bag, audit channel, exception
 hierarchy, or backend-specific semantic authority.
@@ -1837,8 +1837,8 @@ must preserve or strengthen its rows.
 
 | Source / clause | Typed carrier or canonical helper | Lifecycle enforcement point | Positive case | Adversarial negative case | Existing invariant / implementation owner |
 | --- | --- | --- | --- | --- | --- |
-| SEM-219 A: tool identity is distinct from affordance meaning | `ParticipantToolAffordance.tool_ref` plus `action_contract_refs` | scenario-content concept/reference validation and `ParticipantToolAffordanceRuntime` canonical addresses | one content identity exposes separately keyed action affordances | raw tool label or cross-family declaration accepted as identity/action meaning | I14, I16 / #294 |
-| SEM-219 B: authored availability is participant-local | `ParticipantBehaviorSpecification.tool_affordances`, `agents.*`, authority/scope refs | `SemanticValidator`, role/participant subset checks, full post-instantiation validation | affordance remains within one behavior spec and every resolved participant | globally declared content or apparatus support synthesizes participant availability | I1, I4 / #294 |
+| SEM-219 A: tool identity is distinct from affordance meaning | `ParticipantToolAffordance.tool_ref` plus `action_contract_refs` | scenario-content concept/reference validation and compiled tool-affordance canonical addresses | one content identity exposes separately keyed action affordances | raw tool label or cross-family declaration accepted as identity/action meaning | I14, I16 / #294 |
+| SEM-219 B: authored availability is participant-local | `ParticipantBehaviorSpecification.tool_affordances`, `agents.*`, authority/scope refs | `sdl.Validate`, role/participant subset checks, full post-instantiation validation | affordance remains within one behavior spec and every resolved participant | globally declared content or apparatus support synthesizes participant availability | I1, I4 / #294 |
 | SEM-219 C: visibility is independent of availability | stable authored affordance ref, `ParticipantViewRule`, transition, observation boundary, `V_p,o` | explicit boundary classification plus compiled view timeline | authored affordance is independently observable or hidden | authored/global affordance appears without participant-local classification | I2, I3 / #294 |
 | SEM-219 D: invocation is independently admitted | compiled affordance action addresses plus `ParticipantActionAdmissionRequest` | authoring locality gate followed by the existing runtime admission path | visible action remains a reference requiring independent admission | binding widens participant actions or visibility is treated as invocation | I4 / #294 |
 | SEM-219 E: constraints fail closed | affordance action refs plus unchanged SEM-211 preconditions/failure classes | semantic validation and existing planner/admission/result gates | complete action constraints remain reachable through the compiled action address | binding copies, drops, or overrides exhausted/unknown constraints | I4, I7 / #294 |
@@ -1846,7 +1846,7 @@ must preserve or strengthen its rows.
 | SEM-219 G: side effects and observations are explicit | affordance observation addresses plus action effects/evidence expectations | boundary classification, compiler IR, existing result/snapshot/conformance gates | tool output remains governed by referenced observation/effect contracts | tool output lacks a view rule or leaks hidden truth | I5, I13 / #294 |
 | SEM-220 A: decision epoch and derivation cut remain distinct | `ParticipantDecisionSurfaceV2Model`, typed readiness/behavior anchor, and sequence/causal state cut | trusted snapshot/history resolution at projection and admission | `episode_running` grounds epoch zero with empty behavior; epoch one carries behavior anchor order two after one three-occurrence action | lifecycle, behavior, policy, delivery, or decision coordinates are collapsed into one scalar | I1, I3, I15 / #295, #909 |
 | SEM-220 B: candidate membership is not eligibility | action-entry contract ref plus explicit SEM-211 eligibility state/reason refs | surface derivation followed by independent admission | visible candidate is marked ineligible with a typed reason | every presented candidate is implicitly executable | I4 / #295 |
-| SEM-220 C: open-ended proposals bind before admission | compiled `ParticipantActionContractRuntime.argument_shape_ref`, `ParticipantValidatedActionSelection`, and SEM-211 admission helper | proposal resolution, concrete argument validation/normalization, immutable carrier binding, then runtime admission | generated proposal resolves and validates before an attempt | free-form generation bypasses applicability or invents backend-local meaning | I4, I11 / #295, #303 |
+| SEM-220 C: open-ended proposals bind before admission | the compiled action contract argument shape, `control.ParticipantDecisionSelection`, and SEM-211 admission helper | proposal resolution, concrete argument validation/normalization, immutable carrier binding, then runtime admission | generated proposal resolves and validates before an attempt | free-form generation bypasses applicability or invents backend-local meaning | I4, I11 / #295, #303 |
 | SEM-220 D: constrained forms preserve mapping meaning | `ParticipantActionArgumentDefinition`, canonical compiled shape identity, and explicit default/normalization/omission/loss disclosure | closed authoring validation, compiler mapping, `ResolveParticipantActionArguments`, and conformance comparison | form values map deterministically to validated action arguments | omitted/defaulted field changes meaning without disclosure | I12, I14, I16 / #295, #303 |
 | SEM-220 E: delivery, selection, admission, attempt, and outcome are separate | projected/delivered lifecycle, canonical participant-view digest, delivery record, v2 selection, behavior history, action result, outcome interpretation | delivery-time authority, admission-time anchor/delivery re-resolution, then existing execution validators | exact delivered digest is selected and admitted once before attempt/result | projected, stale, reset, replayed, forged, or undelivered surface creates behavior | I10 / #295, #909 |
 | SEM-220 F: implementation kind does not change semantics | participant implementation manifest/selection, explicit `participant-decision-surface-v2` support, and stable surface refs | capability declaration plus exact-cut apparatus validation and cross-run conformance | human proxy and autonomous implementation realize equivalent refs with disclosed differences | implementation type or undeclared v2 consumption silently changes action or selection meaning | I1, I11, I12, I15 / #295, #909 |

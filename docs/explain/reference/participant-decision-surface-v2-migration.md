@@ -12,7 +12,7 @@ history. Do not reinterpret it as a participant decision ordinal.
 
 `participant-decision-surface-v2` is the actionable runtime path. The
 retained historical entry
-`ParticipantControlMixin.admit_participant_decision_surface_selection` still
+`control.ParticipantService.AdmitSelection` still
 admits v1 selections under their historical behavior-index meaning (ADR-095
 section 3; PR #914 Migration rule 1). A v1 selection binds no decision epoch,
 state cut, participant-view digest, or delivery ref, requires no surface-level
@@ -54,10 +54,9 @@ For each participant choice:
 
 The reference entry points are:
 
-- `resolve_participant_episode_readiness_anchor_v2()`;
-- `resolve_participant_behavior_projection_anchor_v2()`;
-- `project_participant_decision_surface_v2()`;
-- `deliver_participant_decision_surface_v2()`; and
+- `processor.ParticipantDecisionAnchorOrder`;
+- `processor.ProjectParticipantDecisionSurfaceV2`;
+- `control.ParticipantServiceFor`; and
 - `admit_participant_decision_surface_selection_v2()`.
 
 ## Consumer And Apparatus Migration
@@ -100,12 +99,13 @@ relations, quantifier scopes, and proof evidence.
 Existing SDL control-context slots now constrain the v2 projector.
 No SDL field rename or schema migration is required.
 Ordinary v2 callers without authored assets retain their existing interface.
-A caller exposing a compiled control-context asset must supply `authored_exposure`.
-Use `AuthoredParticipantExposureV2` with slot-keyed ACT-620 disclosure records and trusted validation context.
-Admitted trial configuration results can supply additional selections through its `configuration` field.
+
+A caller exposing a compiled control-context asset must supply a `processor.DecisionExposureResolver`.
+Use it with slot-keyed ACT-620 disclosure records and trusted validation context.
+Admitted trial configuration results can supply additional selections through the exposure resolver.
 The concrete runtime model must retain its instantiated scenario for owner validation.
 
-For delivery, use `deliver_authored_participant_decision_surface_v2` with delivered records and current authority.
+For delivery, resolve the delivered records again with current authority.
 Projection permission does not authorize delivery after a policy change.
 The portable delivery helper remains a trusted-record binding primitive.
 It does not independently establish current asset authorization.

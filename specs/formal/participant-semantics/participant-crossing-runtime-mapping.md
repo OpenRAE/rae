@@ -21,7 +21,7 @@ It does not establish bisimulation, backend conformance, or a whole-runtime resu
 
 ## Components and contracts
 
-The public `RuntimeControlPlane` entry points own admission, projection, and effect dispatch.
+The public `control.ControlPlane` entry points own admission, projection, and effect dispatch.
 Installed resolvers and providers supply bounded synthetic inputs.
 The real runtime owns identity authorization, validation, ordering, and durable outcomes.
 Embedded identities are supplied by the trusted host; HTTP authentication is a separate boundary.
@@ -181,27 +181,15 @@ This document describes the architecture; the issue plan contains execution task
 
 ## Reproduction
 
-The local driver uses the repository Python environment.
-It executes public calls before it compares the retained evidence.
-It does not change runtime admission or transaction results.
-
-```sh
-PYTHONPATH=. RAES_REQUIREMENT_UID=SEM-232 \
-  implementations/python/.venv/bin/python \
-  implementations/python/tests/crossing_runtime_cases.py
-
-RAES_REQUIREMENT_UID=SEM-232 implementations/python/.venv/bin/python -m pytest \
-  implementations/python/tests/test_issue_972_runtime_mapping.py \
-  implementations/python/tests/test_issue_972_mapping_export.py \
-  implementations/python/tests/test_issue_972_mapping_ownership.py -q
-```
+The [runtime repository](https://github.com/OpenRAE/runtime) owns the observer.
+Its CI observes the native runtime calls and builds the mapping with `crossingcheck` from this repository.
+It then checks the report, the model artifacts, and the source digests.
 
 The exporter builds the mapping bundle on each run and commits nothing.
-Its manifest binds the source inventory, profile, model artifacts, and observed cases.
-The source inventory includes runtime packages, contracts, test drivers, formal code, configuration, and the Python lockfile.
-The test drivers are the mapping test modules and the local test modules that they import.
-
+Its manifest binds the source inventory, model artifacts, native report, and observed cases.
+The source inventory includes the checker sources, the module files, and the formal documents.
 Other tests do not produce the observed cases.
+
 It excludes historical schema tombstones, which the live mapping does not consume.
 The manifest reports that exclusion; the active schema publication manifest remains pinned.
 The read-only command rejects source or artifact drift.
@@ -221,7 +209,6 @@ No case invents delivery, observation, a silent error, or a second logical commi
 
 ## Reference basis
 
-- [Python documentation](https://docs.python.org/3.12/library/unittest.mock.html), Python 3.12, wrapping calls: observation retains the original callable.
 - [mCRL2 tool reference](https://www.mcrl2.org/web/user_manual/tools/release/ltscompare.html), 202607.0, equivalence and hiding: trace comparison does not establish bisimulation.
 - [NIST systems security engineering](https://csrc.nist.gov/pubs/sp/800/160/v1/r1/final), volume 1 revision 1, trustworthy systems: evidence remains bound to its system boundary.
 - [ASD-STE100](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf), Issue 9, writing rules: short sentences and consistent technical names.

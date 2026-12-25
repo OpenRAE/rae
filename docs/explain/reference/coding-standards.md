@@ -269,9 +269,8 @@ The existing golangci-lint, repository analyzers, architecture checks, and Sonar
 Use the standard library first and keep public APIs in their declared owning packages.
 Keep exported API declarations, design commitments, and generated architecture views aligned.
 
-The Python release rules remain active until #1804 performs the cutover.
-Do not replace those checks or change their historical evidence through a Go source edit.
-Use [native verification](../../develop/native-verification.md) for the prepared Go checks.
+Do not change historical evidence through a Go source edit.
+Use [native verification](../../develop/native-verification.md) for the Go checks.
 Use [contributor setup](../../../CONTRIBUTING.md#set-up-the-repository) before running them.
 
 ## Current scope

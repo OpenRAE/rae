@@ -25,3 +25,4 @@ Current state: implemented. A compiled representation is required so processing 
 - CONSTRAINS → ADR `ADR-008` (Processor Layer And Execution Artifact Boundaries)
 - CONSTRAINS → SPEC `specs/formal/composition-readiness.md` (Composition Readiness)
 - TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

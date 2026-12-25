@@ -7,7 +7,7 @@ the portable contract published by #1014. Neither is a runnable backend
 manifest or evidence that a conforming backend exists. Issue #1016 adds a
 bounded reference coordinator over exactly admitted runtime targets; it does
 not turn the semantic witnesses or portable profile into backend evidence. The semantic oracle is
-[sem234_mixed_composition_model.py](../../../implementations/python/tests/sem234_mixed_composition_model.py),
+[`composition_model_test.go`](../../../implementations/tooling/go/internal/formalmodel/composition_model_test.go),
 with witnesses in
 [`mixed_local_test.go`](../../../implementations/go/contract/admission/mixed_local_test.go).
 
@@ -45,7 +45,7 @@ with its decomposed local graph checks in
 [`implementations/go/contract/admission`](../../../implementations/go/contract/admission);
 trusted relationship joins live in
 [`implementations/go/contract/admission`](../../../implementations/go/contract/admission).
-The generated schema must remain identical to `schema_bundle()`. Positive
+The generated bindings must match the published schema. Positive
 and negative fixtures cover alternative, simultaneous-mixed, and staged roots.
 Conformance classifies model success as `structural-context-required`: schema
 presence or contextual validity does not establish runtime realization,
@@ -78,13 +78,13 @@ Provider membership does not create a controller or disclosure permission.
 ## Reference runtime coordination
 
 The shared runtime can explicitly install the portable bridge/coordinator/reader
-protocols through `MixedRuntimeBinding.backend_installations`. See the
+protocols through `control.NewMixedRuntimeBinding`. See the
 [installation and execution model](../../migration/mixed-backend-execution.md#runtime-installation)
 for independent stage evidence, native result validation, supervision and restart
 behavior. This is a trusted local installation, not evidence inferred from topology
 references or historical callback results.
 
-`RuntimeControlPlane` accepts an immutable `MixedRuntimeBinding` only when its
+`control.ControlPlane` accepts an immutable `control.MixedRuntimeBinding` only when its
 plan entry, profile digest, trusted resolution context, component manifests,
 realization envelopes, runtime targets, run scope, and transition evaluators
 match exactly. Executable mixed edges additionally bind a pinned bridge, exact
@@ -105,17 +105,22 @@ permitted final-sink decision must match the live crossing before any bridge
 call. The binding preserves the governed compiled action address through the destination
 provider's admitted action allocation, verifies the two declared clocks and
 mapping against typed runtime readback, obtains a correlated order grant, and
-invokes the selected provider once through the bridge. The coordinator
+invokes the selected provider once through the bridge.
+
+The coordinator
 atomically commits `decision` and `attempt` before invocation. It appends a
 backend result from correlated execution evidence. It appends `delivery` only
 after destination receipt readback and `observation` only after participant and
 audience readback. An explicit weakening fact carries the declared mapping
-loss when the bridge reports it. A success boolean, mapping reference, or
+loss when the bridge reports it.
+
+A success boolean, mapping reference, or
 timestamp cannot create a later stage. A missing or stale binding, incompatible
 time readback, ambiguous mapping, unauthorized subject change, or failed
 pre-effect commit invokes no component. Partial execution, unknown effects,
 and unproved required delivery use the shared `INDETERMINATE` operation state
 until explicit reconciliation; replay never repeats the bridge call.
+
 Order checks include the microstep when mapped ticks are equal. A provider
 result rejected by the incumbent backend gate cannot publish successful
 execution, delivery, observation, or loss facts; a later readback failure
@@ -137,7 +142,9 @@ the next phase and `handoff` fact. Failed or stale transfer retains the old
 phase; pending or unknown transfer is `INDETERMINATE` and blocks dependent
 work. The store serializes run-scoped phase claims with mixed actions before
 external calls, while snapshot history-head and revision CAS protect the
-terminal commit. Restart recovery derives the exact component from the durable
+terminal commit.
+
+Restart recovery derives the exact component from the durable
 pre-effect attempt and never falls back to the logical target. An interrupted
 mixed edge cannot be promoted from a provider-only recovery observation: its
 bridge, time, delivery, and audience stages remain unproved. An interrupted
@@ -146,6 +153,7 @@ until its owner and time cut are reconciled. A partial crossing history stays
 quarantined during restart and cannot be administratively accepted as a valid
 current snapshot. Generic current-snapshot acceptance cannot clear an interrupted
 mixed edge or native handoff; their external stages require specific reconciliation.
+
 Startup validates other crossing histories and the retained prefix before an
 interrupted crossing. Time and bridge callbacks receive isolated snapshot or
 time inputs, and a changed bridge snapshot is refused before the provider call.
@@ -161,9 +169,9 @@ drive the control plane with an installed bridge and time service. They cover
 an evidenced mixed exchange, separated delivery and observation, missing
 bindings, stale clock readback, unauthorized mapping changes, partial/unknown
 outcomes and replay, and committed/failed/stale/pending staged handoffs. Run
-the focused examples with `uv run --project implementations/python --frozen
-pytest implementations/python/tests/test_issue_1355_mixed_mapping_time.py -q`
-from the repository root. The stub receipts and native owner are test services;
+the focused examples with
+`go -C implementations/go test ./runtime/control ./runtime/conformance -run '^TestMixed'`
+in a checkout of the [runtime repository](https://github.com/OpenRAE/runtime). The stub receipts and native owner are test services;
 they are not conformance evidence for a deployed apparatus. Linked inter-trial
 identity remains covered by the admitted-trial tests and never becomes a
 within-run fallback.
@@ -187,8 +195,10 @@ contextual admission, and stage reports to the response transcript and to the
 caller's committed time and composition readbacks. Each stage must name the
 service pinned for its role. A proposed success or known failure must equal
 the state that the published stage and settlement model establishes; that
-model governs the carriers, not the coordinator above. Optional
-`raes_backend_protocols` interfaces describe bridges, time coordinators and
+model governs the carriers, not the coordinator above.
+
+Optional
+`implementations/go/backend` interfaces describe bridges, time coordinators and
 stage readers; method presence and contract declarations are not effective
 support. The coordinator above does not read these carriers. It still executes
 its in-process bindings, and no runtime adoption is claimed. The
@@ -234,7 +244,7 @@ The #1198 correction and accepted ADR-105 apply to composition:
   retains only when requested, and does not export by implication. Exact
   scenario constraints never create collection demand.
 
-The test composes the existing #1201 `choose`, `report_choice` and `capture`
+The test composes the existing #1201 choice, choice-report and capture
 oracles; it does not add a second description or evidence engine. The larger
 #1201 two-computer/three-action, Linux/Kali and independent-demand acceptance
 cases remain in
@@ -282,11 +292,11 @@ fulfillment of the corresponding invariant family.
 | SEM-234(1–2), MCB-001–009 | `admit`; alternative/mixed, all five scope kinds, support, overlap and permutation tests | Trusted compiled scopes/effective support; no trial compiler change |
 | SEM-234(3), MCB-010–012 | Edge pin, endpoint, exchange and clock checks; mutation tests for every pin kind | Flat resolved graph only; no nested-profile resolver or artifact-content verification |
 | SEM-234(4), MCB-013–022 | Exact cut, policy/authority joins, existing SEM-230 projection; metadata, revocation and single-controller tests | No provider handshake, new RUN-310 protocol or noninterference proof |
-| SEM-234(5), MCB-027–034 | `advance` and `link_trials`; changed provider, immutable identity, stale/pending/commit and history tests | Synthetic result and trigger facts; no cleanup or derived-model realization |
+| SEM-234(5), MCB-027–034 | phase advance and trial links; changed provider, immutable identity, stale/pending/commit and history tests | Synthetic result and trigger facts; no cleanup or derived-model realization |
 | SEM-234(6), MCB-035–037 | Cartesian axis cases and open-loop actuation refusal | Not description closure or a backend/product catalog |
 | SEM-234(7–8), API-407, MCB-023–026, 038–041 | Directed partial-order closure, fresh cuts, explicit loss, refusal and commit tests plus `OpenRAE/runtime/implementations/go/runtime/control` | Trusted installed bridge and time services are required; the stub witnesses are not deployed backend conformance or a physical clock guarantee |
 | MCB-042–045 / ASR-537 | Demonstration and separate-claim definitions; source/nonclaim policy checks | No executed apparatus demonstration, universal transfer, proof or backend conformance result |
-| SEM-230 | Existing `project_history`/crossing decisions plus `implementations/go/contract/admission/flow_models_test.go` | Retains admission, output projection, release, transformation, hidden/visible labels, policy change and quantified claim boundary |
+| SEM-230 | Existing history-projection/crossing decisions plus `implementations/go/contract/admission/flow_models_test.go` | Retains admission, output projection, release, transformation, hidden/visible labels, policy change and quantified claim boundary |
 | SCE-002 | `implementations/go/processor/trial/compiler_reference_test.go` and immutable phase-plan tests | Incumbent composition/parameterization/randomization are reused; mixed compilation is not claimed |
 | API-423 | `implementations/go/contract/admission/crossing_context_test.go` plus edge policy/authority tests | Preserves typed ingress/egress, transformations, disclosure, intervention/inject stage lineage and out-of-line evidence; no generic transport |
 | RUN-310 | `OpenRAE/runtime/implementations/go/runtime/control`, `implementations/go/contract/admission/control_fold_test.go`, `OpenRAE/runtime/implementations/go/runtime/control` | Incumbent lifecycle plus bounded admitted mixed-runtime phase handoff; no multi-controller consensus or leases |

@@ -64,4 +64,3 @@ They do not regenerate expectations from the implementation under test.
 `internal/sdl/authoring` owns the native inventory and semantic tests.
 The existing `contractgen` tool includes this family in the embedded contracts corpus.
 The packaged copy is derived from these files.
-Retained Python parity readers consume this directory but do not maintain it.

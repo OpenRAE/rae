@@ -1,26 +1,33 @@
 # Modular control conformance
 
 ASR-538 publishes a finite runner for the shared runtime boundary.
-Install OpenRAE in the backend's test environment.
-Import the runner from `implementations/go/conformance`.
-The runner needs no checkout tests or pytest.
+Add the runtime module to the backend's test module.
+Import the runner from `github.com/OpenRAE/runtime/implementations/go/runtime/conformance`.
+The runner needs no repository checkout.
 
-```python
-from raes_conformance.conformance import (
-    backend_conformance_report_payload,
-    modular_control_obligations,
-    run_modular_control_conformance,
+```go
+package example
+
+import (
+    "context"
+
+    portable "github.com/OpenRAE/rae/implementations/go/conformance"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/conformance"
 )
 
-def check_target(target, harness):
-    report = run_modular_control_conformance(
-        target,
-        harness=harness,
-        obligations=("dependency", "strict-denial", "restart"),
-        effect_kinds=("inject", "handoff", "interrupt"),
-    )
-    payload = backend_conformance_report_payload(report)
-    return report.passed, payload
+func checkTarget(
+    ctx context.Context, version string,
+    target conformance.Target, harness conformance.ModularHarness,
+) (portable.Report, error) {
+    runner, err := conformance.New(version)
+    if err != nil {
+        return portable.Report{}, err
+    }
+    return runner.CheckModular(ctx, target, harness, conformance.ModularSelection{
+        Obligations: []string{"dependency", "strict-denial", "restart"},
+        EffectKinds: []string{"inject", "handoff", "interrupt"},
+    })
+}
 ```
 
 The caller selects an authorized test target.
@@ -31,10 +38,10 @@ It does not publish reports or load credentials.
 
 ## Select the claim
 
-`modular_control_obligations()` returns the installed obligation catalog.
+`conformance.ModularObligations` returns the installed obligation catalog.
 The default run requires the full catalog.
 `modular-control-runtime/v2` names this probe suite, not a published backend capability profile.
-An explicit `obligations` tuple selects a bounded subset.
+An explicit `Obligations` list selects a bounded subset.
 
 Every selected obligation needs at least one case.
 Every claimed effect kind also needs an `effect:<kind>` case.
@@ -47,48 +54,46 @@ It also checks that unsupported general resume remains refused.
 This case performs no backend operation.
 It supplies no native retry or checkpoint evidence.
 
-The optional `run_target_conformance` arguments are `modular_control_harness`,
-`modular_control_obligations`, and `modular_control_effect_kinds`.
+The optional fields of `conformance.TargetOptions` are `Modular` and `ModularSelection`.
 They add the same cases and failures to the existing target report.
 Ordinary fixture conformance and the fixture CLI retain their existing claims.
 They do not implicitly establish modular runtime conformance.
 
 ## Supply installed inputs
 
-Implement `ModularControlHarness.cases(target)` in the backend's test package.
-Return a tuple of `ModularControlCase` values from
-`OpenRAE/runtime/implementations/go/runtime/conformance`.
+Implement `conformance.ModularHarness` in the backend's test package.
+Its `Cases` method returns `conformance.ModularCase` values.
 Use short unique case names.
 Use lowercase letters, digits, and identifier marks.
 
 | Case field | Meaning |
 | --- | --- |
-| `obligation` | One selected catalog obligation or `effect:<kind>`. |
-| `participant_address`, `episode_id`, `identity` | Episode start coordinates and the installed caller identity. |
-| `options` | Ordinary typed `ControlPlaneOptions`, including exact modular, crossing, inject, and control bindings. |
-| `steps` | Bounded `ModularControlStep` inputs for public runtime operations. |
-| `expected_compositions` | Independently specified parent dispositions in committed order. Owner evaluations remain separate. |
-| `expected_calls` | Exact mutation counts, such as `participant_runtime.admit_action` or `operation_provider.start_operation`. |
-| `expected_effects` | Expected logical effect identities and dispositions. |
-| `observe` | Independent typed owner readback facts for effect cases. |
-| `cleanup` | Resource cleanup that returns residual references; an exception or residue fails the case. |
+| `Obligation` | One selected catalog obligation or `effect:<kind>`. |
+| `Participant`, `Episode`, `Identity` | Episode start coordinates and the installed caller identity. |
+| `Runtime` | Ordinary typed `control.Options`, including exact modular, crossing, inject, and control bindings. |
+| `Steps` | Bounded `conformance.ModularStep` inputs for public runtime operations. |
+| `ExpectedCompositions` | Independently specified parent dispositions in committed order. Owner evaluations remain separate. |
+| `ExpectedCalls` | Exact mutation counts, such as `participant_runtime.AdmitAction` or `operation_provider.StartOperation`. |
+| `ExpectedEffects` | Expected logical effect identities and dispositions. |
+| `Observe` | Independent typed owner readback facts for effect cases. |
+| `Cleanup` | Resource cleanup that returns residual references; an error or residue fails the case. |
 
 The runner constructs the runtime and owns dispatch, measurements, and verdicts.
 The runner uses a private temporary SQLite store for each case.
 Call counts start after episode setup.
 
-`store_root` can select a caller-owned temporary directory.
-An admitted `initial_snapshot` can supply a scenario clock and initial state.
+`ModularSelection.StoreRoot` can select a caller-owned temporary directory.
+An admitted `InitialSnapshot` can supply a scenario clock and initial state.
 Cases cannot replace the runner's store or disable final-sink enforcement.
-The `REOPEN` step closes the owner before it opens the same durable store.
+A `Reopen` step closes the owner before it opens the same durable store.
 
 Steps cover action admission, v2 selection, control admission, projection,
 effect dispatch, inject submission, plan registration, provisioning, and explicit recovery resolution.
-A step's arguments are a keyword mapping.
-A trusted input factory can derive that mapping from earlier outputs and the live runtime.
+A step selects exactly one operation.
+Its trusted `Prepare` function can derive the inputs from earlier outputs and the live runtime.
 
-Use `expect_refusal=True` only for an expected `PermissionError` or `ValueError`.
-An unrelated exception fails the probe.
+Set `ExpectRefusal` only for an expected refusal.
+An unrelated error fails the probe.
 An unrelated refusal cannot satisfy a negative case.
 The runner binds coverage to the reached request, stored decision, or exact refusal audit.
 

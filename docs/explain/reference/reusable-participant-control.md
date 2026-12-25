@@ -9,16 +9,16 @@ remain the semantic authorities.
 
 ## Installation and live authority
 
-Install `MixedControlRuntimeBinding(model=compiled_model, resolver=cut_owner)`
-as the control plane's `mixed_control` option, alongside the same compiled
+Create the binding with `control.NewMixedControlBinding` from the compiled model and
+your cut resolver. Supply it as `control.Options.MixedControl`, alongside the same compiled
 `behavior_specifications`. The model must retain its instantiated compiler
-context. The compiler's `occurrence_policy_projection()` resolves canonical
-controller, grant and scope identities; raw policy dictionaries are insufficient.
+context. The compiler resolves canonical controller, grant and scope identities. Raw policy
+documents are insufficient.
 
-The installed owner implements `resolve_cut(policy, intent, snapshot)` and
-returns `ParticipantControlLiveCut`: the request identity, independently admitted
+The installed owner implements `ResolveCut` and
+returns `control.LiveCut`: the request identity, independently admitted
 effective order, active authority bases, authorized scopes and resolved evidence
-references. `intent=None` requests initial episode authority. The owner must
+references. An absent intent requests initial episode authority. The owner must
 establish those facts from its admitted ordering, grant and evidence authorities;
 echoing caller input establishes no authority. Orders belong to the named
 participant/episode/policy domain. They are not host timestamps or shared-time
@@ -46,8 +46,8 @@ Counts are exact bounded integers: booleans, floats and numeric strings are
 rejected. HTTP ingress additionally rejects duplicate members, excessive depth,
 non-finite JSON and oversized bodies before conversion loses ambiguity.
 
-`record_participant_control()` appends one application. For a competing group,
-`record_participant_controls(participant, [(intent, retry_key), ...], identity=...)`
+`ControlPlane.RecordParticipantControl` appends one application. For a competing group,
+`control.RecordParticipantControls(participant, [(intent, retry_key), ...], identity=...)`
 checks distinct coordinates and a common episode before applying the group in
 admitted order. Each contender is evaluated against newly committed state;
 stale input is rejected without rebasing. A group contains at most 256 requests.
@@ -85,11 +85,11 @@ participant execution owner; generic operation-provider availability cannot
 substitute for that join.
 
 After recording, call
-`dispatch_participant_cancellation(control_operation_id, identity=...)` or
+`ControlPlane.DispatchParticipantCancellation(control_operation_id, identity=...)` or
 `POST /operations/{id}/participant-cancellation/dispatch`. Delivery uses the
 originating principal's recorded authority and independently authorizes the
 supervised parent. The drain caller lends no authority. Inspect
-`participant_cancellation_status()` or
+`control.ControlPlane.ParticipantCancellationStatus` or
 `GET /operations/{id}/participant-cancellation` for separate control disposition,
 backend disposition and evidenced effect. Readback requires current operation
 and participant-subject access; HTTP responses are uncacheable.
@@ -129,10 +129,10 @@ their complete selected path supports the semantic pin. API-409 occurrence v2
 and API-424 evaluation v2 remain independent lineages. The snapshot envelope
 preserves both occurrence versions; full reconstruction still requires each
 episode's original context. Explicit legacy declarations can be supplied as
-`MixedControlRuntimeBinding.legacy_declarations` for a mixed archive.
+`control.MixedControlBinding.legacy_declarations` for a mixed archive.
 
 Construction admits reusable directed delivery only with a matching compiled
-`ParticipantInjectRuntimeBinding`, crossing-policy owner, and `resolve_delivery_cut`.
+`control.InjectDeliveryBinding`, crossing-policy owner, and `ResolveDeliveryCut`.
 The [inject guide](../../public/guides/external-injects.md#compose-an-explicit-participant-delivery)
 describes the exact control/result join and its local delivery boundary.
 Missing bindings or resolvers still refuse construction.

@@ -16,6 +16,7 @@ The v1 runtime boundary documented below does not implement that amendment. In
 particular, its whole-selection applicability check cannot express disjoint
 sink subsets of one apparatus; profile presence alone does not prove required
 slot coverage; provider/v1 carries no fresh predecessor results; and optional failures can block composition.
+
 Historical v1 evaluation records can retain phase-dependent eligibility claims.
 Fresh legacy parent deny/withhold is enforced before execution, as described below.
 The v1 verification map remains bounded legacy evidence.
@@ -53,41 +54,42 @@ owner-aware interpretation or revised bounded-support adoption.
 | `participant-control-evaluation-v2` | Exact-cut coverage and applicable subset, slot/stage predecessor and state inputs, required support, unscheduled parent decisions, typed effect prerequisites and expected-head commit boundary |
 
 The normative schemas are in `contracts/schemas/participant-runtime/`, with
-per-contract publication records, fixtures and identical `schema_bundle()`
-output. Installed distributions include all five schemas, including the teaching
-profile, in the `raes_contracts` corpus. This is a participant-control profile,
-not an SDL extension, interoperability profile or backend-allocation profile.
+per-contract publication records and fixtures. The Go module embeds all five
+schemas, including the teaching profile, in the `implementations/go/contract`
+corpus. This is a participant-control profile, not an SDL extension,
+interoperability profile or backend-allocation profile.
 
-`ParticipantControlProvider` lives in `raes_backend_protocols.protocols`.
-Its `resolve(request)` returns a tuple of typed results and performs no world
-effects. The operator constructs the provider; scenario content cannot name
-imports, executables or configuration expressions. The protocol deliberately
-does not support runtime method-presence checks as evidence of capability.
-All nested request/result values are frozen, with detached immutable tuples.
+`ParticipantControlProvider` lives in `implementations/go/backend`.
+Its `Resolve` method returns typed results and performs no world effects. The
+operator constructs the provider; scenario content cannot name imports,
+executables or configuration expressions. The interface deliberately does not
+support method-presence checks as evidence of capability.
+All request and result values are sealed, detached fragments.
 Proposed provider-state references are speculative, not committed state.
 
-`ParticipantControlProviderV2.resolve_stage(invocation)` is separately
+`backend.ParticipantControlProviderV2.ResolveStage(invocation)` is separately
 negotiated. Each invocation names one finite slot or stage, a content-bound
 typed predecessor set, an exact context digest, admitted state scope/version
-and disclosure projection. `ControlMechanismResultV2Model` binds the complete
+and disclosure projection. The typed result binds the complete
 invocation digest. The provider receives no portable credential, executable
 selector, private state body or whole-apparatus authority through that DTO.
 An operator backend resolves the bounded references under its installed
 binding; a structural protocol match never establishes support.
 
-For v2, `ParticipantControlEvaluationV2Model` validates structural closure and
-`validate_participant_control_resolved_context_v2` requires independently
-supplied `ParticipantControlValidationContextV2`. Its resolver pins admitted
+For v2, `participant-control-evaluation-v2` admission validates structural closure and
+requires an independently supplied `admission.ControlResolutionContext`. Its resolver pins admitted
 coverage, installed bindings, exact results, effective API-407 support,
 safe-to-disclose references and authorized effects. Conformance reports
 `structural-context-required` without that resolver. The v2 composition and
 effect-plan models distinguish eligible evaluation from committed intent and
 owner realization; a prepared or rejected commit dispatches nothing.
+
 The resolver also binds each state proposal and its commit timing to an
 independent state-write authorization. For every realized effect it requires a
 retained full-payload claim, a prior committed and dispatchable evaluation at
 the originating cut, effect authority for that cut, and the applied owner
 receipt. Its origin plan proves the phase, parent and predecessor conditions.
+
 Lifecycle operations must follow overlapping live-target effects. Published
 fixtures show disjoint sinks, A → B → A, optional failure, missing coverage and
 denial with an independent audit. Their bounded structural evidence does not
@@ -97,29 +99,32 @@ specifies exact reader/protocol negotiation and retained-history treatment.
 
 ## Reference runtime v2 evaluation
 
-`ParticipantControlRuntimeBinding` explicitly selects either the retained v1
+`control.ParticipantControlBinding` explicitly selects either the retained v1
 protocol or v2. A v2 binding pins both published contract-content digests and
 the complete `ParticipantControlSelectionV2Model`. Its `stages` map contains
-one `ParticipantControlStageBinding` per admitted slot: the safe unavailable
+one `control.ControlStageBinding` per admitted slot: the safe unavailable
 projection descriptor, authorized state commit condition (`evaluation` or
 `parent-release`, or no write), and any same-instance tentative-state
 predecessor. That predecessor must also be a declared slot dependency.
 
-`ParticipantControlRuntimeResolverV2` resolves total exact-cut coverage and
+`control.ControlResolverV2` resolves total exact-cut coverage and
 requirement-relative support, then authorizes each stage projection. Its
 `projection(request, slot_id, predecessors)` independently verifies predecessor
 facts and disclosure authority and materializes those exact detached inputs
 behind a scoped content-addressed reference. The installed provider resolves
 that reference through its own explicitly bound content resolver. Shared ambient
-lookup is not an input contract. `validation_context` independently supplies the
+lookup is not an input contract. `ValidationContext` independently supplies the
 API-424 v2 owner facts, including state-write and commit-timing authorization.
 
 The runtime traverses the admitted slot DAG, including A → B → A. Inputs bind
 predecessor result identities/digests and committed or declared tentative state.
+
 The required dependency closure finishes before optional work, so optional
 result IDs cannot reserve a future mandatory identity. Colliding optional IDs
 become uniquely identified safe loss records. Blocked descriptors account for missing work and are not evidence a provider
-ran. Calls use the existing execution adapter and supervision limits. Its
+ran.
+
+Calls use the existing execution adapter and supervision limits. Its
 single-slot resolution lane retains physical occupancy after timeout while
 leaving effect, control and store capacity available. No late result can commit;
 shutdown still requires physical drain. This is not provider sandboxing or hard
@@ -146,6 +151,7 @@ History readers select the recorded v1/v2 discriminator. SQLite reader version
 budgets. Valid retained evaluations consume attempts across interpretation
 changes; v2 shared causal roots include all participant histories in this store,
 including later v1 work after a binding change.
+
 V2 executable effects require an installed owner at admission and a fresh,
 bounded owner-input resolution at dispatch. Required unsupported combinations
 block the parent; optional unsupported contributions become lost advice. V1
@@ -155,15 +161,15 @@ No v2 effect becomes a v1 request.
 
 ### Governed v2 effect execution (#1369)
 
-`dispatch_participant_control_effects` uses the originating operation principal,
+`ControlPlane.DispatchParticipantControlEffects` uses the originating operation principal,
 actor-scoped logical claims and the existing operation store. The supported
 subset is:
 
 | Target | Owner and observed outcome |
 | --- | --- |
-| `handoff` | The exact compiled transition and both controller identities, through `record_participant_control`. |
-| `inject` | The target pins the complete typed `world_request` (plan, bindings, input, placement/slot, head, request and occurrence identities). `submit_inject` submits that exact request, and missing v2 pins refuse admission. Applied requires the world's validated outcome and evidence. An optional delivery application uses `deliver_participant_inject` separately; a disclosure failure cannot undo or repeat the world effect. |
-| `interrupt` / `cancel` / `execution` | An exact revisioned attempt through an installed cancellation policy, `record_participant_control` and `dispatch_participant_cancellation`. Prevention is applied; completion wins as too late; missing cessation proof remains indeterminate. |
+| `handoff` | The exact compiled transition and both controller identities, through `ControlPlane.RecordParticipantControl`. |
+| `inject` | The target pins the complete typed `world_request` (plan, bindings, input, placement/slot, head, request and occurrence identities). `ControlPlane.SubmitInject` submits that exact request, and missing v2 pins refuse admission. Applied requires the world's validated outcome and evidence. An optional delivery application uses `ControlPlane.DeliverParticipantInject` separately; a disclosure failure cannot undo or repeat the world effect. |
+| `interrupt` / `cancel` / `execution` | An exact revisioned attempt through an installed cancellation policy, `ControlPlane.RecordParticipantControl` and `ControlPlane.DispatchParticipantCancellation`. Prevention is applied; completion wins as too late; missing cessation proof remains indeterminate. |
 
 An absent `world_request` stays omitted when historical inject evidence is serialized, preserving its original canonical digests. New v2 producer/consumer bindings must negotiate the updated exact schema content pins. Delivery inputs also bind the exact participant, episode, delivery address and digest before any world dispatch.
 
@@ -173,6 +179,7 @@ current authority, exact participant specification/transition, target scope, pol
 lends no authority. Eligible committed cancellations get a bounded supervisory pass independently
 of ordinary or historical backlog. Ordinary effects keep their normal claim
 exclusion and remain available for the next ordinary pass.
+
 Each drain attempts that ordinary pass after leaving supervision, even when
 cancellation remains unsupported or indeterminate; the incumbent mutation and
 recovery barriers still apply.
@@ -184,17 +191,20 @@ owner-observed facts; a new immutable admission record retains those receipts.
 Rejected control transitions supply no admission receipt. Cancellation
 acceptance supplies admission only; application requires the cancellation
 owner's evidenced prevention, never generic operation success.
+
 An optional typed `continuation` pins the original evaluation, its commit
 receipt and exact realized claims. It lets a dependent effect become runnable
 after its predecessor applies, including after restart, without changing the
 original request, provider results, logical keys or budgets. Each new admission
 revalidates independently resolved effect authority and canonical owner context.
+
 Before admitting new continuation keys, the runtime also folds current shared
 root consumption, including intervening evaluations, and checks effect and
 per-rule firing limits. Replays add no charge. Every pending owner call checks
 current effect approval again, including unchanged plans, retained
 continuations and fallback after a refused promotion. A stored admission is
 historical evidence, not continuing permission to execute.
+
 Ordinary fresh-evaluation validation cannot accept a continuation without its
 exact committed source. Absent continuation fields stay omitted in historical
 serialization; consumers negotiate the updated v2 schema pin.
@@ -205,17 +215,19 @@ The trigger commit, effect claim, owner operation and typed realization receipt
 are separate durable records. Owner operations name their effect claim as
 parent. `ControlRealizationBindingModel` is validated on claim construction and
 reopen; outcome publication and its bounded audit share the incumbent atomic
-transition. A failed effect consumes its budget. Unknown dispatch is observed
+transition.
+
+A failed effect consumes its budget. Unknown dispatch is observed
 through its owner's ledger and is never blindly repeated. Owner re-entry must
 preserve the causal root and increase depth. Exact replay retains the original
 identities and receipts across restart.
+
 Accepted cancellations resume delivery through the cancellation owner's
 existing control ledger after an interruption. The same control identity and
 one-use delivery rules prevent another backend cancellation; acceptance alone
 still supplies no application evidence.
 
-Public-provider witnesses are `OpenRAE/runtime/implementations/go/runtime/control`.
-Additional regressions are `OpenRAE/runtime/implementations/go/runtime/control`.
+The runtime tests in `OpenRAE/runtime/implementations/go/runtime/control` are the witnesses.
 They use synthetic installed owners and do not establish distributed atomicity,
 external exactly-once execution or production provider conformance.
 
@@ -228,36 +240,41 @@ providers establish runtime behavior only, not production mechanism support.
 
 ## Validation and authority
 
-```python
-from raes_contracts.contracts import (
-    parse_participant_control_evaluation,
-    validate_participant_control_resolved_context,
+```go
+package example
+
+import (
+    "github.com/OpenRAE/rae/implementations/go/base/ingress"
+    "github.com/OpenRAE/rae/implementations/go/contract/admission"
+    "github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
-def validate_received_record(encoded, trusted_resolver):
-    record = parse_participant_control_evaluation(encoded)
-    validate_participant_control_resolved_context(record, trusted_resolver)
-    return record  # Validated record, not permission to execute an effect.
+// received returns a validated record, not permission to execute an effect.
+func received(validator *admission.Validator, encoded []byte, trusted admission.ControlResolutionContext) (validation.Value, error) {
+    limits := ingress.Limits{MaxBytes: 1 << 20, MaxDepth: 64}
+
+    return validator.Validate("participant-control-evaluation-v1", encoded, limits, trusted)
+}
 ```
 
 Ingress rejects duplicate members, non-finite numbers, excessive bytes/depth,
 unknown fields, domain/revision mismatches and mistyped results. Public parser
-and resolver failures contain no rejected values. Direct Pydantic exceptions
+and resolver failures contain no rejected values. Direct validator errors
 are internal diagnostics and must not be returned to a participant.
 
-The trusted resolver returns `ParticipantControlValidationContext` from
+The trusted resolver supplies `admission.ControlResolutionContext` from
 independently admitted operator state, never from indexes supplied by the
 provider. It establishes the exact request, safe-to-disclose artifacts,
 installed bindings, effective support, resolved results, effect authorizations,
 incumbent gate evidence and owner receipts. Evidence hashes alone prove none
 of these facts. API-409/API-423 occurrence validators and SEM-233 relation
 validation retain their existing ownership; inject requests additionally join
-the existing `ParticipantInjectDelivery` artifact and its visibility basis.
+the existing `participant-inject-delivery-v1` artifact and its visibility basis.
 Other effect authorizations must be resolved by their incumbent owners before
 entering `authorized_effects`; that map binds the full intent digest to K.
 
-For independently resolved backend manifests, the support callback calls
-`raes_backend_protocols.participant_control_admission.resolve_participant_control_support`.
+For independently resolved backend manifests, the support callback uses
+`admission.ParticipantFeatureSupportGaps`.
 This checks the manifest content and reuses API-407's evidence/strength resolver.
 The governed `participant_modular_control` feature requires both selection and
 evaluation contracts. It does not advertise support in any backend. Declaration,
@@ -266,7 +283,7 @@ Non-exact support remains explicitly weakened/blocked in revision 1; an
 authority reference never upgrades its strength or removes another obligation.
 
 Conformance reports evaluation validation as `structural-context-required`.
-Without `control_context_resolver`, `validate_contract_payload` returns
+Without a `ControlResolutionContext`, the conformance fixture check returns
 `conformance.semantic-context-required`; schema validation is not a trusted
 semantic verdict. Selection and teaching-profile checks make structural claims.
 Selection/evaluation records occupy the processor/backend operational plane,
@@ -287,6 +304,7 @@ including explicit null/default fields. Arrays retain wire order. Contributor
 ids are ordered by `(instance_id, slot_id)`; blockers and teaching tokens are
 sorted and duplicate-free. The teaching-profile digest covers its full closed
 artifact. The incumbent SEM-233 profile keeps its existing digest convention.
+
 Crossing artifact digests cover the original wire projection without adding
 unset optional fields; inject-delivery and manifest digests cover their full
 normalized model. A digest is neither a credential nor execution identity.
@@ -294,7 +312,9 @@ normalized model. A digest is neither a credential nor execution identity.
 Every selected slot has a result or explicit absence record. Mandatory facts
 must resolve; mandatory decisions must permit, and transitive dependencies
 must be satisfied. Advisory negatives do not implicitly veto. Every contributor
-is retained even on conflict, failure or unsupported support. Empty optional
+is retained even on conflict, failure or unsupported support.
+
+Empty optional
 selection preserves incumbent gates. Unordered interacting effects conflict;
 different strings do not establish independence. Delay windows use one clock
 and intersect; incompatible transformations/routes/handoffs/lifecycle requests
@@ -312,6 +332,7 @@ records do not themselves require live targets.
 Requested effects use closed MPC-09 alternatives. Review binds its withheld
 parent, obligation, supervisory authority, approval/denial and expiry/resumption;
 delay binds a clock/window; lifecycle binds scope, operation and authority.
+
 Transformation and inject results retain fresh identity. Required predecessors
 withhold the parent until a fresh evaluation; subsequent effects have separate
 outcomes. The logical key is `(run, trigger root, rule id/revision, slot, firing
@@ -337,8 +358,8 @@ backend equivalence or noninterference.
 ## Runtime orchestration (RUN-320)
 
 The reference runtime consumes these contracts; it does not extend them.
-`RuntimeControlPlane(participant_control=...)` binds one admitted
-`ParticipantControlSelectionModel` to exact operator-created provider
+`control.NewParticipantControlBinding` binds one admitted
+participant-control selection to exact operator-created provider
 instances and one trusted resolver
 (`OpenRAE/runtime/implementations/go/runtime/control`). Provider objects are passed in
 already constructed: no scenario field, import path, URL, environment value or
@@ -351,7 +372,7 @@ checks it against the live crossing (participant, episode, direction,
 audience, controller, the occurrence's own subject, the committed crossing
 record's event identity and digest, policy revision and every expected history
 head), then invokes each selected provider
-once through `ParticipantControlProvider.resolve` behind the mutation
+once through `ParticipantControlProvider.Resolve` behind the mutation
 authority's re-entry fence. Returned models are rebuilt from their portable
 projection. A provider exception, malformed return or absent slot becomes an
 explicit `failed`/`missing` result: a contributor is never dropped and a
@@ -361,7 +382,7 @@ mechanism, or denial — is never promoted into a retained claim or a receipt
 binding by one index while another refuses it.
 
 Composition uses the contract owner's own
-`derive_control_composition`, so the runtime reproduces no blocker, conflict
+`admission.DeriveControlComposition`, so the runtime reproduces no blocker, conflict
 or disposition rule. The validated evaluation joins the crossing's atomic
 commit as an append-only `participant_control_evaluation_history` record
 before any backend call or participant disclosure; a non-eligible composition
@@ -379,7 +400,7 @@ re-resolved without limit by declaring a fresh attempt each time. An
 evaluation spends an attempt whether or not it resolves an effect.
 
 Admitted effects are dispatched separately by
-`dispatch_participant_control_effects`, after the parent committed. An
+`ControlPlane.DispatchParticipantControlEffects`, after the parent committed. An
 eligible composition dispatches its subsequent effects; a composition blocked
 only by required predecessors dispatches exactly those, leaving the parent
 withheld until it is reevaluated at a fresh cut. Within a phase the declared
@@ -387,7 +408,9 @@ withheld until it is reevaluated at a fresh cut. Within a phase the declared
 serialization — and a dependent whose predecessor did not apply is withheld
 rather than run. Each effect is a new operation through the incumbent owner of
 its closed target kind: an inject through the governed participant-directed
-delivery crossing, a handoff through the RUN-310 controller transition. The
+delivery crossing, a handoff through the RUN-310 controller transition.
+
+The
 owner input must be the effect the request names, not merely one in the same
 scope — the inject's result identity, cut and disclosure, and the handoff's
 declaration, expected state revision and completion obligation are all bound
@@ -430,7 +453,9 @@ owner operation is `failed`. With no owner record, only the owner's own refusal
 of the request is an outcome of the effect; any other error propagates and
 leaves the claim open. Both owners claim write-ahead, so an open claim with no
 owner record is PC-11's durable proof that dispatch never began, and a later
-drain resumes it; anything that may have begun is never repeated. A known outcome is recorded in the same atomic commit that closes the
+drain resumes it; anything that may have begun is never repeated.
+
+A known outcome is recorded in the same atomic commit that closes the
 claim, as a content-identified realization transition that never rewrites the
 committed evaluation. An uncertain outcome is not recorded: its claim stays
 open, startup recovery classifies it through the incumbent lifecycle, a later

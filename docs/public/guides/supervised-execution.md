@@ -292,8 +292,7 @@ P0/P1/P2 guarantees remain unchanged, and P3 remains unavailable.
 ## Verification boundary
 
 Targeted tests cover blocked calls, control capacity, one-use grants, stale
-completion, loss/reopening, actor-bound intent, reconciliation and the actual
-SDK sandbox. CI of the runtime repository runs real Temporal delivery through
+completion, loss/reopening, actor-bound intent and reconciliation. CI of the runtime repository runs real Temporal delivery through
 P2 against PostgreSQL, including blocked effects and duplicate delivery. The host still owns
 production service persistence.
 

@@ -449,8 +449,8 @@ mutation. A participant belongs to at most one autonomous execution policy.
 
 Clock transitions that would cross a due cadence without executing it fail before clock mutation. Reset-capable autonomous policies require the backend
 manifest to advertise `supports_coordinated_participant_reset`. Runtime
-registration then requires the time authority's `reset_with_participants`
-operation and the participant runtime's atomic `reset_many` operation through
+registration then requires the time authority's `ResetWithParticipants`
+operation and the participant runtime's atomic `ResetMany` operation through
 capability-specific runtime protocols.
 
 Together they form one backend transaction.

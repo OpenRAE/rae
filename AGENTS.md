@@ -1,4 +1,4 @@
-# RAES SDL agent rules
+# SDL agent rules
 
 Use the repo policy tooling before and after implementation work.
 

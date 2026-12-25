@@ -35,7 +35,7 @@ exceptions:
   # Acronyms, requirement and finding IDs, and proper nouns used in headings.
   - '(?-i:[A-Z]{2,}(?:-[A-Z0-9]+)+)'
   - '(?-i:FM\d)'
-  # Canonical assurance level names. tools/check_assurance_policy.py requires them verbatim.
+  # Canonical assurance level names. policycheck -tool assurance-policy requires them verbatim.
   - '(?-i:FM0 Structural)'
   - '(?-i:FM1 Static Semantic)'
   - '(?-i:FM2 Semantic Graph / Constraint)'

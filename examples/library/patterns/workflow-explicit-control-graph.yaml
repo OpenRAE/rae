@@ -19,5 +19,5 @@ authoring_steps:
   - Name joins explicitly when using parallel branches.
   - End every reachable path in an end step or a validated terminal transition.
 validation:
-  - command: parse_sdl_file
+  - command: sdl.ParseFile
     expected: workflow graph is acyclic and all reachable step references resolve.

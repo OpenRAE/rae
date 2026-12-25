@@ -16,12 +16,12 @@ Bind the rule through a behavior specification’s
 action contract alone does not authorize a rule.
 
 Supply the compiled model as
-`RuntimeControlPlane(..., participant_outcome_model=model)`. Submit a typed
-`ParticipantOutcomeUpdateRequest` through `record_participant_outcome`, with an
+`control.Options.Participants.OutcomeModel`. Submit a typed
+`control.ParticipantOutcomeRequest` through `ControlPlane.RecordParticipantOutcome`, with an
 authenticated operator identity bound to the target and participant. Requests
 name participant, episode, outcome, report event and rule, plus expected outcome
 and snapshot revisions. The runtime computes attainment from recorded history.
-Supply a `ControlPlaneStore` and read its existing `load_snapshot_state()` result
+Supply a `provider.AtomicStore` and read its existing `LoadSnapshotState` result
 to obtain the snapshot and its revision together.
 
 The receipt identifies the durable operation/audit. Exact retries are idempotent;
@@ -29,7 +29,7 @@ changed reuse of an event ID fails. After a revision conflict, refresh the cut
 and use a new event identity. Corrections append a report with explicit excluded
 observation references and a correction basis; retain prior exclusions.
 
-`current_participant_outcome(snapshot, participant_address, outcome_id)` returns
+The runtime outcome read takes a participant address and an outcome ID. It returns
 the current episode's report and `current`, `stale` or `absent`. Partial attainment
 can coexist with unknown knowledge. Contradictory evidence does not resolve by
 arrival order. Reset selects no previous-episode report and retains history.
@@ -39,7 +39,7 @@ automatically expose outcome criteria, references or knowledge. The generic
 HTTP snapshot response also omits private outcome history. No new HTTP
 route is introduced, and evidence references grant no evidence access.
 
-For historical reports, use `decode_participant_outcome_report` in
+For historical reports, use the report readers in
 `implementations/go/contract/admission`. Unsupported versions fail.
 Existing v1 reports retain their original meaning; adoption requires a new v2
 report from grounded history while preserving the original artifact.

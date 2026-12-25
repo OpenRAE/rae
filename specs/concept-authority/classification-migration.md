@@ -36,8 +36,8 @@ Adding another scheme requires data in the existing generic contract.
 `externalize-sdl-classifications/v1` is an offline authoring transformation.
 It accepts bounded, canonical-spelling legacy YAML, complete caller-authored
 binding assertions, explicit local snapshots and an
-`ArtifactTransformationPolicy`. Source bytes are never overwritten.
-It returns the incumbent `SDLTransformationResult`: either admitted native
+artifact transformation policy. Source bytes are never overwritten.
+It returns the incumbent transformation result: either admitted native
 SDL, complete binding documents and an `ArtifactTransformationReportModel`,
 or a refusal report with no output artifacts.
 

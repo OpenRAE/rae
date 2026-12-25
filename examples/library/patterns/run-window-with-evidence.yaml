@@ -19,5 +19,5 @@ authoring_steps:
   - Keep workflow steps aligned with the same objective boundaries.
   - Capture evidence as named content or evidence refs where current surfaces allow it.
 validation:
-  - command: parse_sdl_file
+  - command: sdl.ParseFile
     expected: story, script, event, objective, and workflow references resolve.

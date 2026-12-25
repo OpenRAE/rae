@@ -236,7 +236,7 @@ Core aliases continue to normalize to their existing enum members. An unknown
 unqualified string, malformed extension or trailing control character is invalid.
 Whole-field variables remain subject to instantiation validation. Closed runtime
 operators and protection classes have no extension policy and reject new tokens
-in both Python and JSON Schema.
+in both Go and JSON Schema.
 
 Catalog membership is not proof of external ownership or semantic support. A
 private token needs no new catalog entry; typed operational meaning uses the

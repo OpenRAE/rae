@@ -119,7 +119,7 @@ predicate-profile digest, and sorted evidence-artifact digests.
 
 ## Binding fidelity
 
-Projection reuses `admit_external_concept_bindings()` with the exact supplied
+Projection reuses concept-binding admission in `implementations/go/contract/concept` with the exact supplied
 binding document, subject scope, and one pinned local scheme snapshot. The
 report preserves each contributing binding's resolution outcome, relationship,
 semantic effect, confidence, approximation posture, loss details, limitations,
@@ -173,7 +173,7 @@ registry.
 Portable model and JSON Schema validation enforce the joins contained in the
 report: frame and profile digests, subject scope, producer, witnesses, rows,
 and counts. The exact scheme snapshot and native evidence artifacts are
-contextual authorities, so `project_semantic_concepts()` validates the complete
+contextual authorities, so `admission.ProjectSemanticConcepts` validates the complete
 snapshot partition and owner-evidence joins while those artifacts are present.
 Generic conformance reports that this contextual validation is still required;
 it does not claim that a standalone report can prove an omitted authority.

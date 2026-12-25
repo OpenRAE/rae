@@ -171,7 +171,7 @@ func (p *proseRun) lintVale(ctx context.Context) stageResult {
 	}
 	for _, name := range p.paths {
 		if strings.HasSuffix(name, ".rst") {
-			return refusal(statusError, "reStructuredText requires the retained Docutils lane until its native format adapter is available", 1)
+			return refusal(statusError, "reStructuredText is not a supported documentation format; use Markdown", 1)
 		}
 	}
 	return p.batchedTool(ctx, p.vale, []string{"--no-global", "--config=" + p.config, "--glob=*.{md,rst}", "--"}, p.paths)

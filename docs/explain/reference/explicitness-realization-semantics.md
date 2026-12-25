@@ -51,8 +51,8 @@ preserve exactly, and unsupported exact request.
 - Validate open concerns too. A missing exact declaration grants freedom only
   when the owning schema or rule allows a backend choice for that field.
   The selected backend's manifest must also declare compatible support.
-- Reject unsupported exact requirements through existing `SDLValidationError`,
-  `SDLInstantiationError`, or `diagnostic.Diagnostic` paths,
+- Reject unsupported exact requirements through the existing validation refusal,
+  instantiation refusal, or `diagnostic.Diagnostic` path,
   depending on the phase where support is known.
 - An authored-empty open concern can plan without observation support.
   Omission or an empty report without a matching observation means no added
@@ -109,24 +109,24 @@ the backend delivered the admitted selection.
 Build on these existing surfaces before adding anything new:
 
 - SDL parsing and closed models: `implementations/go/internal/sdl/authoring`, and
-  Pydantic `extra="forbid"` model boundaries
+  closed-world model boundaries
 - scoped author intent: `implementations/go/sdl`, plus the
   designation records in expansion and instantiation provenance
-- static semantics: `SemanticValidator` and `SDLValidationError`
-- instantiation: `instantiate_scenario()` and `SDLInstantiationError`
-- shared semantic helpers: `raes.semantics.*` and
-  `raes_processor.semantics.*`
+- static semantics: `sdl.Validate` and its diagnostics
+- instantiation: `sdl.Instantiate` and its diagnostics
+- shared semantic rules: `implementations/go/internal/sdl/rules` and
+  `implementations/go/internal/contract/runtimestate`
 - processor/backend declarations: `implementations/go/processor`,
-  `implementations/go/contract/admission`, `raes_backend_protocols.capabilities`, and
-  `raes_backend_protocols.manifest.backend_manifest_payload()`
+  `implementations/go/contract/admission`, and
+  `binding.BackendManifestV2`
 - apparatus contract primitives: `implementations/go/contract/admission`,
-  `RealizationSupportDeclaration`, `ConceptBinding`, and
+  `RealizationSupportDeclarationModel`, `ConceptBinding`, and
   `RealizationSupportMode`
 - contract validation: `implementations/go/contract/admission`,
-  `BackendManifestV2Model`, `ProcessorManifestV2Model`, `schema_bundle()`,
-  generated `contracts/schemas/`, and fixture validation
-- authority helpers: `manifest_authority`, `controlled_vocabularies`,
-  `semantic_profiles`, `reference_models`, and the concept-authority catalogs
+  `binding.BackendManifestV2`, `binding.ProcessorManifestV2`,
+  `contracts/schemas/`, and fixture validation
+- authority owners: `implementations/go/contract/concept`,
+  `implementations/go/contract/profile`, and the concept-authority catalogs
 - runtime diagnostics and envelopes: `diagnostic.Diagnostic`,
   `implementations/go/contract/admission`, runtime
   plan/result/snapshot models, and published control-plane contracts
@@ -134,8 +134,8 @@ Build on these existing surfaces before adding anything new:
   which validates original authority and omits success provenance
 - workflow gates: `.ground-control.yaml`, `.gc/plan-rules.md`,
   `implementations/tooling/go/internal/verification/policy.go`, `implementations/tooling/go/governance/requirement_workflow.go`,
-  `implementations/tooling/go/governance/json_routes.go`, `tools/check_generated_schemas.py`, and
-  `tools/verify_all.py`
+  `implementations/tooling/go/governance/json_routes.go`, and
+  `implementations/tooling/go/cmd/goverify`
 
 ## Cross-cutting layers
 
@@ -145,13 +145,13 @@ Each changed layer must pass its checks:
   must not rename semantic identities or smuggle realization directives through
   keys.
 - SDL model gate: keep explicitness state in typed fields or existing structured
-  extensions. Do not use untyped `dict` side channels.
+  extensions. Do not use untyped side channels.
 - semantic validation gate: check exact declarations as exact. Check the shape
   and scope of open concerns too. Reject ambiguity.
 - instantiation gate: defaults and parameters may fill open concerns only when
   the owning semantic rule permits it. Validate each concrete scenario again.
-- contract/schema gate: external payload shape belongs in `ContractModel`
-  descendants and the coordinated hand-governed/reference-model schema
+- contract/schema gate: external payload shape belongs in the
+  coordinated hand-governed/reference-model schema
   surface. Update the model, schema, publication manifest,
   and generator together. Their outputs must agree.
 - manifest/profile gate: supported contract versions, concept bindings,
@@ -186,7 +186,7 @@ Each changed layer must pass its checks:
 
 The seam is a typed realization requirement classifier plus the existing
 manifest support declaration, not a backend-specific branch. For new choices, extend the governed requirement-kind vocabulary.
-Update `RealizationSupportDeclaration` and manifest inputs. Then regenerate
+Update `RealizationSupportDeclarationModel` and manifest inputs. Then regenerate
 and validate the schemas.
 
 Keep the classifier independent of each backend. New artifact families may need
@@ -215,14 +215,14 @@ parent, role, user, group, command, redaction, and working directory. Omit a red
 cannot be supplied and then erased from semantic identity.
 
 Support is declared through typed `process_resource_limits` entries on the
-existing `RealizationSupportDeclaration`, not through the free-form
+existing `RealizationSupportDeclarationModel`, not through the free-form
 `constraints` map. Each entry bounds one portable resource. It names the process or subtree scope.
 It sets minimum and maximum finite values. It also states whether `unlimited`
 is supported.
 
 Exact and constrained planning checks every compiled demand against that
 domain. Open planning also requires authored open permission,
-`OPEN_REALIZATION`, and a non-empty typed apparatus domain. The selected
+`open-realization`, and a non-empty typed apparatus domain. The selected
 realization-envelope configuration must repeat the exact typed domain from the
 compatible global declaration. Planning and runtime checks use only that intersection.
 Support advertised for one backend mode cannot authorize another mode.
@@ -287,18 +287,18 @@ It cannot leak to its host or a sibling module. The authoring block itself is re
 instantiation. Typed records travel in the existing phase-provenance aggregates
 and then in compiled realization requirements.
 
-Open affects only registered realization concerns. It does not relax closed Pydantic shapes. It cannot invent topology or bypass
+Open affects only registered realization concerns. It does not relax closed contract shapes. It cannot invent topology or bypass
 references. It does not make every absent optional field backend-realizable. The apparatus support mode remains a
 capability disclosure rather than author intent.
 
 ## Authoring specificity
 
-`classify_authoring_specificity()` is the DSL-115 helper for reviewing
-specificity across existing owned surfaces. It reuses the SEM-218 classifier for exact and
-constrained authored values. It records open or underspecified concerns only
-when the owning caller supplies the explicit path in `admitted_open_paths`.
+`sdl.AuthoringSpecificity` is the DSL-115 operation for a review of an admitted
+scenario. It reuses the SEM-218 classification for exact and constrained authored
+values. It records an open or underspecified concern only when the caller gives
+its path in `admittedOpenPaths`. It reports each path that names no scenario field.
 
-Do not treat a missing field as open by default. The helper's admitted-open
+Do not treat a missing field as open by default. The admitted-open
 paths record author intent. The owning SDL, contract, or rule must already allow
 that form. These paths do not grant backend permission.
 They do not replace manifest `realization_support`, realization
@@ -317,7 +317,7 @@ does not supply author intent.
 
 Planner rejection belongs in the existing `planning.Plan` /
 `ExecutionPlan.diagnostics` path. Report unsupported exact or constrained requirement kinds as stable `Diagnostic`
-objects. Do the same for open demand without explicit `OPEN_REALIZATION` support.
+objects. Do the same for open demand without explicit `open-realization` support.
 Name the compiled resource address, SDL field path or equivalent field identifier,
 requirement kind, and missing `realization_support` capability. Do not introduce a
 SEM-218-specific exception hierarchy or throw from normal planning for this
@@ -330,12 +330,12 @@ the projection so a constraint on an exact, unrelated field cannot narrow the
 author's open concern by accident.
 
 Keep realization-support matching as one manifest-bound helper over
-`BackendManifest.realization_support` / `RealizationSupportDeclaration`.
+`BackendManifest.realization_support` / `RealizationSupportDeclarationModel`.
 `domain`, `supported_exact_requirement_kinds`, and
 `supported_constraint_kinds` are currently opaque non-empty strings, so the
 match is exact string membership plus support-mode compatibility. If compiled
 explicitness metadata is added to plan payloads or published contracts, it must
-go through the existing `ContractModel` / schema-generation path. Otherwise keep
+go through the existing contract and binding-generation path. Otherwise keep
 it model-side like existing compiler provenance metadata.
 
 ## Complete runtime-configuration coverage
@@ -399,7 +399,7 @@ delivery. Use this note as guidance for those surfaces. The spec is the binding 
 
 ## Constraint evaluation work
 
-`evaluate_realization_constraint` applies finite limits to constraint admission
+`admission.EvaluateRealizationConstraint` applies finite limits to constraint admission
 and value evaluation. The evaluator builds a temporary tree of decoded scope
 tokens for each call. Inherited closure and closed-scope child checks share that
 tree. Tree construction and lookup consume the evaluation operation budget.

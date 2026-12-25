@@ -12,16 +12,14 @@ provenance. `known-absent` means positive knowledge of absence, while
 `not-observed` and `withheld` provide no value. Collection coverage names its
 universe and profile separately from author collection closure.
 
-The Python reference API exposes `TypedRealizationDescriptionModel` from
-`implementations/go/contract/admission`. `parse_realization_description` in
+`admission.ParseRealizationDescription` in
 `implementations/go/contract/admission` admits bounded JSON without duplicate
 members. Private profile bindings retain exact coordinates and inert values;
-`admit_description_profiles` requires an explicit offline context and policy.
-Opaque acceptance does not enable semantic comparison. Runtime adapters accept
-a `DescriptionProfileAdmission` pairing the offline context with its host policy
-through `ConfiguredObservationRuntime(description_profiles=...)`.
+`Validator.AdmitDomainProfiles` requires an explicit offline context and policy.
+Opaque acceptance does not enable semantic comparison. The host of the observation
+runtime supplies that context and its policy.
 
-`assess_realization_description` in `implementations/go/contract/admission`
+`admission.AssessRealizationDescription` in `implementations/go/contract/admission`
 compares against the original constraint document and its digest. Known facts
 can disprove exact requirements even when the report is partial. Whole-object
 conformance requires compatible complete coverage. Conflicting observations are
@@ -29,7 +27,7 @@ retained during interchange and diagnosed during comparison; observations from
 different windows cannot silently become one state. Overlapping partial record
 projections require explicit reconciliation.
 
-`promote_description` in `implementations/go/contract/admission` takes selected
+`admission.PromoteDescription` in `implementations/go/contract/admission` takes selected
 known scalar fact IDs, the original constraints, and a
 `DescriptionPromotionDecision` containing the actor, decision ID, time and new
 target identity/version. It returns a new document and transformation
@@ -52,6 +50,7 @@ not verify them. The reporting API verifies an unqualified evidence-record ID,
 so retained claims cannot add a different kind, version, digest or path. It
 checks each retained fact's or coverage item's effective provenance; an
 overridden default does not become an additional evidence claim.
+
 Exhaustive description requests additionally require matching
 complete coverage for the selected scope and profile. Partial coverage remains
 reportable under selected demand.

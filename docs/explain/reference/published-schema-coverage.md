@@ -9,9 +9,9 @@ anything in the repository ever exercises the contract.
 
 `implementations/tooling/go/governance/schema_coverage.go` asks exactly that, by schema path, over the
 whole published inventory. It runs as the `policy / published schema coverage`
-stage of `nox -s policy`, so it sees the full tree on every run rather than the
+stage of the policy lane, so it sees the full tree on every run rather than the
 changed-file set — a coverage repair can be undone by a deletion, and
-`changed_paths()` excludes deletions.
+the changed-path set excludes deletions.
 
 ## The rule
 
@@ -19,7 +19,7 @@ A published schema is **covered** when at least one of these holds.
 
 1. **Corpus coverage.** At least one checked-in artifact routes to that exact
    schema path through the canonical corpus router,
-   `check_json_artifacts.covered_schema_paths()`. Those artifacts are precisely
+   `implementations/tooling/go/governance/json_routes.go`. Those artifacts are precisely
    what the contracts lane validates, so the evidence is executable rather than
    declared. The set is non-empty by construction: an empty `valid/` directory,
    a family with only `invalid/` cases, and a bare directory are all *not*
@@ -43,7 +43,7 @@ missing formal association into "not applicable" — FM applicability belongs to
 `implementations/tooling/go/governance/assurance_policy.go`. A structural contract passes on leg 1 alone.
 
 The denominator is the publication catalog read through
-`load_schema_publication_catalog()`: draft and stable entries alike, with
+`implementations/tooling/go/governance/publication_catalog.go`: draft and stable entries alike, with
 `removed_schemas` tombstones excluded. Evidence is evaluated against the
 schema as it is checked in now, so a contract's coverage claim is re-derived
 whenever the contract changes.
@@ -55,16 +55,16 @@ names a published contract but that no route reaches is the silent hole this
 rule exists to close: the contract can read as covered elsewhere while that
 document drifts out of conformance with nothing to catch it. So every corpus
 tree that holds documents naming their own contract is a row in
-`_VERSIONED_SCHEMA_ROUTES` — the profile trees, `contracts/provenance/`,
+`versionedJSONRoutes` — the profile trees, `contracts/provenance/`,
 `contracts/realization-envelopes/`, `contracts/concept-authority/history/` —
 and `migration/` corpora route alongside `valid/` ones.
 `test_every_checked_in_contract_payload_is_routed_or_frozen` holds the
 invariant over the whole tree, so a new corpus tree cannot be added unrouted.
 
 Corpus trees are PR-controlled, so discovery applies the repository's
-regular-file boundary (`is_regular_repo_file`) before it reads anything. A
-tracked symlink is never dereferenced: `Path.is_file()` would follow one, and
-both the schema-version read and `check-jsonschema` would then consume
+regular-file boundary before it reads anything. A
+tracked symlink is never dereferenced: a plain read would follow one, and
+both the schema-version read and the schema check would then consume
 whatever it resolves to on the runner, putting host-resident content into
 policy diagnostics. The same boundary applies to declared evidence below.
 
@@ -86,7 +86,7 @@ it against the contract's own validation and assurance rules, strongest first:
 
 1. **Route an existing payload.** When a real document of the contract already
    sits in the tree unvalidated, add its source tree to
-   `_VERSIONED_SCHEMA_ROUTES` in `implementations/tooling/go/governance/json_routes.go`. The document
+   `versionedJSONRoutes` in `implementations/tooling/go/governance/json_routes.go`. The document
    is then validated by the contracts lane and coverage follows derivatively.
    This is a row in a table, never a per-contract branch in the coverage gate.
 2. **Add a real example document.** Most contract families keep
@@ -130,7 +130,7 @@ end. In `contracts/schema-publication/entries/<contract-id>.json`:
   than restating the contract id.
 - `sources` holds one to eight unique paths. One schema may cite several
   sources, and several schemas may cite one shared source.
-- Every path is checked with `safe_repo_path` and `is_regular_repo_file` — so a
+- Every path passes the repository path and regular-file checks — so a
   symlinked component, an escaping path, and an irregular file are all rejected
   — before anything is read, and every read is bounded.
 - `kind: "fixture"` is a `.json` artifact under `contracts/` whose own
@@ -167,8 +167,8 @@ association reads differently from an absent one.
 ## Reporting
 
 ```console
-$ uv run --project implementations/tooling/python --frozen --no-default-groups \
-    python tools/check_schema_coverage.py --report
+$ go -C implementations/tooling/go run ./cmd/policycheck \
+    -tool schema-coverage -repo-root "$PWD" -report
 ```
 
 The report groups every published contract by its covering leg and never gates.

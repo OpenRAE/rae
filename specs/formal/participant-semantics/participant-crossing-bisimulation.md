@@ -300,9 +300,9 @@ B0 = { (alpha(c), c) | c is reachable } plus its converse.
 
 This is a witness proposal, not a checked result.
 
-Live-runtime realization is separate. It must map `ParticipantCrossingIntent`, policy-resolution and gate results, and API-407 effective support into `S_C`.
+Live-runtime realization is separate. It must map `control.CrossingIntent`, policy-resolution and gate results, and API-407 effective support into `S_C`.
 It must also map API-423 typed occurrences and predecessor order,
-`RuntimeSnapshot` histories, expected heads, idempotency fingerprints, audit
+`binding.RuntimeSnapshotV1` histories, expected heads, idempotency fingerprints, audit
 facts, and unchanged-state refusal into `S_C`. UUIDs, wall-clock timestamps,
 host paths, and audit-only details may be projected away only after the
 mapping demonstrates that they cannot alter an enabled visible transition.

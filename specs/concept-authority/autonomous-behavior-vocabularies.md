@@ -133,9 +133,9 @@ boundaries.
 ## Offline admission and extensibility
 
 Each source-specific adapter projects its pinned record to
-`ExternalConceptSchemeSnapshotModel`. It preserves the concept list, including
+`concept.SchemeSnapshot`. It preserves the concept list, including
 candidate multiplicity. Both schemes then use the same structural model,
-exact-subject projection, and `admit_external_concept_bindings()` operation.
+exact-subject projection, and the concept-binding admission in `implementations/go/contract/concept`.
 
 Normal loading and admission perform no network, environment, plugin,
 subprocess, or latest-version lookup. The resolver continues to report

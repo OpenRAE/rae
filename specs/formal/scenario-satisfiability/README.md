@@ -17,7 +17,7 @@ solver_profile      = raes-z3-finite-domain/v1
 The input SHALL be a composed authoring `Scenario` that parsed successfully
 and passed semantic validation. Analysis SHALL occur before variable
 instantiation, planning, and backend realization. The root source SHALL be read
-with `SDLParserLimits` before UTF-8 decoding. The analyzer SHALL bind the exact
+with `sdl.Limits` before UTF-8 decoding. The analyzer SHALL bind the exact
 source bytes and the canonical authored semantics.
 
 ## Finite-domain model
@@ -100,6 +100,7 @@ B = 1 + max(|C|, sum(|D(s)| for s in S))
 
 The initial decision consumes one check. Then only witness selection or core
 reduction runs. Witness selection consumes at most one check per domain member.
+
 Core reduction consumes at most one check per clause. Exhausting this derived
 budget is an operational failure. On its operational-error boundary, the
 reference implementation SHALL preserve the phase, check count, check budget,
@@ -158,7 +159,7 @@ algorithms, or evidence meaning.
 
 ## Evidence v2
 
-Evidence v2 corrects Python's workflow-field serialization. New service and CLI
+Evidence v2 corrects the workflow-field serialization of v1. New service and CLI
 results SHALL use `scenario-satisfiability-evidence/v2`. A satisfiable result
 SHALL use witness profile `raes-satisfiability-witness/v2` and snapshot profile
 `raes-sdl-instantiated-snapshot/v3`. The snapshot SHALL serialize public SDL

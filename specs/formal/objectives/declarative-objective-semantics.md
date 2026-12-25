@@ -24,10 +24,10 @@ The implementation must build on these existing authorities:
   `ObjectiveSuccess`, and `ObjectiveWindow`
 - parser/model gates: `sdl-yaml/v1`, `SDLModel`, canonical-field enforcement,
   explicit migration, variable-key rejection, and `SDLParseError`
-- static validation: `SemanticValidator` and `SDLValidationError`
+- static validation: `sdl.Validate` and `SDLValidationError`
 - objective-window analysis: `implementations/go/processor`
 - assertion resolution over declared backend-neutral propositions
-- runtime compilation: `compile_runtime_model()` and
+- runtime compilation: `processor.Compile` and
   `implementations/go/processor`
 - dependency graph semantics: `implementations/go/processor/planning`
 - runtime diagnostics: `diagnostic.Diagnostic`
@@ -132,15 +132,12 @@ The design must satisfy every layer it passes through:
 
 ## Extensibility seam
 
-The pure helper `implementations/go/internal/sdl/authoring` supplies the extension interface.
-It produces normalized `ObjectiveReference`, `ObjectiveResourceDependencies`, and `ObjectiveSemanticAnalysis` values.
-Validation, compilation, planning, and agreement tests reuse that analysis.
-Its parameters are the existing authorities it needs: agent/entity indexes, objective-subject reference index, assessment-resource indexes, objective index, and window-analysis inputs.
+`implementations/go/internal/sdl/authoring/semantic_objectives.go` owns the reference rules.
+`implementations/go/processor/objectives.go` owns the ordering and refresh roles.
+A rule change or a role change therefore has one owning location.
+The planner reads the compiled edges and adds no objective rule.
 
-The companion `partition_objective_dependencies` and `OBJECTIVE_*_DEPENDENCY_ROLES` constants own the ordering/refresh-role decision.
-A role change therefore has one owning location.
-
-Each normalized `ObjectiveReference` carries a `namespace_path` slot reserved for module/import expansion.
+Each compiled window reference carries a `namespace_path` slot reserved for module/import expansion.
 Namespacing may extend a reference's identity.
 It must not change the reference kind, dependency-role set, or acyclicity/fail-closed rules above.
 
@@ -149,7 +146,7 @@ It must not change the reference kind, dependency-role set, or acyclicity/fail-c
 Avoid:
 
 - a second objective schema beside `implementations/go/internal/sdl/authoring`
-- a second reference resolver beside `SemanticValidator`'s named-reference
+- a second reference resolver beside `sdl.Validate`'s named-reference
   index or the compiler's canonical address helpers
 - a second objective-dependency graph implementation
 - mixing objective actor binding with participant episode lifecycle or
@@ -163,22 +160,19 @@ Avoid:
 
 ## Implementation mapping
 
-- shared name-level semantic source of truth:
-  `implementations/go/internal/sdl/authoring`
-  (`analyze_objective_semantics`, `partition_objective_dependencies`,
-  `OBJECTIVE_*_DEPENDENCY_ROLES`)
-- objective-window analysis (reused, not re-implemented):
+- name-level reference rules:
+  `implementations/go/internal/sdl/authoring/semantic_objectives.go`
+- objective-window rules:
+  `implementations/go/internal/sdl/authoring/semantic_objective_window.go`
+- dependency roles and compiled window references:
   `implementations/go/processor/objectives.go`
 - authoring models (closed shape; owner and/or assignment; non-empty
   `success`): `implementations/go/internal/sdl/authoring/semantic_objectives.go`
 - semantic validation:
-  `implementations/go/internal/sdl/authoring` (`_verify_objectives`,
-  rendering the issue codes back onto the authoring-error strings)
+  `sdl.Validate`, which gives one diagnostic for each refused reference
 - compiled runtime objective resource, canonical addresses, diagnostics, and
   ordering/refresh derivation:
-  - `implementations/go/processor`
-  - `implementations/go/processor` (`ObjectiveRuntime`,
-    `Diagnostic`)
+  - `implementations/go/processor/objectives.go`
 - planner ordering/refresh reconciliation over the compiled edges:
   - `implementations/go/processor/planning`
   - `implementations/go/processor/planning/ordering.go`
@@ -188,10 +182,7 @@ Avoid:
 ## Tests
 
 - `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
-  (`TestObjectiveSemantics`, `TestObjectiveDependencyPartition`)
-- `implementations/go/internal/contract/runtimestate/vectors_test.go`
-  (`TestObjectiveSemanticAgreement`, `TestObjectiveWindowAgreement`)
-- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go` (`TestVerifyObjectives`)
+- `implementations/go/processor/planning/objective_agreement_test.go`
 - `implementations/go/contract/admission/decision_test.go`
 
 ## Non-goals

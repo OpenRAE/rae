@@ -19,5 +19,5 @@ authoring_steps:
   - Add observation-boundaries and bind each agent boundary reference.
   - Keep sensitive information in hidden or evidence-only boundary rules.
 validation:
-  - command: parse_sdl_file
+  - command: sdl.ParseFile
     expected: agent actions and observation boundaries resolve to declared entries.

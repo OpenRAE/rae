@@ -48,6 +48,6 @@ agent-guidance binding against silent drift.
 - [ADR-019](../../docs/decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
   — canonical-seam decision that governs the YAML
 - [`authority_boundary.go`](../../implementations/tooling/go/governance/authority_boundary.go)
-  — structural gate; wired into `nox -s policy`
+  — structural gate; wired into the `policy` verification stage
 - [`docs/explain/reference/normative-artifact-authority.md`](../../docs/explain/reference/normative-artifact-authority.md)
   — contributor-facing guardrails note

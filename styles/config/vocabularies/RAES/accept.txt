@@ -8,7 +8,6 @@ GitGuardian
 intersphinx
 libvirt
 MyST
-nox
 OpenSSF
 provenance
 PyPI

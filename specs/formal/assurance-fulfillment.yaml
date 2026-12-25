@@ -182,7 +182,7 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/control-plane/evaluation-result-envelope-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/go/internal/contract/runtimestate/vectors_test.go
+        path: implementations/go/processor/planning/objective_agreement_test.go
     waived_artifacts: []
 
   - subsystem: objectives

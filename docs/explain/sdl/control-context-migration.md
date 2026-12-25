@@ -7,7 +7,7 @@ Empty additions retain their historical serialization and canonical identity.
 Use `agents.<name>.control_context` for direct authored intent.
 Use `behavior_specifications.<name>.control_context` for reusable participant selections.
 Each slot contains `declaration_ref`, exact `asset_ref`, and optional `disposition`.
-Use `control_context_asset_reference()` to obtain the descriptor's exact identity, version, and digest.
+Use `ControlContextAssetReference` to obtain the descriptor's exact identity, version, and digest.
 Do not infer the asset pin from its content checksum or locator.
 
 Replace informal instruction strings in metadata with references to explicitly acquired immutable descriptors.

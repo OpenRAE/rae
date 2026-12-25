@@ -8,6 +8,43 @@ import (
 	"github.com/OpenRAE/rae/implementations/go/contract/validation"
 )
 
+// ReplacementAccounting states which retained run answers for each original
+// allocation slot. A slot without an eligible run is a shortfall.
+type ReplacementAccounting struct {
+	AnalysisRuns                         []validation.Value
+	ShortfallEntryIDs, ExhaustedEntryIDs []string
+}
+
+type replacementAccounting struct {
+	runs                 []any
+	shortfall, exhausted []string
+}
+
+// ReconcileReplacementTrials joins the complete retained lineage of plan and
+// returns at most one analysis run for each original slot. Study membership
+// can name only these runs. A failed scientific outcome stays eligible unless
+// the replacement policy selected its trial status.
+func ReconcileReplacementTrials(v *Validator, plan validation.Value, replacements, runs, receipts []validation.Value) (ReplacementAccounting, error) {
+	root, err := v.experimentValue(plan, trialPlanContract)
+	if err != nil {
+		return ReplacementAccounting{}, err
+	}
+	views, err := v.experimentValues(runs, termExperimentRunV1)
+	if err != nil {
+		return ReplacementAccounting{}, err
+	}
+	accounting, err := v.replacementStudyRuns(root, replacements, views, receipts)
+	if err != nil {
+		return ReplacementAccounting{}, err
+	}
+	result := ReplacementAccounting{ShortfallEntryIDs: accounting.shortfall, ExhaustedEntryIDs: accounting.exhausted}
+	for _, selected := range accounting.runs {
+		index := slices.IndexFunc(views, func(run any) bool { return equal(run, selected) })
+		result.AnalysisRuns = append(result.AnalysisRuns, runs[index])
+	}
+	return result, nil
+}
+
 type replacementHistory struct {
 	owner          *Validator
 	root           any
@@ -21,19 +58,19 @@ type replacementHistory struct {
 	usedSuperseded map[string]bool
 }
 
-func (e *Validator) replacementStudyRuns(root any, children []validation.Value, runs []any, receipts []validation.Value) ([]any, error) {
+func (e *Validator) replacementStudyRuns(root any, children []validation.Value, runs []any, receipts []validation.Value) (replacementAccounting, error) {
 	history := replacementHistory{owner: e, root: root, plans: map[string]any{}, entries: map[string]any{}, entryPlans: map[string]any{}, receipts: map[string][]any{}, byVersion: map[[2]string]any{}, byRun: map[string][]any{}, chains: map[string][]any{}, usedSuperseded: map[string]bool{}}
 	if at(root, "replacement_origin") != nil || len(children) > len(object(at(root, "entries")))*countAt(root, "replacement_policy", "max_replacements") {
-		return nil, invalid()
+		return replacementAccounting{}, invalid()
 	}
 	if err := history.indexPlans(children); err != nil {
-		return nil, err
+		return replacementAccounting{}, err
 	}
 	if err := history.indexReceipts(receipts); err != nil {
-		return nil, err
+		return replacementAccounting{}, err
 	}
 	if err := history.indexRuns(runs); err != nil {
-		return nil, err
+		return replacementAccounting{}, err
 	}
 	return history.analysisRuns()
 }
@@ -132,8 +169,8 @@ func (h *replacementHistory) indexRuns(runs []any) error {
 	}
 	return nil
 }
-func (h *replacementHistory) analysisRuns() ([]any, error) {
-	result := []any{}
+func (h *replacementHistory) analysisRuns() (replacementAccounting, error) {
+	result := replacementAccounting{runs: []any{}}
 	for _, slot := range slices.Sorted(maps.Keys(object(at(h.root, "entries")))) {
 		chain := h.chains[slot]
 		slices.SortFunc(chain, func(a, b any) int {
@@ -141,24 +178,34 @@ func (h *replacementHistory) analysisRuns() ([]any, error) {
 		})
 		leaf, err := h.follow(slot, chain)
 		if err != nil {
-			return nil, err
+			return replacementAccounting{}, err
 		}
 		run, known, err := h.leafRun(leaf, chain)
 		if err != nil {
-			return nil, err
+			return replacementAccounting{}, err
 		}
 		if known && replacementAnalysisEligible(run, at(h.root, "replacement_policy")) {
-			result = append(result, run)
+			result.runs = append(result.runs, run)
+
+			continue
+		}
+		result.shortfall = append(result.shortfall, slot)
+		if limit := countAt(h.root, "replacement_policy", "max_replacements"); known && limit > 0 && len(chain) == limit {
+			result.exhausted = append(result.exhausted, slot)
 		}
 	}
+	return result, h.checkSupersededRuns()
+}
+
+func (h *replacementHistory) checkSupersededRuns() error {
 	for id, versions := range h.byRun {
 		for _, run := range versions {
 			if stringAt(run, "run_status") == statusSuperseded && !h.usedSuperseded[id] {
-				return nil, invalid()
+				return invalid()
 			}
 		}
 	}
-	return result, nil
+	return nil
 }
 func (h *replacementHistory) leafRun(leaf any, chain []any) (any, bool, error) {
 	versions := h.byRun[stringAt(leaf, termRunID)]

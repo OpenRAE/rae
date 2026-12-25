@@ -106,7 +106,7 @@ An ACT-604
 [`participant-information-state-record-v1`](../../../contracts/schemas/participant-runtime/participant-information-state-record-v1.json)
 record can cite both carriers as sources: the shared-state record with relation
 `shared_state_projection` and the view with relation `derived`.
-`validate_participant_information_state_context` then requires both sources to
+`admission.InformationStateContext` then requires both sources to
 resolve to the record's participant, episode, visibility projection, and
 redaction policy. The shared-state record must also fall inside the record's
 sequence cut. Each cited ref must name the record it resolves to: a shared-state
@@ -124,13 +124,13 @@ from the next section.
 | Binding | Checked by |
 | --- | --- |
 | A record has a revision or digest. Each access carries the revision markers its kind needs. | `ParticipantSharedStateRecordModel`, `ParticipantSharedStateAccessModel`, and the published schema |
-| A record matches its snapshot key, and each access names the record's address. Behavior and joint-action state references resolve. | `iter_participant_shared_state_snapshot_violations` and `iter_participant_concurrency_snapshot_violations`, at backend apply and in snapshot conformance |
-| Shared-state history is append-only. | `iter_participant_shared_state_history_transition_violations`, at backend apply |
+| A record matches its snapshot key, and each access names the record's address. Behavior and joint-action state references resolve. | The shared-state and concurrency rules in `implementations/go/internal/contract/runtimestate`, at backend apply and in snapshot conformance |
+| Shared-state history is append-only. | The shared-state history rule in the same package, at backend apply |
 | A joint-action conflict class matches the overlapping reads and writes. | `ParticipantJointActionRecordModel` and the snapshot concurrency validator |
 | View source ids are unique, transformation inputs name declared layers, and layer refs appear in `derived_from_refs` or `source_snapshot_ref`. | `ParticipantContextViewModel` only; the published schema does not express these rules |
 | A stale layer names its freshness basis. Weakened comparability names a backend disclosure. A participant-visible archival source needs a view rule and a redaction policy. | `ParticipantContextViewModel` and the published schema |
-| Shared-state and view sources agree with one information state. | `validate_participant_information_state_context` |
-| A runtime view names the snapshot revision it came from. An unknown participant or episode gets no view. A governed view needs exactly one audience binding. | `get_participant_context_view` and `GET /participants/{participant_address}/context` |
+| Shared-state and view sources agree with one information state. | `admission.InformationStateContext` |
+| A runtime view names the snapshot revision it came from. An unknown participant or episode gets no view. A governed view needs exactly one audience binding. | `control.ParticipantService.ReadContext` and `GET /participants/{participant_address}/context` |
 
 ## Limits
 
@@ -149,8 +149,7 @@ from the next section.
   `evidence_refs` of the shared-state record it derives from. Only the test
   checks that the example agrees.
 - Standalone validation of a shared-state record does not compare its accesses
-  with the record. The model, the published schema, and
-  `validate_contract_payload` accept an access to another address, or a
+  with the record. Contract admission and the published schema accept an access to another address, or a
   `write_revision` that differs from `revision`. Only the snapshot validator
   compares addresses, and no validator compares an access revision with the
   record's `revision`.

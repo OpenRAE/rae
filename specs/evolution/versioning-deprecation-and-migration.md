@@ -52,7 +52,7 @@ It also owns its compatibility rule.
 
 | Surface class | Authority | Identifier syntax | Compatibility relation | Lifecycle record | Migration evidence |
 |---|---|---|---|---|---|
-| Python distribution | `implementations/python/pyproject.toml`, release-please config, Git tag, GitHub Release artifact | SemVer package version and matching `vX.Y.Z` tag | Consumer code imports installed package APIs for the documented release | Release PR, GitHub Release, generated `CHANGELOG.md` | Release notes and package/API docs |
+| Go distribution | `implementations/go/go.mod`, release-please config, Git tag, GitHub Release artifact | SemVer module version and matching `implementations/go/vX.Y.Z` tag | Consumer code imports the public packages of the documented release | Release PR, GitHub Release, generated `CHANGELOG.md` | Release notes and package/API docs |
 | Published JSON Schema | ADR-061, `contracts/schema-publication-manifest.json`, and `contracts/schema-publication/` | Contract id such as `backend-manifest-v2`; wire discriminator such as `backend-manifest/v2` | Schema lineage and stability-specific structural compatibility | Per-contract identity, schema path, and `stability`; Git schema history; independent removal tombstones | Schema diff, fixtures, checker output, and contract docs |
 | Closed contract DTO and wire envelope | `implementations/go/contract/admission`, contract models, manifest authority | Exact discriminator such as `workflow-step-state/v1` | Exact payload-shape selection by owning reader | Contract ADR/spec and release notes | Reader validation tests and conformance fixtures |
 | Processor/backend support declaration | Manifest models and manifest authority allowlists | Exact governed contract ids, not version ranges | Declared support for named counterpart contract ids | Manifest contract lineage and conformance result | Manifest update, fixture, and conformance report |
@@ -61,6 +61,9 @@ It also owns its compatibility rule.
 | Experiment task, run, study, evidence, or domain artifact | Owning experiment-core spec and contract | Domain-specific artifact version | Domain semantic or provenance compatibility | Owning ADR/spec and contract lineage | Domain fixtures, replay/evidence checks, or migration note |
 | ADR | ADR-000 and ADR-059 | ADR number plus status | Citable accepted content, not runtime compatibility | Status, pin, amendment row, or supersession | New ADR or recorded amendment |
 | Ground Control requirement | Ground Control requirement graph | Requirement UID and status | Traceability/workflow state, not artifact compatibility | Requirement status and IMPLEMENTS/TESTS/DOCUMENTS links | Post-merge traceability reconciliation |
+
+The record class of the Go distribution is `go-distribution`.
+The `python-distribution` class applies only to records of the removed Python distribution.
 
 A new surface class extends this table.
 It also extends its owning checker or documentation.
@@ -92,7 +95,7 @@ It must then show reader evidence.
 
 Without that evidence, it must limit the claim to structural schema compatibility.
 
-For Python package versions before 1.0, release-please follows the repository's release configuration.
+For Go module versions before 1.0, release-please follows the repository's release configuration.
 It may treat breaking changes as minor releases.
 Consumers must not infer post-1.0 SemVer stability from a `0.y.z` package release unless a specific surface policy states it.
 
@@ -173,9 +176,9 @@ It must fail closed rather than drop unknown fields.
 
 Compatibility adapters stay at the owning boundary:
 
-- SDL normalization and module composition stay in `raes`;
-- contract readers stay in `raes_contracts`;
-- CLI presentation stays in `raes_cli`; and
+- SDL normalization and module composition stay in `implementations/go/sdl`;
+- contract readers stay in `implementations/go/contract`;
+- CLI presentation stays in `OpenRAE/runtime`; and
 - backend/runtime layers do not reinterpret authored source to hide migration
   needs.
 
@@ -203,7 +206,7 @@ The gates cover these checks:
 - Contract and manifest evolution uses closed DTO validation, manifest authority, fixtures, profiles and conformance checks.
 - Repository completion uses `implementations/tooling/go/internal/verification/policy.go`,
   `implementations/tooling/go/governance/requirement_workflow.go`, `implementations/tooling/go/internal/verification/remaining.go`, and the
-  canonical nox verification graph.
+  native verification graph.
 
 These checks need no secret or credential.
 They need no environment dump or private configuration.

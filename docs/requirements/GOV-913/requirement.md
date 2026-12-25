@@ -80,7 +80,7 @@ This requirement comes from the requirement inventory expansion. Reusable assets
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/bootstrap/probe.go`
 - IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_lock.go`
 - IMPLEMENTS → CONFIG `implementations/tooling/profiles/development-profiles.json` (Host identities and capability prerequisites)
-- IMPLEMENTS → CONFIG `implementations/tooling/schemas/profiles.schema.json` (Selected artifact, Python closure, and host-profile shapes)
+- IMPLEMENTS → CONFIG `implementations/tooling/schemas/profiles.schema.json` (Selected artifact and host-profile shapes)
 - TESTS → TEST `implementations/tooling/go/bootstrap/bootstrap_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1218` (Lock Python tool, isolated-build, project, and smoke dependency closures)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-1218-python-tool-build-smoke-closure-preflight.md` (Python dependency-closure architecture guardrails)

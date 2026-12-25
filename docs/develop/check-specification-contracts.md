@@ -9,12 +9,10 @@ Each backend distribution owns its native effects and cleanup.
 
 Use the [repository setup](../../CONTRIBUTING.md#set-up-the-repository).
 Run these commands from the repository root.
-The checks below were selected against revision
-`c2fa955ee90d42950b075de3183dc2bef23ad9a4`.
-They describe the development checkout, not additional support in OpenRAE 11.0.2.
+They describe the development checkout, not a published release.
 
 1. Record the revision with `git rev-parse HEAD`.
-2. Complete the frozen Python and tooling environment setup.
+2. Complete the Go toolchain setup.
 3. Select the exact reference for the artifact under review.
 
 Use the [SDL reference](../../specs/sdl/README.md) for authored meaning.
@@ -26,9 +24,12 @@ Use the [formal index](../../specs/formal/README.md) for invariants and evidence
 Run each relevant check:
 
 ```shell
-uv run --project implementations/python --frozen python tools/check_authority_boundary.py
-uv run --project implementations/python --frozen python tools/check_sdl_catalog_parity.py
-uv run --project implementations/python --frozen python tools/check_schema_publication.py --base-rev origin/dev
+go -C implementations/tooling/go run ./cmd/policycheck \
+  -tool authority-boundary -repo-root "$PWD"
+go -C implementations/tooling/go run ./cmd/researchcheck \
+  -tool sdl-catalog-parity -repo-root "$PWD"
+go -C implementations/tooling/go run ./cmd/policycheck \
+  -tool schema-publication -repo-root "$PWD" -base-rev origin/dev
 ```
 
 `origin/dev` is the fetched integration revision used for comparison.
@@ -38,28 +39,30 @@ A nonzero result names a mismatch or an unavailable prerequisite.
 Read the diagnostic before you edit either authority or implementation.
 
 The authority check compares roots and registered artifact families.
-The catalog check compares SDL prose tables, published schemas, and reference registries.
+The catalog check compares SDL prose tables, published schemas, and the Go registries.
 The publication check compares the schema inventory and compatibility with the base revision.
 None of these checks proves deployed backend behavior.
 
-## Compare generated schemas
+## Compare generated bindings
 
 Run the read-only comparison:
 
 ```shell
-uv run --project implementations/python --frozen python tools/check_generated_schemas.py
+contractgen="$(mktemp -d)/contractgen"
+go -C implementations/tooling/go build -o "$contractgen" ./cmd/contractgen
+"$contractgen" -check
 ```
 
-The checker calls `contractgen.Generate` through the existing writer.
-It generates into a temporary directory and compares the complete file set and exact bytes.
-Exit `0` means the generated bundle equals the published schemas.
+The command generates the Go bindings and the embedded corpus in memory.
+It compares the complete file set and exact bytes with the checked-in output.
+Exit `0` means that the generated output matches the published schemas.
 It does not prove semantic conformance beyond that equality.
 
-If the command reports drift, compare the published schema and its owning model or annotation.
+If the command reports drift, compare the published schema with the generated output.
 Keep published authority under the existing contract review rules.
 Do not overwrite published files to clear a mismatch.
-The generator's command-line entry point writes into `contracts/schemas/`.
-It is not the read-only check above.
+Run the command without `-check` to write the generated output after a reviewed schema change.
+It does not write into `contracts/schemas/`.
 
 ## Check fixture behavior
 
@@ -67,16 +70,17 @@ Select only the tests for the fixture family you changed.
 For example, check the raw YAML corpus with:
 
 ```shell
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_sdl_source_format.py::test_normative_source_profile_fixture_corpus -q
+go -C implementations/go test ./sdl \
+  -run '^(TestPublishedSDLFixturesKeepTheirResult|TestMigrationFixturesNeedAnExplicitPolicy)$'
 ```
 
-This case checks acceptance, rejection, and explicit migration of checked-in YAML.
+These tests check acceptance, rejection, and explicit migration of checked-in YAML.
 JSON Schema checks normalized objects after source decoding.
 It cannot check YAML duplicate keys, directives, tags, or alias limits.
 
 For JSON contract fixtures, keep derived seals separate from the literal payload.
-Use the owning corpus loader and
-`implementations/go/contract/admission` where the test requires it.
+Use `implementations/go/conformance` and
+`implementations/go/contract/admission` where the test requires them.
 Leave invalid fixtures unchanged.
 A structurally valid fixture can still fail contextual admission.
 
@@ -85,14 +89,15 @@ A structurally valid fixture can still fail contextual admission.
 Run the existing writing check on explicit changed paths:
 
 ```shell
-uv run --project implementations/tooling/python --frozen --no-default-groups nox -s docs-prose -- specs/README.md contracts/README.md
+go -C implementations/tooling/go run ./cmd/goverify docs-prose \
+  -repo-root "$PWD" specs/README.md contracts/README.md
 ```
 
 Replace the two paths with the maintained prose you changed.
 Follow the [style guide](../explain/reference/documentation-style-guide.md) for meaning and STE review.
 Examine repository pages in a local Markdown view.
 Check headings, links, retained fragments, diagram alternatives, and keyboard focus.
-Use the existing Sphinx/MyST build for public pages.
+Use `make -C docs docs-local` for public pages.
 Full documentation, proof, integration, fuzz, and completion suites run in CI/CD.
 
 Keep the revision, commands, results, corrections, and remaining limits in the PR.

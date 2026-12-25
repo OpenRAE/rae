@@ -258,7 +258,7 @@ The downstream runtime obligation owned by issue #1003 is to evaluate
 
 - after the last label, provenance, policy, authority, destination,
   participant, audience, capability, and state-cut resolution;
-- immediately before `RuntimeTarget` or a backend performs an external
+- immediately before `control.Target` or a backend performs an external
   mutation, tool action, callback, or persistent write; and
 - immediately before participant-facing or external serialization, streaming,
   delivery, error output, or other disclosure.
@@ -385,7 +385,7 @@ induces a receiver proposal. Controller, authority, provenance, effective
 labels, receiver admission, API-423 crossing, and final sink are checked at one
 exact cut. Handoff grants neither trust nor action admission.
 
-Every denied case records zero prohibited `RuntimeTarget` calls and zero
+Every denied case records zero prohibited `control.Target` calls and zero
 participant/external disclosure. Tests also inspect append-only histories,
 safe audit/error evidence, and replay.
 

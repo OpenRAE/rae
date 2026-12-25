@@ -30,3 +30,4 @@ Current state: partially implemented. The SDL ecosystem needs a processing model
 - TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - TESTS → TEST `implementations/go/conformance/fixtures_test.go`
 - TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

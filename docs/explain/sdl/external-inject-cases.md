@@ -10,7 +10,9 @@ An environment declares a compute node and service endpoint, an inject
 `release`, and an event `gate` naming it. It declares no agents, behaviors,
 scripts or stories. The existing parser/compiler accepts this shape. A
 researcher may request one occurrence of `release` against an admitted concrete
-binding after `gate`'s assertions hold. The caller is an authenticated operator,
+binding after `gate`'s assertions hold.
+
+The caller is an authenticated operator,
 not a synthesized participant or controller. If the realization changes an
 authored approval condition, this is a world change; it is not API-409 approval
 of a participant proposal. Without an executable realization, triggering is
@@ -59,7 +61,9 @@ audience needs its own admitted binding.
 Reserve `(c1@1, binding)` before emission. A lost acknowledgement keeps that
 reservation; changing the client key cannot emit again. Retrying delivery
 cannot re-execute `o1`. A delivery denial leaves `o1` applied. If delivery is
-required, composed success and dependent progress remain withheld. A sink
+required, composed success and dependent progress remain withheld.
+
+A sink
 acknowledgement establishes only its admitted delivery fact; participant
 observation requires separate evidence. No failed world outcome can be disguised
 as a successful result by returning a participant status view.

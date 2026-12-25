@@ -29,4 +29,5 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - IMPLEMENTS → DOCUMENTATION `specs/formal/objectives/declarative-objective-semantics.md` (SEM-207 formal semantic boundary (canonical inputs, required semantics, cross-cutting gates, anti-patterns, implementation mapping))
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/objective-semantics.md` (SEM-207 implementer-facing reference note (ADR-016 governed))
 - TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/proposition-truth-result-v1.json` (proposition-truth-result-v1 published schema)

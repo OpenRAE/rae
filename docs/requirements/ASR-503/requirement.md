@@ -40,3 +40,4 @@ Current state: implemented. Normative semantic artifacts are required so high-ri
 - CONSTRAINS → SPEC `contracts/schemas/satisfiability/scenario-satisfiability-evidence-v1.json` (Admit compatible evidence variable names)
 - CONSTRAINS → SPEC `contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json` (Admit compatible evidence variable names)
 - TESTS → TEST `implementations/go/contract/binding/satisfiability_variable_test.go` (Keep evidence name fields as strings)
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

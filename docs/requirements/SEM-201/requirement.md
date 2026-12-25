@@ -32,5 +32,6 @@ Current state: implemented. Fail-closed validation prevents unresolved meaning f
 - TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - TESTS → TEST `implementations/go/internal/sdl/source/fuzz_test.go`
 - TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`
 - IMPLEMENTS → ADR `ADR-082` (Authored Identity Domain Topology)
 - IMPLEMENTS → GITHUB_ISSUE `763` (SDL gap: authored domain topology (DC role / domain-join) for domain-backed realization)

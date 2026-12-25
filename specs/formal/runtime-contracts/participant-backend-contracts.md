@@ -87,7 +87,7 @@ PR #405 is the participant capability declaration surface.
 It has governed participant roles, behavior features, and interaction features from `controlled-vocabularies-v1`.
 It also has the `x-<owner>:<term>` governed extension rule,
 and the term-level evidence criteria in
-`raes_backend_protocols.capabilities.PARTICIPANT_RUNTIME_CAPABILITY_REQUIRED_CONTRACTS`.
+`implementations/go/contract/admission/manifest_models.go`.
 This design ratifies that surface without amendment. See the API-405 section
 of `specs/formal/runtime-contracts/README.md`.
 
@@ -161,7 +161,7 @@ Rules:
   bounded support also requires constraints, limitations, and disclosures plus
   every contract in that feature's required-contract map. Opacity and the five
   adversarial-control terms are not policy operations and are deliberately
-  absent from `PARTICIPANT_RUNTIME_POLICY_FEATURES`: they carry the full
+  absent from the policy-feature set: they carry the full
   evidence discipline without claiming runtime enforcement, which the RUN-319
   final-sink boundary owns.
 
@@ -368,14 +368,14 @@ Rules:
 
 ## Publication, generation, and authority obligations
 
-- Carriers are generated from contract models (`raes_contracts`) into
+- Carriers are generated from contract models (`implementations/go/contract`) into
   `contracts/schemas/participant-runtime/` and
   `contracts/schemas/control-plane/`; generated output is never hand-edited.
 - `implementations/tooling/go/cmd/contractgen/main.go` routes the family explicitly; no
   contract id reaches a directory by fallthrough.
-- Every contract id is registered in `schema_bundle()`,
+- Every contract id is registered in
   `contracts/schema-publication-manifest.json`, and — where claimable by a
-  backend — `BACKEND_SUPPORTED_CONTRACT_IDS`. Re-binding the API-405
+  backend — in the backend-supported set that `conformance.SupportedContracts` returns. Re-binding the API-405
   term-level evidence sets to the new carriers is #201 scope.
 - Every contract id has at least one valid and one invalid fixture under
   `contracts/fixtures/`.

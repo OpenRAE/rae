@@ -70,7 +70,7 @@ An execution generation fences stale **state publication**. It does not fence
 a remote effect. Release the conflicting-effect reservation only when the
 admitted backend guarantee establishes cessation and a known reconciled effect
 boundary. Otherwise retain quarantine, even after a terminal `INDETERMINATE`
-record. A direct `RuntimeManager` or new control-plane instance targeting the
+record. A direct `control.ControlPlane` or new control-plane instance targeting the
 same resources cannot be used to bypass this exclusion.
 
 ## S3 — Supervision is orthogonal to operation state

@@ -114,10 +114,10 @@ The envelope, the observer, the falsification tests, and the evidence artifact
 move together, so an envelope cannot drift into overclaiming:
 
 - A guest-certified claim must come from the production apply path
-  (`RuntimeManager.plan`, then `RuntimeControlPlane.submit_provisioning`, then
+  (`planning.Plan`, then `control.ControlPlane.Submit`, then
   the backend's provisioner). A direct driver call, a hand-built spec, or a fake
   connection can exercise a leaf. It cannot certify a concern.
-- Each guest observation becomes a `RealizationObservation` at
+- Each guest observation becomes a realization observation at
   `guest-observed` provenance. The backend compares it to the requested
   realization. A later stage never repairs an earlier one.
 - **Native-proof boundary.** An artifact is certifying only when the production

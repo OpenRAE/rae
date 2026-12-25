@@ -22,7 +22,7 @@ This note governs:
 
 Out of scope:
 
-- replacing `run_target_conformance(reference_scenario=...)`;
+- replacing `Runner.CheckTarget(reference_scenario=...)`;
 - adding implementation helpers, CLI commands, APIs, persistence, or runtime
   behavior;
 - defining experiment-core run-set semantics;
@@ -36,8 +36,8 @@ contract model, fixtures, and property tests are implemented by issue #668:
 - `implementations/go/contract/admission` carries the closed, versioned envelope
   expression (`realization-envelope/v1`) — the admitted-fragment domain kinds,
   scoped bindings, posture, closure, and witness policy of this note;
-- `implementations/go/contract/admission` implements `member`, `subsumes`, `witness`, and
-  `generate_negative_probes` as one deterministic engine over that contract.
+- `implementations/go/contract/admission` implements membership, subsumption, witnesses, and
+  negative probes as one deterministic engine over that contract.
 
 Issue #100 publishes the schema carrier at
 `contracts/schemas/realization-envelope/realization-envelope-v1.json`, packages governed
@@ -53,7 +53,7 @@ The remaining downstream boundary is target-conformance integration:
 - `backend-manifest-v2.realization_support` remains the coarse capability floor,
   while the selected envelope is the configuration-bound value and disclosure
   authority;
-- `run_target_conformance(reference_scenario=...)` remains the temporary #663
+- `Runner.CheckTarget(reference_scenario=...)` remains the temporary #663
   bridge for fixed-topology and simulation backends.
 
 ## Canonical inputs
@@ -65,13 +65,13 @@ Implementations of this spec MUST build on these authority surfaces:
 - SEM-218 explicitness and realization:
   [`explicitness-and-realization.md`](explicitness-and-realization.md).
 - Backend manifest declarations:
-  `BackendManifest`, `BackendManifestV2Model`, `backend_manifest_payload()`,
-  and `RealizationSupportDeclaration`.
+  `BackendManifest`, `binding.BackendManifestV2`,
+  and `RealizationSupportDeclarationModel`.
 - Contract authority:
-  `ContractModel`, `schema_bundle()`,
+  `implementations/go/contract/admission`,
   `contracts/schema-publication-manifest.json`, and generated schema checks.
 - Conformance/runtime diagnostics:
-  `run_target_conformance()`, `OperationStatus`, and `Diagnostic`.
+  `Runner.CheckTarget`, `binding.OperationStatusV1`, and `Diagnostic`.
 
 ## Terms
 
@@ -197,7 +197,7 @@ Domain descriptors admit only mechanically checkable sets:
 - `record(fields, extra)`: product structure whose field domains must be
   satisfied and whose `extra` flag controls undeclared fields.
 
-Portable envelopes MUST NOT use arbitrary Python predicates, backend callbacks,
+Portable envelopes MUST NOT use arbitrary program predicates, backend callbacks,
 external queries, recursion, unbounded regex or SMT fragments, non-linear
 arithmetic, or quantification over unbounded collections.
 
@@ -255,7 +255,7 @@ out-of-envelope variation:
 - a governed reference outside the offered ref set.
 
 The backend MUST refuse the negative probe through the ordinary
-`OperationStatus` / `Diagnostic` surface and MUST NOT mutate runtime state. A
+`binding.OperationStatusV1` / `Diagnostic` surface and MUST NOT mutate runtime state. A
 backend that accepts or silently approximates the probe fails closed-envelope
 conformance.
 
@@ -271,7 +271,7 @@ envelope expression or reference a published envelope artifact by:
 - optional human-readable summary.
 
 Both carriage modes use the same expression contract. The manifest carrier MUST
-render through `backend_manifest_payload()` and validate through the manifest
+use the published manifest contract and validate through the manifest
 contract model once schema evolution lands.
 
 Current `realization_support.constraints` strings are not the envelope carrier.
@@ -325,13 +325,13 @@ exists today.
 
 | Concern | Future owner | Existing incumbent |
 | --- | --- | --- |
-| Envelope contract DTO | `raes_contracts` | `ContractModel`, generated schema bundle |
-| SDL envelope syntax and validation | `raes` | variables, instantiation, semantic validation |
-| Relation helper | `raes` or shared semantics helper | SEM-218 explicitness helper pattern |
-| Backend manifest carriage | `raes_backend_protocols` / `raes_contracts` | `BackendManifest`, `backend_manifest_payload()` |
-| Planning admission | `raes_processor` | `realization_support_diagnostics()` |
-| Target conformance witness and negative probes | `raes_conformance` | `run_target_conformance(reference_scenario=...)` |
-| Runtime refusal evidence | `raes_runtime` / control plane | `OperationStatus`, `Diagnostic` |
+| Envelope contract DTO | `implementations/go/contract` | contract admission, published schemas |
+| SDL envelope syntax and validation | `implementations/go/sdl` | variables, instantiation, semantic validation |
+| Relation helper | `implementations/go/contract/admission` | SEM-218 explicitness helper pattern |
+| Backend manifest carriage | `implementations/go/contract` | `binding.BackendManifestV2` |
+| Planning admission | `implementations/go/processor` | `realization.Resolution` |
+| Target conformance witness and negative probes | `OpenRAE/runtime/implementations/go/runtime/conformance` | `Runner.CheckTarget` |
+| Runtime refusal evidence | `OpenRAE/runtime/implementations/go/runtime` / control plane | `binding.OperationStatusV1`, `Diagnostic` |
 
 ## Non-goals
 

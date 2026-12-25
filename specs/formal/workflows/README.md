@@ -30,8 +30,8 @@ This directory holds the repo-native formal artifacts for SDL workflow control s
 ## Implementation mapping
 
 - shared rules: `implementations/go/internal/contract/runtimestate/workflow_contract.go`
-- join convergence and guaranteed branch state: `workflow_join_states()` in the shared rules
-- general graph mechanics: `implementations/go/internal/base/graph`, through Python `graphlib`
+- join convergence and guaranteed branch state: the join rules in the same file
+- general graph mechanics: `implementations/go/internal/base/graph`
 - validator enforcement: `implementations/go/internal/sdl/authoring`
 - compiled contracts: `implementations/go/processor`
 - typed runtime results and contract checks:

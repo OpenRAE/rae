@@ -59,3 +59,4 @@ Current state: partially implemented. A usable ecosystem needs a clear language 
 - TESTS → TEST `implementations/tooling/go/governance/sdl_catalog_parity_reference_test.go`
 - TESTS → TEST `implementations/go/contract/admission/source_provenance_test.go`
 - TESTS → TEST `implementations/go/internal/sdl/authoring/review_operations_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

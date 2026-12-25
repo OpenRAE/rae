@@ -142,14 +142,14 @@ Runtime observations, scheduler state, and backend refusal have no path back int
 
 | Plane | Named authority | Input artifact | Immutable output artifact | Admission and identity rule | Provenance carried forward |
 | --- | --- | --- | --- | --- | --- |
-| 1. Module composition | `implementations/go/internal/sdl/authoring` and `module_registry` | Normalized root SDL, locked imports, trust policy, verified module bytes | Expanded scenario family | Resolve the full declaration graph before selection. Preserve qualified canonical symbols. Selected values never change module or declaration identity. | Carry import preorder and namespace. Carry requested and resolved source identities and versions. Include content, manifest, and export digests. Retain signer attribution and bindings. |
-| 2. Scenario-family declaration | SDL models and `SemanticValidator` | Normalized/composed family with a keyed map of variation points | Semantically admitted expanded scenario family | Each point has a stable, qualified ID. Its kind is closed. Its domain is bounded. Its target is typed. Its alternatives are locally valid. The family does not set experiment allocation. | Carry the family semantic digest. Include point, domain, and profile versions. Retain source locations and expansion evidence. |
+| 1. Module composition | `implementations/go/internal/sdl/authoring` and `sdl/module` | Normalized root SDL, locked imports, trust policy, verified module bytes | Expanded scenario family | Resolve the full declaration graph before selection. Preserve qualified canonical symbols. Selected values never change module or declaration identity. | Carry import preorder and namespace. Carry requested and resolved source identities and versions. Include content, manifest, and export digests. Retain signer attribution and bindings. |
+| 2. Scenario-family declaration | SDL models and `sdl.Validate` | Normalized/composed family with a keyed map of variation points | Semantically admitted expanded scenario family | Each point has a stable, qualified ID. Its kind is closed. Its domain is bounded. Its target is typed. Its alternatives are locally valid. The family does not set experiment allocation. | Carry the family semantic digest. Include point, domain, and profile versions. Retain source locations and expansion evidence. |
 | 3. Experiment design | `experiment-authoring-input-v1` and experiment-core validators | Task/family refs, factors, allocation, selection policies, stochastic controls, apparatus intent | Closed experiment spec | Policies target existing point IDs. Factors and conditions remain experiment concepts. Refs and digests pin the family and task. Descriptive legacy randomization fields cannot execute by convention. | Carry spec identity and digest. Include task and family refs. Include factor and condition IDs. Retain policy/control IDs and versions, and the randomness namespace. Include requested apparatus and capture refs. |
-| 4. Trial-set compilation and admission | `raes_processor` using neutral DTOs from `raes_contracts` | Admitted experiment spec, exact family/task bytes, apparatus manifests/accepted envelopes, compiler/identity/RNG profiles | One canonical admitted trial plan | Use a pure, deterministic function of admitted inputs. Preallocate one archival `run_id` per logical coordinate. Emit no plan if any selected entry is invalid, impossible, duplicate, or unrealizable. | Carry all input refs and digests. Include profiles, coordinates, run IDs, selections, and factor assignments. Retain stochastic controls and stream addresses. Include apparatus bindings and bounded admission evidence. |
-| 5. SDL instantiation | Public `raes` selection/instantiation/admission APIs, orchestrated by `raes_processor` | One plan entry and the exact expanded family it pins | Admitted `InstantiatedScenario` and canonical snapshot | Apply only recorded selections and bindings. Make no new draw, import, query, or fallback. Use no private binder. Rerun semantic validation of the whole scenario. | Carry existing expansion and instantiation evidence. Add point selections and trial-plan/run linkage. |
-| 6. Runtime fact binding | `raes_runtime` over compiled slots and neutral fact DTOs | Admitted compiled plans, authorized observations and secret references | Run-local bound operation/action input and binding event evidence | Fill only a declared sink. Match its type, source, scope, freshness, and sensitivity. Never mutate the plan, snapshot, factors, topology, choices, run ID, or streams. | Carry the slot ID and safe fact/source ref. Include scope, freshness, and sensitivity. Retain authorization/evidence refs and the binding outcome. Include no raw secret. |
+| 4. Trial-set compilation and admission | `implementations/go/processor` using neutral DTOs from `implementations/go/contract` | Admitted experiment spec, exact family/task bytes, apparatus manifests/accepted envelopes, compiler/identity/RNG profiles | One canonical admitted trial plan | Use a pure, deterministic function of admitted inputs. Preallocate one archival `run_id` per logical coordinate. Emit no plan if any selected entry is invalid, impossible, duplicate, or unrealizable. | Carry all input refs and digests. Include profiles, coordinates, run IDs, selections, and factor assignments. Retain stochastic controls and stream addresses. Include apparatus bindings and bounded admission evidence. |
+| 5. SDL instantiation | Public `sdl` selection, instantiation and admission operations, orchestrated by `implementations/go/processor` | One plan entry and the exact expanded family it pins | Admitted `InstantiatedScenario` and canonical snapshot | Apply only recorded selections and bindings. Make no new draw, import, query, or fallback. Use no private binder. Rerun semantic validation of the whole scenario. | Carry existing expansion and instantiation evidence. Add point selections and trial-plan/run linkage. |
+| 6. Runtime fact binding | `OpenRAE/runtime/implementations/go/runtime` over compiled slots and neutral fact DTOs | Admitted compiled plans, authorized observations and secret references | Run-local bound operation/action input and binding event evidence | Fill only a declared sink. Match its type, source, scope, freshness, and sensitivity. Never mutate the plan, snapshot, factors, topology, choices, run ID, or streams. | Carry the slot ID and safe fact/source ref. Include scope, freshness, and sensitivity. Retain authorization/evidence refs and the binding outcome. Include no raw secret. |
 | 7. Backend realization | Existing planner, manifest, realization-envelope, and backend protocols | Admitted plans plus selected apparatus/envelope/manifests | Existing backend plans, operation receipts/status, runtime snapshots, and realized-form disclosures | Realize only within the selected envelope and capabilities. Backend refusal is a failure or deviation. It never permits resampling. | Carry manifest, envelope, and configuration refs and digests. Include realized forms, transformations, and omissions. Retain operation IDs and receipts. |
-| 8. Trial orchestration, execution, and scheduling | `raes_processor` and `raes_runtime` own orchestration and execution. External schedulers own placement, isolation, timeouts, and cleanup only. | Admitted plan entries and execution/isolation policy | Existing execution receipts/state; external queue/placement state and dispatch decisions, outside scenario identity | RAE uses the existing single-scenario lifecycle. External scheduling may order, delay, pause, and retry transport. It may use bounded parallelism up to the authored `trial_parallelism` limit. It cannot select, instantiate, randomize, compare, or score. | Carry dispatch order. Include instance, lock, and storage allocation. Retain timeouts, clean-state/cleanup evidence, and the retry reason. |
+| 8. Trial orchestration, execution, and scheduling | `implementations/go/processor` and `OpenRAE/runtime/implementations/go/runtime` own orchestration and execution. External schedulers own placement, isolation, timeouts, and cleanup only. | Admitted plan entries and execution/isolation policy | Existing execution receipts/state; external queue/placement state and dispatch decisions, outside scenario identity | RAE uses the existing single-scenario lifecycle. External scheduling may order, delay, pause, and retry transport. It may use bounded parallelism up to the authored `trial_parallelism` limit. It cannot select, instantiate, randomize, compare, or score. | Carry dispatch order. Include instance, lock, and storage allocation. Retain timeouts, clean-state/cleanup evidence, and the retry reason. |
 | 9. Archival provenance | `ExperimentRunModel`, `ExperimentStudyModel`, evidence and cross-artifact validators | Sealed execution/evidence plus plan/snapshot refs | One run per started trial and study/allocation records | The preallocated plan-entry `run_id` becomes the archival `run_id`. A genuine re-execution receives a new admitted ID. Live state is not the run record. | Carry actual parameters and stochastic and apparatus facts. Include the scenario snapshot and realized forms. Retain evidence and deviations. Include lineage to the plan, spec, task, and source run where applicable. |
 
 ### Why the admitted plan is a separate artifact
@@ -200,7 +200,7 @@ The first version admits the following semantic kinds:
 | Governed reference | Select one declared reference under a named authority and revision/digest. | Use a finite set of allowed references. | Bind the typed reference. Resolve its referent through the owning registry. |
 | Alternative | Select exactly one labeled typed fragment for one model-declared structural slot. | Use finite keyed alternatives. The set must not be empty. | Record the selected alternative ID and its typed content. |
 | Subset | Select labeled typed members for one model-declared collection slot. | Use finite members and minimum/maximum cardinality. Typed requires/excludes are optional. | The selected member set has canonical keys. Semantic list order is separate. |
-| Order | Choose a total order of declared semantic item IDs. | Use a finite item set with a precedence DAG. Fixed positions are optional. | Use an ordered tuple of item IDs. It must satisfy every edge. |
+| Order | Choose a total order of declared semantic item IDs. | Use a finite item set with a precedence DAG. Fixed positions are optional. | Use an ordered list of item IDs. It must satisfy every edge. |
 | Logical timing | Select a logical duration, offset, cadence, window, or declared timing profile. | Use exact/enum/bounded numeric values or a governed timing profile. State the unit/time domain explicitly. | Use a concrete logical timing value/profile. This is never host wall time. |
 
 The SCE-002 examples use these semantics without special cases.
@@ -243,7 +243,7 @@ It does not reuse backend posture or witness generation.
 ADR-070 is accepted and owns only the realizability relation.
 Its witness seed is not experiment randomness.
 
-The reusable domain algebra belongs in a dependency-neutral `raes_contracts` leaf.
+The reusable domain algebra belongs in a dependency-neutral `implementations/go/contract` leaf.
 That leaf imports neither SDL models nor schema-bundle machinery.
 Realization envelopes and scenario family declarations consume the same closed domain types and membership helpers.
 They may also re-export them.
@@ -578,7 +578,7 @@ entry it:
 
 Selection may use a private transient selected-expanded value internally.
 That value is not an exchange contract or compiler input.
-It cannot bypass `instantiate_scenario()` / `admit_instantiated_scenario()`.
+It cannot bypass `sdl.Instantiate` / `sdl.AdmitInstantiated`.
 
 The owning implementation issue extends `InstantiationProvenance` to carry the plan ID, run ID, and canonical selection records.
 It retains the authored digest, bindings, imports, and capability constraints.
@@ -633,10 +633,10 @@ The reference implementation exposes this boundary through the closed
 - `RuntimeFactSinkModel` targets only an `input.*` field on a compiled
   `participant.action-contract.*` address. It records allowed sources, scopes,
   sensitivities, freshness, authority, audience, and absence behavior.
-- `RuntimeFactBindingAdmission` supplies compiled sinks, candidate facts, authority references, and request time.
+- Runtime fact-binding admission supplies compiled sinks, candidate facts, authority references, and request time.
   These come from trusted control-plane state for one exact action instance.
   The caller-facing request cannot supply or replace those decisions.
-- `bind_action_inputs()` resolves one visible current candidate per admitted sink as of the trusted admission time.
+- Action-input binding resolves one visible current candidate per admitted sink as of the trusted admission time.
   Later observations cannot flow backward into an earlier action.
   It records a value-free binding event tied to the action instance and fact version.
   The event is also tied to evidence and provenance.
@@ -858,17 +858,17 @@ It then calls the ordinary SDL selector and runtime compiler/planner.
 Its public processor-plan projections are provisioning, orchestration, and evaluation references bound by digest.
 The internal execution plan is not a portable authority.
 
-`admitted_trial_batch_realizer` and `admitted_trial_batch_instantiator` validate one complete plan once.
+`trial.NewBatchRealizer` and `trial.NewBatchInstantiator` validate one complete plan once.
 Each returns a one-entry executor bound to that owned, reconstructed plan.
 Each executor call realizes or instantiates one `plan_entry_id` from the owned plan.
 The executor repeats no whole-plan reconstruction between entries.
 It keeps per-entry semantic admission, provenance, and digests.
 The single-entry functions call the same boundary for one entry.
 
-For a whole-plan traversal, iterate `canonical_entry_order(plan)` or use `dispatch_batch_schedule`.
+For a whole-plan traversal, iterate `admission.TrialEntryOrder(plan)` or use `trial.PlanBatchSchedule`.
 The executor owns its validated plan.
 It does not accept a replacement plan, family, or entry object with an entry ID.
-`RuntimeExperiment` builds one realizer and one read-only plan view for its schedule.
+The runtime experiment coordinator builds one realizer and one read-only plan view for its schedule.
 Its trial requests share that view and repeat no complete-plan work.
 
 Optional node `os_distribution` and `architecture` retain JSON `null` when their typed source values are absent.
@@ -893,7 +893,7 @@ The field also binds it to the canonical instantiated-scenario digest and three 
 It binds it to one or more distinct execution attempts too.
 Cleanup receipts remain the authority for attempt outcome and clean-state evidence.
 
-`validate_admitted_trial_run`, `reconcile_admitted_trial_plan`, and `validate_admitted_trial_study` perform the cross-contract joins.
+`admission.ValidateTrialRun` and `admission.ValidateTrialStudy` perform the cross-contract joins.
 Plan-wide reconciliation permits unattempted entries and retries.
 It rejects duplicate attempt or receipt identities.
 It permits at most one archival run for an entry.
@@ -922,7 +922,7 @@ It consumes one exact state cut and the exact source definition admitted by the 
 It also consumes an evidence instance independently bound by version and digest.
 It returns a sealed decision without dispatching the action.
 
-Support matches the complete profile ID, version, and published `ADAPTIVE_THRESHOLD_PROFILE_DIGEST`.
+Support matches the complete profile ID, version, and published `admission.AdaptiveThresholdProfileDigest`.
 Substituted evaluator digests, source definitions, and other profiles fail closed or remain visible unsupported outcomes.
 
 The run archives policy decisions separately from intervention outcomes:
@@ -948,7 +948,7 @@ A study with a non-fixed condition includes an analysis plan and validity notes.
 This permits policy-effect comparisons.
 It does not present adaptive participants as if they received the same fixed treatment.
 
-Before admission, `validate_experiment_difficulty_against_spec()` checks the run against the canonical authoring-input digest.
+Before admission, `admission.ExperimentDifficultyContext` checks the run against the canonical authoring-input digest.
 It also checks the task, allocated condition, and exact policy snapshot.
 
 The analysis plan should name the estimand and measurement or calibration basis.
@@ -1013,7 +1013,7 @@ The literature and simulation transfer is documented in
 ADR-070 is accepted by this change.
 Its closed value-domain primitives and membership/subsumption relation have landed.
 So have its contract carriage, posture semantics, and honesty conformance.
-Those neutral `raes_contracts`/SDL primitives may be reused.
+Those neutral `implementations/go/contract`/SDL primitives may be reused.
 `WitnessPolicy.seed` is not randomness.
 Backend posture is never scenario or experiment selection.
 
@@ -1090,9 +1090,9 @@ So do the plan contract, compiler/admission, and realization/run integration.
    These cover bounded YAML/profile, duplicate keys, canonical keys, and closed models.
    They include semantic, composition, lock, digest, and signature checks.
    They also cover cycles, collisions, and path confinement.
-2. Experiment and plan inputs use closed `ContractModel` shapes and published schemas.
+2. Experiment and plan inputs use closed contract shapes and published schemas.
    They use bounded parsing and the owning cross-artifact validators.
-   Later remote ingress must not expose raw Pydantic/YAML errors.
+   Later remote ingress must not expose raw YAML or validator errors.
 3. Any API reuses strict control-plane authentication and verified identity.
    It reuses role/target authorization, request-size bounds, and idempotency fingerprints.
    It also reuses append-only audit events.
@@ -1103,14 +1103,14 @@ So do the plan contract, compiler/admission, and realization/run integration.
    Neither can process-global RNG state, mutable parameter stores, or backend defaults.
 6. Selection/binding stays in-process over typed DTOs or bounded files/stdin.
    No raw plan, parameter/fact map, secret ref, or credential enters process argv.
-   None enters shell interpolation or `shell=True`.
+   None enters shell interpolation or a shell command.
 7. Manifest capability, compatibility, and target conformance remain mandatory backend admission gates.
    Accepted realization-envelope membership remains a mandatory gate too.
 8. Errors and logs expose only safe IDs, digests, profiles, stages, counts, and durations.
    Raw documents, selected values, domains, and facts stay off secondary surfaces.
    So do evidence bodies, backend objects, environment dumps, and tracebacks.
 9. Immutable plans are candidates for an artifact service.
-   They are not `RuntimeSnapshot.metadata` or operation-detail blobs.
+   They are not `binding.RuntimeSnapshotV1.metadata` or operation-detail blobs.
    They are not tags, audit blobs, or a mutable per-target parameter database.
 10. Artifact dereference and secret resolution need separate authorization.
     Fact reads, plan reads, and execution are separately authorized too.

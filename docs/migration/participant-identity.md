@@ -9,7 +9,8 @@ Target: `Current affiliations, owner, and assigned_participant fields`.
 
 ## Before you start
 
-Use OpenRAE 11.0.2 and retain the exact legacy source bytes.
+Use the Go package `github.com/OpenRAE/rae/implementations/go/sdl`.
+Retain the exact legacy source bytes.
 Inventory every organizational objective before creating its source-bound decisions.
 Obtain the author's decision about ownership and assignment.
 Affiliation cannot supply that decision.
@@ -36,26 +37,34 @@ additionally constrain actions to those available to the selected participant.
 Do not create a dummy participant or action declaration merely to pass migration.
 An invalid legacy label needs an authoring correction and a new source digest.
 
-## Explicit Python migration
+## Explicit migration
 
-```python
-from raes.participant_migration import (
-    ParticipantIdentityMigrationContext,
-    migrate_participant_identity,
-)
-from raes.semantic_revisions import source_byte_digest
+```go
+package example
 
-# source is the unchanged legacy YAML text. This map records author decisions.
-context = ParticipantIdentityMigrationContext(
-    source_digest=source_byte_digest(source),
-    entity_objectives={"/objectives/restore-service": None},  # owner only
-    # Use a declared participant name instead of None for explicit assignment.
+import (
+    "encoding/json"
+
+    "github.com/OpenRAE/rae/implementations/go/base/digest"
+    "github.com/OpenRAE/rae/implementations/go/sdl"
 )
-result = migrate_participant_identity(source, context=context)
-if result.succeeded:
-    canonical = result.output
-else:
-    diagnostics = result.report.diagnostics  # bounded codes and pointers
+
+// adoptIdentity takes the unchanged legacy YAML text. The map records the author decisions.
+func adoptIdentity(source []byte) (sdl.Transformation, error) {
+    request, err := json.Marshal(map[string]any{
+        "operation_profile": "adopt-participant-identity/v1",
+        "context": map[string]any{
+            "source_digest": digest.SHA256(source),
+            // Use a declared participant name instead of nil for explicit assignment.
+            "entity_objectives": map[string]any{"/objectives/restore-service": nil},
+        },
+    })
+    if err != nil {
+        return sdl.Transformation{}, err
+    }
+    // Scenario is nil after a refusal. Report then has bounded codes and pointers.
+    return sdl.Migrate(source, request, sdl.DefaultParseOptions())
+}
 ```
 
 Decision keys are JSON pointers.
@@ -98,10 +107,14 @@ to pursue it. A global action contract is required even before assignment;
 assignment adds the participant action-subset check. Relationship and autonomous
 evaluation references follow this explicit assignment, not `owner`.
 
-The tests `implementations/go/processor/participant_relation_bounds_test.go`,
-`implementations/go/internal/sdl/authoring/editor_complete_test.go`, `implementations/go/internal/sdl/authoring` exercise these author tasks and their
-negative cases. From `implementations/python`, run `.venv/bin/python -m pytest`
-with those four `tests/` paths. These checks cover declarations and compilation. They do not prove live effects.
+These tests exercise the author tasks and their negative cases:
+
+```shell
+go -C implementations/go test ./sdl ./internal/sdl/authoring -run 'Migrat'
+go -C implementations/go test ./processor -run 'Relation'
+```
+
+These checks cover declarations and compilation. They do not prove live effects.
 Only a runtime action record identifies who actually acted.
 An owner or assignee alone supplies no such evidence.
 

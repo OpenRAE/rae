@@ -15,7 +15,6 @@ OpenRAE keeps these surfaces for backend authors:
 - the backend protocols and the backend manifest;
 - the published contracts, profiles, realization envelopes, and fixtures;
 - the installed conformance facade and `raes conformance backend`;
-- the in-memory test doubles in `raes_backend_stubs`.
 
 The [concrete backends migration](../../migration/concrete-backends.md) lists
 the removed imports and commands and their replacements. ADR-063 and the issue

@@ -31,28 +31,25 @@ The [truth algebra](proposition-and-assertion-semantics.md) defines assertion ou
 - dependency roles: success and `depends_on` edges both order and refresh; window edges only refresh.
   Actor and target references are normalized for fail-closed validation but carry no runtime dependency role today.
   The compiler does not propagate ordering or refresh through actor/target identity.
-  Thus the analyzer assigns them an empty role tuple.
-  A future change that compiles them into runtime addresses lifts the role constants in lockstep
+  Thus they carry no role.
+  A future change that compiles them into runtime addresses must add the applicable role
 - fail-closed behavior for invalid, dangling, ambiguous, or out-of-window
   references
 - composition-ready invariants for later namespace/module expansion
 
 ## Implementation mapping
 
-- shared name-level source of truth for whole-objective semantics:
-  `implementations/go/internal/sdl/authoring`
-  (`analyze_objective_semantics`, `partition_objective_dependencies`,
-  `OBJECTIVE_*_DEPENDENCY_ROLES`)
-- shared objective-window helper:
+- name-level reference rules:
+  `implementations/go/internal/sdl/authoring/semantic_objectives.go`
+- objective-window rules:
+  `implementations/go/internal/sdl/authoring/semantic_objective_window.go`
+- dependency roles and compiled window references:
   `implementations/go/processor/objectives.go`
-  (`analyze_objective_window`)
 - authoring models: `implementations/go/internal/sdl/authoring/semantic_objectives.go`
-- semantic validation: `implementations/go/internal/sdl/authoring`
-  (`_verify_objectives`)
+- semantic validation: `sdl.Validate`
 - compiled runtime objective resource, addresses, diagnostics, and
   ordering/refresh derivation:
-  - `implementations/go/processor`
-  - `implementations/go/processor`
+  - `implementations/go/processor/objectives.go`
 - planner ordering/refresh reconciliation:
   - `implementations/go/processor/planning`
   - `implementations/go/processor/planning/ordering.go`
@@ -60,7 +57,7 @@ The [truth algebra](proposition-and-assertion-semantics.md) defines assertion ou
 ## Tests
 
 - `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
-- `implementations/go/internal/contract/runtimestate/vectors_test.go`
+- `implementations/go/processor/planning/objective_agreement_test.go`
 - `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - `implementations/go/contract/admission/decision_test.go`
 

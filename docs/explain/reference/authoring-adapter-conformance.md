@@ -18,13 +18,12 @@ Rename refusals after successful source admission still require provenance.
 
 ## Submit two results
 
-Load a vector with `load_authoring_vectors()` from
-`implementations/go/processor/analysis`. Give its `input_source` and `operation`
-to both paths. For each result, construct an `AuthoringPathOutput` with the
-exact input, emitted SDL source (or `None` on refusal), incumbent structured
+Use a vector from `contracts/fixtures/authoring-adapters-v1/cases`. Give its `input_source` and `operation`
+to both paths. For each result, construct an `analysis.AuthoringOutput` with the
+exact input, emitted SDL source (or `nil` on refusal), incumbent structured
 diagnostics, and the existing transformation report when the operation produces
-one. Call `compare_authoring_paths(vector, left, right)` with optional descriptive
-`left_path` and `right_path` identifiers.
+one. Put both in an `analysis.AuthoringInput` and call `analysis.Analyze`. `LeftPath` and
+`RightPath` are optional descriptive identifiers.
 
 The runner reparses emitted source and derives artifact evidence itself.
 `reference_authoring_output(vector)` exercises the production parser, renderer
@@ -36,9 +35,9 @@ tests should submit results captured from their own adapter boundary.
 
 `comparison.report` separates canonical artifact, diagnostic, provenance and
 semantic relations. `left_matches_expected` and `right_matches_expected` check
-each path independently. The Python `conformant` property is true only if both
+each path independently. A comparison conforms only if both
 match the vector and all four relations are equivalent or not applicable.
-The property is derived; portable JSON consumers apply the same rule to the
+This verdict is derived; portable JSON consumers apply the same rule to the
 published fields.
 
 `comparison.semantic_result` retains the existing semantic comparison result

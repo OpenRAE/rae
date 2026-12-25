@@ -792,8 +792,8 @@ reported it. Captured facts stay in a source evidence bundle and
 `ExperimentEvidenceRecordModel`. An author must deliberately promote a fact to
 the smallest semantically correct SDL field before it can affect compilation.
 Model defaults are likewise not proof of author declaration: explicitness is
-tracked through `model_fields_set` and SEM-218, not inferred from
-`model_dump()` output.
+tracked from the supplied source fields and SEM-218, not inferred from
+serialized defaults.
 
 Some historical runtime type and field names describe the observation that
 motivated the surface. Their carrier semantics are nevertheless declarative:

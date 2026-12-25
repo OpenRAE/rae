@@ -17,7 +17,7 @@ The `contract/admission` package supplies the rule implementations.
 Schema validation remains a separate result.
 
 The [predicate crosswalk](contract-predicate-sources.json) links each invariant ID
-to the Go registration, predicate and Python reference owner.
+to the Go registration, predicate and the owner in the removed Python reference.
 It is an implementation review aid; the published schema and family specification
 remain the normative requirements.
 Portable admission parity also inventories each recorded decision separately from

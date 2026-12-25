@@ -29,7 +29,7 @@ are excluded. Exhaustion disables only fresh requests; retries, authorized
 status reads and clean restart remain enabled indefinitely.
 
 `receipt-a` and `receipt-b` are formal references to retained receipt objects.
-Runtime receipt binding uses the existing `OperationReceipt.operation_id` field.
+Runtime receipt binding uses the existing `binding.OperationReceiptV1.operation_id` field.
 
 An attempt traverses a request edge.
 Its fresh/retry role is finite, with no stored counter, UUID, or timestamp.
@@ -65,7 +65,7 @@ The synthetic fixture and input class fix these other coordinates:
 - Action/projection and marking/evidence/provenance.
 - Gates, support/downgrade, and transformation/opacity.
 
-Their runtime owners are `OperationAdmissionContext`, `_semantic_request()`, and `_require_same_idempotency_replay()`.
+Their runtime owners are `provider.OperationAdmissionContext`, the control-plane request projection, and `provider.ValidateIdempotencyReplay`.
 Changing any fixed coordinate is outside this profile.
 Input-class equality alone is not general runtime retry equality.
 Empty keys, migrated legacy claims, and sensitive ephemeral retry proofs are excluded.
@@ -91,7 +91,7 @@ unlimited runtime histories.
 
 ## Independent abstract rules
 
-`multi_abstract.py` owns its policy table and replay predicate. Plain permits;
+`multi_abstract.go` owns its policy table and replay predicate. Plain permits;
 transform transforms; unsupported is unsupported; forbidden denies;
 declassification denies at p0 and declassifies at p1. Unresolved remains an
 accepted failed operation with no resolved policy coordinate.
@@ -112,7 +112,7 @@ accepted failed operation with no resolved policy coordinate.
 
 ## Independent concrete rules
 
-`multi_concrete.py` owns candidate preparation, deny-first selection, claim
+`multi_concrete.go` owns candidate preparation, deny-first selection, claim
 matching and commit stages. It imports no abstract policy, replay classifier,
 transition function or candidate correspondence.
 

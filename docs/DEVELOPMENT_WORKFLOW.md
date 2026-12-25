@@ -96,6 +96,7 @@ Never accept an API change only to clear a checker error.
 `.github/workflows/ci.yml` calls `.github/workflows/canonical-verification.yml`.
 The graph has test shards, race and coverage checks, contracts, governance, documentation, proof, model, fuzz, and distribution jobs.
 Its Go jobs check both modules. The architecture and parity jobs feed the aggregate gate.
+
 SonarCloud supplies an independent quality gate.
 Inspect the workflow at the exact PR head for its complete required checks.
 Job keys alone do not establish emitted check names.

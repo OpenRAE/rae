@@ -67,4 +67,4 @@ change.
 - property and agreement tests:
   - `implementations/go/processor/planning/planning_test.go`
   - `implementations/go/processor/planning/capability_refusals_test.go`
-  - `implementations/go/internal/contract/runtimestate/vectors_test.go`
+  - `implementations/go/processor/planning/objective_agreement_test.go`

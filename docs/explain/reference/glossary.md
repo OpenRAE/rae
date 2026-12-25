@@ -169,10 +169,10 @@ The [env-packs repository](https://github.com/OpenRAE/env-packs)
   in its architecture. Published schemas do not fully cover it yet.
 
 **Reference implementation**
-: The Python implementation under `implementations/python/`. It is the
-  current implementation that runs. It does parsing, validation, instantiation,
-  compilation, and planning. It also has the control-plane contracts, stubs,
-  and conformance checks.
+: The Go implementation under `implementations/go/`. It does parsing,
+  validation, instantiation, compilation, and planning. It also has the contract
+  bindings and conformance checks. The `OpenRAE/runtime` repository owns the
+  reference control plane.
 
 ## Evidence, authority, and reference material
 

@@ -223,7 +223,7 @@ This lets a command replay stored bytes without duplicating phase admission.
 
 <!-- go-api implementations/go/processor/analysis e7683ed6d17ae9f6b8585805634cfe08ebfe8fe13f9bd1b6f072d73a8929a996 -->
 
-<!-- go-api implementations/go/sdl cb0a796bbf78f27905555ec5705c1c2baa7609c4221e60f20b018226c81ee825 -->
+<!-- go-api implementations/go/sdl e91e7d602be1f8a2490bd558c16ef69acd25363f1f1f389a0821374f4266340c -->
 
 ## Retained expanded model
 

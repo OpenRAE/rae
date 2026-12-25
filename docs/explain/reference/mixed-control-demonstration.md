@@ -7,30 +7,21 @@ The [control reference](revised-control-semantics.md) connects these results to 
 
 ## Run the demonstration
 
-Use the repository's frozen Python development environment.
-Run these commands from the repository root:
+The runtime repository owns the live tests of these configurations.
+In a checkout of [OpenRAE/runtime](https://github.com/OpenRAE/runtime), run these commands from the root:
 
 ```sh
-PYTHONPATH=. uv run --project implementations/python --frozen python implementations/python/tests/mixed_control_demonstration.py collect /tmp/rae-mixed-first
-PYTHONPATH=. uv run --project implementations/python --frozen python implementations/python/tests/mixed_control_demonstration.py collect /tmp/rae-mixed-second
-PYTHONPATH=. uv run --project implementations/python --frozen python implementations/python/tests/mixed_control_demonstration.py compare /tmp/rae-mixed-first/evidence.json /tmp/rae-mixed-second/evidence.json
+bash tools/fixtures.sh
+go -C implementations/go test ./runtime/conformance -run '^TestMixed'
 ```
 
-Select new output directories for each collection.
-The command refuses an existing directory before it runs.
-Each run writes `evidence.json`. It then removes its test stores.
-Each command returns a nonzero exit code if its checks fail.
-The check prints both evidence digests and states whether the results agree.
+The first command gets the pinned test inputs.
+The second command runs the mixed probe catalog and the reusable-control cases.
+It returns a nonzero exit code if a check fails.
 
-Run the targeted acceptance tests with this command:
-
-```sh
-RAES_REQUIREMENT_UID=ASR-537 uv run --project implementations/python --frozen pytest -c implementations/python/pyproject.toml implementations/python/tests/test_issue_1018_mixed_control_demonstration.py -q
-```
-
-The source digest covers Python code, test providers, contracts, specs, and the Python lock file.
-The collector checks that identity before and after execution.
-Evidence files are outside the source roots.
+The retained record comes from the Python collector of OpenRAE 11.0.2.
+The Go repositories do not contain that collector.
+The collector checked the source digest before and after execution.
 
 ## Executed configuration matrix
 
@@ -64,14 +55,13 @@ An unexpected failure does not count as successful rejection.
 The [retained test record](../../examples/mixed-control-demonstration/record.json)
 contains two separately collected runs.
 It keeps their source and host facts, stable measurements, operation IDs, stage digests, and full-bundle digests.
-Run the commands above to collect full reports and histories locally.
-New runs have new IDs and full-bundle digests.
+Each collected run had new IDs and full-bundle digests.
 The stable comparison digest identifies the measured behavior for the pinned source and setup.
 
-Each bundle contains the existing validated `BackendConformanceReport` payloads.
+Each bundle contains the existing validated `conformance.Report` payloads.
 The mixed report retains its unsupported combinations and therefore has `passed: false`.
-The test command succeeds only when every result matches the fixed demonstration expectations.
-It does not change that report's meaning.
+The collector succeeded only when every result matched the fixed demonstration expectations.
+It did not change that report's meaning.
 
 The bundle also contains selected observations from the harness stores:
 
@@ -81,14 +71,14 @@ The bundle also contains selected observations from the harness stores:
 - Control histories and operation outcomes
 - Bridge starts, translated actions, component action counts, and role-call order.
 
-For denied and invalid-order paths, the test requires zero starts and zero action calls.
-It joins report evidence digests to the retained stage and control records.
+For denied and invalid-order paths, the collector required zero starts and zero action calls.
+It joined report evidence digests to the retained stage and control records.
 Execution, delivery, observation, and ownership remain separate facts.
 Unavailable delivery retains execution without inventing delivery or observation.
 
-The check compares source and host facts, case coverage, config digests, results, and measured behavior.
-Each bundle keeps its own operation IDs and timestamps.
-The check rejects reused runs and reports drift.
+The comparison covered source and host facts, case coverage, config digests, results, and measured behavior.
+Each bundle kept its own operation IDs and timestamps.
+The comparison rejected reused runs and reported drift.
 
 ## Limits
 

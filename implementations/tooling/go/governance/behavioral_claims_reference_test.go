@@ -129,6 +129,7 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"examples/example.toml",
 		"contracts/profiles/example.yml",
 		"contracts/fixtures/example/invalid/prose.json",
+		"implementations/go/contract/testdata.go",
 		"implementations/go/example.go",
 	}
 	for _, path := range slices.Backward(paths) {
@@ -140,6 +141,8 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"docs/decisions/issue-001-example-preflight.md",
 		"docs/raw.txt",
 		"implementations/go/example.txt",
+		"implementations/go/contract/example_test.go",
+		"implementations/go/contract/testdata/vectors.json",
 		"implementations/tooling/go/example.go",
 	} {
 		testWrite(t, request.Root, ignored, []byte(prose))

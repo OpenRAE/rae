@@ -94,7 +94,7 @@ comparability needs. The classification set is additive:
 | OE-09 | Augmentation that is environment-visible, participant-visible, or comparability-relevant must have a first-class disclosure carrier. | Augmentation disclosure validator and provenance links. |
 | OE-10 | Loss, redaction, latency, observer effects, weaker capability guarantees, and unsupported capture concerns are explicit when a claim depends on them. | SDL, experiment-core, and participant-runtime validators. |
 | OE-11 | The same string value, such as `log`, `telemetry`, `observation`, or `evidence`, does not decide plane ownership by itself. | Concept/vocabulary binding plus carrier-type classifier. |
-| OE-12 | No observability/evidence plane may use `RuntimeSnapshot.metadata`, evaluator detail fields, audit blobs, raw backend DTOs, or free-form tags as its only portable carrier. | Policy, semantic validation, and review gates. |
+| OE-12 | No observability/evidence plane may use `binding.RuntimeSnapshotV1.metadata`, evaluator detail fields, audit blobs, raw backend DTOs, or free-form tags as its only portable carrier. | Policy, semantic validation, and review gates. |
 
 ## Source-to-contract-to-test matrix
 

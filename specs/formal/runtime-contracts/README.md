@@ -62,8 +62,8 @@ remain owned by the backend that defines the extension.
 ### API-405 evidence criteria
 
 Standard API-405 terms have term-level evidence criteria in
-`raes_backend_protocols.capabilities.PARTICIPANT_RUNTIME_CAPABILITY_REQUIRED_CONTRACTS`.
-`run_target_conformance()` rejects standard participant capability claims when
+`implementations/go/contract/admission/manifest_models.go`.
+`Runner.CheckTarget` rejects standard participant capability claims when
 the manifest omits the published contracts that carry the corresponding runtime
 evidence.
 

@@ -13,7 +13,7 @@ not a realization dimension. Every module in an import graph must carry the same
 selection; mixed tagged/untagged or unsupported graphs are refused.
 
 This release does not provide legacy interpretation, legacy execution or frozen
-legacy schema readers. Ordinary `parse_sdl`, formatting and snapshot APIs use
+legacy schema readers. Ordinary `sdl.Parse`, formatting and snapshot APIs use
 current semantics, including for untagged source. Old omission, collection,
 sentinel, admission and evidence-floor interpretations are not compatibility
 promises. This change may break existing artifacts and callers.

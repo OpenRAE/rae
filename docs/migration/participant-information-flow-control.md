@@ -75,9 +75,10 @@ The [compatibility reference](../explain/reference/participant-flow-compatibilit
 Run the focused evidence with:
 
 ```console
-RAES_REQUIREMENT_UID=SEM-230 implementations/python/.venv/bin/python -m pytest \
-  -q implementations/python/tests/test_issue_802_participant_control_migration.py
+go -C implementations/go test ./runtime/control -run '^TestRuntimeRequires(FinalSink|Crossing)Resolver'
 ```
+
+Run the command in a checkout of the [runtime repository](https://github.com/OpenRAE/runtime).
 
 ## Rollout and rollback
 

@@ -67,7 +67,7 @@ Cyber Range.
 | -------------------------- | ------------------------- | --- | --------------------------------------------------- |
 | Scenario | `Scenario` struct | Syntax | Added SDL extension fields |
 | Node (VM/Switch) | `Node`, `VM`, `Switch` | Syntax | Added `os`, `os_version`, `services`, `asset_value` |
-| Resources | `Resources` | Syntax | Human-readable RAM parsing via Python |
+| Resources | `Resources` | Syntax | Human-readable RAM parsing |
 | Role | `Role` | Syntax | OCR-adapted syntax and translated model structure; partial syntax compatibility at the pinned revision |
 | InfraNode | `InfraNode` | Syntax | Added `acls`, `internal` flag |
 | Feature | `Feature` | Syntax | OCR-adapted syntax and translated model structure; partial syntax compatibility at the pinned revision |
@@ -235,9 +235,9 @@ surface.
 
 | Concern | Primary Sources | Influence plane | What We Adapted |
 | ------- | --------------- | --- | --------------- |
-| Language-neutral backend boundary | Kubernetes API objects, Temporal payload/history model, OpenC2 abstract model + JSON serialization | Semantics | Backends exchange plain-data, versioned workflow result envelopes rather than Python object identity |
+| Language-neutral backend boundary | Kubernetes API objects, Temporal payload/history model, OpenC2 abstract model + JSON serialization | Semantics | Backends exchange plain-data, versioned workflow result envelopes rather than program object identity |
 | Explicit compiled contract between definition and execution | Kubernetes versioned object schemas, Temporal workflow definition vs event-history separation | Semantics | Compiler emits a dedicated `result_contract` instead of forcing the manager to infer semantics from incidental planner payloads |
-| Internal typed adapters behind a plain-data boundary | Temporal SDK data conversion, Kubernetes typed models over portable representations | Semantics | Python typed workflow result models are internal normalization helpers, not the backend protocol |
+| Internal typed adapters behind a plain-data boundary | Temporal SDK data conversion, Kubernetes typed models over portable representations | Semantics | Typed Go workflow result values are internal normalization helpers, not the backend protocol |
 | Distinct apparatus declaration surfaces | OpenRange episode/runtime split, OpenBench model/provider configuration, benchmark registries | Semantics | Processor, backend, and participant-implementation declaration surfaces remain distinct so the same scenario can be run under different apparatus honestly |
 
 

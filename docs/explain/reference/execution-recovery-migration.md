@@ -53,7 +53,7 @@ automatic recovery engine nor an experiment requirement for ordinary scenarios.
 
 Providers using the optional
 [backend operation protocol](backend-operation-supervision.md) can use
-`require_backend_execution_policy_admission` after resolving the native command
+`admission.BackendAdmissionContext` after resolving the native command
 artifact. It verifies the exact native commitment and declared policy support
 before requiring current contextual willingness. It performs no effect call or
 authorization. Keep the existing authorization and terminal-result gates.

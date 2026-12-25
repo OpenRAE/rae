@@ -31,6 +31,7 @@ review on its own:
 `implementations/tooling/go/governance/participant_coverage_test.go`
 reads every part. It checks the matrix against the tree in both directions.
 Every clause has a row, and every row resolves to a clause.
+
 Every cited path,
 test function, requirement, and relation exists. A reference to the runtime
 repository names a package and not a test, because that repository owns its tests. It also checks that this

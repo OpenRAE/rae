@@ -132,7 +132,7 @@ func deprecationRecord(value any, index int, seen map[string]bool, removed []str
 
 func deprecationEnums(entry *mapping, location string) []Finding {
 	findings := []Finding{}
-	surfaces := []string{"adr", "apparatus-identity", "closed-contract-dto", "experiment-artifact", "ground-control-requirement", "processor-backend-support", "published-json-schema", "python-distribution", "sdl-scenario-module"}
+	surfaces := []string{"adr", "apparatus-identity", "closed-contract-dto", "experiment-artifact", "go-distribution", "ground-control-requirement", "processor-backend-support", "published-json-schema", "python-distribution", "sdl-scenario-module"}
 	if surface, ok := entry.get("surface_class").(string); ok && nonemptyText(surface) && !slices.Contains(surfaces, surface) {
 		findings = append(findings, deprecationFailure("surface-class", location+".surface_class "+pythonRepr(surface)+" is not a recognised surface class; expected one of "+pythonRepr(surfaces)))
 	}

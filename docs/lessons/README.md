@@ -22,8 +22,8 @@ This includes these cases:
   Profiles include `provisioning-only`, `orchestration-capable`, `orchestration-evaluation`, and `full-remote-control-plane`.
 - A fixture accepts a nonconformant backend or rejects a conformant backend.
 - A reference implementation assumption does not hold for the integrating backend.
-  Relevant packages include `raes_processor`, `raes_backend_stubs`, and `raes_conformance`.
-- `RuntimeTarget` or `RuntimeManager` needs an API change for the backend's lifecycle, capabilities, or failure modes.
+  Relevant packages include `processor`, `backend`, and `conformance`.
+- `control.Target` or `control.ControlPlane` needs an API change for the backend's lifecycle, capabilities, or failure modes.
 - Coordination exposes a problem with names, schema versions, dependency pins, or release cadence.
 
 Record the expected result, observed result, source revision, and evidence limits.
@@ -98,7 +98,6 @@ Link the delivery issues and their results from the finding.
 
 ## Backend ownership
 
-The historical convention names `raes_backend_stubs` as the reference Python backend.
 Use [ADR-115](../decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md) for the current concrete-backend ownership decision.
 Record portable contract findings on the OpenRAE side.
 Record backend-specific adaptation and native-effect findings in the backend repository.

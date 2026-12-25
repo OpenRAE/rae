@@ -27,7 +27,7 @@ func TestPipelineOutputIsIdenticalInEachPass(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		raw, err := json.Marshal(struct{ Model, Document any }{result.Model().View(), result.Document()})
+		raw, err := json.Marshal([]any{result.Model().View(), result.Document()})
 		if err != nil {
 			t.Fatal(err)
 		}

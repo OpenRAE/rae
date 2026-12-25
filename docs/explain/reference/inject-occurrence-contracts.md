@@ -12,13 +12,13 @@ contracts carry that path as portable data with pure validators:
 | `inject-occurrence-outcome-v1` | Per-binding readback for one claimed occurrence and its settlement. |
 | `inject-occurrence-correlation-v1` | The exact applied occurrence, outcome and produced result that a participant consumer joins. |
 
-The shared runtime accepts these carriers through `submit_inject` and the P2 trigger route.
+The shared runtime accepts these carriers through `ControlPlane.SubmitInject` and the P2 trigger route.
 This needs a trusted realization resolver and an executing provider with an explicit declaration.
 A backend distribution supplies that provider; see the [operator guide](../../public/guides/external-injects.md).
 The contracts add no scheduler or operation kind.
 
-Import the models and helpers from `implementations/go/contract/admission`.
-Import `require_inject_occurrence_provider` from `raes_backend_protocols.operation_supervision`. The schemas are under
+The package `implementations/go/contract/admission` validates the records.
+The package `implementations/go/backend` supplies `backend.RequireInjectOccurrenceProvider`. The schemas are under
 `contracts/schemas/control-plane/`, and the examples are under
 `contracts/fixtures/control-plane/inject-*` and
 `contracts/fixtures/control-plane/backend-operation-request-v1/valid/inject-*`.
@@ -29,7 +29,7 @@ No processor binding changes.
 
 ## Request
 
-`InjectTriggerRequestModel` is a caller's selection within admitted intent.
+`inject-trigger-request-v1` is a caller's selection within admitted intent.
 
 | Field | Meaning |
 | --- | --- |
@@ -44,7 +44,7 @@ No processor binding changes.
 | `expected_head` | The ordering head the caller observed. A stale head is refused, never rebased. |
 
 Every placement requires an explicit `kind` discriminator.
-This includes independent placement. Both the published schemas and the Python models refuse an omitted
+This includes independent placement. Both the published schema and the model rules refuse an omitted
 discriminator.
 
 ### Binding addresses
@@ -90,9 +90,9 @@ store and recovery agreement.
 
 | Situation | Helper and result |
 | --- | --- |
-| Same actor, key and request commitment | `require_inject_trigger_retry` returns the original claim. Nothing is admitted or dispatched again. |
-| Changed content, another actor, or another key for the same claim | `require_inject_trigger_retry` raises a conflict. Authorize receipt access before the lookup, so a conflict reveals no other actor's claim. |
-| A reused retry key, occurrence, operation, schedule slot, order position or order predecessor in one store | `validate_inject_occurrence_claims` rejects the claim set. |
+| Same actor, key and request commitment | `admission.InjectRetryContext` returns the original claim. Nothing is admitted or dispatched again. |
+| Changed content, another actor, or another key for the same claim | `admission.InjectRetryContext` raises a conflict. Authorize receipt access before the lookup, so a conflict reveals no other actor's claim. |
+| A reused retry key, occurrence, operation, schedule slot, order position or order predecessor in one store | `admission.InjectClaimsContext` rejects the claim set. |
 | A fresh key and fresh occurrence for the same inject | Valid; admission checks every current constraint again. |
 
 Two claims that follow the same head would fork the run's order.
@@ -101,17 +101,15 @@ Head tokens are opaque.
 The claim set cannot check that a predecessor is the head that the preceding claim produced. That
 chain belongs to the ordering authority (EI-03).
 
-`inject_trigger_request_digest` and `inject_occurrence_digest` return RFC 8785
-commitments.
+The trigger request digest and the occurrence digest are RFC 8785 commitments.
 
 ## Invocation
 
 An admitted occurrence executes through one invocation of the optional
 [backend operation protocol](backend-operation-supervision.md). The invocation
-is a `backend-operation-request-v1` whose `command` is
-`inject_occurrence_reference(occurrence)`: the `inject-occurrence-v1` contract
+is a `backend-operation-request-v1` whose `command` names the occurrence: the `inject-occurrence-v1` contract
 ID, the occurrence ID and the occurrence's RFC 8785 digest.
-`require_inject_occurrence_invocation` requires that:
+The runtime invocation check requires that:
 
 - the invocation binding keeps the occurrence's operation ID and exact
   admission context;
@@ -142,35 +140,35 @@ effect needs evidence. Only a backend `outcome` or a refused start settles an
 occurrence. Acceptance, willingness, progress, control dispositions and
 reconciliation records do not. Under EI-04, reconciliation appends linked evidence and never refires the inject or rewrites the outcome.
 
-A refused start is the `acknowledgement` refusal from `start_operation`, which
+A refused start is the `acknowledgement` refusal from `StartOperation`, which
 proves that the invocation never began. It settles only as `effect-absent`,
 with no-effect evidence for every binding. A backend outcome's own effect must
 agree with the aggregate, and it counts as `indeterminate` until cessation is
 established. A `succeeded` proposal requires `effect-applied`, so no successful
 no-op settles an inject.
 
-An `admission` refusal from `check_operation` comes before dispatch, so it is
+An `admission` refusal from `CheckOperation` comes before dispatch, so it is
 not readback, and an outcome that carries one is invalid. EI-03 withdraws that
 occurrence with zero dispatch and a retained claim. Under the ADR-104
 [supervision contract](../../../specs/formal/runtime-control-plane/supervision.md)
 (S3), a contextual refusal after the claim but before dispatch withdraws the
 acceptance through `CANCELLED` with a refusal diagnostic.
 
-`validate_inject_occurrence_outcome` joins the readback to the exact occurrence and invocation.
+`admission.InjectOutcomeContext` joins the readback to the exact occurrence and invocation.
 This includes the response binding and request digest.
 An invocation can narrow its effect scope to `resources`.
 Each binding's `residual_scope` must then stay inside those addresses.
-`validate_backend_operation_response` requires the same of the backend's own residual effects.
+`admission.BackendResponseContext` requires the same of the backend's own residual effects.
 
 A runtime that adopts these contracts must still validate native results.
 It must also commit the terminal operation, snapshot and audit records.
 
 ## Participant correlation
 
-`inject_occurrence_correlation` returns an `InjectOccurrenceCorrelationModel` only for a validated outcome.
+`control.ControlPlane` returns an `inject-occurrence-correlation-v1` record only for a validated outcome.
 That outcome's backend proposal must be `succeeded` with a produced result.
 The correlation names the occurrence, the outcome digest and the result.
-`inject_occurrence_outcome_digest` returns that RFC 8785 outcome digest.
+The outcome digest is an RFC 8785 digest.
 
 A participant-directed consumer is, for example, a DSL-142 delivery or an API-424 inject effect.
 It joins those exact identities instead of an inject declaration
@@ -181,7 +179,7 @@ A correlation grants no disclosure, delivery or observation.
 Build it only from an outcome that an adopting runtime has validated and committed.
 
 A consumer that receives a correlation checks it with
-`validate_inject_occurrence_correlation`.
+`admission.InjectCorrelationContext`.
 The check recomputes the join from the occurrence, invocation and outcome.
 It requires the received correlation to equal that join.
 A changed occurrence, outcome digest or result is refused.
@@ -190,8 +188,8 @@ A changed occurrence, outcome digest or result is refused.
 
 A backend that executes inject occurrences declares `inject-occurrence-v1` and
 `inject-occurrence-outcome-v1` in its manifest, together with the four
-`backend-operation-*-v1` contracts, and installs `BackendOperationProvider`.
-`require_inject_occurrence_provider` checks both declarations and the
+`backend-operation-*-v1` contracts, and installs `backend.OperationProvider`.
+`backend.RequireInjectOccurrenceProvider` checks both declarations and the
 installed call shapes without invoking anything. Inject-binding support and a
 successful plan start are not this declaration (EI-06). The stub test double
 does not declare these contracts. OpenRAE ships no executing provider; a backend
@@ -225,7 +223,7 @@ Apply the owning protocol's digest rule to those artifacts.
 ADR-112 defines the semantics; #1367 implements the selected runtime slice. Reuse
 ADR-104's operation authority, ADR-110's participant composition and ADR-113's
 execution machinery. The following owners apply to consumers of these carriers.
-Python paths are relative to `implementations/python/packages/`.
+Paths that start with `OpenRAE/runtime` are in the runtime repository.
 
 The [#1367 execution preflight](../../decisions/issue-1367-external-inject-execution-preflight.md)
 identifies the current native-plan/policy and typed-result assumptions and missing durable occurrence/order claims.
@@ -237,18 +235,18 @@ separates supported realization behavior from the broader portable carriers.
 
 | Boundary | Existing owner and adoption rule |
 | --- | --- |
-| Input | `implementations/go/base/ingress/ingress.go` rejects duplicate members and nonfinite numbers; select explicit byte/depth bounds before decoding. Reuse `OperationContractModel`, scalar bounds and contextual validators for direct calls and restored records too. Schema validation alone cannot check cross-message joins. |
-| Authority and configuration | Reuse `ControlPlaneSecurityConfig`, `OpenRAE/runtime/implementations/go/runtime/httpapi`, `ControlPlaneConfiguration` and `OperationSupervisionConfiguration`. Mutation requires target-bound administrative authority; carried admission context authenticates nobody. Authorize actor/scope readback through `RuntimeControlPlane._operation_read_allowed` before disclosure, with indistinguishable unknown/unauthorized claims. Preserve typed scope/profile/budget checks and bounded HTTP offload. P0 remains a trusted embedder boundary. |
+| Input | `implementations/go/base/ingress/ingress.go` rejects duplicate members and nonfinite numbers; select explicit byte/depth bounds before decoding. Reuse the operation contract rules, scalar bounds and contextual validators for direct calls and restored records too. Schema validation alone cannot check cross-message joins. |
+| Authority and configuration | Reuse `httpapi.Security`, `OpenRAE/runtime/implementations/go/runtime/httpapi`, `control.Options` and `control.Supervision`. Mutation requires target-bound administrative authority; carried admission context authenticates nobody. Authorize actor/scope readback through the operation-read check of `control.ControlPlane` before disclosure, with indistinguishable unknown/unauthorized claims. Preserve typed scope/profile/budget checks and bounded HTTP offload. P0 remains a trusted embedder boundary. |
 | Intent and targets | Reuse the authoring validators, compiler/address helpers and `OpenRAE/runtime/implementations/go/runtime/control`. Resolve the exact authorized plan, binding/node/instance revisions, source, realization and placement. Intrinsic/event/schedule assertions and shared-time validity remain independent admission checks; unknown truth refuses. |
 | Artifacts and secrets | Artifact references supply identity/integrity, not authenticity or fetch permission. Use admitted artifact owners and ADR-071/077 provenance, a closed realization input contract and `SecretReferenceId` for operator-secret references. Omitted input permits no parameters. Keep credentials and guessable secret digests out of identifiers and carriers. |
-| Provider | Reuse `implementations/go/contract/admission/capability_authority.go`, `require_inject_occurrence_provider`, `require_backend_operation_admission` and `validate_backend_operation_response`. Allowlisting, declaration, installed call shapes and current willingness remain separate checks. Unsupported guarantees refuse explicitly. |
-| Claims and recovery | Existing admission, supervised execution, invocation ledger and `ControlPlaneStore` owners retain atomic claims, running intent, generation fences, effect reservations and terminal state/audit. `validate_inject_occurrence_claims` supplies neither concurrent persistence nor complete head-chain verification. Adoption must extend versioned codecs and occurrence/slot/order uniqueness across restart; truncated lists or process-local sets cannot provide it. Uncertainty retains claims and exclusion without redispatch. |
-| Results and participants | Reuse the outcome/correlation validators, `OperationEvidenceResolver`, result finalization and backend diagnostics to verify evidence content, native integrity, predecessor isolation and every binding. Resource narrowing needs admitted independence. Existing participant delivery/control/crossing owners additionally enforce audience, policy, control-occurrence, episode/time/flow and delivery reservations. Correlation grants none of that authority; legacy anchors and ADR-066 evidence ownership remain intact. |
+| Provider | Reuse `implementations/go/contract/admission/capability_authority.go`, `backend.RequireInjectOccurrenceProvider`, `admission.BackendAdmissionContext` and `admission.BackendResponseContext`. Allowlisting, declaration, installed call shapes and current willingness remain separate checks. Unsupported guarantees refuse explicitly. |
+| Claims and recovery | Existing admission, supervised execution, invocation ledger and `provider.AtomicStore` owners retain atomic claims, running intent, generation fences, effect reservations and terminal state/audit. `admission.InjectClaimsContext` supplies neither concurrent persistence nor complete head-chain verification. Adoption must extend versioned codecs and occurrence/slot/order uniqueness across restart; truncated lists or process-local sets cannot provide it. Uncertainty retains claims and exclusion without redispatch. |
+| Results and participants | Reuse the outcome/correlation validators, `result.EvidenceResolver`, result finalization and backend diagnostics to verify evidence content, native integrity, predecessor isolation and every binding. Resource narrowing needs admitted independence. Existing participant delivery/control/crossing owners additionally enforce audience, policy, control-occurrence, episode/time/flow and delivery reservations. Correlation grants none of that authority; legacy anchors and ADR-066 evidence ownership remain intact. |
 | Errors and release | Reuse existing validation errors, diagnostics, redacted HTTP handlers and action-specific audit fields. Preserve bounded denial audit, fixed log labels and `Cache-Control: no-store`. Arbitrary payloads are not valid audit details; raw exceptions, validation inputs, credentials and provider locators must not escape. |
 
 Two existing execution boundaries require deliberate integration:
 
-- `require_backend_execution_policy_admission` accepts native plan commands.
+- `admission.BackendAdmissionContext` accepts native plan commands.
   `OpenRAE/runtime/implementations/go/runtime/control` checks native commitments and
   `OpenRAE/runtime/implementations/go/runtime/control` checks native snapshot results. An
   occurrence reference cannot replace a plan reference unchanged. Extend the

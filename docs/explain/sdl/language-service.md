@@ -209,33 +209,45 @@ result, err := language.ApplyEdit(
 Structured edits are intentionally small. For broad scenario rewrites, make a
 sequence of small edits and validate after each meaningful step.
 
-## Python helpers
+## Go functions
 
-The MCP tools wrap the editor-agnostic helpers in
-`implementations/go/internal/sdl/authoring`:
+The package `github.com/OpenRAE/rae/implementations/go/sdl/language` gives
+editors and tools the same operations:
 
-```python
-from raes.language_service import (
-    apply_structured_edit,
-    language_completions,
-    language_diagnostics,
-    language_format,
-    language_references,
+```go
+package example
+
+import (
+    "os"
+
+    "github.com/OpenRAE/rae/implementations/go/sdl"
+    "github.com/OpenRAE/rae/implementations/go/sdl/language"
 )
+
+func check(source []byte) (int, error) {
+    context := sdl.SourceContext{
+        Root:      "scenario.sdl.yaml",
+        RootBytes: source,
+        FS:        os.DirFS("."),
+    }
+    findings, err := language.Diagnostics(context, sdl.DefaultParseOptions())
+    return len(findings), err
+}
 ```
 
-These helpers return plain dictionaries so CLIs, MCP tools, and future editor
-adapters can share the same behavior.
+`language.Diagnostics`, `language.Completions`, `language.Format`, and
+`language.ApplyEdit` take the source context. The `sdl_references` MCP tool
+owns navigation. Without a filesystem or a source map in the context, the
+functions compose no import.
 
-`language_diagnostics`, `language_completions`, `language_references`,
-`language_format`, and `apply_structured_edit` accept an optional `path`, the
-document's file path. Without it, a document with `imports` is reported as
-needing `parse_sdl_file()`, as before. With it, the helpers compose local imports through the same composition as `parse_sdl_file()`. This includes its lockfile, trust, export, collision, cycle, and budget checks. Thus imported declarations complete, navigate, and validate under their namespaces. A namespace imported twice reports the same collision.
+With one, they compose local imports as
+`sdl.ParseFile` does. This includes its lockfile, trust, export, collision,
+cycle, and budget checks. Thus imported declarations complete and validate
+under their namespaces. A namespace imported twice reports the same collision.
 
-Path mode reads the files that
-`parse_sdl_file()` would read for that path and fetches nothing. It resolves
-`local:` imports and `locked:` records whose recorded source is local, and it
-refuses a registry import with `Registry import '<source>' is not resolved in
-editor path mode; validate with parse_sdl_file()`. Use `parse_sdl_file()` to
-validate a document that imports registry modules. The MCP tools keep their
+The functions read only the files that
+`sdl.ParseFile` would read for that root and fetch nothing. They resolve
+`local:` imports and `locked:` records whose recorded source is local, and they
+report a registry import with the diagnostic `sdl.parse`. Use `sdl.ParseFile`
+to validate a document that imports registry modules. The MCP tools keep their
 content-only signatures.

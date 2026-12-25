@@ -301,9 +301,9 @@ They keep realized choices distinct from authored meaning and result values.
 Task, run-plan, run, and study schemas embed the same closed `ExperimentEvidenceRequirementRelationModel`.
 Its semantic invariant requires exact authored-scenario/declaration lineage, exact capture-specification coordinates, carrier-owned task/run/study authority, and fail-closed governed refinement comparisons.
 Generic JSON Schema checks the relation shape.
-Before accepting a relationship, consumers apply `validate_evidence_requirement_relations()` with resolved SDL and capture-specification inputs.
+Before accepting a relationship, consumers apply `admission.CheckEvidenceRequirementRelations` with resolved SDL and capture-specification inputs.
 
-Trial compilation and realization use `compile_scoped_evidence_requirement_demands()` before capability admission and processor planning.
+Trial compilation and realization use `compileEvidenceDemands` before capability admission and processor planning.
 Governed semantic comparison uses relation-aware version-2 projections for current task, run, and study carriers.
 The OpenRAE semantic-invariant profile publishes cross-artifact and graph constraints that standard JSON Schema cannot express.
 Its `x-raes-invariants` entries name validators and input contract paths.

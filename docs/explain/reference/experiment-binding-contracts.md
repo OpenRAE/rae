@@ -16,6 +16,7 @@ Each descriptor names its source factor, level, and condition.
 Every condition factor and level must belong to that experiment's declarations,
 in both `descriptive` and `explicit-required` modes.
 Authors or their tools choose those declarations; RAE supplies no domain catalog.
+
 This local validation does not resolve an ontology or prove treatment execution.
 `ExperimentSpecModel` also checks each descriptor's source joins in `explicit-required` mode.
 That mode rejects legacy `required_parameters`.
@@ -41,7 +42,7 @@ A new authority plane needs a versioned contract change.
 
 ## Participant configuration realization
 
-`realize_participant_configuration()` accepts a selected manifest and overrides.
+`admission.RealizeParticipantConfiguration` accepts a selected manifest and overrides.
 It resolves the whole list and applies defaults.
 It requires every target without a default.
 It enforces strict types.
@@ -51,7 +52,7 @@ Failure returns no partial result.
 The result sorts values by canonical target id.
 Each value retains its default or override origin.
 `participant-configuration-result-v1` records the manifest, validator, and normalized values.
-Its `canonical_contract_digest()` uses RFC 8785/JCS.
+Its content digest uses RFC 8785/JCS.
 Alias spelling and input order do not affect that digest.
 
 ## Participant bindings on trial entries
@@ -84,6 +85,7 @@ flowchart LR
 Author input crosses the manifest-owner boundary at target admission.
 Unknown targets or wrong owners produce no plan.
 Missing required values or owner rejection also produce no plan.
+
 Compiler errors exclude values and owner exception text.
 Secret references remain references throughout this flow.
 A matching digest proves configuration identity only.
@@ -116,6 +118,7 @@ The digest covers the reference identity, never resolved secret material.
 An experiment can declare `factorial_design` with the `factorial-bindings-v1` profile.
 It names `factor_ids`, a `condition_bound`, and `target_runs_per_condition`.
 Each `level_bindings[factor_id][level_id]` holds typed target/value/owner templates.
+
 Two scenario path levels and two participant temperature levels produce four conditions.
 Two replicates produce eight entries.
 A factor can affect both planes.
@@ -132,6 +135,7 @@ Participant targets resolve against selected manifests.
 The complete results include defaults and digests.
 Normalization cannot change declared binding values.
 Missing targets, alias collisions, or incomplete results fail admission.
+
 Distinct conditions must also have distinct effects after owner resolution.
 Comparison includes all effective defaults across the design's selected participants.
 Equal values compare the same, regardless of default or override origin.
@@ -183,6 +187,7 @@ Node settings use declared scalar parameters or the reviewed
 [structural slots](../../../specs/sdl/variation-points.md#4-typed-target-slots).
 These slots cover node presence and declared runtime inventory collections.
 They do not permit arbitrary packages, environment entries, filesystem entries, or nested patches.
+
 New slots need review at the owning SDL model.
 Model settings use participant manifest targets.
 Prompt and instruction choices use the existing pinned control-context targets below.
@@ -191,6 +196,7 @@ Secret configuration retains opaque secret references.
 Every condition must select every family point exactly once.
 Invariant points can use existing fixed policies with `purpose: fixed-configuration` and `output_bound: 1`.
 These policies cannot carry binding claims.
+
 Other accompanying policy kinds and duplicate points fail.
 The full Cartesian design fails if any combination violates SDL constraints, references, owner rules, or participant applicability.
 No condition is silently removed or relabelled.
@@ -213,7 +219,8 @@ Manual `required_selections` criteria still require the typed factorial profile.
 The compiler preserves source descriptors in admitted selections and participant results in sealed entries.
 The full realizer compares supplied authoring coordinates, bindings, treatments, and fixed selections.
 Supply participant manifests for canonical alias resolution during this check.
-`readmit_admitted_trial_plan()` recompiles separately trusted original inputs and compares the complete candidate plan.
+`trial.Readmit` recompiles separately trusted original inputs and compares the complete candidate plan.
+
 Plan-only reload checks internal consistency; it cannot authenticate original intent from its own seals.
 Prompt distinctness compares pinned content and operative slot and scope.
 A descriptor-only digest change does not establish different prompt effects.
@@ -225,7 +232,8 @@ See the [model, prompt, and structural example](typed-factorial-example.md).
 A participant configuration target can declare a typed `control_context` domain.
 It names a `slot_id` and exact SDL declaration references with ACT-620 pins.
 The factor value is a literal reference string.
-The trusted owner must implement contextual validation and `for_scenario()`.
+
+The trusted owner must implement contextual validation and `ForScenario`.
 Trial compilation binds that validator to the concrete selected scenario.
 It checks the participant's scope and rejects direct or reusable slot conflicts.
 Missing validation rejects the whole plan.

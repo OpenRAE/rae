@@ -1,31 +1,31 @@
 # Trial unit
 
 The trial unit defines one local call for one admitted trial entry.
-`BackendTrialUnit.execute_trial(request)` returns a `TrialUnitResult`.
-These Python interfaces define an in-process handoff.
+`control.AssignedTrial.ExecuteTrial` returns a `control.TrialUnitResult`.
+These interfaces define an in-process handoff.
 They do not install an executor or certify a backend.
 The public types are in `implementations/go/contract/admission`.
-The protocol is in `raes_backend_protocols.trial_unit`.
+The protocol is in `implementations/go/backend`.
 
 The [assigned-trial composition](../../public/guides/assigned-trials.md) adds selected execution across processes.
 The original coordinator admits the experiment once and owns attempt and replacement decisions.
-Execution hosts bind an assigned entry through `RuntimeControlPlane.bind_assigned_trial()`.
+Execution hosts bind an assigned entry through `ControlPlane.BindAssignedTrial`.
 That binding exposes the existing request/result handoff without another worker experiment.
 Versioned assignment, control, and lifecycle-outcome carriers reuse the released child contracts.
-They do not change `BackendTrialUnit` into a transport or authentication protocol.
+They do not change the trial unit into a transport or authentication protocol.
 
 ## Composition and ownership
 
-An embedder constructs the adapter with an explicit `RuntimeTarget`.
+An embedder constructs the adapter with an explicit `control.Target`.
 The target is a dependency of the adapter, not a serialized request field.
 The protocol package does not import runtime or processor implementations.
 The adapter uses shared RAE processor and runtime functions.
 It does not interpret SDL itself.
 
-The processor calls `realize_admitted_trial_entry()` first.
-The caller passes three processor plans into `TrialUnitRequest`.
+The processor calls `trial.RealizeEntry` first.
+The caller passes three processor plans into `control.TrialUnitRequest`.
 The caller also passes the instantiated SDL digest.
-The request carries the complete admitted plan as a read-only `AdmittedTrialPlanView`.
+The request carries the complete admitted plan as a read-only view.
 
 It also carries the exact entry ID and a distinct execution attempt ID.
 The view bounds and reconstructs the complete plan once, before entry lookup.
@@ -65,7 +65,7 @@ Typed execution evidence accompanies the receipts and snapshot.
 
 The cleanup receipt reports the trial outcome and cleanup status separately.
 Cleanup evidence accompanies that receipt, including failed or unverified cleanup.
-`validate_trial_unit_result()` checks cleanup obligations against the request.
+The runtime result check compares cleanup obligations against the request.
 It also checks the attempt identity.
 It checks receipt target/run scopes and evidence run identities.
 Every cleanup evidence reference must identify a record in `cleanup_evidence`.
@@ -115,7 +115,7 @@ Runtime input, result, transition, and evidence checks remain necessary there.
 The archive boundary protects provenance and evidence disclosure.
 Run validators and access controls remain necessary there.
 
-Requests and results are local Python values.
+Requests and results are local Go values.
 They add no wire contract.
 Their representations omit carried configurations, plans, snapshots, and evidence.
 Nested portable models retain their existing validators.
@@ -137,9 +137,8 @@ Trusted embedders retain P0 authorization responsibilities.
 These decisions need no amendment.
 
 Existing policy enforces package boundaries; this interface adds no policy mechanism.
-Python protocols and neutral request/result values express the architecture in code.
+Go interfaces and neutral request/result values express the architecture in code.
 No published schema or operation kind changes.
 
-The design uses Python 3.14 `typing.Protocol` and dataclasses.
-The [Python documentation](https://docs.python.org/3.14/library/typing.html) explains structural typing and its runtime limits.
+The [Go specification](https://go.dev/ref/spec#Interface_types) defines structural interface satisfaction.
 The [dependency injection reference](https://www.cosmicpython.com/book/chapter_13_dependency_injection.html) describes explicit composition and test doubles.

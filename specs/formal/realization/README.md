@@ -29,7 +29,7 @@ backend manifests carry `realization_support`.
 ## Out of scope
 
 - new SDL syntax for declaring exact, constrained, or open authoring intent.
-  The existing closed Pydantic SDL models, controlled
+  The existing closed SDL models, controlled
   vocabularies, semantic profiles, and apparatus manifests carry the
   necessary surfaces
 - enumerating every future exact-requirement-kind or constraint-kind;
@@ -53,7 +53,7 @@ These bounded reference checks do not qualify every external backend.
   (`RealizationSupportMode`)
 - apparatus declarations:
   `implementations/go/contract`
-  (`RealizationSupportDeclaration`, `ConceptBinding`, `ApparatusIdentity`)
+  (realization support, concept bindings, and apparatus identity)
 - contract-model gates and JSON schema (backend manifest):
   `implementations/go/contract/admission`
   (`RealizationSupportDeclarationModel`)
@@ -81,7 +81,6 @@ These bounded reference checks do not qualify every external backend.
   rejection of hollow / malformed backend `realization_support`
 - `OpenRAE/runtime/implementations/go/runtime/control` — processor
   manifest rejection of any `realization_support` section
-  (`test_processor_manifest_v2_rejects_realization_support_section`)
 - `implementations/go/contract/admission/fixtures_test.go` — JSON-schema
   conditional gate for backend manifests and the assertion that the
   generated processor schema carries no `realization_support` property

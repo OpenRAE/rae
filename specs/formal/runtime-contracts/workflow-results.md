@@ -78,6 +78,5 @@ The latest workflow-address result identifies its invocation through `run_id`.
 History validation uses that invocation's events and checks the ordered stream's timestamps.
 Legacy streams without invocation correlation remain readable.
 
-
-Python typed models normalize these payloads.
+Typed Go values hold these payloads after validation.
 Published JSON Schemas remain the wire-shape authority.

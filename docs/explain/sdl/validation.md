@@ -1,7 +1,7 @@
 # SDL semantic validation
 
 The semantic validator (`implementations/go/internal/sdl/authoring`) runs the
-named semantic pass set after Pydantic structural validation. It collects all
+named semantic pass set after structural validation. It collects all
 errors rather than failing on the first, so authors see every issue at once.
 
 Under the repository's [coding standards](../reference/coding-standards.md),
@@ -25,7 +25,7 @@ compatible with the OCR implementation.
 | `verify_nodes` | Features, conditions and injects referenced by nodes exist in their respective sections. Role names on feature/condition/inject assignments must match declared node `roles`. Node names ≤ 35 characters. |
 | `verify_infrastructure` | Every infrastructure entry has a matching node. Links reference existing switch/network entries. Dependencies reference existing infrastructure entries. Switch nodes cannot have count > 1, and nodes with conditions cannot scale above 1. Complex property IPs must be valid IPs within the linked switch's CIDR. ACL `from_net` and `to_net` references are each checked and must resolve to switch/network entries. |
 | `verify_features` | Dependency references exist. **Dependency cycle detection** via topological sort. |
-| `verify_conditions` | (Structural: command+interval XOR source — enforced by Pydantic) |
+| `verify_conditions` | (Structural: command+interval XOR source — enforced by the published schema) |
 | `verify_entities` | Event references on entities (including nested) exist. |
 | `verify_injects` | Paired `from_entity` and `to_entities`, when supplied, reference existing (possibly nested) entities. |
 | `verify_events` | Precondition assertion and inject references resolve. |
@@ -78,7 +78,7 @@ validation passes. See the [migration guide](../../migration/external-classifica
 | `verify_participant_outcomes` | Outcome interpretation source and target refs resolve for action contracts, objectives, and workflows. The SEM-215 `reward_signal` / `evaluation_result` interpretation layers remain a governed interpretation relation. But they no longer bind to any SDL `evaluations` section ([ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md)). Runtime conformance grounds emitted interpretation records in action results, event evidence, and participant episode history. |
 | `verify_variables` | Checks that full-value `${var}` placeholders and embedded `${var}` tokens reference declared variables. Structural validation of variable declaration names, typed defaults, and `allowed_values` still happens in the model/schema layer. |
 
-Pydantic structural validation also enforces model-local node rules before
+Structural validation also enforces model-local node rules before
 these semantic passes run. Switch nodes reject compute-only fields, including
 `runtime`. A switch can state a compute-only field only with its empty value
 (`null`, an empty string, or an empty collection). Realization authority treats
@@ -99,7 +99,7 @@ algorithm and value.
 
 Runtime mount sources/options and local-control bind
 sources classified as `redacted` or `operator_secret` must omit the
-corresponding raw value. The Python models and generated JSON Schemas both
+corresponding raw value. The model rules and the published JSON Schemas both
 reject non-empty raw values for these labels. This applies to every
 redacted/operator-secret label that the value-normalization rules accept,
 including case-insensitive hyphen/underscore enum spellings. Structural
@@ -462,7 +462,7 @@ surface or external contracts exist.
 
 Core enum aliases use the existing case-insensitive, hyphen-to-underscore
 normalizer. Whole-field `${var}` references remain subject to instantiation
-validation. `runtime_values.parse_runtime_enum_or_var` retains that behavior and
+validation. The enum rules in `implementations/go/internal/sdl/authoring` retain that behavior and
 consults the shared controlled-vocabulary catalog only for a declared external
 identity scope. Valid private `x-<owner>:<term>` tokens remain exact; malformed or
 unqualified names fail without embedding the rejected value in the diagnostic.
@@ -485,8 +485,7 @@ The existing paired `unknown`/`other` convention remains a legacy serialization
 and drift rule for runtime enums. It does **not** determine whether a vocabulary
 accepts extensions: the catalog's explicit scope policy determines that. Some
 finite state/profile enums retain both sentinels to describe knowledge while
-still rejecting new operations. The existing
-`test_runtime_enums_open_or_closed_not_single_sentinel` guard preserves the
+still rejecting new operations. The enum normalization tests preserve the
 paired legacy spelling convention; the issue-1206 schema/consumer suites verify
 actual extension and operation boundaries.
 
@@ -594,7 +593,7 @@ non-normative explanation and cites that criterion without restating it. An
 **error** affects SDL meaning (structural/semantic invariants). An **advisory**
 is a deployability or quality heuristic that leaves SDL meaning intact.
 
-Successful parses may still carry non-fatal advisories on `Scenario.advisories`. These are not validation errors and do not block parsing.
+`sdl.Validate` can return non-fatal advisories for a valid scenario. These are not validation errors and do not block parsing.
 
 Current advisory coverage:
 
@@ -606,15 +605,29 @@ The fatal, fail-closed error semantics and the collect-all behaviour described
 here are the explanatory companion to the normative diagnostic boundary in
 {download}`specs/sdl/diagnostics.md <../../../specs/sdl/diagnostics.md>`.
 
-All passes run to completion. Errors are collected into a list and raised as a single `SDLValidationError`:
+All passes run to completion. The parse returns one error that carries all the findings:
 
-```python
-try:
-    scenario = parse_sdl(yaml_string)
-except SDLValidationError as e:
-    print(f"{len(e.errors)} errors found:")
-    for error in e.errors:
-        print(f"  - {error}")
+```go
+package example
+
+import (
+    "errors"
+    "fmt"
+
+    "github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+    "github.com/OpenRAE/rae/implementations/go/sdl"
+)
+
+func report(source []byte) {
+    _, err := sdl.Parse(source, sdl.DefaultParseOptions())
+
+    var refusal interface{ Diagnostics() []diagnostic.Diagnostic }
+    if errors.As(err, &refusal) {
+        for _, finding := range refusal.Diagnostics() {
+            fmt.Println(finding.Pointer, finding.Code)
+        }
+    }
+}
 ```
 
 ## Cross-reference resolution

@@ -56,11 +56,11 @@ Contract declarations alone do not install any row.
 
 | Arrangement | Required installation and pins | Demonstrated behavior and limit |
 | --- | --- | --- |
-| Repeated control | Compiled rev1 policy, API-409 v2 reader, `MixedControlRuntimeBinding`, trusted live-cut owner | Two edges support two cycles in one episode. Each application has fresh identities and evidence. Exact retry adds no occurrence. |
+| Repeated control | Compiled rev1 policy, API-409 v2 reader, `control.MixedControlBinding`, trusted live-cut owner | Two edges support two cycles in one episode. Each application has fresh identities and evidence. Exact retry adds no occurrence. |
 | Modular evaluation | API-424 v2 selection/evaluation content pins, provider/v2, complete coverage and authorized stage inputs | Required dependencies govern release. Optional malformed advice is isolated. Supported effects use separately installed owners. |
-| Participant-free inject | Original plan, exact node bindings, `InjectExecutionResolver`, operation provider and evidence resolver | An authored world effect has its own occurrence and outcome. No participant is synthesized. |
-| Directed delivery | Matching compiled inject/control bindings, crossing owner and `resolve_delivery_cut` | Exact accepted control and successful world result can produce a governed local carrier. This establishes no participant observation. |
-| Simultaneous mixed execution | `MixedRuntimeBinding.backend_installations`, exact composition/mapping/time pins and separate bridge, coordinator and readers | Two active component runtimes execute a mapped action. Delivery and observation have separate stage evidence. |
+| Participant-free inject | Original plan, exact node bindings, `control.InjectExecutionResolver`, operation provider and evidence resolver | An authored world effect has its own occurrence and outcome. No participant is synthesized. |
+| Directed delivery | Matching compiled inject/control bindings, crossing owner and `ResolveDeliveryCut` | Exact accepted control and successful world result can produce a governed local carrier. This establishes no participant observation. |
+| Simultaneous mixed execution | `control.NewMixedRuntimeBinding`, exact composition/mapping/time pins and separate bridge, coordinator and readers | Two active component runtimes execute a mapped action. Delivery and observation have separate stage evidence. |
 | Staged handoff | Admitted phase transition, installed transfer owner, time coordination and independent owner readback | The phase advances only after verified transfer. Stale or contradictory ownership cannot establish success. |
 | Reusable control plus mixed runtime | No supported joint installation | Configuration refuses the combination. Separate passing rows do not establish joint support. |
 | Distributed dispatcher plus portable mixed services | No installed remote mixed-worker authority | Configuration refuses the combination. Local portable mixed execution remains available. |
@@ -93,6 +93,7 @@ It does not establish useful allowed-action opacity, backend-native ownership, o
 API-409 occurrence v2 and API-424 evaluation v2 are independent lineages.
 Semantic revisions, wire versions, schema hashes, profile revisions, and store versions remain separate pins.
 Historical v1 records keep their original readers, policies, identities, and limitations.
+
 Accepted ADRs and retained reports describe their original publication or execution cut.
 For example, the reusable-control specification's introductory runtime-refusal statement describes its publication-time implementation boundary.
 The current installed path is documented in [reusable participant control](reusable-participant-control.md).

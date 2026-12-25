@@ -10,7 +10,7 @@ supervision, store, or physical fencing mechanisms described by that design.
 ## 1. Authority and contract family
 
 RAE admits authored work and drives one backend invocation through the public
-`raes_backend_protocols.operation_supervision.BackendOperationProvider` protocol.
+`backend.OperationProvider` protocol.
 The backend performs concrete work and supplies evidence. RAE retains scenario
 ordering, authorization, workflow/time/trial policy, retries, trusted snapshots,
 result admission, terminal publication and operational audit. A backend needs
@@ -48,19 +48,20 @@ selected workflow, time, trial, effect or release constraints. The command's
 owning contract retains its resolved policy and provenance. These references
 are not a free-form policy language: the runtime must resolve and validate
 their native types, expected kind and immutable contents before dispatch.
+
 Unresolved, unsupported or incompatible references prevent invocation. No
 raw credentials, executable paths, native job locators or arbitrary metadata
 are carried here. References and digests grant neither access nor permission.
 
 The request digest is SHA-256 over RFC 8785 canonical JSON of the complete
 validated request, including materialized defaults and null values. Preserve
-array order. `backend_operation_request_digest()` is the reference encoder;
+array order. The reference encoder is in `implementations/go/contract/admission`;
 the original admission commitment remains a distinct value. Every response
 echoes both the binding and this digest. Capability and control digests follow
 the same rule. A changed requirement, budget, scope or command is a different
 request, not a transport retry of an existing invocation.
 
-Before `start_operation`, the current authenticated RAE authority must validate
+Before `StartOperation`, the current authenticated RAE authority must validate
 the command, current scope authorization, budget, capability and willingness,
 then consume the one-use invocation claim specified by ADR-113. The first
 confirmed consumer may invoke. A lost claim acknowledgement grants no usable
@@ -83,7 +84,7 @@ to validate against this exact scope, not a self-authenticating token.
 
 ## 3. Capability, willingness and bounded calls
 
-`operation_capabilities()` returns an installed provider declaration with a
+`OperationCapabilities` returns an installed provider declaration with a
 backend identity, revision, operation kinds and selectable guarantees:
 
 | Guarantee | Required meaning when selected |
@@ -99,11 +100,12 @@ admitted command/requirement artifacts. A guarantee name alone never proves
 their satisfaction. General continuation/checkpoint support is absent from v1;
 a request requiring an unsupported continuation guarantee must be refused.
 
-`require_operation_provider()` checks declared contract IDs and installed call
-shapes without invoking the provider. `check_operation(request)` returns an
+`backend.RequireOperationProvider` checks declared contract IDs and installed call
+shapes without invoking the provider. `CheckOperation(request)` returns an
 `admission` response bound to the complete request and the canonical capability
-digest. `require_backend_operation_admission()` requires matching backend/kind,
+digest. `admission.BackendAdmissionContext` requires matching backend/kind,
 all requested guarantees, the exact capability digest and current willingness.
+
 This pure validator does not authorize effects. The runtime must recheck after
 queueing and immediately before consuming the invocation claim. A previous
 willing answer is not an irrevocable promise. No missing guarantee becomes
@@ -113,6 +115,7 @@ Each request/control carries a positive finite integral apparatus budget in
 milliseconds, its immutable origin ID, a valid RFC 3339 origin instant and the
 remaining allowance. Integers are strict and bounded to the interoperable JSON
 integer range. The remaining allowance cannot exceed the original limit.
+
 It is a ceiling, not a restartable timer: the runtime tracks elapsed apparatus
 monotonic time and every nested call consumes the enclosing remaining budget.
 Duplicates never renew it. Restart requires clock-continuity/elapsed evidence;
@@ -149,7 +152,7 @@ retrievable and cannot be silently discarded. Retain deduplication for as long
 as the admitted effect/recovery window requires. Sequence exhaustion must close
 admission; wrapping a counter cannot create a new invocation.
 
-`validate_backend_operation_history()` checks bounded transcripts of at most
+The operation-history check of `OpenRAE/runtime` covers bounded transcripts of at most
 1024 response records and 256 controls. Progress/outcome requires an accepted
 acknowledgement. Refused acknowledgement closes that invocation. A proposed
 terminal report is immutable within the transcript; later control/reconciliation
@@ -172,7 +175,9 @@ Effect knowledge is `absent`, `complete`, `partial` or `unknown`, independently
 of `cessation_established`. Known effect/cessation/fence claims require scoped
 content-bound evidence references. Known partial effects require both a native
 `runtime-snapshot-v1` residual state reference and its complete changed-address
-scope. Unknown remainder may preserve a known residual prefix, but must stay
+scope.
+
+Unknown remainder may preserve a known residual prefix, but must stay
 `unknown`. Absence cannot include residual changes. Complete effects may be a
 validated no-op. Evidence references must be resolved, authenticated, bounded,
 scope-checked and validated; presence of a reference does not establish truth.
@@ -213,9 +218,9 @@ after a terminal indeterminate record or owner loss.
 Consumers must run structural JSON Schema validation **and** the semantic
 invariants declared with `x-raes-semantic-profile`/`x-raes-invariants`.
 Annotations document the mandatory rules; a generic JSON Schema validator does
-not execute Python validators or validate backend truth. The Python facade
-exports the four models, nested message models, digest helpers, admission,
-response and transcript validators. Cross-message checks require the trusted
+not execute Go validators or validate backend truth. The Go `contract/admission`
+package supplies the message rules and the admission, response and transcript
+validators. Cross-message checks require the trusted
 request and, for a control result, its independently admitted control request.
 
 The routed fixtures under `contracts/fixtures/control-plane/backend-operation-*`

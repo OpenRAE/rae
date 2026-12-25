@@ -40,7 +40,7 @@ different scope strata. A value of `out of scope` is not a zero.
 ## Evidence matrix and findings
 
 A tool makes the block below from the frozen files.
-`tools/check_related_work_comparison.py` checks it. Each ordinal level follows
+`researchcheck -tool related-work-comparison` checks it. Each ordinal level follows
 the rubric of its axis. A level is not an interval measure. You cannot add the
 levels to get one quality score for all uses.
 
@@ -127,9 +127,9 @@ verification is offline. It checks these items:
 From the repository root:
 
 ```bash
-implementations/python/.venv/bin/python tools/check_related_work_comparison.py
-implementations/python/.venv/bin/python -m pytest \
-  implementations/python/tests/test_related_work_comparison.py
+go -C implementations/tooling/go run ./cmd/researchcheck \
+  -tool related-work-comparison -repo-root "$PWD"
+go -C implementations/tooling/go test ./governance -run RelatedWork
 ```
 
 The research [index](../../research/related-work-comparison/index.md) describes

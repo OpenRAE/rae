@@ -11,6 +11,7 @@ replacement_policy:
 ```
 
 The choice works with `target_run_count` or condition-based `allocation`.
+
 The limit counts additional admitted trials per original slot, excluding the
 original. A failed replacement consumes this same budget. The supported limit
 is 0–1000, subject to aggregate compilation work/byte ceilings. Booleans, strings
@@ -27,15 +28,15 @@ SCE-007 retries keep their entry/run identities and independent attempt budget.
 ## Explicit allocation and execution
 
 `implementations/go/processor/trial` consumes the original
-`TrialCompilationRequest`, original sealed plan and slot id, a qualifying
+`trial.Request`, original sealed plan and slot id, a qualifying
 `failed_run`, complete cleanup receipts, and the coordinator's complete
-`previous_allocations` prefix for that slot. Its `TrialReplacementResult` contains
+`previous_allocations` prefix for that slot. Its `trial.ReplacementResult` contains
 one separately sealed single-entry child plan and a supersession version of the
 parent, or safe diagnostics and no allocation. Original plans and run versions
 are immutable. Changed policy or other original inputs require a new admission.
 
 The child has new plan, entry, coordinate, cleanup-plan and archival identities.
-Use ordinary `realize_admitted_trial_entry` and execution admission for fresh
+Use ordinary `trial.RealizeEntry` and execution admission for fresh
 scenario, workflow, participant, time and credential-resolution state. Never
 copy a failed snapshot, credential cache or history. The first child archival
 version is `1`, reserved by the parent's exact `superseded_by` reference.
@@ -88,7 +89,7 @@ Version-bound evidence relations and validation disclosures stay on the exact
 referenced original version. The status-only supersession version does not
 relabel their authority or claim the old validation applies to a new artifact.
 
-`reconcile_replacement_trials` joins original/child plans, retained run versions
+`admission.ReconcileReplacementTrials` joins original/child plans, retained run versions
 and cleanup evidence. It returns at most one eligible leaf per original slot,
 shortfalls and exhausted slots. Failed scientific results remain eligible when
 their trial status was not selected for replacement; selected failed leaves
@@ -96,12 +97,13 @@ remain shortfalls at exhaustion. Invalidated, superseded and not-evaluated
 leaves are excluded. Do not
 select the best descendant or delete negative results.
 
-Call `validate_replacement_trial_study` with full retained run history and
-`TrialReplacementStudyInputs` containing `replacement_plans`, `cleanup_receipts`
-and ordinary study evidence. The ordinary `validate_admitted_trial_study` entry
-point refuses replacement-enabled plans without this retained-history join. Evaluation membership names eligible leaves;
+Call `admission.ValidateTrialStudy` with full retained run history and
+`admission.TrialStudyInputs` containing `ReplacementPlans`, `CleanupReceipts`
+and ordinary study evidence. It refuses a replacement-enabled plan without this
+retained history. Evaluation membership names eligible leaves;
 parents need no calibration membership. Task, condition, stochastic-control,
 content-backed evidence, metric and target-coverage checks remain enforced.
+
 Original slots remain the scientific target. Membership counting a replaced
 parent is rejected. Retained evidence stays in the existing archival graph.
 

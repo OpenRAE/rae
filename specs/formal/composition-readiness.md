@@ -38,8 +38,7 @@ That delivery does not remove these invariants or establish every future composi
   - former assessment pipeline: removed under ADR-073.
     `implementations/go/internal/sdl/authoring/semantic_corpus_test.go` checks the remaining assertion resource-kind tag.
     The former aggregation tests are not current evidence.
-  - objective windows: `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
-    (`test_composition_ready_invariant_imported_window_analysis_uses_expanded_canonical_identities`,
-    `test_composition_ready_invariant_namespace_extends_window_identity_without_changing_kind_roles_or_ownership`)
+  - objective windows: `implementations/go/processor/planning/objective_agreement_test.go`
+    (`TestImportedObjectiveWindowKeepsItsReferenceKindsAndRoles`)
 
 These hooks keep source layout separate from FM2 semantics.

@@ -271,7 +271,7 @@ Each new contract also has `invalid/` and `context-invalid/` examples. The
 binding's `bridge-as-reader` and `transfer-as-owner-reader` examples are
 invalid because they pin one service to two roles. Run the focused checks from
 the repository root with
-`uv run --project implementations/python --frozen --all-extras python -m pytest implementations/python/tests/test_issue_1371_mixed_backend_contracts.py -q`.
+`go -C implementations/go test ./contract/admission -run Mixed`.
 
 ## Runtime installation
 
