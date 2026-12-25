@@ -3991,7 +3991,7 @@
     "docs/decisions/issue-1779-canonical-json-design.md": "28f5cff66fdc26e01392d143e5ad52ba23072c2bd6010a35fb4f1e0c0162e8f0",
     "docs/decisions/issue-1779-ingress-design.md": "0dcde22676a7429a0c92d01ed2e8d0eaf15da84d5be800404e12c9414348bed1",
     "docs/decisions/issue-1779-random-streams-design.md": "dae79083acb2909a63a43849e9aeb0ddf4594d3e7d54d118b2a1dd54f68cdb8b",
-    "docs/decisions/issue-1778-parity-corpus-design.md": "689db71f54fb4a20d992eebcae5a4a396f51cadd6e7bcff65412fb360e89ba74",
+    "docs/decisions/issue-1778-parity-corpus-design.md": "d307ab5a24708a87999c527219335d08da81b846309765ad7c3590adb45a51c4",
     "docs/decisions/issue-1859-go-architecture-contract-design.md": "9f3b72f4006b5702f944d7d5b08062b7461eec6a8f800f15f2a2aa92650d1277",
     "contracts/schemas/experiment-core/materialization-archive-record-v1.json": "fb61b1d9bb70ffedf7fec94325c3751a29ef7db7f6e8bea8fc96c064d101ba90",
     "docs/decisions/adrs/adr-126-go-architecture-model.md": "f7d241790cbbc9f014be80a15fd7105990a63e9963be4e1a7f63643cc05ce006",

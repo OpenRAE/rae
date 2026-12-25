@@ -223,7 +223,8 @@ func TestSDLTransferDeltaRefusesDrift(t *testing.T) {
 	}
 }
 
-// These SDL edits are absent from the completed extraction. The #1897 change inventory records them.
+// These SDL edits are absent from the completed extraction. The #1897 change inventory records
+// the edits until that issue. #1804 adds the parity edits that give each recorded key a runner.
 func approvedTransferDelta() map[string][2]string {
 	return map[string][2]string{
 		"docs/migration/runtime-lifetime.md":                                        {"74aade0052d4465281ba1d4caea62fec7e332cd2", "c0afa2934f0897999e118b84c088fb886878b13c"},
@@ -233,7 +234,13 @@ func approvedTransferDelta() map[string][2]string {
 		"docs/public/guides/control-plane.md":                                       {"5e52f6f2847e89645ce86aea080d5eed2932753e", "e17300fd6d550ef762e5023a11ee8484bf3c7491"},
 		"docs/public/guides/external-injects.md":                                    {"2e2892a5cc99170313fdbb2fec464d54580b93a4", "7342ccbfc4b727e28be4c8717c3edfb892754115"},
 		"docs/public/guides/supervised-execution.md":                                {"d88f70bd01591d8fc2a3b15354b2eafea9da7dcd", "79fec04e8b6affd0cfe2de941ca89703e00269b3"},
-		"implementations/go/internal/parity/adapter_operations.go":                  {"518387392aadd8a03e2ccac69bf27af49784ab04", "cbf7c8829820105fc60f22160288fa2e32dc0fb0"},
+		"implementations/go/internal/parity/adapter_operations.go":                  {"518387392aadd8a03e2ccac69bf27af49784ab04", "5c87af65401a9f546fdcf242a5fd8c7f5f04786f"},
+		"implementations/go/internal/parity/corpus_test.go":                         {"f64e4c72af6784674d7caa5be7ab3cc513694840", "7963b8cf44123ed54727fc900614d9119d21729a"},
+		"implementations/go/internal/parity/coverage.go":                            {"e20e1b6edd6b776fb4911bc293aacd801c98a3f7", "cd0b79bdefdaa69d01193ff6169eb75f14448b28"},
+		"implementations/go/internal/parity/parity.go":                              {"2155512c8c3f198bea1416c718612449b29ea233", "5ab7b4d8b556f1930a4abfe52ca389b9231f5e6a"},
+		"implementations/go/internal/parity/participant_http.go":                    {"63cd64206606ad8f62ec563fcd7bd5a6128e3f70", "b3dcf2d7460286e1b3eb2e7f730a9563daaf2f3e"},
+		"implementations/go/internal/parity/runner-inventory.json":                  {"3263ada1d3b44de0d884cbd6c32588185775272f", "54eef106c32a2ac6f0df4733dda5abbf6adf58bc"},
+		"implementations/go/internal/parity/runners.go":                             {"04d4f3d81df302c41f7d47e3fe8cdb9af80196c0", "56b83cb88266a53c210ffafb8aba816855f8f826"},
 		"implementations/go/runtime/command/command.go":                             {"7ea342ba0b80fdb64961650be26698010f48e3d9", "34dc4e7a79fe294850b3e514baa81927a54201f9"},
 		"implementations/go/runtime/conformance/target_test.go":                     {"6f50b998c654c6d914fceeccaad39f3c9d30cc6d", "52bd2bc78fd2361d1ad31cc30459f423318201e0"},
 		"implementations/go/runtime/control/inject_delivery_runtime_test.go":        {"362c3912cc6a10dc5c6beae10864cf235b0dcdf2", "327f4811ca9d1ba33f70d0028996f677949fcd5b"},
