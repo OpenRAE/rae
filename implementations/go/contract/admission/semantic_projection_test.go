@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/OpenRAE/rae/implementations/go/base/fault"
@@ -196,6 +197,14 @@ func TestSemanticProjectionIsolatesItsEvidenceAuthority(t *testing.T) {
 		if err != nil || c.Result == "refused" || len(request.Facts) == 0 || len(c.Evidence) == 0 {
 			continue
 		}
+		unowned := request
+		unowned.Facts = append(slices.Clone(request.Facts), SemanticFact{subject: request.Subjects[0]})
+		if _, err := ProjectSemanticConcepts(request); err != nil {
+			t.Fatalf("the unchanged request is refused: %v", err)
+		}
+		if _, err := ProjectSemanticConcepts(unowned); err == nil || err.Error() != "invalid-input: contract-semantic-mismatch" {
+			t.Errorf("a fact without an owner adapter: error = %v", err)
+		}
 		for name, authority := range map[string]EvidenceAuthority{
 			"error": func(string, Fragment) (validation.Value, error) {
 				return validation.Value{}, errors.New("secret detail")
@@ -207,10 +216,6 @@ func TestSemanticProjectionIsolatesItsEvidenceAuthority(t *testing.T) {
 			if category, ok := fault.CategoryOf(err); !ok || category != fault.Operational || err.Error() != "operational: semantic-projection-evidence-failed" {
 				t.Errorf("%s: error = %v; want a value-free Operational fault", name, err)
 			}
-		}
-		request.Facts = append(request.Facts, SemanticFact{subject: request.Subjects[0]})
-		if _, err := ProjectSemanticConcepts(request); err == nil {
-			t.Error("a fact without an owner adapter was accepted")
 		}
 		return
 	}

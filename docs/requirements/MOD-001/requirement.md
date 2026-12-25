@@ -60,5 +60,6 @@ Layering rules across the codebase prevent the drift that makes modules tightly 
 - TESTS → TEST `implementations/tooling/go/arch/api_files_test.go` (Shared fragment order, complete closures, duplicate declarations and unchanged snapshot bounds)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-121-strict-package-layers.md` (ADR-121: Strict Package Layers and a Schema Composition Root)
 - IMPLEMENTS → GITHUB_ISSUE `1711` (Quality refactor 02: Remove the import cycle between raes_contracts and raes)
-- IMPLEMENTS → POLICY `implementations/tooling/go/governance/repo_modules.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/arch/rules.go` (Package layers and import direction)
+- TESTS → TEST `implementations/tooling/go/arch/rules_test.go` (Package layer and import refusals)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1711-strict-layers-design.md` (Issue 1711 strict package layers design)

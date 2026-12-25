@@ -72,6 +72,17 @@ Do these steps in one change on `go-cutover`. Keep the active dry-run workflow.
 
 The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
 
+### Change the required checks
+
+An administrator changes the required checks of each branch when the activation change reaches that branch.
+The branches are `go-cutover`, then `dev`, then `main`. A branch that still contains Python keeps its present checks.
+
+1. Replace `Analyze (python)` with `Analyze (go)`.
+2. Replace `CPython 3.14 compatibility` with `Go distribution compatibility`.
+3. Compare the required checks of `dev` and `main` with `implementations/tooling/branch-merge-policy.json`.
+
+Keep all other required checks.
+
 ### Run the protected dry run
 
 1. Make sure that every required check passed for the exact activation commit. An absent, skipped, or cancelled check is not a pass.
