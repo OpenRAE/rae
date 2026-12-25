@@ -14,7 +14,7 @@
     {
       "name": "base",
       "dir": "implementations/go/internal/base",
-      "doc": "Shared primitives: canonical JSON, digests, random streams, input limits, errors, logging, and the clock. Post-#1804 owner: OpenRAE/sdl. Keep primitive authority; expose only required consumer types through #1825/#1892.",
+      "doc": "Shared primitives: canonical JSON, digests, random streams, input limits, errors, logging, and the clock.",
       "uses": [],
       "external": [
         {
@@ -46,7 +46,7 @@
     {
       "name": "contract",
       "dir": "implementations/go/internal/contract",
-      "doc": "Bindings and validation of the published contracts, concept authority, vocabularies, and profiles. Post-#1804 owner: OpenRAE/sdl, including all normative bindings, schemas, IDs, profiles and validation; runtime consumes released public APIs.",
+      "doc": "Bindings and validation of the published contracts, concept authority, vocabularies, and profiles.",
       "uses": [
         "base"
       ],
@@ -80,7 +80,7 @@
     {
       "name": "sdl",
       "dir": "implementations/go/internal/sdl",
-      "doc": "The RAES SDL: source loading, the document model, semantic validation, instantiation, and composition. Post-#1804 owner: OpenRAE/sdl, including runtime vocabulary, inventory descriptions, instantiation and authoring.",
+      "doc": "The OpenRAE SDL: source loading, the document model, semantic validation, instantiation, and composition.",
       "uses": [
         "contract",
         "base"
@@ -115,7 +115,7 @@
     {
       "name": "processor",
       "dir": "implementations/go/internal/processor",
-      "doc": "Compilation, planning, trial compilation, and the analysis services. Post-#1804 owner: OpenRAE/sdl, including trial compilation; runtime imports released public processor APIs without semantic copies.",
+      "doc": "Compilation, planning, trial compilation, and the analysis services.",
       "uses": [
         "sdl",
         "contract",
@@ -131,7 +131,7 @@
     {
       "name": "backend",
       "dir": "implementations/go/internal/backend",
-      "doc": "The interfaces that the runtime needs from a backend, backend manifests, and the backend test doubles. Post-#1804 owner: OpenRAE/sdl for portable interfaces, manifests and stubs; existing external backends retain native realization.",
+      "doc": "The portable backend interfaces, backend manifests, and the inert backend stubs.",
       "uses": [
         "contract",
         "base"
@@ -144,48 +144,9 @@
       ]
     },
     {
-      "name": "runtime",
-      "dir": "implementations/go/internal/runtime",
-      "doc": "The runtime control plane, its stores, distributed execution, and participant control. Post-#1804 owner: the runtime repository. Runtime imports released public rae SDL/processor/contract/backend APIs; rae product modules never import runtime.",
-      "uses": [
-        "backend",
-        "processor",
-        "sdl",
-        "contract",
-        "base",
-        "conformance"
-      ],
-      "external": [
-        {
-          "path": "github.com/jackc/pgx/v5/stdlib",
-          "reason": "PostgreSQL transactions on the exclusive owner session via database/sql."
-        },
-        {
-          "path": "github.com/jackc/pgx/v5",
-          "reason": "Typed PostgreSQL connection configuration with bounded TLS and cancellation."
-        },
-        {
-          "path": "golang.org/x/sys/unix",
-          "reason": "Linux atomic no-replace publication of a complete backup from a private directory."
-        },
-        {
-          "path": "modernc.org/sqlite",
-          "reason": "Pure Go SQLite driver with WAL, cancellation, and consistent database backup."
-        },
-        {
-          "path": "go.temporal.io/api",
-          "reason": "Temporal protocol status, workflow identity policies, and replay history types."
-        },
-        {
-          "path": "go.temporal.io/sdk",
-          "reason": "Official Temporal client, workers, deterministic workflows, and replay tests."
-        }
-      ]
-    },
-    {
       "name": "conformance",
       "dir": "implementations/go/internal/conformance",
-      "doc": "Processor and backend conformance checks. Post-#1804 split: pure fixture/processor/contract checks stay OpenRAE/sdl; execution-dependent runners belong to runtime. Split the facade without a reverse import.",
+      "doc": "Portable processor, fixture and contract conformance checks. A runtime owns the checks that need execution.",
       "uses": [
         "backend",
         "processor",
@@ -203,10 +164,9 @@
     {
       "name": "app",
       "dir": "implementations/go/internal/app",
-      "doc": "Application services that the command line, the MCP server, and the HTTP API share. Post-#1804 split: authoring services stay OpenRAE/sdl and never import runtime; live execution services belong to runtime.",
+      "doc": "Authoring services that the authoring commands and the MCP server share.",
       "uses": [
         "conformance",
-        "runtime",
         "backend",
         "processor",
         "sdl",
@@ -218,10 +178,9 @@
     {
       "name": "adapter",
       "dir": "implementations/go/internal/adapter",
-      "doc": "Thin adapters for the raes command, the raes-mcp server, and the control-plane HTTP API. Post-#1804 split: authoring commands and MCP stay OpenRAE/sdl; runtime commands and HTTP belong to runtime. #1825 owns public command composition.",
+      "doc": "Thin adapters for the authoring commands and the raes-mcp server.",
       "uses": [
         "app",
-        "runtime",
         "contract",
         "base"
       ],
@@ -243,7 +202,7 @@
     {
       "name": "command",
       "dir": "implementations/go/cmd",
-      "doc": "The main packages of the raes and raes-mcp binaries. Post-#1804 publishers: runtime alone publishes combined raes, importing public rae authoring command implementations; OpenRAE/sdl alone publishes raes-mcp with no runtime dependency.",
+      "doc": "The raes-mcp main package, the research observer, and the public authoring commands that a runtime can compose.",
       "uses": [
         "adapter",
         "base",
@@ -260,43 +219,13 @@
         {
           "path": "github.com/modelcontextprotocol/go-sdk/mcp",
           "reason": "The MCP client of the raes-mcp stdio entry-point test; tests only."
-        },
-        {
-          "path": "go.yaml.in/yaml/v3",
-          "reason": "Entry-point documentation tests merge the guide's raw YAML steps before native admission; tests only, using the existing dependency."
-        }
-      ]
-    },
-    {
-      "name": "parity",
-      "dir": "implementations/go/internal/parity",
-      "doc": "The checker of the Go implementation against the golden corpus that the Python implementation recorded (issue #1778). Migration only until #1872 after joint acceptance. Retain historical golden evidence in OpenRAE/sdl; consumers use immutable versioned vectors with provenance.",
-      "uses": [
-        "adapter",
-        "conformance",
-        "app",
-        "base",
-        "contract",
-        "sdl",
-        "processor",
-        "runtime",
-        "backend"
-      ],
-      "external": [
-        {
-          "path": "github.com/google/go-cmp/cmp",
-          "reason": "Comparison of recorded and actual results in tests, as the Google Go style decisions recommend."
-        },
-        {
-          "path": "go.yaml.in/yaml/v3",
-          "reason": "Reads the YAML projection of recorded prose tool results, as the recorder did, without SDL source policy."
         }
       ]
     },
     {
       "name": "tooling",
       "dir": "implementations/tooling/go",
-      "doc": "Development tools: the repository analyzers, the architecture check, and CI checks. Existing tooling remains OpenRAE/sdl-owned; runtime adapts applicable existing CI/release controls for its own source.",
+      "doc": "Development tools: the repository analyzers, the architecture check, and CI checks.",
       "uses": [
         "base",
         "contract"
@@ -503,59 +432,6 @@
         "linux-amd64": [
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/ff79ec5e6db304d01cd9ae2a43190c109b68c75e2bf6ee2aca5acaa322d93eb1.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/internal/parity",
-      "layer": "parity",
-      "public": false,
-      "doc": "The golden corpus loader, the runner registry, and the corpus test.",
-      "imports": [
-        "implementations/go/backend/stub",
-        "implementations/go/base/address",
-        "implementations/go/base/canonjson",
-        "implementations/go/base/clock",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/command/authoring",
-        "implementations/go/conformance",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/validation",
-        "implementations/go/internal/adapter/cli",
-        "implementations/go/internal/adapter/mcp",
-        "implementations/go/internal/base/domain",
-        "implementations/go/internal/base/graph",
-        "implementations/go/internal/base/jsonpointer",
-        "implementations/go/internal/base/logrecord",
-        "implementations/go/internal/base/randstream",
-        "implementations/go/internal/base/secretref",
-        "implementations/go/internal/base/softwareversion",
-        "implementations/go/internal/base/timestamp",
-        "implementations/go/internal/base/urisafety",
-        "implementations/go/internal/base/value",
-        "implementations/go/internal/contract/corpus",
-        "implementations/go/internal/sdl/source",
-        "implementations/go/runtime/command",
-        "implementations/go/runtime/control",
-        "implementations/go/runtime/httpapi",
-        "implementations/go/runtime/provider",
-        "implementations/go/runtime/store"
-      ],
-      "design": "docs/decisions/issue-1859-go-architecture-contract-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/ba50a70ff645da2dcb249b5c95921fcc9532d1d04b4afa789e92911edfa2c9d8.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/dd61c6061c58512da76300b65400c34162bc7ec22aa3d602b6fc418ea5dd0dff.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
         ]
       }
     },
@@ -1950,82 +1826,6 @@
       }
     },
     {
-      "dir": "implementations/go/runtime/experiment",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Runtime-owned experiment coordination, immutable records and archive publication over supplied shared runtime ports.",
-      "imports": [
-        "implementations/go/base/canonjson",
-        "implementations/go/base/clock",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/validation",
-        "implementations/go/processor/trial"
-      ],
-      "design": "docs/decisions/issue-1803-go-documentation-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/1477c7c0524ff58a1219c21985c4ece1222cfc2e1b27b3787ca3dda6744df5fe.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/1adbe644c9ccab2deab55210459809b4032ee7f24d537b160076d250a477b656.json",
-          "implementations/architecture-api/shared/1b28081bb2509b28d3b3243f43ccf4849c3febb81b9d258653f05bcfa5d2287c.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/265abc6d028a43cdb3304c2fe862fcb5e8aeb4be2f0809414e3a047a53a3bf7d.json",
-          "implementations/architecture-api/shared/3419df976d672f7a0d32295d411f4ce6c3b80709b5d92d2a0904cf658f1b9cf2.json",
-          "implementations/architecture-api/shared/38349e74582c968874f1fe408c7de00f84e8c4513157c7c3180c8949328370b6.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3cd03e9c05083a2cfc333820daa6645d7a025e7f7f4326e6703879983273c64a.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/4c9420f3c428ef7d277264c1b1d289201f12de33b3af703ef214d91decbe87a1.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/53d5164a2168e2db37a61b8546dd0396edf1c937d174521c9e1eac6e0e566cce.json",
-          "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
-          "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
-          "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
-          "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
-          "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/8054e1781d35ce395868ab9aec2741945ee91c726cb69ca34f1d82d4512afd1a.json",
-          "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
-          "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
-          "implementations/architecture-api/shared/c0dbc3b463c95744a4e4298d646e88b41315ab022514acdd5bb233d54fd71b22.json",
-          "implementations/architecture-api/shared/c31fd3c95acff61378177f36efb07b1e98d6e446d166875d6da9fff4d666a2b9.json",
-          "implementations/architecture-api/shared/c7f63f5b3789c3a72aff7237909d8407a65c6af8f2267f74ec868a64d299820f.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/caeb266c67a114bb24f005b5c3020bfc0f6e2cdabf1ed65ac660f5a7eb3b6068.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/daec2543d4601e7a239a83fe96d953e8efe5fb5e2f54402e2e5d0d2c3c67f464.json",
-          "implementations/architecture-api/shared/e81d0b32dd52d63b39346038a61a5255351b2430d7e98ae5db96fd9ed8ee2bd2.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f45a2d9ebcb6535cc56ec32e0358a65b602e32c78115a443d1ac9fedffac71af.json",
-          "implementations/architecture-api/shared/f8dc6a748bd2ffa8923395a6ff08be552fc801b217b7b48242045693d5077d69.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/fedd98da7a45ebc12efc1329901fc4f153408aa005b636ade616fe39ef4fed85.json",
-          "implementations/architecture-api/shared/ffc7bac8040dd3a9d521fe0d157bb3c86532a5d7d848edfde50878990d2865d3.json"
-        ]
-      }
-    },
-    {
       "dir": "implementations/go/backend",
       "layer": "backend",
       "public": true,
@@ -2878,392 +2678,6 @@
       }
     },
     {
-      "dir": "implementations/go/runtime/profile",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Closed runtime profile declarations and immutable store capability facts.",
-      "imports": [],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/08e2cd10007935ac55ddde412286a00ae667caa889678595059b1f31f1a2b683.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/a00252501eea00352392caea26e1898694be983c2a16f3ba0e415b518bd08dbf.json",
-          "implementations/architecture-api/shared/ee846d346e65445f54ee842ebb33232141226b1e6dae2c0953c92fdb148a898d.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/execution",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Bounded local callbacks and portable worker authority interfaces.",
-      "imports": [
-        "implementations/go/base/fault",
-        "implementations/go/contract/binding"
-      ],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/78139f1b47962a4bca6d2c224e49ac4a9ca0545ea7409bd9ca54de0f5148aa8e.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d25403f64d29066793a1ab1c191b01416c444f698c901e676a62f5947391b374.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/provider",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Portable scoped store, lease and atomic operation-record interfaces.",
-      "imports": [
-        "implementations/go/base/address",
-        "implementations/go/base/canonjson",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/runtime",
-        "implementations/go/contract/validation",
-        "implementations/go/runtime/execution",
-        "implementations/go/runtime/experiment",
-        "implementations/go/internal/runtime/delivery",
-        "implementations/go/runtime/profile"
-      ],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/60a6bce0cfc9b03f3b88597c1ffa5ca8576f4ec3c5d679bc08538b5457b54911.json",
-          "implementations/architecture-api/shared/627a3300ee294168e7699330f9bd7120c4a1f6e18026a96d11eeabe08464813d.json",
-          "implementations/architecture-api/shared/76d532789ed2e8359cc70a6a8a8eac4480c3e6a460466f14b57c45f6ae2687c0.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/80bf244ae197b9426e832571fad500c65743eee5c0e57a858870f6994d8f8d3d.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/bd5f2c949f82111f898e9c379ffd26e6420c4524207afe9fd60d83c0b8efcf42.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d0837ad7cd03bf4225b8fc10e4ac2e3898b3c70592456d1e88d14094bedbd056.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/de316997873846a5fde04fd81f4630e244cdbc70cd7f8f3e92bda81a2eb092aa.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f7da5be589a89878153c88a7137b9cb4437cf82bf07dcf43206aea036b4a79fa.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/result",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Admission of backend results against the trusted runtime state.",
-      "imports": [
-        "implementations/go/base/address",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/runtime",
-        "implementations/go/contract/validation",
-        "implementations/go/processor"
-      ],
-      "design": "docs/decisions/issue-1791-runtime-control-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/1a6926b8cac8e4b942931694e0f0df55b8eb8e81154d128cc420f0f02cfcbb87.json",
-          "implementations/architecture-api/shared/1c18efa50b5c3a171cdcbcce80b23f8b10720fa8c06a49e56d3cced442332c23.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/26a9c1e23ec8d17ffcf88b9a5000b9f3c174c922cb4c769e118629dc6b49ae56.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/9d02090160ebe285f995689c0fa239122b1472abb02a484db3cf8d58a66e2b38.json",
-          "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
-          "implementations/architecture-api/shared/bd5f2c949f82111f898e9c379ffd26e6420c4524207afe9fd60d83c0b8efcf42.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
-          "implementations/architecture-api/shared/c6d07ceae6702da8988ff304c9925dc713120906294eedbcc7db0e5d9c1d614a.json",
-          "implementations/architecture-api/shared/c7f63f5b3789c3a72aff7237909d8407a65c6af8f2267f74ec868a64d299820f.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/e85f7000dee62aa13e6badbdfeef88a5220bc5815e47d5a57155eb360790242b.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f45a2d9ebcb6535cc56ec32e0358a65b602e32c78115a443d1ac9fedffac71af.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/fedd98da7a45ebc12efc1329901fc4f153408aa005b636ade616fe39ef4fed85.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/control",
-      "layer": "runtime",
-      "public": true,
-      "doc": "One runtime authority for target admission, operation execution and publication.",
-      "imports": [
-        "implementations/go/backend",
-        "implementations/go/base/address",
-        "implementations/go/base/canonjson",
-        "implementations/go/base/clock",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/diagnostic",
-        "implementations/go/contract/runtime",
-        "implementations/go/contract/validation",
-        "implementations/go/internal/runtime/delivery",
-        "implementations/go/processor",
-        "implementations/go/processor/planning",
-        "implementations/go/processor/realization",
-        "implementations/go/processor/trial",
-        "implementations/go/runtime/execution",
-        "implementations/go/runtime/experiment",
-        "implementations/go/runtime/profile",
-        "implementations/go/runtime/provider",
-        "implementations/go/runtime/result",
-        "implementations/go/runtime/store",
-        "implementations/go/sdl"
-      ],
-      "design": "docs/decisions/issue-1803-go-documentation-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
-          "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/16dbbc87a7c1b6253f7f859af3cff23140d59c7f3cebccdfe8b8ab13d4e4766d.json",
-          "implementations/architecture-api/shared/1adbe644c9ccab2deab55210459809b4032ee7f24d537b160076d250a477b656.json",
-          "implementations/architecture-api/shared/1b28081bb2509b28d3b3243f43ccf4849c3febb81b9d258653f05bcfa5d2287c.json",
-          "implementations/architecture-api/shared/2016f2299ccc9ab36d19f33af965b0d6f3bad40a7c204d96bc5759b881f9b1e3.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/265abc6d028a43cdb3304c2fe862fcb5e8aeb4be2f0809414e3a047a53a3bf7d.json",
-          "implementations/architecture-api/shared/2672c2bc60cb8a6e33a02453d56d0f1fda67358e539af62ede0b20efc349f877.json",
-          "implementations/architecture-api/shared/26a9c1e23ec8d17ffcf88b9a5000b9f3c174c922cb4c769e118629dc6b49ae56.json",
-          "implementations/architecture-api/shared/3063f29c30960c8b5648d72491d20973422f1fbc25a6067f075805322ec30f67.json",
-          "implementations/architecture-api/shared/33a097393e4b85518a9581fe473101f69b9eff4696563dc5883b7e9611a140aa.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3cd03e9c05083a2cfc333820daa6645d7a025e7f7f4326e6703879983273c64a.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f2f6f1fd7dd45fd1d8207e0ab27c3b9e581b4bb98acc53b1b89d6523a442d7.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/4c9420f3c428ef7d277264c1b1d289201f12de33b3af703ef214d91decbe87a1.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
-          "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
-          "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
-          "implementations/architecture-api/shared/5c6def227babd204da59d39b11ac34275569ce641e78773b90befb66ffd6d71a.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
-          "implementations/architecture-api/shared/60a6bce0cfc9b03f3b88597c1ffa5ca8576f4ec3c5d679bc08538b5457b54911.json",
-          "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
-          "implementations/architecture-api/shared/68cc8f69db02045372f2e6f94ab882f6eb05b4cc6ea9122abcc2446b2b4a1060.json",
-          "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/6c0dea7d93987607eabcd6c4db412a43c41d8219c119b1ad6c26bb500ff8ac18.json",
-          "implementations/architecture-api/shared/78139f1b47962a4bca6d2c224e49ac4a9ca0545ea7409bd9ca54de0f5148aa8e.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/8054e1781d35ce395868ab9aec2741945ee91c726cb69ca34f1d82d4512afd1a.json",
-          "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
-          "implementations/architecture-api/shared/80bf244ae197b9426e832571fad500c65743eee5c0e57a858870f6994d8f8d3d.json",
-          "implementations/architecture-api/shared/8125686432514f6668f4929b282cd4f560588899d0a6f3437d9a6afcc19b5f2f.json",
-          "implementations/architecture-api/shared/8129a32570933a7d6051b724b503de2450c9b69508141194555bb92644287fb3.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/8681b3ad61192e78cf842b7ec97401182a621b6fe7048c8acbe87b4b5cb764d8.json",
-          "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
-          "implementations/architecture-api/shared/8b4da1317cb9c2e0cc2a48c7669b7864d091cf358129964e6fcbebc3ca95a5cb.json",
-          "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
-          "implementations/architecture-api/shared/94ba0a932c6717a95a0bf568e47828c8d52c0fc7f58111a0e7f05a3423594f55.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/9d02090160ebe285f995689c0fa239122b1472abb02a484db3cf8d58a66e2b38.json",
-          "implementations/architecture-api/shared/a00252501eea00352392caea26e1898694be983c2a16f3ba0e415b518bd08dbf.json",
-          "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/a76f3d420ab5ffe6f937277f21c7befd83fd853c283dd9f963ce09de916b1b93.json",
-          "implementations/architecture-api/shared/a8d2ed10c90d944bdf61372b35a91d477cd669af9cfbfe821e4302e6c0d1796c.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
-          "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
-          "implementations/architecture-api/shared/bd5f2c949f82111f898e9c379ffd26e6420c4524207afe9fd60d83c0b8efcf42.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
-          "implementations/architecture-api/shared/c0dbc3b463c95744a4e4298d646e88b41315ab022514acdd5bb233d54fd71b22.json",
-          "implementations/architecture-api/shared/c1cc478132b8a6b17a1bc19823d0f38a29f69c929434da207dde37e8b4fb9f70.json",
-          "implementations/architecture-api/shared/c31fd3c95acff61378177f36efb07b1e98d6e446d166875d6da9fff4d666a2b9.json",
-          "implementations/architecture-api/shared/c7f63f5b3789c3a72aff7237909d8407a65c6af8f2267f74ec868a64d299820f.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/caeb266c67a114bb24f005b5c3020bfc0f6e2cdabf1ed65ac660f5a7eb3b6068.json",
-          "implementations/architecture-api/shared/d0837ad7cd03bf4225b8fc10e4ac2e3898b3c70592456d1e88d14094bedbd056.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/daec2543d4601e7a239a83fe96d953e8efe5fb5e2f54402e2e5d0d2c3c67f464.json",
-          "implementations/architecture-api/shared/de316997873846a5fde04fd81f4630e244cdbc70cd7f8f3e92bda81a2eb092aa.json",
-          "implementations/architecture-api/shared/e85f7000dee62aa13e6badbdfeef88a5220bc5815e47d5a57155eb360790242b.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f45a2d9ebcb6535cc56ec32e0358a65b602e32c78115a443d1ac9fedffac71af.json",
-          "implementations/architecture-api/shared/f73d63c7fd5d369b06d44e7b7c40581730f6397dd4dcb8cebfab0ee4efafd615.json",
-          "implementations/architecture-api/shared/f7da5be589a89878153c88a7137b9cb4437cf82bf07dcf43206aea036b4a79fa.json",
-          "implementations/architecture-api/shared/f8dc6a748bd2ffa8923395a6ff08be552fc801b217b7b48242045693d5077d69.json",
-          "implementations/architecture-api/shared/f9220fa8075ad2d10b6b04ebf5c8ed303638290cf216d9f72f002bf5e10b0973.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/fedd98da7a45ebc12efc1329901fc4f153408aa005b636ade616fe39ef4fed85.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json",
-          "implementations/architecture-api/shared/ffc7bac8040dd3a9d521fe0d157bb3c86532a5d7d848edfde50878990d2865d3.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/store",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Memory, SQLite and PostgreSQL ledgers and offline SQLite maintenance.",
-      "imports": [
-        "implementations/go/base/address",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/runtime/profile",
-        "implementations/go/runtime/provider"
-      ],
-      "design": "docs/decisions/issue-1792-runtime-store-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/4f8c82ba0ad1ca6464af039277b008124325d87a31519bdbed9497a828325cbe.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/627a3300ee294168e7699330f9bd7120c4a1f6e18026a96d11eeabe08464813d.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/provider/providertest",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Shared behavioral contract for atomic runtime stores.",
-      "imports": [
-        "implementations/go/contract/binding",
-        "implementations/go/runtime/profile",
-        "implementations/go/runtime/provider"
-      ],
-      "design": "docs/decisions/issue-1792-runtime-store-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/897d2e1b8583b59341909323fc7a6c7b580fb38d336b48249804e6c77bb2a450.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
-        ]
-      }
-    },
-    {
       "dir": "implementations/tooling/go/cmd/researchcheck",
       "layer": "tooling",
       "public": false,
@@ -3378,390 +2792,6 @@
       }
     },
     {
-      "dir": "implementations/go/internal/runtime/delivery",
-      "layer": "runtime",
-      "public": false,
-      "doc": "Shared private request projection and sequence wire codec.",
-      "imports": [
-        "implementations/go/base/canonjson",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/validation",
-        "implementations/go/runtime/execution"
-      ],
-      "design": "docs/decisions/issue-1793-temporal-execution-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/58dad5df5e80adb40d8a6bd5fbfb06cfd2403b0d174099f9dc998b40975fc43c.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/temporal",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Reference-only Temporal delivery, workflows, and bounded workers.",
-      "imports": [
-        "implementations/go/backend",
-        "implementations/go/base/clock",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/internal/runtime/delivery",
-        "implementations/go/runtime/execution"
-      ],
-      "design": "docs/decisions/issue-1793-temporal-execution-design.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/33a097393e4b85518a9581fe473101f69b9eff4696563dc5883b7e9611a140aa.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/6a1649cc295169a91310dbaff2edab9c5a812606c4918d774a17a231522f61d5.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/cc54290f4f1aab695179c6f8086205e1d9d21805b2c68b0a74faef7c5c46b53e.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d3ef2d5da6b704268f1342ac68bd2675a2d2cd6bb67a9e25d5a3653ff78f8384.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/conformance",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Live backend conformance probes with runner-owned execution, observations, and verdicts. Runtime repository owner at extraction.",
-      "imports": [
-        "implementations/go/backend",
-        "implementations/go/base/canonjson",
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/conformance",
-        "implementations/go/conformance/realization",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/diagnostic",
-        "implementations/go/contract/runtime",
-        "implementations/go/contract/validation",
-        "implementations/go/processor",
-        "implementations/go/processor/planning",
-        "implementations/go/runtime/archive",
-        "implementations/go/runtime/control",
-        "implementations/go/runtime/provider",
-        "implementations/go/runtime/store",
-        "implementations/go/sdl"
-      ],
-      "design": "docs/decisions/issue-1796-public-api-proposal.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
-          "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/16dbbc87a7c1b6253f7f859af3cff23140d59c7f3cebccdfe8b8ab13d4e4766d.json",
-          "implementations/architecture-api/shared/1adbe644c9ccab2deab55210459809b4032ee7f24d537b160076d250a477b656.json",
-          "implementations/architecture-api/shared/1b28081bb2509b28d3b3243f43ccf4849c3febb81b9d258653f05bcfa5d2287c.json",
-          "implementations/architecture-api/shared/2016f2299ccc9ab36d19f33af965b0d6f3bad40a7c204d96bc5759b881f9b1e3.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/25db0bdf8879178df3c5b6f9dc94af68d86ae7e2561b19d4b9e157d0b0a33bd9.json",
-          "implementations/architecture-api/shared/265abc6d028a43cdb3304c2fe862fcb5e8aeb4be2f0809414e3a047a53a3bf7d.json",
-          "implementations/architecture-api/shared/2672c2bc60cb8a6e33a02453d56d0f1fda67358e539af62ede0b20efc349f877.json",
-          "implementations/architecture-api/shared/26a9c1e23ec8d17ffcf88b9a5000b9f3c174c922cb4c769e118629dc6b49ae56.json",
-          "implementations/architecture-api/shared/3063f29c30960c8b5648d72491d20973422f1fbc25a6067f075805322ec30f67.json",
-          "implementations/architecture-api/shared/33a097393e4b85518a9581fe473101f69b9eff4696563dc5883b7e9611a140aa.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3cd03e9c05083a2cfc333820daa6645d7a025e7f7f4326e6703879983273c64a.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/4bff8bdeaa412f12845b71189f9677ac52ef90bb065e7ffe4896c72864abfc69.json",
-          "implementations/architecture-api/shared/4c9420f3c428ef7d277264c1b1d289201f12de33b3af703ef214d91decbe87a1.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5436520fe4979fc5ec4dda9f55bbb5256bfda788d937855c1174b6c63cc2df84.json",
-          "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
-          "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
-          "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
-          "implementations/architecture-api/shared/5c6def227babd204da59d39b11ac34275569ce641e78773b90befb66ffd6d71a.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
-          "implementations/architecture-api/shared/60a6bce0cfc9b03f3b88597c1ffa5ca8576f4ec3c5d679bc08538b5457b54911.json",
-          "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
-          "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/78139f1b47962a4bca6d2c224e49ac4a9ca0545ea7409bd9ca54de0f5148aa8e.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/8054e1781d35ce395868ab9aec2741945ee91c726cb69ca34f1d82d4512afd1a.json",
-          "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
-          "implementations/architecture-api/shared/8125686432514f6668f4929b282cd4f560588899d0a6f3437d9a6afcc19b5f2f.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/8681b3ad61192e78cf842b7ec97401182a621b6fe7048c8acbe87b4b5cb764d8.json",
-          "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
-          "implementations/architecture-api/shared/8b4da1317cb9c2e0cc2a48c7669b7864d091cf358129964e6fcbebc3ca95a5cb.json",
-          "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/98bf5d378163fae6accec9ee7027cface568bb93eed86582d9184f7e57fa4bed.json",
-          "implementations/architecture-api/shared/9d02090160ebe285f995689c0fa239122b1472abb02a484db3cf8d58a66e2b38.json",
-          "implementations/architecture-api/shared/a00252501eea00352392caea26e1898694be983c2a16f3ba0e415b518bd08dbf.json",
-          "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/a76f3d420ab5ffe6f937277f21c7befd83fd853c283dd9f963ce09de916b1b93.json",
-          "implementations/architecture-api/shared/a8d2ed10c90d944bdf61372b35a91d477cd669af9cfbfe821e4302e6c0d1796c.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
-          "implementations/architecture-api/shared/ba50a70ff645da2dcb249b5c95921fcc9532d1d04b4afa789e92911edfa2c9d8.json",
-          "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
-          "implementations/architecture-api/shared/bd5f2c949f82111f898e9c379ffd26e6420c4524207afe9fd60d83c0b8efcf42.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
-          "implementations/architecture-api/shared/c0dbc3b463c95744a4e4298d646e88b41315ab022514acdd5bb233d54fd71b22.json",
-          "implementations/architecture-api/shared/c1cc478132b8a6b17a1bc19823d0f38a29f69c929434da207dde37e8b4fb9f70.json",
-          "implementations/architecture-api/shared/c31fd3c95acff61378177f36efb07b1e98d6e446d166875d6da9fff4d666a2b9.json",
-          "implementations/architecture-api/shared/c7f63f5b3789c3a72aff7237909d8407a65c6af8f2267f74ec868a64d299820f.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/caeb266c67a114bb24f005b5c3020bfc0f6e2cdabf1ed65ac660f5a7eb3b6068.json",
-          "implementations/architecture-api/shared/d0837ad7cd03bf4225b8fc10e4ac2e3898b3c70592456d1e88d14094bedbd056.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/daec2543d4601e7a239a83fe96d953e8efe5fb5e2f54402e2e5d0d2c3c67f464.json",
-          "implementations/architecture-api/shared/de316997873846a5fde04fd81f4630e244cdbc70cd7f8f3e92bda81a2eb092aa.json",
-          "implementations/architecture-api/shared/e85f7000dee62aa13e6badbdfeef88a5220bc5815e47d5a57155eb360790242b.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f45a2d9ebcb6535cc56ec32e0358a65b602e32c78115a443d1ac9fedffac71af.json",
-          "implementations/architecture-api/shared/f73d63c7fd5d369b06d44e7b7c40581730f6397dd4dcb8cebfab0ee4efafd615.json",
-          "implementations/architecture-api/shared/f7da5be589a89878153c88a7137b9cb4437cf82bf07dcf43206aea036b4a79fa.json",
-          "implementations/architecture-api/shared/f8dc6a748bd2ffa8923395a6ff08be552fc801b217b7b48242045693d5077d69.json",
-          "implementations/architecture-api/shared/f9220fa8075ad2d10b6b04ebf5c8ed303638290cf216d9f72f002bf5e10b0973.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/fcc7d09743c78bbb76b42fe0c7797285ca00905bcd7aac8a5c2123b813876897.json",
-          "implementations/architecture-api/shared/fedd98da7a45ebc12efc1329901fc4f153408aa005b636ade616fe39ef4fed85.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json",
-          "implementations/architecture-api/shared/ffc7bac8040dd3a9d521fe0d157bb3c86532a5d7d848edfde50878990d2865d3.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/httpapi",
-      "layer": "adapter",
-      "public": true,
-      "doc": "Runtime-owned runtime/httpapi for issue 1797.",
-      "imports": [
-        "implementations/go/base/address",
-        "implementations/go/base/canonjson",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/runtime",
-        "implementations/go/contract/validation",
-        "implementations/go/runtime/control",
-        "implementations/go/runtime/execution",
-        "implementations/go/runtime/profile",
-        "implementations/go/runtime/release"
-      ],
-      "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/066a38cfabaff88c77c4c488c9c189d464ec8653a6c6182dc9748f84a28e2c19.json",
-          "implementations/architecture-api/shared/08a712e1ec74d3971442ae56e8d21cb02a472c65633499d5673b62465ea577de.json",
-          "implementations/architecture-api/shared/0cd27d8bc399e673a010d13765282424b401d7a0b4b45822704e2e5b6ab8cf03.json",
-          "implementations/architecture-api/shared/0fe2364724700f9edfec7dbe3280556d22698c5fd4bd6699c4a6dcc3f1b2c38c.json",
-          "implementations/architecture-api/shared/0ff4ace90dc5ef871e31c3415b6a2469d2cfab9ace1c26e5b9e22340d7f97827.json",
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/1adbe644c9ccab2deab55210459809b4032ee7f24d537b160076d250a477b656.json",
-          "implementations/architecture-api/shared/1b28081bb2509b28d3b3243f43ccf4849c3febb81b9d258653f05bcfa5d2287c.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/265abc6d028a43cdb3304c2fe862fcb5e8aeb4be2f0809414e3a047a53a3bf7d.json",
-          "implementations/architecture-api/shared/26a9c1e23ec8d17ffcf88b9a5000b9f3c174c922cb4c769e118629dc6b49ae56.json",
-          "implementations/architecture-api/shared/3063f29c30960c8b5648d72491d20973422f1fbc25a6067f075805322ec30f67.json",
-          "implementations/architecture-api/shared/376dd8019a3a35c12d55b15235aa7669c492df7b9f61f5bc5af950ebda9c81ae.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/3cd03e9c05083a2cfc333820daa6645d7a025e7f7f4326e6703879983273c64a.json",
-          "implementations/architecture-api/shared/3ecbc3e6ff9043cd6e5de55c075eedb6f5c365e30f7f0ec14580bea1d7d33a01.json",
-          "implementations/architecture-api/shared/41d2c53c18d6cbf773deccfb98c7752ac565b0703fe2419abaeca61921d70513.json",
-          "implementations/architecture-api/shared/42f9bcac46b66bbd30acc3c9c2243efa140848807aa29bb6780fc842becf6e35.json",
-          "implementations/architecture-api/shared/43f60a140d4980436ca911e05831ed862304c249024268cc837f4f9cc6aa6c08.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/4c9420f3c428ef7d277264c1b1d289201f12de33b3af703ef214d91decbe87a1.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/547b6d5404bf7b7e84fbcfad578851a3144ad6ea6f795e72244470be36fb0a36.json",
-          "implementations/architecture-api/shared/58a3d4973460e029025f50afd399a9100f0339193b0f369d2b4dbdcd4ed01476.json",
-          "implementations/architecture-api/shared/58bd57ba8924af2d7df00598d7cabbe2de02175d3c28e453228b08c9c83f433f.json",
-          "implementations/architecture-api/shared/5c019846fb415596c8ece5ba56480c4b8e4a9128380968824afd651cdb3bbfb8.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/5f33d479d2c69f8a715801742b6f347c40a8820b800aa8134cdd453842c98197.json",
-          "implementations/architecture-api/shared/60a6bce0cfc9b03f3b88597c1ffa5ca8576f4ec3c5d679bc08538b5457b54911.json",
-          "implementations/architecture-api/shared/620d698ad711b4885220b26c390a62aadc1d7ad0f39190c107436f86a90b5e33.json",
-          "implementations/architecture-api/shared/6a1649cc295169a91310dbaff2edab9c5a812606c4918d774a17a231522f61d5.json",
-          "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/78139f1b47962a4bca6d2c224e49ac4a9ca0545ea7409bd9ca54de0f5148aa8e.json",
-          "implementations/architecture-api/shared/7cd1fb4e4fc0d9491da899458ae685a6ae4feacb9f99cfa9725fbfe225255e22.json",
-          "implementations/architecture-api/shared/8054e1781d35ce395868ab9aec2741945ee91c726cb69ca34f1d82d4512afd1a.json",
-          "implementations/architecture-api/shared/80adf45b2d93115e5c0104431c23b42db5234bffcd5669895feb70d6db345cda.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/859eec53de711cf23e67ae868a69b338cdae22e9b338ee701ab83f6a0902d098.json",
-          "implementations/architecture-api/shared/8636eda5da9bd9c12c2915475debbb964792671aee5c31c3be3dfa0ba7e8252b.json",
-          "implementations/architecture-api/shared/8b212188a92c76f7ea4aded0787286be896d84b7cd9c882839fb69e641a56141.json",
-          "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/9d02090160ebe285f995689c0fa239122b1472abb02a484db3cf8d58a66e2b38.json",
-          "implementations/architecture-api/shared/a00252501eea00352392caea26e1898694be983c2a16f3ba0e415b518bd08dbf.json",
-          "implementations/architecture-api/shared/a2fd3487679dbcbf0dd51a259cb40d0d14d52d56520ab461eae48544238d8caf.json",
-          "implementations/architecture-api/shared/a49dc8e8cc02a9b5a7f12ab1600541302865c9978351ee38ff74d0de53c37e52.json",
-          "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
-          "implementations/architecture-api/shared/a8d2ed10c90d944bdf61372b35a91d477cd669af9cfbfe821e4302e6c0d1796c.json",
-          "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
-          "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/b8feeaecc05deb49ce3df15b4eb9ccdbdfd2d080f0a1ed2b123602db17c837ba.json",
-          "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/bffbe4360be017dd6aa1edd8dd4e0e6a167e0d1e0daff37b6cc70249f1d07a10.json",
-          "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
-          "implementations/architecture-api/shared/c0dbc3b463c95744a4e4298d646e88b41315ab022514acdd5bb233d54fd71b22.json",
-          "implementations/architecture-api/shared/c31fd3c95acff61378177f36efb07b1e98d6e446d166875d6da9fff4d666a2b9.json",
-          "implementations/architecture-api/shared/c7f63f5b3789c3a72aff7237909d8407a65c6af8f2267f74ec868a64d299820f.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/caeb266c67a114bb24f005b5c3020bfc0f6e2cdabf1ed65ac660f5a7eb3b6068.json",
-          "implementations/architecture-api/shared/cc54290f4f1aab695179c6f8086205e1d9d21805b2c68b0a74faef7c5c46b53e.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/d9b4f50d2795b0c40970c5d253cd7cbf50f6fe3784a04eea88ba9d3b10665747.json",
-          "implementations/architecture-api/shared/daec2543d4601e7a239a83fe96d953e8efe5fb5e2f54402e2e5d0d2c3c67f464.json",
-          "implementations/architecture-api/shared/e02eb0464043c087b902412d467fe74333e08797eb53ef28e5750db1c6751d57.json",
-          "implementations/architecture-api/shared/e81d0b32dd52d63b39346038a61a5255351b2430d7e98ae5db96fd9ed8ee2bd2.json",
-          "implementations/architecture-api/shared/e85f7000dee62aa13e6badbdfeef88a5220bc5815e47d5a57155eb360790242b.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f45a2d9ebcb6535cc56ec32e0358a65b602e32c78115a443d1ac9fedffac71af.json",
-          "implementations/architecture-api/shared/f7da5be589a89878153c88a7137b9cb4437cf82bf07dcf43206aea036b4a79fa.json",
-          "implementations/architecture-api/shared/f8dc6a748bd2ffa8923395a6ff08be552fc801b217b7b48242045693d5077d69.json",
-          "implementations/architecture-api/shared/f9220fa8075ad2d10b6b04ebf5c8ed303638290cf216d9f72f002bf5e10b0973.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
-          "implementations/architecture-api/shared/fedd98da7a45ebc12efc1329901fc4f153408aa005b636ade616fe39ef4fed85.json",
-          "implementations/architecture-api/shared/ff139820da4f83e87f092ee4884604ea6db5ea4740ebc2604ef75cb92df9f41c.json",
-          "implementations/architecture-api/shared/ffc7bac8040dd3a9d521fe0d157bb3c86532a5d7d848edfde50878990d2865d3.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/archive",
-      "layer": "runtime",
-      "public": true,
-      "doc": "Runtime-owned runtime/archive for issue 1797.",
-      "imports": [
-        "implementations/go/base/digest",
-        "implementations/go/base/fault",
-        "implementations/go/base/ingress",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/validation",
-        "implementations/go/sdl"
-      ],
-      "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/41d9828c561cd2452164a2af396d5247df152cde1bfe15a65f5a5e9074724f8a.json",
-          "implementations/architecture-api/shared/42f2f6f1fd7dd45fd1d8207e0ab27c3b9e581b4bb98acc53b1b89d6523a442d7.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5078be255e7eadb284b9113b27bb8813273e3a55a8972b7907122ff14124c744.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/8ff916b21332357c6a8e65c18cfccf8bb05620b00d21919dc2afa379b03e6392.json",
-          "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
-          "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
-          "implementations/architecture-api/shared/c9951c47c52cb083fef36966dfa72b41d0810fb3e70d37be70c0f7f5b838db4d.json",
-          "implementations/architecture-api/shared/d3114499ac685ce6e4e2d982002b0b6565ddb6791866fe8657f3a2cfd8977770.json",
-          "implementations/architecture-api/shared/e80877c28ecbe3bbd563446ebbc80cbaf3b96f9eafea1be0dc631ea47a079f45.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/command",
-      "layer": "adapter",
-      "public": true,
-      "doc": "Runtime-owned runtime/command for issue 1797.",
-      "imports": [
-        "implementations/go/command/authoring",
-        "implementations/go/runtime/store"
-      ],
-      "design": "docs/decisions/issue-1797-cli-completion-decision.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/154d89e5eaa7d707b0f648c73f9a6afe34405f4a362fa5cf9454404bd89fa768.json",
-          "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
-          "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
-          "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/b14ffefd4bd996cf3c3a233d75837f4efc886c4cd4b8b754ae966a352cffb8b7.json",
-          "implementations/architecture-api/shared/bf85b2723b1b21a384ca5230fdcf5118dbebe409c95d08c579d3c857c97529ea.json",
-          "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
-          "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/runtime/release",
-      "layer": "base",
-      "public": true,
-      "doc": "Runtime-owned runtime/release for issue 1797.",
-      "imports": [],
-      "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/a05049e022de753cd90e30dd7065748054a61ac263815e0b3bce62d949a6c52f.json",
-          "implementations/architecture-api/shared/c5e83fa6a766c12ad200055fe08434848e5ed61ff9a7c0ee2024cb68b253d55e.json"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/cmd/raes",
-      "layer": "command",
-      "public": false,
-      "doc": "Runtime-owned cmd/raes for issue 1797.",
-      "imports": [
-        "implementations/go/command/authoring",
-        "implementations/go/runtime/command",
-        "implementations/go/runtime/release"
-      ],
-      "design": "docs/decisions/issue-1797-runtime-transport-api-proposal.md",
-      "api_files": {
-        "linux-amd64": [
-          "implementations/architecture-api/shared/3de4d7d81ea10b423c06665253ddf049e0efbb8fc784014075fae68178318997.json"
-        ]
-      }
-    },
-    {
       "dir": "implementations/tooling/go/cmd/crossingcheck",
       "layer": "tooling",
       "public": false,
@@ -3775,30 +2805,6 @@
         "implementations/go/contract/profile",
         "implementations/go/contract/validation",
         "implementations/tooling/go/governance"
-      ],
-      "design": "docs/decisions/issue-1798-participant-crossing-design.md",
-      "api": {
-        "linux-amd64": [
-          "package main"
-        ]
-      }
-    },
-    {
-      "dir": "implementations/go/internal/runtime/crossingobserve",
-      "layer": "runtime",
-      "public": false,
-      "doc": "Private runtime-bound crossing observations and preservation checks.",
-      "imports": [
-        "implementations/go/base/canonjson",
-        "implementations/go/base/ingress",
-        "implementations/go/backend/stub",
-        "implementations/go/contract/admission",
-        "implementations/go/contract/binding",
-        "implementations/go/contract/runtime",
-        "implementations/go/runtime/control",
-        "implementations/go/runtime/provider",
-        "implementations/go/runtime/store",
-        "implementations/go/runtime/profile"
       ],
       "design": "docs/decisions/issue-1798-participant-crossing-design.md",
       "api": {

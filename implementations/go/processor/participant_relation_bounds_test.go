@@ -264,7 +264,7 @@ func checkToolProfileHasNoTemporalFields(t *testing.T, fields map[string]json.Ra
 
 func TestParticipantToolProfileChangesSnapshotDigestWithoutChangingVersion(t *testing.T) {
 	source := toolSupportVectors(t).Sources["toolkit"]
-	text, err := fs.ReadFile(os.DirFS("../../.."), source.Path)
+	text, err := fs.ReadFile(os.DirFS("."), source.Path)
 	if err != nil {
 		t.Fatal(err)
 	}
