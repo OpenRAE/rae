@@ -56,20 +56,20 @@ construct by local convention.
 
 Use these existing surfaces before adding anything new:
 
-- SDL shape and local parsing: `raes.SDLModel`, `sdl-yaml/v1` source-profile
+- SDL shape and local parsing: `implementations/go/internal/sdl/authoring`, `sdl-yaml/v1` source-profile
   enforcement, explicit migration, variable-key rejection, and `SDLParseError`
 - static SDL validation: `SemanticValidator` and `SDLValidationError`
 - instantiation/admission: `instantiate_scenario()`,
   `admit_instantiated_scenario()`, `SDLInstantiationError`, and the published
   instantiated artifact/snapshot schemas
-- shared SDL semantics: `raes.semantics.objectives` and
-  `raes_contracts.workflow.semantics`
-- runtime graph semantics: `raes_processor.semantics.planner`
-- runtime diagnostics: `raes_processor.models.Diagnostic`
-- contract boundaries: `raes_contracts.contracts.ContractModel`,
-  `raes_schemas.schema_bundle()`, generated `contracts/schemas/`, and fixture validation
+- shared SDL semantics: `implementations/go/processor` and
+  `implementations/go/internal/contract/runtimestate`
+- runtime graph semantics: `implementations/go/processor/planning`
+- runtime diagnostics: `diagnostic.Diagnostic`
+- contract boundaries: `implementations/go/contract/admission`,
+  `contractgen.Generate`, generated `contracts/schemas/`, and fixture validation
 - concept authority: `contracts/concept-authority/`,
-  `specs/concept-authority/`, `raes_contracts.vocabulary`,
+  `specs/concept-authority/`, `implementations/go/contract/concept`,
   `manifest_authority`, `controlled_vocabularies`, `reference_models`, and
   `semantic_profiles`
 - backend and processor declarations: shared `v2` apparatus manifests with

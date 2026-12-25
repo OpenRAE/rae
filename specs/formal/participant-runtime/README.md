@@ -43,8 +43,8 @@ What exists:
   interaction features, and required evidence contracts.
 - The bounded RUN-305 runtime state/history slice has contract, schema,
   semantic-validator, runtime-adapter, control-plane, and focused integration
-  coverage in `test_run_305_participant_runtime_state_history.py`.
-- `test_participant_runtime_invariants.py` is separately a closed, test-local
+  coverage in `OpenRAE/runtime/implementations/go/runtime/control`.
+- `implementations/go/processor/participant_history_replay_test.go` is separately a closed, test-local
   oracle for selected formal trace predicates; it is not production runtime
   enforcement evidence.
 
@@ -5468,7 +5468,7 @@ Implemented enforcement surfaces:
   attribution, visibility, and outcome checks.
   The RUN-305 runtime gate does not
   duplicate that semantic layer;
-- probes: `test_run_305_participant_runtime_state_history.py` covers public `/snapshot` parity, backend-apply rejection, and outer/inner participant mismatch.
+- probes: `OpenRAE/runtime/implementations/go/runtime/control` covers public `/snapshot` parity, backend-apply rejection, and outer/inner participant mismatch.
   It covers unknown episode anchoring when episode surfaces exist, and metadata state smuggling.
   It also covers append-only history rewrite/deletion rejection, and model/schema
   rejection of unsupported behavior event types.
@@ -5516,7 +5516,7 @@ execution runtime surfaces.
 
 Implementation artifact:
 
-- `implementations/python/tests/test_participant_runtime_invariants.py`
+- `implementations/go/processor/participant_history_replay_test.go`
 
 Bidirectional predicate mapping:
 

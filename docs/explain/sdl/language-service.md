@@ -215,7 +215,7 @@ sequence of small edits and validate after each meaningful step.
 ## Python helpers
 
 The MCP tools wrap the editor-agnostic helpers in
-`raes.language_service`:
+`implementations/go/internal/sdl/authoring`:
 
 ```python
 from raes.language_service import (

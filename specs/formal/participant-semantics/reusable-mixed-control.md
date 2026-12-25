@@ -364,7 +364,7 @@ The clauses preserve these distinct properties:
 - MC-09: exact delivery joins and independent disclosure authority.
 
 The bounded reference relation in
-[`test_issue_1351_mixed_control_design.py`](../../../implementations/python/tests/test_issue_1351_mixed_control_design.py)
+[`implementations/go/contract/admission`](../../../implementations/go/contract/admission)
 uses the existing pytest workflow. It checks finite state/order/retry/target
 and delivery-join projections with trusted resolution and atomic commit as
 assumptions. Its replay check validates state continuity only, not the entire

@@ -36,6 +36,6 @@ A guarantee can be missed or indeterminate.
 Neither result proves that native effects were cancelled or undone.
 
 See the [temporal example reference](../../../docs/explain/reference/example-library.md#temporal-profile-support) for parameter limits, capability ownership, and the conformance probe.
-The [temporal-profile tests](../../../implementations/python/tests/test_act_614_temporal_profiles.py) check compilation and parameter binding.
+The [temporal-profile tests](../../../implementations/go/internal/sdl/authoring/instantiate_test.go) check compilation and parameter binding.
 The [time model](../../../specs/formal/time-model/README.md) defines the shared time concepts.
 A passing fixture proves neither native application fidelity nor a continuous monitoring service.

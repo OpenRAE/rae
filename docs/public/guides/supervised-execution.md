@@ -4,7 +4,7 @@ Stop new admission, request cancellation, and inspect the retained outcome of an
 
 ## Before you start
 
-Use the Go runtime in the prepared cutover checkout.
+Use the [Go reference runtime](https://github.com/OpenRAE/runtime).
 Keep the original runtime owner, target/run scope, operation ID, actor identity, and store.
 Install the target's operation provider and a trusted evidence resolver before requesting native controls.
 Use operator authority for P2 stop, control, and resolution requests.
@@ -202,7 +202,7 @@ package example
 
 import (
     "context"
-    "github.com/OpenRAE/rae/implementations/go/runtime/store"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/store"
 )
 
 func initializeLedgers(ctx context.Context, configuration store.PostgreSQLConfig, password string) error {
@@ -293,11 +293,9 @@ P0/P1/P2 guarantees remain unchanged, and P3 remains unavailable.
 
 Targeted tests cover blocked calls, control capacity, one-use grants, stale
 completion, loss/reopening, actor-bound intent, reconciliation and the actual
-SDK sandbox. CI's `runtime-supervision` job runs real Temporal delivery through
-P2 against PostgreSQL, including blocked effects and duplicate delivery. Its
-development engine uses a separate SQLite history file. The host still owns
-production service persistence. The canonical integration lane also executes
-these service cases and includes their coverage in the combined quality report.
+SDK sandbox. CI of the runtime repository runs real Temporal delivery through
+P2 against PostgreSQL, including blocked effects and duplicate delivery. The host still owns
+production service persistence.
 
 Repository-wide, service integration and fuzz
 suites run in CI/CD. The tests supply scoped synthetic no-op witnesses.

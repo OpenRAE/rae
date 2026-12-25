@@ -161,7 +161,7 @@ Agents start with [AGENTS.md](../../../AGENTS.md) and this guide for local rules
 
 Update `doc-tools` and `ste-cli` records in `implementations/tooling/artifacts.lock.json` through a reviewed PR.
 Compare the release source, notices, archive digests, installed-file digests, and supported platforms.
-Update affected host profiles, selector bindings, and `tools/tool_versions.py` together.
+Update affected host profiles, selector bindings, and `implementations/tooling/go/cmd/prooftool/install.go` together.
 Use the upstream release notes and the existing artifact admission checks.
 Keep one active owner for each style check.
 Run explicit-path checks and negative samples before merge.

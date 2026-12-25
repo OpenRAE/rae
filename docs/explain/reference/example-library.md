@@ -3,7 +3,7 @@
 This page describes catalogue metadata, template contracts, and loader behavior.
 Use the [example catalogue](../../../examples/README.md) to select material.
 Use the [quickstart](../../public/quickstart.md) for guided learning.
-The source owners are `tools/check_example_library.py`, `tools/example_library_checks.py`, and `raes_contracts.experiment_spec`.
+The source owners are `implementations/tooling/go/governance/example_library.go`, and `implementations/go/contract/admission`.
 
 ## Catalog entry metadata
 
@@ -212,7 +212,7 @@ Each import binds its `parameters` mapping separately.
 An omitted required value fails import expansion.
 
 The conformance probe is
-`raes_conformance.conformance.participant_temporal_probes.participant_temporal_scenario_case`.
+`OpenRAE/runtime/implementations/go/runtime/conformance`.
 It accepts a parsed scenario on a disposable reference target.
 For dwell, pass `clock_advances=(("time.clock.scenario-clock", 10),)`.
 The probe checks admission, execution, assessments, and durable-history consistency.

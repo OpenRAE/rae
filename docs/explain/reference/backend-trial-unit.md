@@ -4,7 +4,7 @@ The trial unit defines one local call for one admitted trial entry.
 `BackendTrialUnit.execute_trial(request)` returns a `TrialUnitResult`.
 These Python interfaces define an in-process handoff.
 They do not install an executor or certify a backend.
-The public types are in `raes_contracts.trial_unit`.
+The public types are in `implementations/go/contract/admission`.
 The protocol is in `raes_backend_protocols.trial_unit`.
 
 The [assigned-trial composition](../../public/guides/assigned-trials.md) adds selected execution across processes.

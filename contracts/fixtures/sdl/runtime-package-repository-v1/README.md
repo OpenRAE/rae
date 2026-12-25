@@ -7,5 +7,5 @@ A locator alone is not an exact trust binding.
 
 The [software reference](../../../../specs/sdl/software-requirements.md)
 gives the acquisition and repository rules.
-`test_issue_847_runtime_package_repositories.py` checks parsing, compilation, schema shape, and refusals.
+`implementations/go/processor/realization/projection_reference_test.go` checks parsing, compilation, schema shape, and refusals.
 These local cases do not fetch a key, install a package, or qualify a package repository.

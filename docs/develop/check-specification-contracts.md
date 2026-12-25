@@ -50,7 +50,7 @@ Run the read-only comparison:
 uv run --project implementations/python --frozen python tools/check_generated_schemas.py
 ```
 
-The checker calls `raes_schemas.schema_bundle()` through the existing writer.
+The checker calls `contractgen.Generate` through the existing writer.
 It generates into a temporary directory and compares the complete file set and exact bytes.
 Exit `0` means the generated bundle equals the published schemas.
 It does not prove semantic conformance beyond that equality.
@@ -76,7 +76,7 @@ It cannot check YAML duplicate keys, directives, tags, or alias limits.
 
 For JSON contract fixtures, keep derived seals separate from the literal payload.
 Use the owning corpus loader and
-`raes_contracts.contract_seals.seal_contract_fixture` where the test requires it.
+`implementations/go/contract/admission` where the test requires it.
 Leave invalid fixtures unchanged.
 A structurally valid fixture can still fail contextual admission.
 

@@ -147,18 +147,18 @@ new participant stack. The canonical incumbents are:
 
 - SDL authored semantics: `agents.*`, `action_contracts`,
   `observation_boundaries`, and `outcome_interpretation_rules` in
-  `implementations/python/packages/raes/`.
+  `implementations/go/internal/sdl/authoring`.
 - SDL shape and reference validation: `SDLModel`, `parse_sdl`,
   `SemanticValidator`, `analyze_participant_behavior`, and
   `analyze_participant_outcome_interpretations`.
 - Compiled runtime addresses: `participant.action-contract.*`,
   `participant.observation-boundary.*`,
   `participant.outcome-interpretation-rule.*`, and
-  `participant.behavior.*` from `raes_processor.compiler`.
+  `participant.behavior.*` from `implementations/go/processor`.
 - Runtime interaction evidence: `ParticipantActionResult`,
   precondition/effect/result records, outcome interpretation records, and
   `iter_participant_behavior_history_violations` in
-  `raes_processor.models`.
+  `implementations/go/processor`.
 - Published contract authority: `ContractModel`, `schema_bundle()`,
   `contracts/schemas/`, `contracts/schema-publication-manifest.json`, and the
   `contracts/fixtures/` positive/negative fixture pattern.
@@ -385,7 +385,7 @@ behavior surfaces. The canonical incumbents are:
   `analyze_participant_behavior`.
 - Runtime compilation: stable participant behavior, action-contract,
   observation-boundary, outcome-rule, and behavior-specification addresses from
-  `raes_processor.compiler`.
+  `implementations/go/processor`.
 - Published contract authority: closed `ContractModel` payloads,
   `schema_bundle()`, generated schemas, the schema-publication manifest, and
   valid/invalid fixtures.

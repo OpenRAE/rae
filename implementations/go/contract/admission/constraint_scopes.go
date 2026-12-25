@@ -291,7 +291,7 @@ func (e *constraintEvaluation) scopeOverlays(actual any) []constraintResult {
 			results = append(results, constraintFailure(statusUnsupported, scope.Pointer, "A closure scope must address a record or collection value."))
 			continue
 		}
-		if scope.Closure.Posture == "open" {
+		if scope.Closure.Posture == termOpen {
 			continue
 		}
 		if rule != nil && rule.Kind == termDelegated {

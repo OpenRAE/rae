@@ -243,10 +243,10 @@ No fixed-memory claim is made.
 
 ### Acceptance evidence
 
-- [x] Issue: incremental crossing admission, provider causal state, and pending effect selection use the original contract owners. See `participant_crossing_prefix.py:23`, `participant_control_projection.py:17`, and `test_issue_1373_control_projection.py:11`.
-- [x] Issue: history remains the source of truth; replacement, version changes, commit failure, and recovery reset or rebuild indexes. See `control_plane_durability.py:20`, `control_plane_store_history_rows.py:71`, and `test_issue_1373_durable_history.py:53`.
-- [x] Issue: differential tests cover accepted and refused records, duplicate admission, incomplete records, and rebuild. See `test_issue_1373_control_projection.py`, `test_issue_1373_occurrence_prefix.py`, and the existing effect-recovery tests.
-- [x] Issue: measurements cover actual atomic saves and public execution with fixed active state and disclosed retained state. See `issue_1373_workload.py` and `test_issue_1373_effect_work.py:34`.
+- [x] Issue: incremental crossing admission, provider causal state, and pending effect selection use the original contract owners. See `implementations/go/contract/admission`, `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] Issue: history remains the source of truth; replacement, version changes, commit failure, and recovery reset or rebuild indexes. See `OpenRAE/runtime/implementations/go/runtime/store`, and `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] Issue: differential tests cover accepted and refused records, duplicate admission, incomplete records, and rebuild. See `OpenRAE/runtime/implementations/go/runtime/control`, `implementations/go/contract/admission/control_fold_test.go`, and the existing effect-recovery tests.
+- [x] Issue: measurements cover actual atomic saves and public execution with fixed active state and disclosed retained state. See `issue_1373_workload.py` and `OpenRAE/runtime/implementations/go/runtime/control`.
 
 ## Reference basis
 

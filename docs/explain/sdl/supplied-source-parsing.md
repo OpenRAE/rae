@@ -9,15 +9,15 @@ It is the parse operation for untrusted consumers, such as a pack checker.
 
 | Component | Module | Function |
 | --- | --- | --- |
-| Consumer operation | `raes.parser.parse_sdl_sources` | Captures the sources, decodes the root and starts a supplied-source traversal. |
-| Source context | `raes._supplied_sources.SuppliedSources` | Holds an immutable copy of the bytes. Resolves logical paths lexically. Finds the lock of a directory. |
-| Traversal | `raes._composition_budget.CompositionTraversal` | Carries the source context, the ancestry and the shared budget through each import. |
-| Composition | `raes.composition.expand_sdl_modules` | Selects the lock of each importing document and expands each import. |
-| Resolution | `raes.module_registry.resolve_import` | Refuses non-local sources. Reads the target bytes from the source context. |
-| Admission | `raes.module_registry._supplied_admission` | Requires the digest pin and exactly one matching lock record. |
-| Lock decoder | `raes.module_registry.decode_lockfile` | Decodes `raes-lock/v1` JSON with strict bounds. |
-| Validator | `raes.validator.SemanticValidator` | Runs full semantic validation of the composed scenario. |
-| Refusal | `raes._errors.SDLImportError` | Carries an `SDLImportErrorCode` and one diagnostic. |
+| Consumer operation | `sdl.ParseSources` | Captures the sources, decodes the root and starts a supplied-source traversal. |
+| Source context | `implementations/go/internal/sdl/authoring` | Holds an immutable copy of the bytes. Resolves logical paths lexically. Finds the lock of a directory. |
+| Traversal | `implementations/go/internal/sdl/authoring` | Carries the source context, the ancestry and the shared budget through each import. |
+| Composition | `implementations/go/internal/sdl/authoring` | Selects the lock of each importing document and expands each import. |
+| Resolution | `implementations/go/internal/sdl/authoring` | Refuses non-local sources. Reads the target bytes from the source context. |
+| Admission | `implementations/go/internal/sdl/authoring` | Requires the digest pin and exactly one matching lock record. |
+| Lock decoder | `module.DecodeLockfile` | Decodes `raes-lock/v1` JSON with strict bounds. |
+| Validator | `implementations/go/internal/sdl/authoring` | Runs full semantic validation of the composed scenario. |
+| Refusal | `implementations/go/internal/sdl/authoring` | Carries an `SDLImportErrorCode` and one diagnostic. |
 
 The operation adds no composition engine, lock schema or scenario type.
 

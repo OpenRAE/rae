@@ -1,6 +1,6 @@
 # Migrate Python API consumers {#validate-sdl-from-python}
 
-The Go cutover removes the Python import API.
+The Go cutover removed the Python import API.
 There is no replacement Python distribution.
 Use the [Go library guide](go.md), [command-line guide](cli.md), or [HTTP guide](control-plane.md) for the corresponding Go surface.
 The [migration reference](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/migration/go-cutover.md) records publisher and persistence boundaries.
@@ -34,5 +34,4 @@ Consumers retain file transactions, report review, and persistence ownership.
 ## Finish
 
 Continue with [compilation and plan inspection](../sdl/validate-compile-plan.md#compile-the-scenario).
-Historical Python signatures remain in the versioned source history.
-Do not treat this migration page as a Python installation procedure.
+The published 11.x releases keep the Python packages and their signatures.

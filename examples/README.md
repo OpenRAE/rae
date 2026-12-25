@@ -86,7 +86,7 @@ The result is deterministic and offline.
 The snapshot is synthetic assumed state, not backend readback or a durable checkpoint.
 The command applies, provisions, and starts nothing.
 The report omits resource payloads because they can contain authored credentials and content.
-See the [reconciliation tests](../implementations/python/tests/test_reconciliation_demonstration.py) for exact assertions.
+See the [reconciliation tests](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control) for exact assertions.
 
 ## Template and pattern library
 
@@ -146,7 +146,7 @@ uv run --project implementations/python --frozen pytest -c implementations/pytho
 
 Exit code `0` means the selected assertions passed.
 It does not mean that any backend realized the scenarios.
-The [schema tests](../implementations/python/tests/test_example_schema_conformance.py) separately check disk-backed scenarios and experiment inputs.
+The [schema tests](../implementations/go/contract/admission/experiment_yaml_test.go) separately check disk-backed scenarios and experiment inputs.
 
 For one scenario, run the file parser from the repository root:
 

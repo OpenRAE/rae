@@ -13,15 +13,15 @@ provenance. `known-absent` means positive knowledge of absence, while
 universe and profile separately from author collection closure.
 
 The Python reference API exposes `TypedRealizationDescriptionModel` from
-`raes_contracts.contracts`. `parse_realization_description` in
-`raes_contracts.description_reporting` admits bounded JSON without duplicate
+`implementations/go/contract/admission`. `parse_realization_description` in
+`implementations/go/contract/admission` admits bounded JSON without duplicate
 members. Private profile bindings retain exact coordinates and inert values;
 `admit_description_profiles` requires an explicit offline context and policy.
 Opaque acceptance does not enable semantic comparison. Runtime adapters accept
 a `DescriptionProfileAdmission` pairing the offline context with its host policy
 through `ConfiguredObservationRuntime(description_profiles=...)`.
 
-`assess_realization_description` in `raes_contracts.description_projection`
+`assess_realization_description` in `implementations/go/contract/admission`
 compares against the original constraint document and its digest. Known facts
 can disprove exact requirements even when the report is partial. Whole-object
 conformance requires compatible complete coverage. Conflicting observations are
@@ -29,7 +29,7 @@ retained during interchange and diagnosed during comparison; observations from
 different windows cannot silently become one state. Overlapping partial record
 projections require explicit reconciliation.
 
-`promote_description` in `raes_contracts.description_promotion` takes selected
+`promote_description` in `implementations/go/contract/admission` takes selected
 known scalar fact IDs, the original constraints, and a
 `DescriptionPromotionDecision` containing the actor, decision ID, time and new
 target identity/version. It returns a new document and transformation

@@ -12,7 +12,7 @@ The configured realization envelope must identify the producer configuration.
 
 For an initial-validation consumer, use
 `RuntimeManager.plan(..., materialization_reporting="provisioning")` (or the
-same keyword on `raes_processor.planner.plan`). Initial provisioning still
+same keyword on `planning.Plan`). Initial provisioning still
 requires the complete description and protected archive. The full source and
 reporting scope remain bound to every phase's plan identity. Later orchestration
 and evaluation need no additional description unless they introduce prospective
@@ -48,12 +48,12 @@ membership still fail admission.
    Record each node instance. Record each added, changed or removed member.
    Qualified names stay qualified.
 3. Return `ApplyResult(..., materialization_attestation=MaterializationSubmission(sdl=...))`.
-   `raes_processor.compiler.materialization_differences` gives value-free
+   `implementations/go/processor` gives value-free
    differences against the original source. It does not give permission for
    those differences. Withheld values use the existing native redaction forms.
    Do not use raw secrets or opaque snapshot commitments.
 4. Set the runtime `materialization_archive` to
-   `RunMaterializationArchive(Path(...))` from `raes_operations.run_artifacts`.
+   `RunMaterializationArchive(Path(...))` from `OpenRAE/runtime/implementations/go/runtime/archive`.
    `RuntimeManager` and `RuntimeControlPlane` both accept this dependency.
    If no archive is set, the operation fails before the backend changes anything.
 5. The runtime runs the original authority and preparation checks. Then it

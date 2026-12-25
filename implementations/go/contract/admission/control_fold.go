@@ -27,7 +27,7 @@ type controlEpisodeFold struct {
 func newControlEpisodeFold(policy any, available []AvailableControlTarget) *controlEpisodeFold {
 	fold := &controlEpisodeFold{policy: policy, stateRef: stringAt(policy, "initial_state_ref"), stateRevision: jsonZero, states: map[string]any{}, transitions: map[string]any{}, steps: map[string]any{}, records: map[string]any{}, produced: map[string]controlProducedTarget{}, lifecycles: map[string]controlLifecycle{}, proposals: map[string]bool{}, decisions: map[string]bool{}, completions: map[string]bool{}, stepRecords: map[string]string{}, available: available}
 	for _, state := range array(at(policy, "states")) {
-		fold.states[stringAt(state, "state_ref")] = state
+		fold.states[stringAt(state, fieldStateRef)] = state
 	}
 	for _, transition := range array(at(policy, termTransitions)) {
 		fold.transitions[stringAt(transition, termTransitionRef)] = transition
@@ -74,7 +74,7 @@ func (f *controlEpisodeFold) apply(record any) error {
 
 func (f *controlEpisodeFold) rejected(v any) error {
 	observed := at(v, basisObserved)
-	if stringAt(observed, "state_ref") != f.stateRef || !numericEqual(at(observed, "state_revision"), f.stateRevision) || !equal(at(observed, "last_accepted_order"), f.lastOrder) || !numericSuccessor(at(v, "occurrence_revision"), at(observed, "history_head")) {
+	if stringAt(observed, fieldStateRef) != f.stateRef || !numericEqual(at(observed, "state_revision"), f.stateRevision) || !equal(at(observed, "last_accepted_order"), f.lastOrder) || !numericSuccessor(at(v, "occurrence_revision"), at(observed, "history_head")) {
 		return invalid()
 	}
 	return require(f.transitions[stringAt(v, "attempted", "permitted_transition_ref")] != nil || stringAt(v, "reason_code") == "unknown-transition")

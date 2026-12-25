@@ -1,6 +1,6 @@
 # Semantic command results
 
-This reference describes the Go semantic CLI in the prepared cutover checkout.
+This reference describes the Go semantic CLI.
 For a task procedure, use [check an artifact](guides/cli.md).
 
 ## Contracts and output

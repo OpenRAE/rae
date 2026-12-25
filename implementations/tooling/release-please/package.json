@@ -5,5 +5,5 @@
   "description": "Ancestry-based commit input for the existing Release Please engine",
   "scripts": { "test": "node --test run.test.cjs" },
   "dependencies": { "release-please": "17.12.0" },
-  "overrides": { "css-what": "8.1.0", "glob": "14.0.6", "minimatch": "11.0.15" }
+  "overrides": { "css-what": "8.1.0", "domutils": "4.1.0", "glob": "14.0.6", "minimatch": "11.0.15" }
 }

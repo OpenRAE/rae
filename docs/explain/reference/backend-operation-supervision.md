@@ -10,11 +10,11 @@ The runtime P0–P3 profile matrix remains unchanged.
 
 The [normative contract](../../../specs/formal/runtime-contracts/backend-operation-supervision.md)
 defines field meaning, guarantees, identity, budgets and validation.
-Import models and validation helpers from `raes_contracts.contracts`.
+Import models and validation helpers from `implementations/go/contract/admission`.
 Import `BackendOperationProvider` and `require_operation_provider` from `raes_backend_protocols.operation_supervision`.
 This interface does not depend on `raes_runtime`.
 Schemas, profile and examples ship in the existing packaged contract corpus.
-Use `raes_contracts.corpus` to locate them in an installed wheel.
+Use `implementations/go/internal/contract/corpus` to locate them in an installed wheel.
 
 ## Provider responsibilities
 
@@ -142,7 +142,7 @@ The packaged `fixtures/control-plane/` corpus groups exchanges by filename:
 | `duplicate` | Identical sequence and acknowledgement may be read twice without a second invocation. |
 | `uncertain` | Unknown effects remain indeterminate. Later reconciliation evidence cannot rewrite that parent. |
 
-`test_issue_1360_backend_operations.py` validates these messages and their
+`implementations/go/contract/admission/backend_history_test.go` validates these messages and their
 relationships.
 Fixture evidence references are synthetic.
 A real implementation must resolve and validate actual evidence.

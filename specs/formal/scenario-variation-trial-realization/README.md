@@ -865,7 +865,7 @@ the projection contains `profile="trial-compiler-replacement-v1"`,
 `root_plan_id`, `root_plan_digest`, `root_entry_id`, and `ordinal`. Entry/run and
 cleanup ids then use the existing acyclic algorithms with this new plan id.
 Parent/evidence linkage is sealed in the child digest without a child-to-parent
-digest cycle. Tests in `implementations/python/tests/test_issue_1396_trial_replacement.py`
+digest cycle. Tests in `implementations/go/contract/admission/coverage_experiment_evidence_test.go`
 show that the same inputs give the same identities.
 They show that the child digest binds
 the parent run, and that a different root plan gives different identities.

@@ -68,7 +68,7 @@ revision, order strategy, dispositions, and the initial state are copied.
 Legacy validation makes a linked transition the next accepted application
 after its proposal. So each converted link resolves a live, unresolved
 proposal, and the script admits exactly the legacy trace. The
-[bounded differential test](../../implementations/python/tests/test_issue_1363_mixed_control_migration.py)
+[bounded differential test](../../implementations/go/contract/admission/control_fold_test.go)
 checks this for every attempt sequence up to one step past each fixture's
 script.
 

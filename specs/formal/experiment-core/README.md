@@ -63,8 +63,8 @@ Rationale:
   and
   `docs/decisions/adrs/adr-074-experiment-authoring-input-contract-boundary.md`.
 - Machine-readable schemas: `contracts/schemas/experiment-core/`.
-- Contract source: `implementations/python/packages/raes_contracts/contracts/`.
-- Schema generation: `tools/generate_contract_schemas.py`.
+- Contract source: `implementations/go/contract/admission`.
+- Schema generation: `implementations/tooling/go/cmd/contractgen/main.go`.
 - Fixture corpus: `contracts/fixtures/experiment-core/`.
 
 Published JSON Schemas are the portable structural contract.
@@ -861,7 +861,7 @@ sealed record, replay rules, and dispatch/receipt joins are specified in
 
 1. Published contracts MUST be closed-world Pydantic `ContractModel` shapes.
 2. JSON Schemas MUST be generated through `schema_bundle()` and
-   `tools/generate_contract_schemas.py`.
+   `implementations/tooling/go/cmd/contractgen/main.go`.
 3. `contracts/schemas/` MUST NOT be edited by hand.
 4. Valid fixtures MUST validate against their published schemas. Invalid
    fixtures for schema-expressible invariants MUST fail both the published JSON

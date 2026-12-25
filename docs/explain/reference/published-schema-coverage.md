@@ -1,13 +1,13 @@
 # Published-Schema Coverage
 
 Every schema under `contracts/schemas/` is a normative published contract
-(`ADR-009` §7). `tools/check_schema_publication.py` proves the *inventory*:
+(`ADR-009` §7). `implementations/tooling/go/governance/publication_catalog.go` proves the *inventory*:
 that the manifest and the tree agree, that each entry carries its stability
 class and canonical content hash, that a stable schema evolves under
 `ADR-061`, and that a removal leaves a tombstone. It does not ask whether
 anything in the repository ever exercises the contract.
 
-`tools/check_schema_coverage.py` asks exactly that, by schema path, over the
+`implementations/tooling/go/governance/schema_coverage.go` asks exactly that, by schema path, over the
 whole published inventory. It runs as the `policy / published schema coverage`
 stage of `nox -s policy`, so it sees the full tree on every run rather than the
 changed-file set — a coverage repair can be undone by a deletion, and
@@ -40,7 +40,7 @@ A published schema is **covered** when at least one of these holds.
 gate never reads an FM level, never infers FM applicability, and never turns a
 missing formal association into "not applicable" — FM applicability belongs to
 `specs/formal/assurance-policy.yaml` and `assurance-fulfillment.yaml` under
-`tools/check_assurance_policy.py`. A structural contract passes on leg 1 alone.
+`implementations/tooling/go/governance/assurance_policy.go`. A structural contract passes on leg 1 alone.
 
 The denominator is the publication catalog read through
 `load_schema_publication_catalog()`: draft and stable entries alike, with
@@ -71,7 +71,7 @@ policy diagnostics. The same boundary applies to declared evidence below.
 There is exactly one class of exception, and it is not a waiver. A document
 pinned in `tools/policy/historical_identity_records.json` preserves a dated
 fact in the shape its contract had when it was written, and
-`tools/check_identity_cutover.py` pins it by content hash. It is not a live
+`implementations/tooling/go/governance/identity_manifest.go` pins it by content hash. It is not a live
 document of the contract as published now: validating it against a later
 revision would demand an edit that the pin forbids and that would destroy the
 record. Those documents are excluded from routing, never from a contract's
@@ -86,7 +86,7 @@ it against the contract's own validation and assurance rules, strongest first:
 
 1. **Route an existing payload.** When a real document of the contract already
    sits in the tree unvalidated, add its source tree to
-   `_VERSIONED_SCHEMA_ROUTES` in `tools/check_json_artifacts.py`. The document
+   `_VERSIONED_SCHEMA_ROUTES` in `implementations/tooling/go/governance/json_routes.go`. The document
    is then validated by the contracts lane and coverage follows derivatively.
    This is a row in a table, never a per-contract branch in the coverage gate.
 2. **Add a real example document.** Most contract families keep
@@ -106,8 +106,8 @@ wrong.
 
 ## The `coverage` association
 
-`tools/check_schema_publication.py` does not validate unknown keys on a
-publication record, so `tools/check_schema_coverage.py` owns this shape end to
+`implementations/tooling/go/governance/publication_catalog.go` does not validate unknown keys on a
+publication record, so `implementations/tooling/go/governance/schema_coverage.go` owns this shape end to
 end. In `contracts/schema-publication/entries/<contract-id>.json`:
 
 ```json

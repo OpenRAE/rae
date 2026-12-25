@@ -1,14 +1,15 @@
 # Getting started with OpenRAE
 
-Use this page to choose a task in the Python reference checkout.
+Use this page to choose a task in the Go reference checkout.
 OpenRAE describes agentic environments. SDL records authored scenario and experiment intent.
 Processors, runtimes, and backends have separate responsibilities.
 The repository is not a managed environment service or a production backend.
 
 ## Current boundary
 
-The Python stack parses and validates SDL, compiles models, and checks contract fixtures.
-It also provides a CLI and agent-facing MCP tools.
+The Go packages parse and validate SDL, compile models, and check contract fixtures.
+The `raes-mcp` server provides tools for agents.
+The [reference runtime](https://github.com/OpenRAE/runtime) provides the `raes` command.
 A valid scenario does not prove deployment, exact replay, or scientific validity.
 Use the [current limits](sdl/limitations.md) before making a stronger claim.
 
@@ -42,42 +43,25 @@ Keep authored intent, live state, and archival evidence distinct.
 
 ## Basic setup
 
-Complete the [frozen environment setup](../../CONTRIBUTING.md#set-up-the-repository).
+Complete the [contributor setup](../../CONTRIBUTING.md#set-up-the-repository).
 Run these commands from the repository root.
-Inspect the installed CLI:
-
-```shell
-uv run --project implementations/python --frozen raes --help
-```
-
 Check the disk-backed examples:
 
 ```shell
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_example_schema_conformance.py -q
+go -C implementations/go test ./sdl -run 'Example' -count=1
 ```
 
-Exit `0` means that the selected checks passed.
-For file-backed validation with import expansion, use Python:
-
-```python
-from pathlib import Path
-from raes import parse_sdl_file
-
-scenario = parse_sdl_file(
-    Path("examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml")
-)
-for advisory in scenario.advisories:
-    print(advisory)
-```
+Exit `0` means that the example library passed its checks.
+For file validation with import expansion, use the [Go file procedure](../public/guides/go.md#read-and-validate-a-file).
 
 Use the [parser reference](sdl/parser.md) for errors and import trust rules.
 The CLI `raes semantic validate` rejects top-level imports in its text-input path.
 Use file-backed parsing when validating a composed scenario.
 
-For a read-only plan, run:
+For a read-only plan, get the `raes` command from the [quickstart](../public/quickstart.md) and run:
 
 ```shell
-uv run --project implementations/python --frozen raes processor plan examples/scenarios/techvault-defensive-min.sdl.yaml --format json
+raes processor plan examples/scenarios/techvault-defensive-min.sdl.yaml --format json
 ```
 
 This uses the reference stub dry-run manifest unless you supply `--manifest`.
@@ -90,7 +74,9 @@ A rejected baseline produces no action counts.
 For agent-facing tools, start the MCP server:
 
 ```shell
-uv run --project implementations/python --frozen raes-mcp
+mkdir -p .cache
+go -C implementations/go build -mod=readonly -o ../../.cache/raes-mcp ./cmd/raes-mcp
+.cache/raes-mcp
 ```
 
 Start with `raes_tool_surface`, then inspect `raes_agent_guidance` and `raes_intended_use_profiles`.

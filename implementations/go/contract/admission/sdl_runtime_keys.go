@@ -27,7 +27,7 @@ func sdlRuntimeKeys(v any) error {
 		}
 	}
 	for _, pair := range [][2]string{
-		{termEnvironment, termName}, {"environment_files", termName}, {"mounts", "target"}, {"local_control_interfaces", "control_interface_id"},
+		{termEnvironment, termName}, {"environment_files", termName}, {"mounts", termTarget}, {"local_control_interfaces", "control_interface_id"},
 		{"filesystem_inventory", "path"}, {"processes", termName}, {"processes", termPID},
 		{"service_manager_units", "unit_id"}, {"service_manager_units", "unit_name"}, {"software_components", termComponentID},
 	} {

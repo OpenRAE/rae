@@ -1,0 +1,122 @@
+name: participant-boundary
+nodes:
+  web:
+    type: compute
+    resources: {ram: 1 GiB, cpu: 1}
+    services: [{port: 80, name: http}]
+entities:
+  red-team:
+    role: red
+action_contracts:
+  scan:
+    semantic_version: 1.0.0
+    lifecycle_state: active
+    behavioral_granularity: atomic
+    procedure_basis: nmap service discovery
+    realization_profile: backend-declared
+    fidelity_claim: records participant discovery intent and terminal observation
+    preconditions:
+      - precondition_id: authority-in-scope
+        precondition_class: authority
+        description: red participant is authorized to scan the web service
+        support_refs: [agents.red-agent, nodes.web.services.http]
+      - precondition_id: target-service-present
+        precondition_class: target
+        description: target service exists in the participant action scope
+        support_refs: [nodes.web.services.http]
+      - precondition_id: backend-can-realize-scan
+        precondition_class: realization
+        description: backend can realize the scan action contract
+        support_refs: [backend.participant-runtime]
+    effects:
+      - effect_id: discover-network-services
+        effect_class: intended_effect
+        description: discover network services
+        target_refs: [nodes.web.services.http]
+      - effect_id: participant-service-knowledge-update
+        effect_class: side_effect
+        description: participant-local service knowledge changes
+        target_refs: [nodes.web.services.http]
+      - effect_id: terminal-scan-observation
+        effect_class: observation_effect
+        description: terminal scan observation
+        evidence_refs: [evidence.scan-output]
+      - effect_id: participant-view-discovers-node
+        effect_class: visibility_effect
+        description: participant view marks the web node discovered
+        target_refs: [nodes.web]
+      - effect_id: scan-output-evidence
+        effect_class: evidence_effect
+        description: scan output is retained as evidence
+        evidence_refs: [evidence.scan-output]
+      - effect_id: no-hidden-truth-effect
+        effect_class: no_effect
+        description: scan does not disclose hidden adjudication material
+    state_transition_effects: [participant knowledge expands]
+    observation_expectations: [terminal scan result]
+    evidence_expectations: [tool output]
+    failure_classes: [target_unavailable, precondition_unsatisfied, backend_error, unknown]
+    backend_failure_mappings:
+      - backend_error_code: backend.target-unreachable
+        failure_class: target_unavailable
+        diagnostic: backend target unreachable
+    interactions:
+      - interaction_class: shared_state_change
+        target: nodes.web.services.http
+        rationale: scan reads and updates participant-visible service knowledge
+        shared_state_refs: [nodes.web.services.http]
+observation_boundaries:
+  red-view:
+    projection_basis: participant-local projection over observed services
+    observable_refs: []
+    hidden_refs: [nodes.web, content.private-answer-key]
+    evidence_refs: [evidence.scan-output]
+    redaction_policy: hidden refs never project without explicit disclosure
+    latency_profile: terminal observation emitted after state transition commit
+    observer_effects: [tool execution may affect telemetry]
+    realized_view_disclosure: backend reports terminal scan output only
+    view_rules:
+      - information_ref: nodes.web
+        boundary_class: observable_resource
+        disposition: hidden
+        visibility_basis: service is not known before terminal scan output
+        latency_profile: terminal observation latency
+      - information_ref: content.private-answer-key
+        boundary_class: private_answer_key
+        disposition: hidden
+        visibility_basis: adjudication-only hidden truth
+      - information_ref: evidence.scan-output
+        boundary_class: archival_evidence
+        disposition: evidence_only
+        visibility_basis: archival run evidence reference
+        evidence_refs: [evidence.scan-output]
+    view_transitions:
+      - transition_id: discover-web-service
+        transition_kind: discovery
+        information_ref: nodes.web
+        trigger: scan terminal observation
+        effective_from: episode-step:scan-0001:terminal-observation
+        effective_order: 30
+        history_event_type: observation_emitted
+        action_instance_id: scan-0001
+        from_disposition: hidden
+        to_disposition: discovered
+        evidence_refs: [evidence.scan-output]
+        certainty: high
+        latency_profile: terminal observation latency
+agents:
+  red-agent:
+    affiliations: [red-team]
+    actions: [scan]
+    observation_boundaries: [red-view]
+behavior_specifications:
+  red-scan-behavior:
+    semantic_version: 1.0.0
+    lifecycle_state: active
+    participant_refs: [red-agent]
+    participant_role_refs: [red]
+    action_contract_refs: [scan]
+    observation_boundary_refs: [red-view]
+    authority_scope_refs: [nodes.web.services.http]
+    behavior_mode: policy-directed
+    extension_policy: governed-extension

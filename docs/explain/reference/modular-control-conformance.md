@@ -2,7 +2,7 @@
 
 ASR-538 publishes a finite runner for the shared runtime boundary.
 Install OpenRAE in the backend's test environment.
-Import the runner from `raes_conformance.conformance`.
+Import the runner from `implementations/go/conformance`.
 The runner needs no checkout tests or pytest.
 
 ```python
@@ -57,7 +57,7 @@ They do not implicitly establish modular runtime conformance.
 
 Implement `ModularControlHarness.cases(target)` in the backend's test package.
 Return a tuple of `ModularControlCase` values from
-`raes_conformance.conformance.modular_control_types`.
+`OpenRAE/runtime/implementations/go/runtime/conformance`.
 Use short unique case names.
 Use lowercase letters, digits, and identifier marks.
 
@@ -139,11 +139,10 @@ Finite probes establish no universal assurance, backend equivalence, native resu
 
 ## Executable evidence
 
-The portable runner is verified by `test_issue_1071_modular_conformance.py`,
-`test_issue_1071_probe_matrix.py`, and `test_issue_1071_effect_conformance.py`.
+The portable runner is verified by `implementations/go/conformance/live_report_test.go`, and `OpenRAE/runtime/implementations/go/runtime/control`.
 These cases exercise real shared-runtime admission, world injects, handoff,
 cancellation, final-sink refusal, malformed input, support, conflicts, duplicates, and reopen.
-`test_corpus_packaging.py` checks the installed public API and corpus without checkout fixture imports in CI.
+`OpenRAE/runtime/implementations/go/runtime/command` checks the installed public API and corpus without checkout fixture imports in CI.
 
 The detailed #1069, #1361, #1362, #1369, and #1370 regressions remain supplemental evidence.
 They cover provider races, state conflicts, lost acknowledgements, cancellation limits,

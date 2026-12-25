@@ -33,6 +33,8 @@ type Authority struct {
 	vocabularies map[string]vocabulary
 	scopes       map[string]string
 	families     map[string]Family
+	references   map[string]string
+	alignment    []BindingEffects
 	relations    map[string]RelationCatalog
 	current      string
 	snapshots    []SchemeSnapshot

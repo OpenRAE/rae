@@ -54,7 +54,7 @@ It also owns its compatibility rule.
 |---|---|---|---|---|---|
 | Python distribution | `implementations/python/pyproject.toml`, release-please config, Git tag, GitHub Release artifact | SemVer package version and matching `vX.Y.Z` tag | Consumer code imports installed package APIs for the documented release | Release PR, GitHub Release, generated `CHANGELOG.md` | Release notes and package/API docs |
 | Published JSON Schema | ADR-061, `contracts/schema-publication-manifest.json`, and `contracts/schema-publication/` | Contract id such as `backend-manifest-v2`; wire discriminator such as `backend-manifest/v2` | Schema lineage and stability-specific structural compatibility | Per-contract identity, schema path, and `stability`; Git schema history; independent removal tombstones | Schema diff, fixtures, checker output, and contract docs |
-| Closed contract DTO and wire envelope | `raes_contracts.versions`, contract models, manifest authority | Exact discriminator such as `workflow-step-state/v1` | Exact payload-shape selection by owning reader | Contract ADR/spec and release notes | Reader validation tests and conformance fixtures |
+| Closed contract DTO and wire envelope | `implementations/go/contract/admission`, contract models, manifest authority | Exact discriminator such as `workflow-step-state/v1` | Exact payload-shape selection by owning reader | Contract ADR/spec and release notes | Reader validation tests and conformance fixtures |
 | Processor/backend support declaration | Manifest models and manifest authority allowlists | Exact governed contract ids, not version ranges | Declared support for named counterpart contract ids | Manifest contract lineage and conformance result | Manifest update, fixture, and conformance report |
 | Apparatus or implementation identity | Processor, backend, and participant manifests | Product/component identity version string | Operational interoperability declared by manifest capability blocks | Manifest release and conformance profile | Backend/processor/participant conformance evidence |
 | SDL scenario and module | SDL spec, module registry, lockfile, trust policy | Scenario/module version and import version constraint | Import constraint satisfaction plus registry, digest, signature, and semantic validation | SDL/module documentation and release notes | Migration note or deterministic source rewrite |
@@ -125,7 +125,7 @@ It also names the migration path and review authority.
 The word "security" does not permit breaking changes without review.
 
 The repository keeps deprecation records in `specs/evolution/deprecation-records.yaml`.
-`tools/check_deprecation_lifecycle.py` validates them.
+`implementations/tooling/go/governance/deprecation.go` validates them.
 It fails closed if any record omits a required field.
 That ledger is the single reviewable surface for these notices.
 It is a governance record checked in CI.
@@ -195,14 +195,14 @@ The gates cover these checks:
 - Published schema evolution uses the schema publication checker, generated-schema parity and fixture validation.
   It also uses publication records, Git schema history and tombstones.
 - ADR evolution uses the ADR index and the amendment gate against the base revision.
-- `tools/check_deprecation_lifecycle.py` validates the deprecation and lifecycle records in `specs/evolution/deprecation-records.yaml`.
+- `implementations/tooling/go/governance/deprecation.go` validates the deprecation and lifecycle records in `specs/evolution/deprecation-records.yaml`.
   It checks the complete-record contract and removal eligibility.
   Published schemas also need an ADR-061 `removed_schemas` tombstone reference.
 - SDL/module evolution uses the parser, validator, module registry and lockfile.
   It also uses trust, signature, digest and semantic tests.
 - Contract and manifest evolution uses closed DTO validation, manifest authority, fixtures, profiles and conformance checks.
-- Repository completion uses `tools/check_repo_policy.py`,
-  `tools/check_requirement_governance.py`, `tools/nox_support/graph.py`, and the
+- Repository completion uses `implementations/tooling/go/internal/verification/policy.go`,
+  `implementations/tooling/go/governance/requirement_workflow.go`, `implementations/tooling/go/internal/verification/remaining.go`, and the
   canonical nox verification graph.
 
 These checks need no secret or credential.

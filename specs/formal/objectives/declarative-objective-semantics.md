@@ -20,18 +20,18 @@ control-plane behavior.
 
 The implementation must build on these existing authorities:
 
-- SDL structure: `raes.objectives.Objective`,
+- SDL structure: `implementations/go/internal/sdl/authoring`,
   `ObjectiveSuccess`, and `ObjectiveWindow`
 - parser/model gates: `sdl-yaml/v1`, `SDLModel`, canonical-field enforcement,
   explicit migration, variable-key rejection, and `SDLParseError`
 - static validation: `SemanticValidator` and `SDLValidationError`
-- objective-window analysis: `raes.semantics.objectives`
+- objective-window analysis: `implementations/go/processor`
 - assertion resolution over declared backend-neutral propositions
 - runtime compilation: `compile_runtime_model()` and
-  `raes_processor.models.ObjectiveRuntime`
-- dependency graph semantics: `raes_processor.semantics.planner`
-- runtime diagnostics: `raes_processor.models.Diagnostic`
-- contract/schema authority: `raes_contracts.contracts.ContractModel`,
+  `implementations/go/processor`
+- dependency graph semantics: `implementations/go/processor/planning`
+- runtime diagnostics: `diagnostic.Diagnostic`
+- contract/schema authority: `implementations/go/contract/admission`,
   generated `contracts/schemas/`, and fixture validation
 - concept/profile authority: `contracts/concept-authority/`,
   `specs/concept-authority/`, controlled vocabularies, reference models, and
@@ -75,7 +75,7 @@ Success interpretation:
 Windows:
 
 - window reference parsing, reachability, consistency, and refresh dependency
-  derivation come from `raes.semantics.objectives`
+  derivation come from `implementations/go/processor`
 - implementation must not duplicate window rules in validator, compiler,
   planner, or tests
 
@@ -85,7 +85,7 @@ Dependency ordering:
 - the relation is acyclic and fail-closed
 - compiled objective dependencies use canonical runtime addresses
 - planner ordering and refresh behavior reuse
-  `raes_processor.semantics.planner`
+  `implementations/go/processor/planning`
 
 Dependency roles (which references propagate through the planner):
 
@@ -132,7 +132,7 @@ The design must satisfy every layer it passes through:
 
 ## Extensibility seam
 
-The pure helper `raes.semantics.objective_semantics.analyze_objective_semantics` supplies the extension interface.
+The pure helper `implementations/go/internal/sdl/authoring` supplies the extension interface.
 It produces normalized `ObjectiveReference`, `ObjectiveResourceDependencies`, and `ObjectiveSemanticAnalysis` values.
 Validation, compilation, planning, and agreement tests reuse that analysis.
 Its parameters are the existing authorities it needs: agent/entity indexes, objective-subject reference index, assessment-resource indexes, objective index, and window-analysis inputs.
@@ -148,7 +148,7 @@ It must not change the reference kind, dependency-role set, or acyclicity/fail-c
 
 Avoid:
 
-- a second objective schema beside `raes.objectives`
+- a second objective schema beside `implementations/go/internal/sdl/authoring`
 - a second reference resolver beside `SemanticValidator`'s named-reference
   index or the compiler's canonical address helpers
 - a second objective-dependency graph implementation
@@ -164,35 +164,35 @@ Avoid:
 ## Implementation mapping
 
 - shared name-level semantic source of truth:
-  `implementations/python/packages/raes/semantics/objective_semantics/`
+  `implementations/go/internal/sdl/authoring`
   (`analyze_objective_semantics`, `partition_objective_dependencies`,
   `OBJECTIVE_*_DEPENDENCY_ROLES`)
 - objective-window analysis (reused, not re-implemented):
-  `implementations/python/packages/raes/semantics/objectives.py`
+  `implementations/go/processor/objectives.go`
 - authoring models (closed shape; owner and/or assignment; non-empty
-  `success`): `implementations/python/packages/raes/objectives.py`
+  `success`): `implementations/go/internal/sdl/authoring/semantic_objectives.go`
 - semantic validation:
-  `implementations/python/packages/raes/validator/` (`_verify_objectives`,
+  `implementations/go/internal/sdl/authoring` (`_verify_objectives`,
   rendering the issue codes back onto the authoring-error strings)
 - compiled runtime objective resource, canonical addresses, diagnostics, and
   ordering/refresh derivation:
-  - `implementations/python/packages/raes_processor/compiler/`
-  - `implementations/python/packages/raes_processor/models/` (`ObjectiveRuntime`,
+  - `implementations/go/processor`
+  - `implementations/go/processor` (`ObjectiveRuntime`,
     `Diagnostic`)
 - planner ordering/refresh reconciliation over the compiled edges:
-  - `implementations/python/packages/raes_processor/planner/`
-  - `implementations/python/packages/raes_processor/semantics/planner.py`
+  - `implementations/go/processor/planning`
+  - `implementations/go/processor/planning/ordering.go`
 - implementation-facing reference note:
   `docs/explain/reference/objective-semantics.md` (governed by ADR-016)
 
 ## Tests
 
-- `implementations/python/tests/test_semantics_objectives.py`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
   (`TestObjectiveSemantics`, `TestObjectiveDependencyPartition`)
-- `implementations/python/tests/test_fm2_semantics.py`
+- `implementations/go/internal/contract/runtimestate/vectors_test.go`
   (`TestObjectiveSemanticAgreement`, `TestObjectiveWindowAgreement`)
-- `implementations/python/tests/test_sdl_validator.py` (`TestVerifyObjectives`)
-- `implementations/python/tests/test_runtime_models.py`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go` (`TestVerifyObjectives`)
+- `implementations/go/contract/admission/decision_test.go`
 
 ## Non-goals
 

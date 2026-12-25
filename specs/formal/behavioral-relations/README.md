@@ -439,7 +439,7 @@ still match after hidden-action closure, which is evidence relevant to
 state-relation obligation; matching one visible trace does not prove it.
 
 The executable versions of both examples are embedded in the revisioned
-catalog and checked by `implementations/python/tests/test_behavioral_relations.py`.
+catalog and checked by `implementations/tooling/go/governance/behavioral_claims_reference_test.go`.
 
 ### Trace inclusion is not participant-input availability
 

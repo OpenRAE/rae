@@ -47,7 +47,7 @@ An optional method does not make a published normative obligation optional.
 The canonical mapping from change classification to verification artifacts
 lives in `specs/formal/assurance-policy.yaml`, governed by
 `docs/decisions/adrs/adr-018-classification-based-assurance-policy.md` and
-gated by `tools/check_assurance_policy.py` (`nox -s policy`).
+gated by `implementations/tooling/go/governance/assurance_policy.go` (`nox -s policy`).
 
 The separate [fulfillment map](assurance-fulfillment.yaml) records delivered artifacts and waivers for each domain.
 A waiver needs an ISO date and a tracking reference.

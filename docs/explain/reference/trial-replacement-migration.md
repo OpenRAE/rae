@@ -26,7 +26,7 @@ SCE-007 retries keep their entry/run identities and independent attempt budget.
 
 ## Explicit allocation and execution
 
-`raes_processor.trial_compiler.compile_replacement_trial` consumes the original
+`implementations/go/processor/trial` consumes the original
 `TrialCompilationRequest`, original sealed plan and slot id, a qualifying
 `failed_run`, complete cleanup receipts, and the coordinator's complete
 `previous_allocations` prefix for that slot. Its `TrialReplacementResult` contains

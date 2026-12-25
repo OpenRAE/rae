@@ -1,6 +1,6 @@
 # SDL parser behavior
 
-The parser (`raes.parser`) transforms raw YAML into a validated
+The parser (`implementations/go/internal/sdl/authoring`) transforms raw YAML into a validated
 `Scenario` object through `sdl-yaml/v1` decoding, source-marked safe
 composition, canonical-field validation, shorthand expansion, and typed model
 construction.
@@ -198,7 +198,7 @@ nodes = load_sdl_fragment(
 Use `parse_sdl_file(...)` for SDL that uses top-level `imports:`. Import
 expansion is file-backed and deterministic, so in-memory `parse_sdl(...)`
 rejects module/import composition by design. This determinism is witnessed by
-`implementations/python/tests/test_pipeline_determinism.py`, which runs the
+`implementations/go/internal/sdl/authoring`, which runs the
 `parse → instantiate → compile` pipeline twice over representative scenarios
 (including a module-import scenario) and under varied `PYTHONHASHSEED`, and
 asserts the compiled output is byte-identical.

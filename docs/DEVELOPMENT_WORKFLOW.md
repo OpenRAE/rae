@@ -11,18 +11,15 @@ Follow contributor setup to verify and compile both modules.
 Use Linux x86_64 for the documented preparation path.
 Issue #2155 tracks the current macOS and Windows build failure.
 
-Issue #1894 imports the completed runtime into its repository.
-The staged source copy stays here until #1804 removes it.
-The [consumer API decision](decisions/issue-1825-public-go-api.md) identifies public packages and their future owners.
-Issue #1804 activates the prepared Go gates, hooks, releases, and documentation together.
-The active Python gate remains in force before then.
-A local Go check does not replace that gate or qualify a deployed backend.
+The runtime source is in [OpenRAE/runtime](https://github.com/OpenRAE/runtime).
+The [consumer API decision](decisions/issue-1825-public-go-api.md) identifies the public packages and their owners.
+A local check does not replace the CI gate or qualify a deployed backend.
 
 ## Run verification
 
 Run only targeted tests locally.
 Full test, integration, fuzz, mutation, proof, and completion lanes run in CI/CD.
-From the repository root, select changed files through the prepared command:
+From the repository root, select changed files through this command:
 
 ```shell
 make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout
@@ -75,7 +72,7 @@ Report ordinary problems through [SUPPORT.md](../SUPPORT.md) and vulnerabilities
 
 ## Respect package boundaries
 
-`implementations/architecture.json` declares package ownership, imports, public APIs, and consumer ownership after extraction.
+`implementations/architecture.json` declares package ownership, imports, public APIs, and consumer ownership.
 `docs/develop/go-architecture.md` is its generated component view.
 Keep SDL and processor packages independent of runtime packages.
 Use public owner interfaces across package boundaries; never import another owner's private implementation.
@@ -93,43 +90,18 @@ The design check compares declarations, design commitments, and ownership before
 The source check also compares imports, signatures, and typed API closure.
 Review a changed snapshot and its source together.
 Never accept an API change only to clear a checker error.
-Keep the existing structural ratchets and their recorded debt; debt can only decrease.
-The Python structural checks remain part of the active pre-cutover gate.
 
 ## Continuous integration graph
 
 `.github/workflows/ci.yml` calls `.github/workflows/canonical-verification.yml`.
-The active graph retains Python shards, integration, proof, coverage, policy, documentation, and compatibility checks until cutover.
-Its Go matrix checks both modules, with architecture and parity jobs feeding the aggregate gate.
+The graph has test shards, race and coverage checks, contracts, governance, documentation, proof, model, fuzz, and distribution jobs.
+Its Go jobs check both modules. The architecture and parity jobs feed the aggregate gate.
 SonarCloud supplies an independent quality gate.
 Inspect the workflow at the exact PR head for its complete required checks.
 Job keys alone do not establish emitted check names.
 
 The frozen parity corpus records source identities and input bytes.
-Unrelated test edits reuse that snapshot.
-Changed inputs, results, or required coverage still fail comparison.
-A missing or invalid snapshot does not start collection automatically.
-When new protocol cases need golden evidence, explicitly request capture on the published branch:
-
-```shell
-gh workflow run ci.yml --repo OpenRAE/sdl --ref <branch> -f refresh-parity-inputs=true
-```
-
-Replace `<branch>` with the reviewed branch.
-Collection runs only in isolated CI.
-Review its artifact before promotion; never hand-edit expected results to make parity pass.
-Read the [corpus design](decisions/issue-1778-parity-corpus-design.md) for its evidence boundary.
-
-## Submit a change
-
-Go port pull requests target `go-cutover`.
-Inspect the branch's effective rules and required checks before merge.
-`implementations/tooling/branch-merge-policy.json` records branch settings and their check producers.
-Do not bypass missing checks or enable automatic merging.
-Ground Control records plans, review findings, and readiness outside the public documentation source.
-Its Phase E workflow records completion and closes the issue after a verified merge.
-
-Release Please owns `CHANGELOG.md`, package versions, releases, and the release pull request.
-Use a Conventional Commit PR title because the squash title becomes its input.
-Do not edit versions or the changelog by hand.
-The [Go migration](migration/go-cutover.md) gives the extraction and launch order.
+The Go SDL must reproduce each recorded result.
+A missing or changed recording fails the comparison.
+The recordings are the last results of the removed Python implementation.
+Do not hand-edit an expected result to make the comparison pass.

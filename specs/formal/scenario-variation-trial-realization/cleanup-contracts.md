@@ -225,7 +225,7 @@ as additional properties.
 ## Verification
 
 Executable coverage is in
-`implementations/python/tests/test_sce_006_cleanup_contracts.py` and the fixture
+`implementations/go/contract/admission/cleanup_test.go` and the fixture
 corpora under `contracts/fixtures/plans/` and `contracts/fixtures/control-plane/`.
 Published schemas carry
 `x-raes-invariants` for cross-reference, retry, required-obligation, and receipt

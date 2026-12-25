@@ -226,21 +226,21 @@ and `test_issue_1241_materialization_*.py` for source-binding, origin, archival
 and restart evidence. A producer assertion does not prove physical-world truth.
 
 - typed phase and provenance records:
-  `implementations/python/packages/raes/scenario.py` and
-  `phase_contracts.py`
+  `implementations/go/internal/sdl/authoring` and
+  `implementations/go/contract/admission/source_provenance.go`
 - transition and admission functions:
-  `implementations/python/packages/raes/instantiate.py`
+  `implementations/go/internal/sdl/authoring/instantiate.go`
 - typed processor lowering:
-  `implementations/python/packages/raes_processor/models/` and
-  `implementations/python/packages/raes_processor/planner/`
+  `implementations/go/processor` and
+  `implementations/go/processor/planning`
 - canonical snapshot:
-  `implementations/python/packages/raes/canonical.py`
+  `implementations/go/sdl/snapshot.go`
 - external contracts:
   `contracts/schemas/sdl/instantiated-scenario-v1.json` and
   `instantiated-scenario-snapshot-v1.json`
 - model/schema/cross-phase tests:
-  `implementations/python/tests/test_sdl_phase_contracts.py` and
-  `test_instantiated_scenario_schema.py`
+  `implementations/go/contract/admission/source_provenance_test.go` and
+  `implementations/go/internal/sdl/authoring`
 
 The serialized round-trip tests are differential evidence: compilation of an
 in-process artifact and its JSON-deserialized counterpart must agree, including

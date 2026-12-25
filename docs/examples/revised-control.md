@@ -17,9 +17,9 @@ The [support reference](../explain/reference/revised-control-semantics.md) defin
 
 ## Repeat two control edges
 
-The [executable case](../../implementations/python/tests/test_issue_1364_reusable_runtime.py)
+The [executable case](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control)
 uses the compiled policy and trusted cut owner in
-[reusable_control_runtime_fixtures.py](../../implementations/python/tests/reusable_control_runtime_fixtures.py).
+[`OpenRAE/runtime/implementations/go/runtime/control`](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control).
 It initializes one episode, then requests `take`, `return`, `take`, and `return`.
 Each request has a fresh key.
 Its completion evidence is resolved.
@@ -36,8 +36,8 @@ It establishes no combined reusable-control/mixed-runtime support.
 
 ## Execute an inject without participants
 
-The [executable cases](../../implementations/python/tests/test_issue_1367_inject_execution.py)
-install [ExecutingFixture](../../implementations/python/tests/inject_execution_fixtures.py) in a private test directory.
+The [executable cases](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control)
+install [ExecutingFixture](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control) in a private test directory.
 The fixture supplies an authored plan, a concrete node binding, an executing provider, and readback.
 The case calls `submit_inject` with the exact trigger request.
 
@@ -57,10 +57,10 @@ The local file effect does not qualify a deployment backend.
 
 ## Preserve authored failure and recovery choices
 
-The [policy examples](../../implementations/python/tests/test_issue_1361_execution_policy.py)
+The [policy examples](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control)
 parse complete SDL policies and inspect native plans.
 They exercise `terminate`, unsupported continuation choices, and materialized retry evidence.
-The [conformance case](../../implementations/python/packages/raes_conformance/conformance/modular_control_policy.py)
+The [conformance case](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/conformance)
 independently checks `terminate` and `resume` through parse, compile, and public plan projection.
 
 ```sh

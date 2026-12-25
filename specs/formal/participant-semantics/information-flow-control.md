@@ -24,7 +24,7 @@ remains `behavioral-relations/v1` because the closed JSON shape is unchanged;
 `rev2` is the revision of the relation taxonomy carried by that shape.
 
 This document is definition authority. The executable cases in
-`implementations/python/tests/test_sem_230_information_flow_control.py` are
+`implementations/go/contract/admission/flow_models_test.go` are
 bounded falsification evidence. Neither artifact is production enforcement or
 a universal proof.
 
@@ -381,7 +381,7 @@ realization.
 | revisioned crossings, exact-cut policy decisions, labels, transitions, hidden actions, and projection | this specification, crossing/label/projection sections | exact-cut resolution, audience-relative hiding, append-only-history, memory-scope, and adaptive-strategy tests | defined and bounded-tested; no wire contract or universal runtime enforcement claimed |
 | authorization, admission, withholding, projection, redaction, declassification, disclosure, concealment, revocation, transformation, loss, and weakening remain distinct | this specification, “Distinct Operations” | deny-first, redaction, transformation, concealment, and revocation tests | defined and bounded-tested; no production enforcement claimed |
 | exact reactive noninterference relation, low equivalence, purge, declassification, participant memory, strategy quantifiers, scheduler/environment, order, termination/progress/timing, nondeterminism, and probability | this specification plus catalog relation `policy-noninterference` | finite support-set, adaptive-strategy, exact-cut, and memory-scope cases | definition complete; test status bounded; proof deliberately unproved |
-| claims bind through the relation catalog with evidence status and nonclaims | behavioral-relation catalog revision `rev8` and claim surface `participant-information-flow-policy` | `tools/check_behavioral_relation_claims.py` and catalog/claim tests | catalog implemented and tested; no claim truth inferred from a valid binding |
+| claims bind through the relation catalog with evidence status and nonclaims | behavioral-relation catalog revision `rev8` and claim surface `participant-information-flow-policy` | `implementations/tooling/go/governance/behavioral_claims.go` and catalog/claim tests | catalog implemented and tested; no claim truth inferred from a valid binding |
 | intellectual lineage and exact OpenRAE mappings | `docs/explain/sdl/lineage.md`, lineage ledger, and source audit | SDL-lineage policy gate | reviewed derivation record; no source syntax or compatibility claim |
 
 ## Follow-on ownership and nonclaims

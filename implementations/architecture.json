@@ -887,14 +887,14 @@
         "implementations/go/internal/contract/corpus",
         "implementations/go/internal/contract/packaged"
       ],
-      "design": "docs/decisions/issue-1781-concept-profile-design.md",
+      "design": "docs/decisions/issue-1804-sdl-activation-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/shared/1004d6901e3c5a7bb94da3133c1cdc1db0062cdc8b1ffcc4daeb2883a8825096.json",
           "implementations/architecture-api/shared/1c18efa50b5c3a171cdcbcce80b23f8b10720fa8c06a49e56d3cced442332c23.json",
           "implementations/architecture-api/shared/20323e822b6ccd99a38a4ee9f9fe67c461f4c345963eac12c94e02889dde985e.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/80aaab8886d399b6d0460ca8084854ec1f00b32f046423e50415668596e43fa4.json",
+          "implementations/architecture-api/shared/39e24611a3c752c7f9b09d4240a1cdd422f1bd72d60dfd082670f0642a40e018.json",
           "implementations/architecture-api/shared/b0f7665dc28260d800636c4fe5392de3a2a89af6732333f0e1a3ea85bfa8cd45.json",
           "implementations/architecture-api/shared/c0a582380b78cbb8e164bb6f7a6c064cdd86cceee960da7ae25bb12849cd1b65.json",
           "implementations/architecture-api/shared/ed4a777ab46d183272d02494f0dc10f7299aa318b604762da7f6bd0883e83775.json",
@@ -918,7 +918,7 @@
         "implementations/go/internal/contract/domainprofile",
         "implementations/go/internal/contract/packaged"
       ],
-      "design": "docs/decisions/issue-1789-processor-analysis-design.md",
+      "design": "docs/decisions/issue-1804-sdl-activation-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/shared/1004d6901e3c5a7bb94da3133c1cdc1db0062cdc8b1ffcc4daeb2883a8825096.json",
@@ -929,7 +929,7 @@
           "implementations/architecture-api/shared/5662807ee7804f0b8452bbb1d9ad62a885b094a72a7674f33997cb7f481009cd.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/6a3ed2f6cef2b2ef347464315280b32d686719d31ecc381ca24b455394d9d203.json",
-          "implementations/architecture-api/shared/922e5bdae1fcbe7bd6c5d2365c2885f59393e541f53c258d4f016266ea140c9d.json",
+          "implementations/architecture-api/shared/efde7cead7bcd6a777a64952e498162e78500dc118cb67f86b635ced10d1701f.json",
           "implementations/architecture-api/shared/955b6f70a4f5eaf7a060bdf2bba0da7cd63d9abc5bf48df4fa92b662f55c2108.json",
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
           "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
@@ -1032,7 +1032,7 @@
         "implementations/go/internal/base/pyrepr",
         "implementations/go/internal/contract/capture"
       ],
-      "design": "docs/decisions/issue-1788-experiments-design.md",
+      "design": "docs/decisions/issue-1804-sdl-activation-design.md",
       "api_files": {
         "linux-amd64": [
           "implementations/architecture-api/shared/0cb6ec7d953fad6ac1d684436b3ef3bf85ac0256744ba46a3aaad438d33f6b9f.json",
@@ -1069,7 +1069,7 @@
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
           "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
           "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/b69558aae9a1f5f1969eab17bc95e50b5ab76f384af247fe5f7205c58fbea00d.json",
+          "implementations/architecture-api/shared/cede33cfc3b685057ca346c56745757d5d56ffbbc0983eef16fc65d145956c2f.json",
           "implementations/architecture-api/shared/ba50a70ff645da2dcb249b5c95921fcc9532d1d04b4afa789e92911edfa2c9d8.json",
           "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
           "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
@@ -2761,6 +2761,15 @@
       }
     },
     {
+      "dir": "implementations/tooling/go/internal/formalmodel",
+      "layer": "tooling",
+      "public": false,
+      "doc": "Test-only bounded models of the participant semantics specifications.",
+      "imports": [],
+      "design": "docs/decisions/issue-1804-sdl-activation-design.md",
+      "api": {"linux-amd64": ["package formalmodel"]}
+    },
+    {
       "dir": "implementations/tooling/go/internal/verification",
       "layer": "tooling",
       "public": false,
@@ -3384,7 +3393,7 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "2cf3c032f334c04a50da0147d8bcc2b92c3ba1ead3f7f5fe5bf11bfbbb297d53",
+        "existing_api_sha256": "39bbee0acaba275fd1e9f79d923f2f16ce6e3b141c39bc1c21aae84c0fa2aa86",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
         "declarations_sha256": "c9309d029bc60eb7bd7bff9fb8b70027f1f89483c177fb3df467b5be36c2ca6a"
       },

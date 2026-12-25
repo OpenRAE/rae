@@ -11,6 +11,6 @@ invalid documents fail before semantic validation.
 
 The [mixed-control reference](../../../../specs/formal/participant-semantics/reusable-mixed-control.md)
 gives the exact policy and occurrence rules.
-`test_act_617_mixed_control.py::test_published_valid_and_invalid_sdl_fixtures_exercise_mixed_control_boundary`
+`implementations/go/internal/sdl/authoring/instantiate_test.go`
 checks this corpus.
 Fixture acceptance does not establish native runtime execution.

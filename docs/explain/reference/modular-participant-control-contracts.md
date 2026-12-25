@@ -214,16 +214,13 @@ existing control ledger after an interruption. The same control identity and
 one-use delivery rules prevent another backend cancellation; acceptance alone
 still supplies no application evidence.
 
-Public-provider witnesses are `test_issue_1369_governed_effects.py`,
-`test_issue_1369_effect_recovery.py`, `test_issue_1369_effect_continuations.py`
-and `test_issue_1369_cancellation_effects.py`.
-Additional regressions are `test_issue_1369_continuation_limits.py`,
-`test_issue_1369_deferred_authority.py` and `test_issue_1369_cancel_recovery.py`.
+Public-provider witnesses are `OpenRAE/runtime/implementations/go/runtime/control`.
+Additional regressions are `OpenRAE/runtime/implementations/go/runtime/control`.
 They use synthetic installed owners and do not establish distributed atomicity,
 external exactly-once execution or production provider conformance.
 
 The public-runtime witnesses are
-[`test_issue_1069_provider_evaluation_v2.py`](../../../implementations/python/tests/test_issue_1069_provider_evaluation_v2.py):
+[`OpenRAE/runtime/implementations/go/runtime/control`](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control):
 disjoint ingress/egress under unchanged apparatus, content-sensitive A → B → A,
 required dependency/support loss, optional failures and timeout, serial/conflicting
 state, stale callbacks, failed commits, and mixed durable replay. Synthetic
@@ -343,7 +340,7 @@ The reference runtime consumes these contracts; it does not extend them.
 `RuntimeControlPlane(participant_control=...)` binds one admitted
 `ParticipantControlSelectionModel` to exact operator-created provider
 instances and one trusted resolver
-(`raes_runtime.participant_control_binding`). Provider objects are passed in
+(`OpenRAE/runtime/implementations/go/runtime/control`). Provider objects are passed in
 already constructed: no scenario field, import path, URL, environment value or
 method probe selects executable code, and the binding is refused unless the
 backend declares `participant_modular_control` support.
@@ -460,40 +457,40 @@ instead of discovering a resolver method per sink.
 All paths are repository-relative. These are bounded contract witnesses,
 not runtime-delivery claims.
 
-- [x] API-424: closed, versioned portable selection and public provider protocol → `implementations/python/packages/raes_backend_protocols/protocols.py:33`.
-- [x] API-424: exact profile, mechanism, implementation, configuration, authority and evidence → `implementations/python/packages/raes_contracts/contracts/participant_control_selection.py:35`.
-- [x] API-424: exact apparatus, participant, crossing, policy/cut, history, provider state and causality → `implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py:170`.
-- [x] API-424: typed results, all contributors and explicit resolution/composition/realization dispositions → `implementations/python/packages/raes_contracts/contracts/participant_control_results.py:81`.
-- [x] API-424: reuse incumbent carriers, distinguish declaration/installation/effects → `implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py:192`.
-- [x] API-407: unambiguous participant feature support distinct from general realization → `implementations/python/packages/raes_backend_protocols/participant_control_admission.py:12`.
-- [x] API-409: external proposal, approval/denial, direction, intervention, handoff, override and cancellation retain incumbent controller/order/policy/provenance/disposition → `implementations/python/packages/raes_contracts/contracts/participant_control_validation.py:27`.
-- [x] API-423: plain-data ingress/egress, transformation, disclosure, intervention and inject with bounded provenance, without duplicate transport → `implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py:81`.
+- [x] API-424: closed, versioned portable selection and public provider protocol → `implementations/go/backend`.
+- [x] API-424: exact profile, mechanism, implementation, configuration, authority and evidence → `implementations/go/contract/admission`.
+- [x] API-424: exact apparatus, participant, crossing, policy/cut, history, provider state and causality → `implementations/go/contract/admission/control_models.go`.
+- [x] API-424: typed results, all contributors and explicit resolution/composition/realization dispositions → `implementations/go/contract/admission/control_composition.go`.
+- [x] API-424: reuse incumbent carriers, distinguish declaration/installation/effects → `implementations/go/contract/admission`.
+- [x] API-407: unambiguous participant feature support distinct from general realization → `implementations/go/backend`.
+- [x] API-409: external proposal, approval/denial, direction, intervention, handoff, override and cancellation retain incumbent controller/order/policy/provenance/disposition → `implementations/go/contract/admission`.
+- [x] API-423: plain-data ingress/egress, transformation, disclosure, intervention and inject with bounded provenance, without duplicate transport → `implementations/go/contract/admission`.
 - [x] SEM-235: revisioned composition, closed domains, joins, source/propagation/memory/release and world-boundary semantics retain their existing publication → `specs/formal/participant-semantics/modular-participant-control.md:16`.
-- [x] SEM-235: finite selections, mandatory/advisory roles, acyclic dependencies and absence/failure behavior → `implementations/python/packages/raes_contracts/contracts/participant_control_composition.py:40`.
-- [x] SEM-235: typed effects, fresh identity, exact causal scope and finite budgets → `implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py:120`.
-- [x] SEM-235: SEM-233 historical meaning retained through its owning validator → `implementations/python/tests/test_api_424_security_profile.py:92`.
-- [x] issue: closed schemas, matching publication and valid/invalid portable fixtures → `implementations/python/tests/test_api_424_publication.py:13`.
-- [x] issue: independently installed backend consumer imports/resources → `implementations/python/tests/test_corpus_packaging.py:306`.
-- [x] issue: no open taint/label/policy/effect/plugin/context/metadata authority or executable selector/private payload → `implementations/python/tests/test_api_424_participant_control_contracts.py:25`.
-- [x] issue: method presence, importability or manifest term do not prove installed support → `implementations/python/tests/test_api_424_capability_admission.py:57`.
-- [x] issue: multiple mechanisms, IFC-triggered inject and conflict without arrival-order winner → `implementations/python/tests/test_api_424_control_effects.py:118`.
-- [x] issue: downgrade remains disclosed and non-eligible → `implementations/python/tests/test_api_424_composition_boundaries.py:67`.
-- [x] issue: stale cuts and dishonest capability contextual fixtures → `implementations/python/tests/test_api_424_publication.py:75`.
-- [x] issue: finite JSON ingress, including exponent-overflow rejection → `implementations/python/packages/raes_contracts/json_ingress.py:39`.
-- [x] RUN-320: admitted selection bound to exact operator-created providers, never discovered code → `implementations/python/packages/raes_runtime/participant_control_binding.py:59`.
-- [x] RUN-320: exact-cut resolution, protocol invocation, composition and commit before any effect → `implementations/python/packages/raes_runtime/participant_control_orchestration.py:76`.
-- [x] RUN-320: append-only evaluation history in the ADR-104 store, across both supported stores → `implementations/python/packages/raes_contracts/participant_control_evaluation_history.py:17`.
-- [x] RUN-320: schema 6 records the evaluation carrier; an older build refuses the store → `implementations/python/packages/raes_runtime/control_plane_store_record_migration.py:164`.
-- [x] RUN-320: governed effect dispatch through incumbent owners, idempotent on the logical key → `implementations/python/packages/raes_runtime/participant_control_effects.py:195`.
-- [x] RUN-320: the owner input is bound to the complete typed target before submission → `implementations/python/packages/raes_runtime/participant_control_effects.py:359`.
-- [x] RUN-320: durable per-root attempt consumption, not a per-request bound → `implementations/python/packages/raes_runtime/participant_control_causal_state.py:56`.
-- [x] RUN-320: the drain caller is authorized before any committed state is read → `implementations/python/packages/raes_runtime/participant_control_receipts.py:85`.
-- [x] RUN-320: an effect acts for, and is claimed under, the operation that admitted it → `implementations/python/packages/raes_runtime/participant_control_receipts.py:199`.
-- [x] RUN-320: the effect is submitted to its owner as the originating principal → `implementations/python/packages/raes_runtime/participant_control_receipts.py:140`.
-- [x] RUN-320: one held mutation spans the drain's scan, claims, submissions and records → `implementations/python/packages/raes_runtime/participant_control_effects.py:92`.
-- [x] RUN-320: a known outcome closes its claim and appends its realization in one commit → `implementations/python/packages/raes_runtime/participant_control_records.py:52`.
-- [x] SEM-235: one definition of what a composition admits serves every consumer → `implementations/python/packages/raes_contracts/contracts/participant_control_composition.py:363`.
-- [x] RUN-320: the implicit SEM-233 resolver hook is replaced by an explicitly selected adapter → `implementations/python/packages/raes_runtime/control_plane_composition.py:38`.
+- [x] SEM-235: finite selections, mandatory/advisory roles, acyclic dependencies and absence/failure behavior → `implementations/go/contract/admission/control_composition.go`.
+- [x] SEM-235: typed effects, fresh identity, exact causal scope and finite budgets → `implementations/go/contract/admission/control_effects.go`.
+- [x] SEM-235: SEM-233 historical meaning retained through its owning validator → `implementations/go/contract/admission/control_models_test.go`.
+- [x] issue: closed schemas, matching publication and valid/invalid portable fixtures → `implementations/go/conformance/contract_test.go`.
+- [x] issue: independently installed backend consumer imports/resources → `OpenRAE/runtime/implementations/go/runtime/command`.
+- [x] issue: no open taint/label/policy/effect/plugin/context/metadata authority or executable selector/private payload → `implementations/go/contract/admission`.
+- [x] issue: method presence, importability or manifest term do not prove installed support → `implementations/go/processor/manifest_test.go`.
+- [x] issue: multiple mechanisms, IFC-triggered inject and conflict without arrival-order winner → `implementations/go/contract/admission/control_models_test.go`.
+- [x] issue: downgrade remains disclosed and non-eligible → `implementations/go/contract/admission`.
+- [x] issue: stale cuts and dishonest capability contextual fixtures → `implementations/go/conformance/contract_test.go`.
+- [x] issue: finite JSON ingress, including exponent-overflow rejection → `implementations/go/base/ingress/ingress.go`.
+- [x] RUN-320: admitted selection bound to exact operator-created providers, never discovered code → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: exact-cut resolution, protocol invocation, composition and commit before any effect → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: append-only evaluation history in the ADR-104 store, across both supported stores → `implementations/go/contract/admission/control_composition_projection.go`.
+- [x] RUN-320: schema 6 records the evaluation carrier; an older build refuses the store → `OpenRAE/runtime/implementations/go/runtime/store`.
+- [x] RUN-320: governed effect dispatch through incumbent owners, idempotent on the logical key → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: the owner input is bound to the complete typed target before submission → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: durable per-root attempt consumption, not a per-request bound → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: the drain caller is authorized before any committed state is read → `OpenRAE/runtime/implementations/go/runtime/provider`.
+- [x] RUN-320: an effect acts for, and is claimed under, the operation that admitted it → `OpenRAE/runtime/implementations/go/runtime/provider`.
+- [x] RUN-320: the effect is submitted to its owner as the originating principal → `OpenRAE/runtime/implementations/go/runtime/provider`.
+- [x] RUN-320: one held mutation spans the drain's scan, claims, submissions and records → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] RUN-320: a known outcome closes its claim and appends its realization in one commit → `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] SEM-235: one definition of what a composition admits serves every consumer → `implementations/go/contract/admission/control_composition.go`.
+- [x] RUN-320: the implicit SEM-233 resolver hook is replaced by an explicitly selected adapter → `OpenRAE/runtime/implementations/go/runtime/conformance`.
 
 ## Finite owner-qualified IFC profiles
 

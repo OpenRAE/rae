@@ -172,7 +172,7 @@ func envelopeExpression(v any) error {
 	return nil
 }
 func scopeRank(v any) string {
-	return strconv.Itoa(map[string]int{kindScenario: 0, "topology": 1, "app": 1, termNode: 2, "field": 3}[text(v)])
+	return strconv.Itoa(map[string]int{kindScenario: 0, "topology": 1, "app": 1, termNode: 2, kindField: 3}[text(v)])
 }
 func envelopeBindings(v any, domains map[string]any) error {
 	seen := map[string]any{}

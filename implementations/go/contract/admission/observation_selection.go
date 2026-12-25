@@ -73,7 +73,7 @@ func observationStageSelected(demand ObservationDemandSelection, stage string) b
 }
 
 func observationFieldSelected(selector ObservationFieldSelector, scope, address, kind string) bool {
-	if !observationContains(selector.Scope, scope) || selector.Kind != "field" || !slices.Contains(selector.Names, kind) || len(selector.Components) > 0 && !slices.Contains(selector.Components, address) {
+	if !observationContains(selector.Scope, scope) || selector.Kind != kindField || !slices.Contains(selector.Names, kind) || len(selector.Components) > 0 && !slices.Contains(selector.Components, address) {
 		return false
 	}
 	for _, excluded := range selector.Excluded {

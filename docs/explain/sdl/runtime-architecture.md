@@ -45,7 +45,7 @@ Its [remediation plan](../../decisions/issue-1629-runtime-remediation-plan.md) r
 Temporal is already available for individual remote operations.
 The runtime supplies operation and control workflows, scoped workers, and a PostgreSQL ledger.
 [ADR-113](../../decisions/adrs/adr-113-reusable-execution-machinery.md) places this machinery under RAE's execution rules.
-The `raes.run` and `raes.experiment` workflows drive the same progress functions as local callers.
+The `pipeline.Run` and `implementations/go/internal/sdl/authoring` workflows drive the same progress functions as local callers.
 
 Their activities call the authenticated `/runtime/progress` state endpoint.
 Workflow payloads contain references and status; artifact owners retain plans and evidence.
@@ -176,7 +176,7 @@ raes_backend_protocols  -> backend capability/protocol declarations
 raes_backend_stubs      -> non-normative in-memory target implementations
 ```
 
-ADR-036 enforces this boundary through `tools/check_repo_policy.py`.
+ADR-036 enforces this boundary through `implementations/tooling/go/internal/verification/policy.go`.
 The full policy gate scans each Python package root.
 The pre-commit gate checks the staged files against the same rules.
 
@@ -654,7 +654,7 @@ Planner FM2 semantics are explicit rather than incidental:
 - refresh propagation is transitive over the refresh graph
 - cross-domain refresh does not create startup ordering
 
-Those rules are owned by `raes_processor.semantics.planner`, not by local planner
+Those rules are owned by `implementations/go/processor/planning`, not by local planner
 algorithm shape.
 
 This phase is also intentionally composition-ready.
@@ -929,7 +929,7 @@ Excess audit records are dropped with an operational warning.
 ## Control-plane operating profiles
 
 An embedder selects a profile explicitly through the typed
-`raes_runtime.ControlPlaneProfile` API. `profile_declaration()` returns the
+`OpenRAE/runtime/implementations/go/runtime/control` API. `profile_declaration()` returns the
 canonical immutable declaration for any of P0–P3, including the guarantees,
 nonclaims, required capability identifiers, target/run scope, and actor
 boundary.

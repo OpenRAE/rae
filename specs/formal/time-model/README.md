@@ -280,15 +280,15 @@ shared clock from matching strings.
 
 | Concern | Authority |
 | --- | --- |
-| SDL declarations | `raes.time_model` |
-| Cross-reference validation | `raes.validator._time_model` |
-| Compilation | `raes_processor.compiler.time_model` |
-| Compiled identity | `raes_processor.models.time_model` |
-| Runtime lifecycle | `raes_runtime.time_coordinator` |
-| Focused evidence | `test_sem_227_shared_time_model.py` |
-| Portable declaration contracts | `raes_contracts.contracts.time_model` |
+| SDL declarations | `implementations/go/backend/stub` |
+| Cross-reference validation | `implementations/go/internal/sdl/authoring` |
+| Compilation | `implementations/go/processor` |
+| Compiled identity | `implementations/go/processor` |
+| Runtime lifecycle | `OpenRAE/runtime/implementations/go/runtime/control` |
+| Focused evidence | `OpenRAE/runtime/implementations/go/runtime/control` |
+| Portable declaration contracts | `implementations/go/contract/admission` |
 | Backend capability and admission | `raes_backend_protocols.time_capabilities`, `raes_backend_protocols.capability_admission` |
-| Runtime protocol and validated readback | `raes_backend_protocols.protocols.TimeRuntime`, `raes_runtime.time_control.RuntimeTimeControlMixin`, `raes_runtime.manager.RuntimeManager` |
-| Semantic conformance | `raes_conformance.time_semantics` |
-| Run provenance | `raes_contracts.contracts.experiment_run` |
-| Focused portable-contract evidence | `test_api_421_time_contracts.py` |
+| Runtime protocol and validated readback | `raes_backend_protocols.protocols.TimeRuntime`, `OpenRAE/runtime/implementations/go/runtime/control` |
+| Semantic conformance | `implementations/go/conformance` |
+| Run provenance | `implementations/go/contract/admission` |
+| Focused portable-contract evidence | `OpenRAE/runtime/implementations/go/runtime/control` |

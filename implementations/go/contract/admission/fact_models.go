@@ -57,7 +57,7 @@ func scalarMatches(v any, kind string) bool {
 	switch kind {
 	case termNull:
 		return v == nil
-	case "string", "reference":
+	case typeString, "reference":
 		_, ok := v.(string)
 		return ok
 	case typeBoolean:
@@ -66,7 +66,7 @@ func scalarMatches(v any, kind string) bool {
 	case termInteger:
 		n, ok := number(v)
 		return ok && n.IsInt()
-	case "number":
+	case typeNumber:
 		_, ok := v.(json.Number)
 		return ok
 	default:

@@ -35,6 +35,6 @@ The auditor's attempt is refused and recorded nowhere.
 Parsing, compilation, and admission establish no backend or apparatus result.
 They prove no realization.
 
-The [tool-authoring tests](../../../implementations/python/tests/test_issue_298_tool_authoring.py) exercise these boundaries.
+The [tool-authoring tests](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control) exercise these boundaries.
 The [participant reference](../../../specs/formal/participant-semantics/README.md) owns their semantics.
 Return to the [catalogue](../../README.md) for other examples.

@@ -391,8 +391,8 @@ safe audit/error evidence, and replay.
 
 ## Bounded executable evidence
 
-`implementations/python/tests/sem233_boundary_flow_model.py` is a test-local finite interpretation of the revision-1 powerset algebra.
-Its companion `test_sem_233_adversarial_boundary_flow.py` exercises:
+`implementations/go/contract` is a test-local finite interpretation of the revision-1 powerset algebra.
+Its companion `implementations/go/cmd/researchobserve/behavioral_claims_test.go` exercises:
 
 - Closure, associativity, commutativity, idempotence, and monotonicity.
 - Traversal-order independence, coordinate independence, and conservative derivation.

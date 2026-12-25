@@ -146,7 +146,7 @@ The author receives an explicit diagnostic.
 An omitted SDL media-type list adds no media-type constraint.
 
 The authority is
-`raes_contracts.contracts.evidence_output_contracts.resolve_evidence_output_contract()`.
+`implementations/go/contract/admission`.
 The structured registry links each output-contract id to its published schema, semantic
 validator, and JSON root.
 These define the supported encodings.
@@ -186,7 +186,7 @@ This design adds no URI fetch, credential handling, or serialized proof token.
 
 Issue #1237 adds a proof return value to `validate_experiment_run_evidence()` and
 `validate_experiment_run_against_task()`.
-They return `ValidatedRunEvidence` from `raes_contracts.contracts.evidence_satisfaction`.
+They return `ValidatedRunEvidence` from `implementations/go/contract/admission`.
 Task observations, metric artifact relations, study allocation, and evidence
 conditions consume that proof.
 Its bindings retain immutable capture, record, and artifact identities.
@@ -205,7 +205,7 @@ Offers and emitted content fail closed if the schema or semantic owner is missin
 Schema references resolve offline.
 
 `contracts/schema-publication-manifest.json` remains the publication ledger.
-Capture extensions use `raes_contracts.capture_dimensions.CAPTURE_DIMENSIONS`.
+Capture extensions use `implementations/go/internal/contract/capture`.
 Each dimension declares its authored projection and collection representation.
 It also declares its comparison rule and diagnostic.
 The Pydantic offer and protocol dataclass retain explicit fields.
@@ -240,8 +240,8 @@ No format-check implementation is advertised by the whole-file contract.
 The default evidence limits remain 1024 items, 64 MiB per artifact, and 256 MiB in total.
 Caller policy can change byte limits through `ExperimentRunEvidenceInputs.limits`.
 Whole-file verification streams bytes; structured validation retains its 64 MiB parse limit.
-The shared policy type is `raes_contracts.artifact_bytes.AssociatedArtifactValidationLimits`.
-Its original import from `raes_contracts.associated_artifacts` remains supported.
+The shared policy type is `implementations/go/contract/admission`.
+Its original import from `implementations/go/contract/admission` remains supported.
 
 The published `whole-file-pcap.json` and `whole-file-binary.json` examples live in the capture-spec and evidence-record fixture directories.
 Their [retained payload](../../contracts/fixtures/experiment-core/experiment-evidence-record-v1/payloads/retained-file.bin) is synthetic test data.

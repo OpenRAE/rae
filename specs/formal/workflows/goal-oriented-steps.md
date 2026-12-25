@@ -53,10 +53,10 @@ same objective without changing its backend-neutral success meaning.
 ## Implementation mapping
 
 - authored mode and fail-closed validation:
-  `implementations/python/packages/raes/orchestration/__init__.py`
+  `implementations/go/internal/sdl/authoring`
 - compiled realization projection and feature requirements:
-  `implementations/python/packages/raes_processor/compiler/workflow_steps.py`
+  `implementations/go/processor/workflows.go`
 - portable attempt provenance:
-  `implementations/python/packages/raes_contracts/workflow/`
+  `implementations/go/internal/contract/runtimestate`
 - behavioral regression surface:
-  `implementations/python/tests/test_sce_004_goal_oriented_steps.py`
+  `implementations/go/backend/stub/components_test.go`

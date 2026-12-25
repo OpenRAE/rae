@@ -83,6 +83,15 @@ const (
 	TrialProcessorPlanReference            FragmentProfile = "trial-processor-plan-reference"
 	CleanupObligationResult                FragmentProfile = "cleanup-obligation-result"
 	TrialExecutionControls                 FragmentProfile = "trial-execution-controls"
+	RealizationDescription                 FragmentProfile = "realization-description"
+	ObservationSelector                    FragmentProfile = "observation-selector"
+	ArtifactTransformationReport           FragmentProfile = "artifact-transformation-report"
+	DifficultyPolicy                       FragmentProfile = "difficulty-policy"
+	DifficultyDecision                     FragmentProfile = "difficulty-decision"
+	DifficultyDecisionRequest              FragmentProfile = "difficulty-decision-request"
+	SemanticProjectionFrame                FragmentProfile = "semantic-projection-frame"
+	SemanticEvidenceBoundary               FragmentProfile = "semantic-evidence-boundary"
+	SemanticPredicateProfile               FragmentProfile = "semantic-predicate-profile"
 )
 
 // fragment keeps the canonical bytes of an admitted native document.
@@ -303,6 +312,14 @@ func fragmentChecks() map[FragmentProfile]fragmentCheck {
 		OpacityEnforcement:                     publishedModel(def(crossing, "ParticipantOpacityRuntimeEnforcementBindingModel")),
 		ControlRealizationBinding:              publishedModel(def(controlV1, "ControlRealizationBindingModel")),
 		TrialProcessorPlanReference:            publishedModel(def(experiment, "TrialProcessorPlanReferenceModel")),
+		RealizationDescription:                 publishedModel(descriptionDefinition()),
+		ObservationSelector:                    publishedModel(selectorDefinition()),
+		ArtifactTransformationReport:           publishedModel(transformationDefinition()),
+		DifficultyPolicy:                       publishedModel(def(experiment, modelDifficultyPolicy)),
+		DifficultyDecision:                     publishedModel(def(experiment, modelDifficultyDecision)),
+		SemanticProjectionFrame:                projectionFragment(modelProjectionFrame, projectionFrame),
+		SemanticEvidenceBoundary:               publishedModel(projectionDefinition(modelEvidenceBoundary)),
+		SemanticPredicateProfile:               projectionFragment(modelPredicateProfile, projectionProfile),
 		CleanupObligationResult:                publishedModel(def(termTrialCleanupReceiptV1, termCleanupObligationResultModel)),
 	}
 	maps.Copy(checks, portChecks())

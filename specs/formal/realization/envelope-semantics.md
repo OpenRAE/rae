@@ -33,10 +33,10 @@ Out of scope:
 This spec is design authority. The relation helper, the envelope expression
 contract model, fixtures, and property tests are implemented by issue #668:
 
-- `raes_contracts.realization_envelope` carries the closed, versioned envelope
+- `implementations/go/contract/admission` carries the closed, versioned envelope
   expression (`realization-envelope/v1`) — the admitted-fragment domain kinds,
   scoped bindings, posture, closure, and witness policy of this note;
-- `raes.realization_envelope` implements `member`, `subsumes`, `witness`, and
+- `implementations/go/contract/admission` implements `member`, `subsumes`, `witness`, and
   `generate_negative_probes` as one deterministic engine over that contract.
 
 Issue #100 publishes the schema carrier at

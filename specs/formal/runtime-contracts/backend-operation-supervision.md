@@ -227,7 +227,7 @@ synthetic declaration, not a claim about an installed backend. Artifact digests
 are synthetic identity witnesses; these examples prove carrier and relationship
 validation, not actual artifact contents, physical effects or liveness.
 
-`test_issue_1360_backend_operations.py` executes the corpus, rejects foreign
+`implementations/go/contract/admission/backend_history_test.go` executes the corpus, rejects foreign
 bindings and changed commitments, exercises cancellation races/duplicates and
 checks honest outcome boundaries. The existing #1348 abstract model and lifecycle
 tests retain their narrower claims. No fixture establishes runtime interruption,

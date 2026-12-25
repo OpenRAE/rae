@@ -103,10 +103,10 @@ func controlPolicyRows(v any) error {
 	if len(states) == 0 || len(transitions) == 0 || len(states)+len(transitions)+len(steps) > 100000 {
 		return invalid()
 	}
-	if len(rowSet(states, "state_ref")) != len(states) || len(rowSet(transitions, termTransitionRef)) != len(transitions) || len(rowSet(steps, "step_ref")) != len(steps) {
+	if len(rowSet(states, fieldStateRef)) != len(states) || len(rowSet(transitions, termTransitionRef)) != len(transitions) || len(rowSet(steps, "step_ref")) != len(steps) {
 		return invalid()
 	}
-	knownStates, knownTransitions := rowSet(states, "state_ref"), rowSet(transitions, termTransitionRef)
+	knownStates, knownTransitions := rowSet(states, fieldStateRef), rowSet(transitions, termTransitionRef)
 	if !knownStates[stringAt(v, "initial_state_ref")] || (stringAt(v, "pin", "form") == termFiniteScript) != (len(steps) > 0) {
 		return invalid()
 	}
@@ -114,7 +114,7 @@ func controlPolicyRows(v any) error {
 }
 
 func controlPolicyState(v any) error {
-	if !closedControlObject(v, []string{"state_ref", "controller_ref", termAuthorityBasisRefs, termScopeRefs, "authority_status", termValidFromOrder, termValidUntilOrder}, nil) || !controlReference(at(v, "state_ref")) || !controlReference(at(v, "controller_ref")) || !controlReferenceList(at(v, termAuthorityBasisRefs), 1) || !controlReferenceList(at(v, termScopeRefs), 1) || !controlCount(at(v, termValidFromOrder)) || !controlCount(at(v, termValidUntilOrder)) {
+	if !closedControlObject(v, []string{fieldStateRef, "controller_ref", termAuthorityBasisRefs, termScopeRefs, "authority_status", termValidFromOrder, termValidUntilOrder}, nil) || !controlReference(at(v, fieldStateRef)) || !controlReference(at(v, "controller_ref")) || !controlReferenceList(at(v, termAuthorityBasisRefs), 1) || !controlReferenceList(at(v, termScopeRefs), 1) || !controlCount(at(v, termValidFromOrder)) || !controlCount(at(v, termValidUntilOrder)) {
 		return invalid()
 	}
 	return require(stringAt(v, "authority_status") == termActive || stringAt(v, "authority_status") == termRevoked)

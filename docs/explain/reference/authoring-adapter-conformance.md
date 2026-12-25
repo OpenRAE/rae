@@ -19,7 +19,7 @@ Rename refusals after successful source admission still require provenance.
 ## Submit two results
 
 Load a vector with `load_authoring_vectors()` from
-`raes_conformance.authoring_adapters`. Give its `input_source` and `operation`
+`implementations/go/processor/analysis`. Give its `input_source` and `operation`
 to both paths. For each result, construct an `AuthoringPathOutput` with the
 exact input, emitted SDL source (or `None` on refusal), incumbent structured
 diagnostics, and the existing transformation report when the operation produces

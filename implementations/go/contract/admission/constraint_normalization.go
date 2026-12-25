@@ -49,7 +49,7 @@ type RealizationConstraintBuildResult struct {
 }
 
 func normalizationFailure(status, pointer, message string) RealizationConstraintBuildResult {
-	return RealizationConstraintBuildResult{Status: status, Diagnostics: []diagnostic.Diagnostic{{Code: "realization." + status, Domain: "realization", Address: pointer, Message: message, Severity: termError}}}
+	return RealizationConstraintBuildResult{Status: status, Diagnostics: []diagnostic.Diagnostic{{Code: "realization." + status, Domain: domainRealization, Address: pointer, Message: message, Severity: termError}}}
 }
 
 func normalizationClosure(input RealizationClosure) map[string]any {
@@ -115,7 +115,7 @@ func NormalizeRealizationLiteral(input Fragment, semanticProfile string, default
 	if n.failure != nil {
 		return *n.failure, nil
 	}
-	document := map[string]any{termContractID: termRecursiveRealizationConstraintV1, termSemanticProfile: semanticProfile, termDefaultClosure: normalizationClosure(defaultClosure), "scopes": scopes, "root": root, "definitions": map[string]any{}}
+	document := map[string]any{termContractID: termRecursiveRealizationConstraintV1, termSemanticProfile: semanticProfile, termDefaultClosure: normalizationClosure(defaultClosure), termScopes: scopes, "root": root, fieldDefinitions: map[string]any{}}
 	owner, err := packagedAdmission()
 	if err != nil {
 		return RealizationConstraintBuildResult{}, err

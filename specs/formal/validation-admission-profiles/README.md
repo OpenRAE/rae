@@ -230,10 +230,10 @@ ASR-515. The follow-on implementation work is now delivered:
 
 - #258 publishes the ASR-511 validation-profile taxonomy, catalog, contracts,
   schemas, fixtures, validators, and carrier integration, with focused
-  coverage in `test_validation_profiles.py`.
+  coverage in `implementations/go/contract/admission/profiles_test.go`.
 - #259 publishes the ASR-515 validation-basis disclosure contracts, schemas,
   fixtures, models, validators, and carriers, with focused coverage in
-  `test_validation_disclosure.py`.
+  `implementations/go/contract/admission/profiles_test.go`.
 
 These are bounded contract and validator surfaces. They do not turn a
 structural check into a semantic, behavioral, evidence-backed, or

@@ -8,6 +8,9 @@ import (
 )
 
 func (e *Validator) planModel(v any, domain string) error {
+	if err := safeStateTargets(v); err != nil {
+		return err
+	}
 	index, err := indexPlanOperations(v, domain)
 	if err != nil {
 		return err

@@ -8,80 +8,35 @@ Do not execute a release or deployment to test documentation.
 For generated release entries, read [CHANGELOG.md](../../CHANGELOG.md).
 For license boundaries, read [LICENSE](../../LICENSE) and [component notices](../../THIRD_PARTY_NOTICES.md).
 
-Each release attaches the `openrae-sdl` wheel and sdist to its **GitHub Release**.
-The release workflow does not publish to PyPI (#2176), because the Go port replaces the Python implementation.
-Releases are automated with
-[release-please](https://github.com/googleapis/release-please) (#684). You never
-hand-edit the version or `CHANGELOG.md`: release-please derives both from the
-Conventional Commit history on `main`.
+A release publishes the Go module `github.com/OpenRAE/rae/implementations/go` and the `raes-mcp` executable for Linux amd64.
+[OpenRAE/runtime](https://github.com/OpenRAE/runtime) publishes the `raes` executable.
+The [release reference](reference/go-release.md) gives the commands, inputs, files, and limits.
 
-`openrae-sdl` ships the published contract corpus as package data.
-Thus an installed wheel supports `raes conformance backend` and SDL semantic validation. Every release binds the code and the corpus in one versioned artifact
-(#537). Publication additionally requires the repository's canonical
-verification graph to pass for the exact commit named by the release (GOV-928).
+The active `.github/workflows/go-release.yml` is a dry run. It builds, signs, and admits the files, and it does not publish.
+The publisher and its Release Please settings are prepared in `implementations/tooling/release/`.
+The [activation runbook](../migration/go-cutover.md#install-the-publisher) installs them after the dry run passes.
+The sequence below describes the installed publisher.
 
 <a id="how-a-release-happens"></a>
 
 ## Release sequence
 
-1. Feature PRs **squash-merge** (into `dev`, then promoted to `main`) with a
-   Conventional Commit **PR title** — the squashed commit is what release-please
-   reads. The required `title-guard` check enforces the shape.
-2. A releasable Conventional Commit on `main` starts `.github/workflows/release-please.yml`.
-   It maintains a release PR titled `chore(main): release X.Y.Z`.
-   That PR bumps the version and regenerates `CHANGELOG.md` from commits since the last release. Documentation and
-   maintenance-only pushes do not create a release PR.
-3. **Merge that release PR.** Release Please tags `vX.Y.Z`, creates a **draft**
-   GitHub Release, and returns the commit SHA that it tagged. Forced tag creation
-   keeps draft releases discoverable by Release Please. The release workflow
-   requires that tag and SHA to match and that the commit belong to `main`.
-4. The workflow invokes `.github/workflows/canonical-verification.yml` for that
-   exact SHA. CI uses this same verification graph for the exact commit.
-   It runs the nox test, coverage, policy, contract, and proof lanes in concurrent jobs.
-   The coverage floor remains 90%. The
-   release caller leaves the SonarCloud quality gate disabled. It does not poll
-   branch status or accept a check from another commit.
-5. A read-only job checks out the verified SHA.
-   It builds the corpus-bundled wheel and sdist.
-   It checks the corpus in both archives.
-   It installs each exact artifact in a separate fresh environment.
-   It runs `raes conformance backend --profile provisioning-only` outside the checkout.
-6. An admission job downloads those distributions and their evidence.
-   It runs full evidence admission.
-   It checks that the admitted wheel and sdist filenames match the resolved tag version. This is the last job permitted to run repository code.
-   On success it exports four validated scalars as job outputs.
-   These are the wheel and sdist basenames and their SHA-256 digests. A refused release exports nothing.
-7. The `publish-github` job is the only publisher. It downloads the tested distributions.
-   It requires exactly the two admitted filenames.
-   It rehashes the bytes against the admitted digests immediately before the destination operation. It does not check out or execute repository source.
-   Publication credentials never coexist with candidate code in the same job.
-   The publisher makes identity checks over the API.
-8. The job revalidates the Release object id, draft state, exact tag ref, and fully dereferenced commit SHA.
-   It reconciles each distribution and retained evidence asset separately.
-   GitHub publishes no server-side asset digest, so presence comes from the
-   Release's asset listing and identity from a byte comparison. Exactly three
-   outcomes are allowed: matching existing bytes (already published),
-   confirmed absence (upload, then read the stored bytes back and compare),
-   or failure. A failed asset listing or download never establishes absence.
-   A transient API error cannot cause an overwrite.
-   Nothing is ever overwritten. The Release identity is re-read after
-   attachment before the numeric Release id is made public.
+1. Each feature PR has a Conventional Commit title. The required `title-guard` check enforces the form.
+2. A releasable commit on `main` starts the release workflow. Release Please maintains one release PR.
+   That PR changes the version and generates `CHANGELOG.md` from the commits since the last release.
+3. The maintainer merges the release PR. Release Please creates a draft GitHub Release for the exact commit.
+   It does not create a tag, because a Go module tag makes the source available to consumers.
+4. The workflow runs the canonical verification graph for that exact commit.
+5. A read-only job builds the archives, the bills of materials, the build inventory, and the evidence index.
+6. A separate job signs the received files. It checks out no source.
+7. An admission job verifies each file, its signature, and its identity with protected tooling and policy.
+8. The publisher receives the admitted names, sizes, and digests. It runs no repository code.
+   It uploads each file, reads the stored bytes back, creates the tag, and then makes the Release public.
 
-   A public-finalization response can be lost after GitHub applies it.
-   Before accepting that public Release, the retry downloads and byte-compares both attached distributions.
-   It also rechecks the id, tag, and commit SHA.
-
-GitHub exposes draft Releases only to push-capable identities. Consequently,
-the release-resolution job needs job-scoped `contents: write` even though its release operations are reads.
-The workflow default, canonical verifier, real-container gate, and build job
-remain `contents: read`; the GitHub finalization job already needs write access
-for attachment and publication. A checkout in a write-scoped job must not
-persist the elevated credential, and the permission correction must not
-introduce a PAT or long-lived publication secret.
-
-The maintainer authorizes a release by merging its Release Please PR; artifact
-building and publication are automated afterward. Feature PRs never touch
-`CHANGELOG.md` (release-please owns it), so there are no fragment collisions.
+The maintainer authorizes a release by merging its Release Please PR.
+Artifact building and publication are automatic after that.
+Publication credentials never coexist with candidate code in the same job.
+Nothing is ever overwritten.
 
 ## Version rubric (PR-title type → bump)
 
@@ -92,235 +47,95 @@ building and publication are automated afterward. Feature PRs never touch
 | Any type with `!` / `BREAKING CHANGE:` footer | yes | minor below 1.0.0; major from 1.0.0 |
 | Nonbreaking `docs`, `style`, `chore`, `refactor`, `test`, `ci`, `build` | no | — |
 
-The Python Release Please strategy normally includes `docs` in visible release
-notes. `release-please-config.json` explicitly hides that section alongside
-maintenance types, so a documentation-only change does not produce release
-notes and therefore does not propose a release. A later `feat:`, `fix:`, or
-`perf:` can still produce a release and include those changes in its history.
-Use `feat:`/`fix:` for consumer-visible changes so release-please cuts a release.
+Use `feat:` or `fix:` for changes that a consumer can see, so that Release Please proposes a release.
+A breaking change in a hidden maintenance section still produces a release and a breaking-change entry.
 
-Breaking changes in hidden maintenance sections still produce a release
-and a breaking-change entry. For example, `refactor!:` is release-bearing even
-though an ordinary `refactor:` is hidden.
-
-Release PR maintenance uses the exact Git ancestry difference from the manifest
-version's tag to the main head. This includes older-dated feature commits merged
-after that release, which the upstream chronological API walk can omit (#1841).
-The adapter retains upstream PR metadata and refuses incomplete API history;
-it never builds notes from a partial range. The workflow tests this behavior
-against the pinned engine before maintaining release PRs. If main advances
-during a queued run, rerun the workflow for the current main head.
+Release PR maintenance uses the exact Git ancestry difference from the last release tag to the main head.
+This includes older feature commits that a later merge brings in (#1841).
+The adapter refuses an incomplete API history and never builds notes from a partial range.
+If `main` advances during a queued run, rerun the workflow for the current head.
 
 Issue #2109 reset the version to 0.13.0. Tag `v0.13.0` marks the same commit as `v13.0.0`.
-That tag is the release range start for the next release. It is not a published 0.13.0 artifact.
-Python version order puts 0.13.0 below 13.0.0, so an installer does not upgrade from 13.0.0 to the 0.y.z line.
-
-This corrects future release calculation. It does not rewrite already published
-10.4.0/10.5.0 artifacts or historical notes. A corrective release must use a new
-version through the normal reviewed release PR; published tags and distribution
-bytes must not be replaced.
+That tag is a release range start. It is not a published 0.13.0 artifact.
+The `openrae-sdl` Python distributions stay at their published versions. No later release contains a Python distribution.
 
 ## Configuration
 
-- `release-please-config.json` — package at repo root (so `CHANGELOG.md` stays at
-  the root), `release-type: python`, `package-name: raes`, and explicit
-  changelog-section visibility. `bump-minor-pre-major: true` makes a breaking
-  change a minor release below 1.0.0. The actual version literal lives in a dedicated
-  OpenRAE package file and is bumped via `extra-files`
-  (`implementations/python/packages/raes/_version.py`).
-- `.release-please-manifest.json` — the version source of truth: `{".": "X.Y.Z"}`.
-- `implementations/python/packages/raes/_version.py` — build version source
-  (release-please rewrites it). `raes.__version__` derives from the installed
-  `openrae-sdl` distribution metadata.
-  The `raes` and `raes-mcp` console scripts are the only current commands.
-- `.github/workflows/canonical-verification.yml` — reusable exact-commit
-  verification graph called by both ordinary CI and the release workflow. Its
-  input is a full commit SHA, not a branch or tag; the proof-bearing nox job
-  checks out and binds itself to that value.
-- `release-please-config.json` creates releases as drafts and forces the tag to
-  exist immediately. Only the gated GitHub publication job removes draft state.
+- `implementations/tooling/release/release-please-config.json` gives the Go release type, the tag form, and the changelog sections.
+- `implementations/tooling/release/manifest.json` becomes the version source of truth at the first Go release.
+- `implementations/go/internal/base/release/release.go` holds the version literal that Release Please rewrites.
+- `implementations/tooling/release/profile.json` fixes the target, the entry points, and the source selection.
+- `.github/workflows/canonical-verification.yml` is the verification graph for both CI and the release workflow.
+  Its input is a full commit SHA, not a branch or a tag.
 
-## Release evidence: SBOM, build inventory, and provenance
+## Release evidence
 
-Every release produces evidence bound to the exact bytes it publishes (#1226):
+Every release has evidence for the exact bytes that it publishes:
 
-- **Runtime SBOMs** in CycloneDX 1.6, one for the wheel and one for the sdist.
-  Each names the distribution's runtime dependency closure with its dependency
-  edges, and binds the SHA-256 of the artifact it describes.
-- **A build/tool/native input inventory**, recorded separately from runtime
-  dependencies. It carries the interpreter, closure profile, build backend, reviewed tool inputs, pinned actions, and lock and policy hashes.
-  It also records the repository, source commit, producer workflow, run id, and run attempt.
-- **A release evidence index** binding the published subject set and every
-  evidence document by size and digest.
+- one CycloneDX 1.6 bill of materials for each archive;
+- a build inventory with the toolchain, the tool inputs, the pinned actions, and the policy hashes;
+- an evidence index that binds each file by size and digest.
 
-The runtime SBOM is **not** a dump of the smoke environment. That environment installs the full projected requirements and then the candidate with `--no-deps`.
-It also holds the published `dev` and `docs` extras.
-Reading it back would incorrectly classify Sphinx and pytest as runtime dependencies of `openrae-sdl`. The closure
-is instead reconciled from three independent sources: the built wheel's own
-`Requires-Dist` metadata, the reviewed lock, and the observed installation. Any
-disagreement fails the release rather than silently dropping a dependency edge.
+The approved signer identities come from the reviewed admission policy, never from the files under verification.
+A valid signature over the wrong repository, workflow, run, attempt, or file is a refusal.
+The evidence stays on the GitHub Release after the seven-day retention of the workflow artifacts.
 
-The wheel, the original sdist, and the wheel rebuilt from that sdist are three
-distinct subjects. The sdist SBOM binds the original `.tar.gz`; the rebuilt
-wheel is recorded as a derived test subject and never stands in for either
-published artifact.
-
-### How it is signed and admitted
-
-Signing runs in its own `attest-release` job through
-`actions/attest-build-provenance`. That job checks out nothing and holds no `contents: write`.
-It measures the received bytes before signing them.
-An attestation credential cannot authorize publication.
-
-A separate `admit-release` job then verifies each subject with
-`gh attestation verify`, pinned to the issuer, repository, and signer workflow
-recorded in `implementations/tooling/admission-policy.json`. Those approved
-identities come from reviewed policy, never from the bundle being verified. The
-publisher depends on that job, so absent or rejected evidence blocks the handoff
-instead of being an optional report. A cryptographically valid signature over
-the wrong repository, workflow, run, attempt, or subject is a rejection.
-
-### Where it is retained
-
-The evidence is attached to the GitHub Release beside the wheel and sdist, and
-read back and digest-compared after upload. It remains a Release asset after the seven-day Actions artifact retry window.
-Public publication requires no enterprise retention service or separate copy.
-
-### Verifying a release as a consumer
+To verify a file as a consumer, use its name and the release workflow:
 
 ```console
-$ gh attestation verify openrae_sdl-1.2.3-py3-none-any.whl \
+$ gh attestation verify raes-mcp-<version>-linux-amd64.tar.gz \
     --repo OpenRAE/sdl \
-    --signer-workflow OpenRAE/sdl/.github/workflows/release-please.yml
+    --signer-workflow OpenRAE/sdl/.github/workflows/go-release.yml
 ```
-
-Download the SBOM and build inventory from the same Release to inspect the
-recorded dependency closure and build inputs.
 
 ## Release bookkeeping does not re-run checks
 
-The release PR, the `main` → `dev` back-merge PR opened by the `sync-dev` job,
-and the pushes that merging them produces change only the files Release Please
-manages: `CHANGELOG.md`, `.release-please-manifest.json`, and
-`implementations/python/packages/raes/_version.py`. Every check already ran on
-the `dev` → `main` promotion, so the check workflows list exactly those files
-under `paths-ignore` and do not trigger on these events (#1266). The Docs
-deployment on the `main` push is not filtered, because the published docs
-render the release version. `test_release_workflows.py` keeps the ignored set
-identical across workflows and equal to the Release Please configuration.
+The release PR and the back-merge PR from `main` to `dev` change only the files that Release Please manages.
+These are `CHANGELOG.md`, `.release-please-manifest.json`, and `implementations/go/internal/base/release/release.go`.
+The check workflows list exactly these files under `paths-ignore`.
+Every check already ran on the `dev` to `main` promotion (#1266).
 
-Because the check workflows do not trigger, the required status checks never
-report on either bot PR. **Admin-merge** both. Adding any other change to
-either PR brings the full check suite back.
+The required checks therefore never report on these two PRs. An administrator merges both.
+Any other change in either PR starts the full check suite again.
+The `dev` merge queue (ADR-122) does not block the back-merge, because its ruleset lets administrators bypass the queue.
 
-The `dev` merge queue (ADR-122) does not block the back-merge admin merge.
-The `dev` ruleset lets repository administrators bypass the queue.
-
-Research evidence captures bind a digest of the reference-package sources
-(source profile `python-reference-source/v2`). That digest replaces the marked
-Release Please version literal with a placeholder, so the release commit's
-version bump cannot invalidate the evidence. Any other change to `_version.py`
-still changes the digest, and a version file without exactly one marked literal
-fails closed.
-
-Skipping checks cannot bypass publication verification. After the release PR lands, the workflow keeps the GitHub Release private as a draft.
-It runs the canonical graph against the exact tagged commit.
-GitHub artifact attachment and public Release finalization depend directly on
-that successful graph. On automatic pushes, release resolution also requires the Release Please job to finish successfully.
+Publication verification always runs. The Release stays a draft until the canonical graph passes for the exact commit.
 Output from a skipped, cancelled, or failed job is never sufficient.
 
-## External tag-protection control
+## Recover a partial publication
 
-Configure a GitHub tag ruleset for `v*` that prevents tag deletion and updates
-outside the explicitly approved release authority. The workflow revalidates mutable GitHub state before publication.
-It cannot make a tag immutable.
-Repository code must not grant itself permission to rewrite live organization rulesets. This
-ruleset remains a maintainer-owned external control and a release-readiness
-requirement.
+Recovery publishes the original admitted bytes. It never rebuilds a file under an existing version.
+Open the original run and use **re-run failed jobs** while its artifacts are available.
+The publisher compares each file and completes only the outstanding work:
 
-## Recovering a partial publication
-
-A run can attach some assets and then fail. This is a normal, recoverable state. The
-governing rule is that recovery republishes **the original tested bytes** and
-never rebuilds a new artifact under an existing version.
-
-**Start here: re-run the failed jobs on the original run.** In the Actions UI,
-open the release run and use **re-run failed jobs**. This reuses that run's own
-distribution and evidence artifacts, so `build-release` does not run again and
-the bytes are the ones that were admitted. The publisher reconciles each
-asset and completes only what is outstanding:
-
-| Observed state | What the re-run does |
+| Observed state | Result of the re-run |
 | --- | --- |
-| Asset or evidence not attached | Attaches it and reads the stored bytes back. |
-| Asset or evidence already attached | Leaves it in place after a byte comparison. |
-| Outcome uncertain (lost API response) | Queries the Release and compares bytes before doing anything. |
-| Release query itself fails | Stops. An unavailable answer is never read as "not published". |
-| Same version, different bytes on the Release | Fails visibly. See below. |
+| File not attached | Uploads it and reads the stored bytes back. |
+| File already attached | Keeps it after a byte comparison. |
+| Uncertain outcome | Reads the Release and compares bytes before it does anything. |
+| Release query fails | Stops. An unavailable answer is never read as "not published". |
+| Same version, different bytes | Stops. This is an incident, not a retry. |
 
-Actions artifacts are retained for **seven days**. Within that window the
-re-run is sufficient when the original workflow can complete publication.
-
-**If the failure is a workflow defect.** Re-running the original run uses its
-original workflow definition; it does not pick up a fix merged afterward. For
-example, the missing repository argument on the GitHub asset upload (#1414)
-will fail again on that run even after the fix is merged.
-If the Release already holds a distribution, do not dispatch a fresh run to rebuild it. Stop and cut a new
-patch release through the normal reviewed process so the corrected workflow
-publishes a new version. If the Release holds no distribution, use the existing
-tag dispatch procedure below after the fix reaches `main`.
-
-**If the artifacts have aged out.** The distribution artifact is the only
-source of publishable bytes; no publisher can rebuild. When the download fails,
-that failure *is* the diagnosis: stop. Do not dispatch a fresh run to recreate the version.
-
-A rebuild cannot guarantee the published bytes.
-This design forbids silent replacement of a published version. Cut a new patch release through the normal reviewed process instead.
-
-The release evidence itself outlives the artifact window, because it is
-attached to the durable GitHub Release.
-
-**A same-version digest mismatch is an incident, not a retry.** If the
-Release already stores a file under an expected name with different bytes, the
-run fails and says so. Do not overwrite it, move the tag, or rebuild. Establish
-where the divergent bytes came from, then publish a new version.
-
-### Dispatching the workflow for an existing tag
-
-`workflow_dispatch` accepts an existing stable-SemVer tag (`vX.Y.Z`) that
-resolves to a commit reachable from `main` and has a policy base. The workflow resolves the tag once to a full SHA.
-It runs canonical verification, the required real-container lane, build, and corpus checks.
-It also runs exact wheel and sdist installation smokes, conformance, evidence admission, and GitHub publication.
-
-Use this for a draft from an older run that failed **before** it attached a distribution.
-It preserves the bound tag, commit, and numeric Release identity.
-
-It applies current publication gates instead of the old workflow definition. Never use manual dispatch for a version whose Release already holds a distribution.
-It rebuilds instead of reusing the original admitted artifacts, even if the resulting bytes match. While original artifacts remain available and that workflow can complete publication, re-run its failed jobs.
-Otherwise stop and cut a new patch release.
-Manual dispatch is not a verification bypass and never builds from the current
-branch head.
+A re-run uses the original workflow definition. It does not get a fix that merged later.
+If the workflow has a defect, or the artifacts expired, stop and publish a new patch version through the normal process.
+If the Release holds different bytes, find their origin first. Do not overwrite the file, move the tag, or rebuild.
 
 ## Verify branch and tag controls
 
-Check the protected `main` and `dev` merge policies and the `v*` tag rule before
-authorizing a release. This is a single-maintainer decision; do not require a
-fictional second approver or deputy. Preserve the separation of machine
-permissions between verification, signing, and GitHub
-publication.
+Check the protected `main` and `dev` merge policies before you authorize a release.
+Configure a GitHub tag ruleset for `implementations/go/v*` that prevents tag deletion and changes.
+The workflow checks the mutable GitHub state before publication. It cannot make a tag immutable.
+Repository code must not change the live rulesets. The maintainer owns this external control.
 
-## Pinning from a downstream backend
+This is a decision of one maintainer. Do not require a fictional second approver or deputy.
+Keep the separate machine permissions for verification, signing, and publication.
 
-Pin the wheel of an exact GitHub Release:
+## Pin a release from a downstream backend
 
+Require an exact module version:
+
+```console
+go get github.com/OpenRAE/rae/implementations/go@v<X.Y.Z>
 ```
-openrae-sdl @ https://github.com/OpenRAE/sdl/releases/download/v<X.Y.Z>/openrae_sdl-<X.Y.Z>-py3-none-any.whl
-```
 
-## Consumer license evidence
-
-Use the resolved release commit SHA for evidence generation and admission.
-Check four clean offline installations: direct wheel and sdist-derived wheel, each with base and distributed configurations.
-Transfer the derived wheel separately from the two published subjects.
-Retain the license reports, build inventory, SBOMs, index, and attestations from the same run.
 See [Consumer licensing](../public/licensing.md) for policy and notice requirements.

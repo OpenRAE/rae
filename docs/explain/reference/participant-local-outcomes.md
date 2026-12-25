@@ -40,7 +40,7 @@ HTTP snapshot response also omits private outcome history. No new HTTP
 route is introduced, and evidence references grant no evidence access.
 
 For historical reports, use `decode_participant_outcome_report` in
-`raes_contracts.contracts.participant_outcomes`. Unsupported versions fail.
+`implementations/go/contract/admission`. Unsupported versions fail.
 Existing v1 reports retain their original meaning; adoption requires a new v2
 report from grounded history while preserving the original artifact.
 

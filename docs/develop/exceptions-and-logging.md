@@ -4,8 +4,8 @@ This page is the policy for exceptions and operational logs in all Python code i
 [ADR-116](../decisions/adrs/adr-116-shared-exceptions-and-operational-logging.md) records the decision.
 The shared code is in two modules:
 
-- `raes_contracts.errors` defines the exception hierarchy.
-- `raes_contracts.operational_logging` defines the logging utilities.
+- `implementations/go/base/fault` defines the exception hierarchy.
+- `implementations/go/internal/base/logrecord` defines the logging utilities.
 
 Both modules use only the Python standard library.
 They keep Python 3.12 syntax, because the development container bootstrap imports them with Python 3.12.
@@ -129,7 +129,7 @@ A broad built-in catch also catches programming errors and reports them as domai
 
 ## Log
 
-**L1.** In library code, get the logger with `get_logger(__name__)` from `raes_contracts.operational_logging`.
+**L1.** In library code, get the logger with `get_logger(__name__)` from `implementations/go/internal/base/logrecord`.
 Library code does not configure logging.
 It does not add handlers, set levels, call `logging.basicConfig()` or log to the root logger.
 

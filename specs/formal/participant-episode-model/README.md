@@ -39,16 +39,15 @@ Separate designs would duplicate those shared coordinates.
 
 Existing coverage this design **reuses and must not duplicate**:
 
-- **ADR-013** and `implementations/python/packages/raes_contracts/participant_episode.py`
+- **ADR-013** and `implementations/go/internal/contract/runtimestate/episode.go`
   own the runtime/contract episode surface: `ParticipantEpisodeExecutionState`,
   `ParticipantEpisodeHistoryEvent`, the `ParticipantEpisodeStatus` /
   `ParticipantEpisodeTerminalReason` / `ParticipantEpisodeControlAction`
   taxonomies, snapshot-stream integrity, and `RUN-311` runtime realization.
 - **ADR-097** and the `ParticipantResource*` family
-  (`implementations/python/packages/raes/participant_resource_budgets.py`,
-  `implementations/python/packages/raes_contracts/contracts/participant_resource_budgets.py`,
-  `implementations/python/packages/raes_runtime/participant_resource_reservation.py`,
-  `participant_resource_accounting.py`, `participant_resource_pool_ledger.py`)
+  (`implementations/go/contract/admission/resource_models.go`,
+  `implementations/go/contract/admission`,
+  `OpenRAE/runtime/implementations/go/runtime/control`)
   own scoped resource budgets, capacity, atomic admission, accounting, fairness,
   and reset reconciliation.
 - **ADR-095** names the reset participant-memory scope
@@ -395,7 +394,7 @@ The required negative fixtures cover these cases:
 | Authored episode policy is intent (EBM-01) | new `participant.episode-policy.<name>` compiled ref; `ParticipantEpisodeExecutionState` | compiler + `SemanticValidator` | authored policy compiling to episode refs | authored policy asserting realized initialization/turn/terminal state | #307 DSL-120 |
 | Reset generation + lineage (EBM-03, EBM-08) | `ParticipantEpisodeControlAction`, snapshot-stream integrity checks | `iter_participant_episode_snapshot_violations` | reset creating gen+1 with `previous_episode_id` | reset rewriting prior history / reusing `episode_id` | #305 SEM-222 |
 | RL termination/truncation closure record (EBM-10) | closure-record ref over `ParticipantEpisodeTerminalReason` | runtime episode validation | backend truncation mapped via closure record | backend `terminated` equated to episode terminal reason with no record | #305 SEM-222 |
-| Interaction budget projects into ADR-097 demand (EBM-04) | `ParticipantResourceBudgetPolicy`, legacy-maximum projection | `raes_processor.compiler.participant_autonomous_execution` | step/turn/time/token/tool-use budget projecting to canonical demand | a parallel `max_turns` field bypassing the resource family | #308 DSL-121 |
+| Interaction budget projects into ADR-097 demand (EBM-04) | `ParticipantResourceBudgetPolicy`, legacy-maximum projection | `implementations/go/processor` | step/turn/time/token/tool-use budget projecting to canonical demand | a parallel `max_turns` field bypassing the resource family | #308 DSL-121 |
 | Distinct governed dimensions (EBM-05) | governed `resource_kind` + `meter_profile` catalog | planner capability admission (`participant_resource_budget_gaps`) | turn-count and tool-use as separate governed kinds | token count aggregated across incompatible meters; watchdog time as scenario-time quota | #306 SEM-223, #310 ACT-624 |
 | Consumption→exhaustion→effect (EBM-06, EBM-08) | `ParticipantResourceBudgetState`, append-only budget events | `reserve/commit/release/reconcile` accounting | exhaustion producing a typed `resource_exhausted` disposition | exhaustion bypassing controlled failure/outcome semantics to force a silent terminal state | #306 SEM-223 |
 | Reset budget scope (EBM-03) | ADR-097 typed reset/reconciliation owner; canonical pool ledger | runtime reconciliation, generation fencing | episode reset preserving tenant/fleet aggregate use | episode reset zeroing a shared pool counter (cross-episode budget leakage) | #306 SEM-223 |

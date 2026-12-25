@@ -46,7 +46,7 @@ func safeStateProof(v any) error {
 	assertion, proposition := at(v, "assertion"), at(v, "proposition")
 	polarity := defaultMember(assertion, "polarity", "positive")
 	quantifier := defaultMember(proposition, "quantifier", "all")
-	if stringAt(assertion, "role") != "postcondition" || polarity != "positive" || stringAt(proposition, "basis") != "observed_state" || quantifier != "all" {
+	if stringAt(assertion, "role") != "postcondition" || polarity != "positive" || stringAt(proposition, "basis") != basisObservedState || quantifier != "all" {
 		return invalid()
 	}
 	declared := set(at(proposition, "evidence_requirements"))

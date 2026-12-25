@@ -14,7 +14,7 @@ with the structural mapping codified in
 (see [ADR-018](../../decisions/adrs/adr-018-classification-based-assurance-policy.md)).
 The YAML is the machine-consumable source of truth for level ids, canonical
 level names, change categories, and required artifacts; the structural gate is
-`tools/check_assurance_policy.py`. This document is the contributor-facing
+`implementations/tooling/go/governance/assurance_policy.go`. This document is the contributor-facing
 prose for how to apply that policy in day to day implementation and review.
 
 ## Semantic layers

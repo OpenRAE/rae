@@ -371,7 +371,7 @@ Rules:
 - Carriers are generated from contract models (`raes_contracts`) into
   `contracts/schemas/participant-runtime/` and
   `contracts/schemas/control-plane/`; generated output is never hand-edited.
-- `tools/generate_contract_schemas.py` routes the family explicitly; no
+- `implementations/tooling/go/cmd/contractgen/main.go` routes the family explicitly; no
   contract id reaches a directory by fallthrough.
 - Every contract id is registered in `schema_bundle()`,
   `contracts/schema-publication-manifest.json`, and — where claimable by a

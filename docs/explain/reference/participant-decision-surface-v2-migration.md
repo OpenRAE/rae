@@ -110,7 +110,7 @@ Projection permission does not authorize delivery after a policy change.
 The portable delivery helper remains a trusted-record binding primitive.
 It does not independently establish current asset authorization.
 
-The executable example is `implementations/python/tests/test_dsl_125_authored_exposure.py`.
+The executable example is `OpenRAE/runtime/implementations/go/runtime/control`.
 It parses a declaration, compiles direct or reusable intent, and projects initial and later decisions.
 It traces the descriptor digest through the context transformation, exposure binding, delivery digest, and assurance provenance.
 It also consumes a sealed ADR-094 configuration through the same slot join.

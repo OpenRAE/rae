@@ -4,12 +4,12 @@ Use these ideas to distinguish a scenario, its realization, and the evidence
 from an investigation. Start with the [first scenario](quickstart.md), then
 choose a [research question](research.md).
 
-The source links below identify inspected Python behavior at commit
+The source links below identify inspected behavior of the earlier Python reference at commit
 `e71ddbc29e9e06658ddbe2b2c12edf8ed424f044`. This is a source snapshot,
 not a claim about the latest release. Compare it with your installed version.
 
-The [Go guide](guides/go.md) describes the prepared port.
-The historical evidence below does not qualify its native execution or final release pair.
+The [Go guide](guides/go.md) describes the current implementation.
+The linked evidence comes from the earlier Python reference. It does not qualify the Go implementation.
 
 ## Authored scenario
 
@@ -49,11 +49,11 @@ The [envelope specification][envelopes] defines that comparison.
 Neither equal scenario files nor equal observations establish equal environments.
 The [backend guide](backends.md) explains support declarations and reports.
 
-At this source snapshot, `OpenRAE/sdl` contains the Python runtime and processor.
+`OpenRAE/sdl` contains the Go SDL and processor.
 It supplies portable backend interfaces and stubs, but no concrete deployment backend.
+[OpenRAE/runtime](https://github.com/OpenRAE/runtime) contains the Go reference runtime.
 An external backend project, such as [LilRAE](https://github.com/OpenRAE/lilrae),
-owns its native resources and credentials. The planned repository split does
-not establish a shipped runtime product.
+owns its native resources and credentials.
 
 ## Participants, control, and information
 

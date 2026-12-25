@@ -272,7 +272,7 @@ The opt-in `contracts/profiles/backend/observability-evidence.json` selects
 the existing manifest, capture-specification, evidence-record, derived-measure,
 and run carriers through `run_fixture_suite()`. Plane ownership comes from the
 SEM-224 classifiers, not fixture labels or the word `telemetry`. The tests in
-`implementations/python/tests/test_observability_evidence_conformance.py`
+`implementations/go/processor/participant_history_replay_test.go`
 bind these carriers to the following executable cases:
 
 <!-- vale RAES.HeadingCase = YES -->

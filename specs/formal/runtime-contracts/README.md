@@ -98,22 +98,22 @@ The participant behavior evidence set is
 
 ## Implementation mapping
 
-- shared result constraints: `implementations/python/packages/raes_contracts/workflow/semantics.py`
-- typed result models: `implementations/python/packages/raes_processor/models/`
-- manager contract validation: `implementations/python/packages/raes_runtime/manager.py`
-- backend example: `implementations/python/packages/raes_backend_stubs/stubs.py`
+- shared result constraints: `implementations/go/internal/contract/runtimestate/workflow_contract.go`
+- typed result models: `implementations/go/processor`
+- manager contract validation: `OpenRAE/runtime/implementations/go/runtime/control`
+- backend example: `implementations/go/backend/stub/workflow_dispatch.go`
 - participant capability contract model:
-  `implementations/python/packages/raes_contracts/contracts/`
+  `implementations/go/contract/admission`
 - participant capability runtime declaration:
-  `implementations/python/packages/raes_backend_protocols/capabilities.py`
+  `implementations/go/contract/admission/manifest_models.go`
 - backend manifest renderer:
-  `implementations/python/packages/raes_backend_protocols/manifest.py`
+  `implementations/go/contract/admission/participant_runtime_capabilities.go`
 - governed vocabulary authority:
   `contracts/concept-authority/controlled-vocabularies-v1.json`
 
 ## Tests
 
-- `implementations/python/tests/test_runtime_manager.py`
-- `implementations/python/tests/test_runtime_models.py`
-- `implementations/python/tests/test_runtime_contracts.py`
-- `implementations/python/tests/test_backend_manifest.py`
+- `OpenRAE/runtime/implementations/go/runtime/control`
+- `implementations/go/contract/admission/decision_test.go`
+- `implementations/go/contract/admission/fixtures_test.go`
+- `implementations/go/contract/admission/capability_models_test.go`

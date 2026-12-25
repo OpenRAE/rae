@@ -52,7 +52,7 @@ preserve exactly, and unsupported exact request.
   when the owning schema or rule allows a backend choice for that field.
   The selected backend's manifest must also declare compatible support.
 - Reject unsupported exact requirements through existing `SDLValidationError`,
-  `SDLInstantiationError`, or `raes_processor.models.Diagnostic` paths,
+  `SDLInstantiationError`, or `diagnostic.Diagnostic` paths,
   depending on the phase where support is known.
 - An authored-empty open concern can plan without observation support.
   Omission or an empty report without a matching observation means no added
@@ -92,8 +92,8 @@ typed shape, excluded fields and sensitive-value commitments.
 
 Unknown or missing observations do not prove satisfaction.
 The owning model keeps numeric DNS extension codes exact in their context.
-See `test_issue_1200_mixed_runtime_constraints.py` for the positive/negative
-apply pairs and `test_issue_1066_runtime_resource_limits.py` for retained
+See `OpenRAE/runtime/implementations/go/runtime/control` for the positive/negative
+apply pairs and `OpenRAE/runtime/implementations/go/runtime/control` for retained
 finite-domain and exact-sibling checks. Unsupported mixed shapes receive the
 existing actionable authority-bound diagnostic. This creates no new evidence demand or backend-specific rule.
 
@@ -108,33 +108,33 @@ the backend delivered the admitted selection.
 
 Build on these existing surfaces before adding anything new:
 
-- SDL parsing and closed models: `raes.parser`, `raes.SDLModel`, and
+- SDL parsing and closed models: `implementations/go/internal/sdl/authoring`, and
   Pydantic `extra="forbid"` model boundaries
-- scoped author intent: `raes.realization_designation`, plus the
+- scoped author intent: `implementations/go/sdl`, plus the
   designation records in expansion and instantiation provenance
 - static semantics: `SemanticValidator` and `SDLValidationError`
 - instantiation: `instantiate_scenario()` and `SDLInstantiationError`
 - shared semantic helpers: `raes.semantics.*` and
   `raes_processor.semantics.*`
-- processor/backend declarations: `raes_processor.manifest`,
-  `raes_processor.capabilities`, `raes_backend_protocols.capabilities`, and
+- processor/backend declarations: `implementations/go/processor`,
+  `implementations/go/contract/admission`, `raes_backend_protocols.capabilities`, and
   `raes_backend_protocols.manifest.backend_manifest_payload()`
-- apparatus contract primitives: `raes_contracts.apparatus`,
+- apparatus contract primitives: `implementations/go/contract/admission`,
   `RealizationSupportDeclaration`, `ConceptBinding`, and
   `RealizationSupportMode`
-- contract validation: `raes_contracts.contracts.ContractModel`,
+- contract validation: `implementations/go/contract/admission`,
   `BackendManifestV2Model`, `ProcessorManifestV2Model`, `schema_bundle()`,
   generated `contracts/schemas/`, and fixture validation
 - authority helpers: `manifest_authority`, `controlled_vocabularies`,
   `semantic_profiles`, `reference_models`, and the concept-authority catalogs
-- runtime diagnostics and envelopes: `raes_processor.models.Diagnostic`,
-  `raes_contracts.planning.ResolvedRealizationAuthority`, runtime
+- runtime diagnostics and envelopes: `diagnostic.Diagnostic`,
+  `implementations/go/contract/admission`, runtime
   plan/result/snapshot models, and published control-plane contracts
-- failed apply validation: `raes_processor.planner.realization_cleanup_diagnostics`,
+- failed apply validation: `implementations/go/processor/planning`,
   which validates original authority and omits success provenance
 - workflow gates: `.ground-control.yaml`, `.gc/plan-rules.md`,
-  `tools/check_repo_policy.py`, `tools/check_requirement_governance.py`,
-  `tools/check_json_artifacts.py`, `tools/check_generated_schemas.py`, and
+  `implementations/tooling/go/internal/verification/policy.go`, `implementations/tooling/go/governance/requirement_workflow.go`,
+  `implementations/tooling/go/governance/json_routes.go`, `tools/check_generated_schemas.py`, and
   `tools/verify_all.py`
 
 ## Cross-cutting layers
@@ -307,15 +307,15 @@ envelopes, or experiment-core contracts.
 ## Part 2 implementation boundary
 
 The compiler and planner must preserve classifier output as runtime-model
-metadata. Its owner is `raes_processor.models.RuntimeModel`.
-The `raes_processor.compiler` package emits it. The planner should consume that compiled
+metadata. Its owner is `implementations/go/processor`.
+The `implementations/go/processor` package emits it. The planner should consume that compiled
 metadata directly.
 
 It must not re-walk SDL YAML or rerun the classifier.
 Backend capability failures do not imply exactness. The backend manifest
 does not supply author intent.
 
-Planner rejection belongs in the existing `raes_processor.planner.plan()` /
+Planner rejection belongs in the existing `planning.Plan` /
 `ExecutionPlan.diagnostics` path. Report unsupported exact or constrained requirement kinds as stable `Diagnostic`
 objects. Do the same for open demand without explicit `OPEN_REALIZATION` support.
 Name the compiled resource address, SDL field path or equivalent field identifier,

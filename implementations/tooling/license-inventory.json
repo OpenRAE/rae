@@ -1791,13 +1791,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1820,13 +1820,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1849,13 +1849,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1878,13 +1878,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1907,13 +1907,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1936,13 +1936,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1965,13 +1965,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -1994,13 +1994,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2023,13 +2023,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2052,13 +2052,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2081,13 +2081,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2110,13 +2110,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2139,13 +2139,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2168,13 +2168,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2197,13 +2197,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2226,13 +2226,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2255,13 +2255,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2284,13 +2284,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2313,13 +2313,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2342,13 +2342,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2371,13 +2371,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2400,13 +2400,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2429,13 +2429,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2458,13 +2458,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2487,13 +2487,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2516,13 +2516,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2545,13 +2545,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2574,13 +2574,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2603,13 +2603,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2632,13 +2632,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2661,13 +2661,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2690,13 +2690,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2719,13 +2719,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2748,13 +2748,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2777,13 +2777,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2806,13 +2806,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2835,13 +2835,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2864,13 +2864,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2893,13 +2893,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2922,13 +2922,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2951,13 +2951,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -2980,13 +2980,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3009,13 +3009,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3038,13 +3038,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3067,13 +3067,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3096,13 +3096,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3125,13 +3125,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3154,13 +3154,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3183,13 +3183,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3212,13 +3212,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3241,13 +3241,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3270,13 +3270,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3299,13 +3299,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3328,13 +3328,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3357,13 +3357,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3386,13 +3386,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3404,7 +3404,7 @@
     {
       "component_id": "release-please:node_modules/dom-serializer",
       "name": "release-please/node_modules/dom-serializer",
-      "version": "2.0.0",
+      "version": "3.2.0",
       "kind": "software",
       "expression": "MIT",
       "selected": "MIT",
@@ -3415,13 +3415,71 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+          "kind": "tool-lock"
+        }
+      ],
+      "native": false,
+      "execution_boundary": "repository verification environment; no output admitted to consumer build inputs",
+      "outputs": [],
+      "attribution": ""
+    },
+    {
+      "component_id": "release-please:node_modules/dom-serializer/node_modules/domelementtype",
+      "name": "release-please/node_modules/dom-serializer/node_modules/domelementtype",
+      "version": "3.0.0",
+      "kind": "software",
+      "expression": "BSD-2-Clause",
+      "selected": "BSD-2-Clause",
+      "obligations": [
+        "BSD-2-Clause"
+      ],
+      "notices": [],
+      "paths": [],
+      "native_inputs": [],
+      "origin": "reviewed repository lock",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+      "scope": "tool",
+      "rationale": "Exact locked version. The grant comes from supplier license files.",
+      "provenance": [
+        {
+          "path": "implementations/tooling/release-please/package-lock.json",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+          "kind": "tool-lock"
+        }
+      ],
+      "native": false,
+      "execution_boundary": "repository verification environment; no output admitted to consumer build inputs",
+      "outputs": [],
+      "attribution": ""
+    },
+    {
+      "component_id": "release-please:node_modules/dom-serializer/node_modules/domhandler",
+      "name": "release-please/node_modules/dom-serializer/node_modules/domhandler",
+      "version": "6.0.1",
+      "kind": "software",
+      "expression": "BSD-2-Clause",
+      "selected": "BSD-2-Clause",
+      "obligations": [
+        "BSD-2-Clause"
+      ],
+      "notices": [],
+      "paths": [],
+      "native_inputs": [],
+      "origin": "reviewed repository lock",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+      "scope": "tool",
+      "rationale": "Exact locked version. The grant comes from supplier license files.",
+      "provenance": [
+        {
+          "path": "implementations/tooling/release-please/package-lock.json",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3444,13 +3502,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3473,13 +3531,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3491,7 +3549,7 @@
     {
       "component_id": "release-please:node_modules/domutils",
       "name": "release-please/node_modules/domutils",
-      "version": "3.2.2",
+      "version": "4.1.0",
       "kind": "software",
       "expression": "BSD-2-Clause",
       "selected": "BSD-2-Clause",
@@ -3502,13 +3560,71 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+          "kind": "tool-lock"
+        }
+      ],
+      "native": false,
+      "execution_boundary": "repository verification environment; no output admitted to consumer build inputs",
+      "outputs": [],
+      "attribution": ""
+    },
+    {
+      "component_id": "release-please:node_modules/domutils/node_modules/domelementtype",
+      "name": "release-please/node_modules/domutils/node_modules/domelementtype",
+      "version": "3.0.0",
+      "kind": "software",
+      "expression": "BSD-2-Clause",
+      "selected": "BSD-2-Clause",
+      "obligations": [
+        "BSD-2-Clause"
+      ],
+      "notices": [],
+      "paths": [],
+      "native_inputs": [],
+      "origin": "reviewed repository lock",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+      "scope": "tool",
+      "rationale": "Exact locked version. The grant comes from supplier license files.",
+      "provenance": [
+        {
+          "path": "implementations/tooling/release-please/package-lock.json",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+          "kind": "tool-lock"
+        }
+      ],
+      "native": false,
+      "execution_boundary": "repository verification environment; no output admitted to consumer build inputs",
+      "outputs": [],
+      "attribution": ""
+    },
+    {
+      "component_id": "release-please:node_modules/domutils/node_modules/domhandler",
+      "name": "release-please/node_modules/domutils/node_modules/domhandler",
+      "version": "6.0.1",
+      "kind": "software",
+      "expression": "BSD-2-Clause",
+      "selected": "BSD-2-Clause",
+      "obligations": [
+        "BSD-2-Clause"
+      ],
+      "notices": [],
+      "paths": [],
+      "native_inputs": [],
+      "origin": "reviewed repository lock",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
+      "scope": "tool",
+      "rationale": "Exact locked version. The grant comes from supplier license files.",
+      "provenance": [
+        {
+          "path": "implementations/tooling/release-please/package-lock.json",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3531,13 +3647,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3560,13 +3676,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3578,7 +3694,7 @@
     {
       "component_id": "release-please:node_modules/entities",
       "name": "release-please/node_modules/entities",
-      "version": "4.5.0",
+      "version": "9.0.0",
       "kind": "software",
       "expression": "BSD-2-Clause",
       "selected": "BSD-2-Clause",
@@ -3589,13 +3705,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3618,13 +3734,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3647,13 +3763,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3676,13 +3792,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3705,13 +3821,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3734,13 +3850,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3763,13 +3879,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3792,13 +3908,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3821,13 +3937,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3850,13 +3966,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3879,13 +3995,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3908,13 +4024,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3937,13 +4053,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3966,13 +4082,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -3995,13 +4111,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4024,13 +4140,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4053,13 +4169,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4082,13 +4198,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4111,13 +4227,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4140,13 +4256,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4169,13 +4285,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4198,13 +4314,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4227,13 +4343,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4256,13 +4372,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4285,13 +4401,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4314,13 +4430,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4343,13 +4459,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4372,13 +4488,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4401,13 +4517,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4430,13 +4546,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4459,13 +4575,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4488,13 +4604,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4517,13 +4633,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4546,13 +4662,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4575,13 +4691,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4604,13 +4720,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4633,13 +4749,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4662,13 +4778,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4691,13 +4807,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4720,13 +4836,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4749,13 +4865,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4778,13 +4894,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4807,13 +4923,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4836,13 +4952,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4865,13 +4981,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4894,13 +5010,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4923,13 +5039,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4952,13 +5068,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -4981,13 +5097,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5010,13 +5126,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5039,13 +5155,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5068,13 +5184,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5097,13 +5213,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5126,13 +5242,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5155,13 +5271,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5184,13 +5300,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5213,13 +5329,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5242,13 +5358,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5271,13 +5387,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5300,13 +5416,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5329,13 +5445,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5358,13 +5474,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5387,13 +5503,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5416,13 +5532,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5445,13 +5561,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5474,13 +5590,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5503,13 +5619,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5532,13 +5648,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5561,13 +5677,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5590,13 +5706,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5619,13 +5735,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5648,13 +5764,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5677,13 +5793,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5706,13 +5822,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5735,13 +5851,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5764,13 +5880,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5793,13 +5909,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5822,13 +5938,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5851,13 +5967,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5880,13 +5996,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5909,13 +6025,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5938,13 +6054,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5967,13 +6083,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -5996,13 +6112,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6025,13 +6141,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6054,13 +6170,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6083,13 +6199,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6112,13 +6228,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6141,13 +6257,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6170,13 +6286,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6199,13 +6315,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6228,13 +6344,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6257,13 +6373,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6286,13 +6402,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6315,13 +6431,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6344,13 +6460,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6373,13 +6489,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6402,13 +6518,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6431,13 +6547,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6460,13 +6576,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],
@@ -6489,13 +6605,13 @@
       "paths": [],
       "native_inputs": [],
       "origin": "reviewed repository lock",
-      "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+      "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
       "scope": "tool",
       "rationale": "Exact locked version. The grant comes from supplier license files.",
       "provenance": [
         {
           "path": "implementations/tooling/release-please/package-lock.json",
-          "sha256": "5f4ed731bf1c1719ada690682d0dfe8a6ecd80eb57213cfe9b0c84f0263b4fe8",
+          "sha256": "85d8e5f7a5237d298f8326c736f21b7ba92cad02140c1c40eddb521f8053a2c5",
           "kind": "tool-lock"
         }
       ],

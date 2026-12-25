@@ -407,6 +407,7 @@ flowchart BT
 | `implementations/go/cmd/researchobserve` | command | false | false | implementations/go/base/canonjson, implementations/go/base/ingress, implementations/go/command/authoring, implementations/go/contract/admission, implementations/go/contract/binding, implementations/go/contract/concept, implementations/go/contract/diagnostic, implementations/go/contract/profile, implementations/go/contract/validation, implementations/go/internal/base/pyrepr, implementations/go/conformance, implementations/go/conformance/realization, implementations/go/internal/contract/sdlrules, implementations/go/internal/sdl/authoring, implementations/go/internal/sdl/source, implementations/go/processor, implementations/go/processor/analysis, implementations/go/processor/planning, implementations/go/sdl |
 | `implementations/tooling/go/internal/researchcapture` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress |
 | `implementations/tooling/go/cmd/goverify` | tooling | false | false | implementations/tooling/go/internal/verification |
+| `implementations/tooling/go/internal/formalmodel` | tooling | false | false |  |
 | `implementations/tooling/go/internal/verification` | tooling | false | false | implementations/go/base/clock, implementations/go/base/fault, implementations/tooling/go/arch, implementations/tooling/go/devtool, implementations/tooling/go/governance, implementations/tooling/go/internal/release |
 | `implementations/tooling/go/cmd/crossingcheck` | tooling | false | false | implementations/go/base/canonjson, implementations/go/base/fault, implementations/go/base/ingress, implementations/go/contract/admission, implementations/go/contract/concept, implementations/go/contract/profile, implementations/go/contract/validation, implementations/tooling/go/governance |
 | `implementations/tooling/go/internal/release` | tooling | false | false | implementations/go/base/fault, implementations/go/base/ingress, implementations/tooling/go/archive, implementations/tooling/go/governance |
@@ -450,7 +451,7 @@ flowchart BT
 | --- | --- | --- | --- |
 | `raes-mcp` | rae | `github.com/OpenRAE/rae/implementations/go/cmd/raes-mcp` | rae:sdl/language, rae:processor, rae:contract/admission |
 
-<!-- go-consumer 3bacbddbf4e774a8df3f64b56b54a0ce1c70128b9732756dbe2f82de5ed63427 -->
+<!-- go-consumer e51c7a0a676eb57e47153f501615183ff4b84bc5585a2baa4f25de61645ed72b -->
 
 | Trust-view evidence | SHA-256 |
 | --- | --- |
@@ -503,7 +504,7 @@ flowchart BT
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `b1dfa25a31930d77c77f1011d5a734d40220515122e9455fb068fc92401eb5a7` |
 <!-- go-component base 8b0d0e8d0db64e92ec86d50abcfd608d38a1da8c74d42b6c5c04276d0ba285ad -->
-<!-- go-component contract ff522dfa537e1a02021e57a239570fe608515e0a78002e0f567d34188f1f2929 -->
+<!-- go-component contract 7b65829c5d7eee61b0cea7b61ee2340c44c6ad2909afe7fdbd52afe984e5e46b -->
 <!-- go-component sdl 8816d4af8a30188a0303efe3130345489f238b25a6f436a08a7ec2e5fea097d4 -->
 <!-- go-component processor 1ed05482ac8e6ade84fa2d745f3d47d3650174b2b925d9fbf5c6c654e46f98d0 -->
 <!-- go-component backend aa1e7cdb77e5e38b8e12b63f66418e2be41a1b74eef2c914886fb18282c9d2fa -->
@@ -511,7 +512,7 @@ flowchart BT
 <!-- go-component app 23f4ed418e6c3399157c62390600997921653986959dae6626e078eae4a3ac7a -->
 <!-- go-component adapter 055a6d3bb446638031a02b04afac8aebf85d6bb34c3d056302dfbcdbe523787f -->
 <!-- go-component command 34b3c0127acc337fb13f165f72e40172b5f72175ab5fddbd4abfd945bd7a03e0 -->
-<!-- go-component tooling 7fb736477a50c6888b811d43b9e0904d660a10a315b3395ba92eb9d1a44e3660 -->
+<!-- go-component tooling 123a1837967318e5ca24714bec6189ac6924edd365be65ca1d8727e8f164e956 -->
 
 <!-- /go-view -->
 

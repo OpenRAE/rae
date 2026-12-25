@@ -6,7 +6,7 @@ canonical authority boundary lives at
 governed by
 [ADR-019](../../decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
 and enforced by
-[`tools/check_authority_boundary.py`](../../../tools/check_authority_boundary.py).
+[`authority_boundary.go`](../../../implementations/tooling/go/governance/authority_boundary.go).
 
 `ADR-009` defines the repository-level authority boundary: normative prose,
 schemas, fixtures, and conformance profiles are authoritative independent of
@@ -44,19 +44,18 @@ Reuse these existing surfaces before adding anything new:
   `contracts/fixtures/`, `contracts/profiles/`, and
   `contracts/realization-envelopes/`
 - contract model and schema bundle helpers:
-  `raes_contracts.contracts.ContractModel`, `schema_bundle()`, and the
+  `implementations/go/contract/admission`, `schema_bundle()`, and the
   published `*Model` validators
 - manifest and profile authority helpers:
-  `raes_contracts.manifest_authority`,
-  `raes_contracts.backend_profiles`, `raes_contracts.semantic_profiles`,
-  `raes_contracts.controlled_vocabularies`, and
-  `raes_contracts.reference_models`
-- generation and validation gates: `tools/generate_contract_schemas.py`,
-  `tools/check_generated_schemas.py`, `tools/check_schema_publication.py`, and
-  `tools/check_json_artifacts.py`
+  `implementations/go/contract/admission`,
+  `implementations/go/contract/profile`,
+  `implementations/go/contract/admission`
+- generation and validation gates: `implementations/tooling/go/cmd/contractgen/main.go`,
+  `tools/check_generated_schemas.py`, `implementations/tooling/go/governance/publication_catalog.go`, and
+  `implementations/tooling/go/governance/json_routes.go`
 - repo workflow gates: `.ground-control.yaml`, `.gc/plan-rules.md`,
-  `noxfile.py`, `tools/check_repo_policy.py`,
-  `tools/check_requirement_governance.py`, and `tools/verify_all.py`
+  `noxfile.py`, `implementations/tooling/go/internal/verification/policy.go`,
+  `implementations/tooling/go/governance/requirement_workflow.go`, and `tools/verify_all.py`
 
 ## Security and validation gates
 
@@ -68,7 +67,7 @@ but it still passes through these gates:
   fixture content.
 - Contract shape validation: schemas, valid fixtures, concept-authority
   catalogs, and profiles must validate through `check-jsonschema` via
-  `tools/check_json_artifacts.py` and the closed-world `ContractModel`
+  `implementations/tooling/go/governance/json_routes.go` and the closed-world `ContractModel`
   descendants where Python validation exists.
 - Publication validation: every published schema must have one independent
   record under `contracts/schema-publication/entries/`, and every record must
@@ -143,7 +142,7 @@ defined by:
   — canonical machine-readable manifest
 - [ADR-019](../../decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
   — canonical-seam decision
-- [`tools/check_authority_boundary.py`](../../../tools/check_authority_boundary.py)
+- [`authority_boundary.go`](../../../implementations/tooling/go/governance/authority_boundary.go)
   — structural gate wired into `nox -s policy` (and therefore into
   `verify` and the pre-push hook)
 

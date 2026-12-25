@@ -46,7 +46,7 @@ func descriptiveChildren(v any) ([]any, error) {
 		}
 	case "sequence":
 		children = array(at(v, termItems))
-	case "keyed-collection":
+	case termKeyedCollection:
 		if err := descriptionMemberIdentities(v); err != nil {
 			return nil, err
 		}

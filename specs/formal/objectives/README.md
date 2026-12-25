@@ -40,29 +40,29 @@ The [truth algebra](proposition-and-assertion-semantics.md) defines assertion ou
 ## Implementation mapping
 
 - shared name-level source of truth for whole-objective semantics:
-  `implementations/python/packages/raes/semantics/objective_semantics/`
+  `implementations/go/internal/sdl/authoring`
   (`analyze_objective_semantics`, `partition_objective_dependencies`,
   `OBJECTIVE_*_DEPENDENCY_ROLES`)
 - shared objective-window helper:
-  `implementations/python/packages/raes/semantics/objectives.py`
+  `implementations/go/processor/objectives.go`
   (`analyze_objective_window`)
-- authoring models: `implementations/python/packages/raes/objectives.py`
-- semantic validation: `implementations/python/packages/raes/validator/`
+- authoring models: `implementations/go/internal/sdl/authoring/semantic_objectives.go`
+- semantic validation: `implementations/go/internal/sdl/authoring`
   (`_verify_objectives`)
 - compiled runtime objective resource, addresses, diagnostics, and
   ordering/refresh derivation:
-  - `implementations/python/packages/raes_processor/compiler/`
-  - `implementations/python/packages/raes_processor/models/`
+  - `implementations/go/processor`
+  - `implementations/go/processor`
 - planner ordering/refresh reconciliation:
-  - `implementations/python/packages/raes_processor/planner/`
-  - `implementations/python/packages/raes_processor/semantics/planner.py`
+  - `implementations/go/processor/planning`
+  - `implementations/go/processor/planning/ordering.go`
 
 ## Tests
 
-- `implementations/python/tests/test_semantics_objectives.py`
-- `implementations/python/tests/test_fm2_semantics.py`
-- `implementations/python/tests/test_sdl_validator.py`
-- `implementations/python/tests/test_runtime_models.py`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- `implementations/go/internal/contract/runtimestate/vectors_test.go`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- `implementations/go/contract/admission/decision_test.go`
 
 ## Notes
 

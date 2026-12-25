@@ -84,9 +84,9 @@ Obtain the token through your deployment's secret channel before calling it.
 package example
 
 import (
-    "github.com/OpenRAE/rae/implementations/go/runtime/control"
-    "github.com/OpenRAE/rae/implementations/go/runtime/httpapi"
-    "github.com/OpenRAE/rae/implementations/go/runtime/profile"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/httpapi"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/profile"
 )
 
 func hostHandler(plane control.ControlPlane, token string) (*httpapi.Handler, error) {
@@ -247,8 +247,7 @@ and [participant boundary explanation](../participant-control-explanation.md#kee
 
 ## Compose the Go handler
 
-The published Python release remains active until the combined cutover.
-The checkout contains the Go adapter in `implementations/go/runtime/httpapi`.
+The [reference runtime](https://github.com/OpenRAE/runtime) contains the Go adapter in `runtime/httpapi`.
 It takes an existing runtime owner and starts no listener.
 
 Use `httpapi.DefaultSecurity()` to obtain settings with no built-in credentials.

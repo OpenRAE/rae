@@ -55,7 +55,7 @@ The canonical mapping is
 [`specs/formal/assurance-policy.yaml`](../../specs/formal/assurance-policy.yaml)
 (see [ADR-018](../decisions/adrs/adr-018-classification-based-assurance-policy.md)),
 which gives the structural classification and is checked in CI by
-`tools/check_assurance_policy.py`.
+`implementations/tooling/go/governance/assurance_policy.go`.
 
 Artifact fulfillment is recorded per subsystem in
 [`specs/formal/assurance-fulfillment.yaml`](../../specs/formal/assurance-fulfillment.yaml)

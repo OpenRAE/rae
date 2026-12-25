@@ -60,11 +60,11 @@ change.
 
 ## Implementation mapping
 
-- shared semantic source of truth: `implementations/python/packages/raes_processor/semantics/planner.py`
+- shared semantic source of truth: `implementations/go/processor/planning/ordering.go`
 - planner use sites:
-  - `implementations/python/packages/raes_processor/planner/`
-  - `implementations/python/packages/raes_runtime/manager.py`
+  - `implementations/go/processor/planning`
+  - `OpenRAE/runtime/implementations/go/runtime/control`
 - property and agreement tests:
-  - `implementations/python/tests/test_semantics_planner.py`
-  - `implementations/python/tests/test_runtime_planner.py`
-  - `implementations/python/tests/test_fm2_semantics.py`
+  - `implementations/go/processor/planning/planning_test.go`
+  - `implementations/go/processor/planning/capability_refusals_test.go`
+  - `implementations/go/internal/contract/runtimestate/vectors_test.go`

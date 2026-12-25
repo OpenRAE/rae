@@ -36,7 +36,7 @@ func packagedFiles() []packaged.File {
 	return append(files,
 		packaged.File{ContractID: "nist-csf-defensive-categories-source-v1", Path: "concept-authority/nist-csf-defensive-categories-source-v1.json"},
 		packaged.File{ContractID: "reference-models-v1", Path: "concept-authority/reference-models-v1.json"},
-		packaged.File{ContractID: "uco-alignment-v1", Path: "concept-authority/uco-alignment-v1.json"},
+		packaged.File{ContractID: "uco-alignment-v1", Path: pathAlignment},
 		packaged.File{ContractID: "w3c-activitystreams-activity-types-source-v1", Path: "concept-authority/w3c-activitystreams-activity-types-source-v1.json"},
 	)
 }
@@ -53,7 +53,7 @@ func load(source fs.FS, schemas *validation.Validator) (*Authority, error) {
 		byPath[file.Path] = contents[i]
 		a.documents = append(a.documents, Document{ContractID: file.ContractID, Path: file.Path, JSON: contents[i]})
 	}
-	for _, step := range []func(map[string][]byte) error{a.decodeVocabularies, a.decodeFamilies, a.decodeRelations, a.decodeSnapshots} {
+	for _, step := range []func(map[string][]byte) error{a.decodeVocabularies, a.decodeFamilies, a.decodeAlignment, a.decodeRelations, a.decodeSnapshots} {
 		if err := step(byPath); err != nil {
 			return nil, err
 		}

@@ -14,13 +14,16 @@ func (a *Authority) decodeFamilies(documents map[string][]byte) error {
 		Families map[string]struct {
 			Authority  string `json:"authority"`
 			Provenance string `json:"provenance"`
+			Reference  string `json:"authority_reference"`
 		} `json:"families"`
 	}
 	if err := decode(documents[pathFamilies], &wire); err != nil {
 		return err
 	}
 	a.families = make(map[string]Family, len(wire.Families))
+	a.references = make(map[string]string, len(wire.Families))
 	for id, row := range wire.Families {
+		a.references[id] = row.Reference
 		a.families[id] = Family{ID: id, Authority: row.Authority, Provenance: row.Provenance}
 	}
 	return nil

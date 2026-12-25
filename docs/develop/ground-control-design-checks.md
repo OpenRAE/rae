@@ -63,5 +63,5 @@ Pytest output goes to stderr.
 
 The adapter exits 0 when it reports an observation, also for a failing case.
 It exits 1 for an invalid request or when pytest cannot run, and writes the reason to stderr.
-The tests in `implementations/python/tests/test_issue_1919_design_checks.py` check each status.
+The tests in `implementations/tooling/go/governance/repo_size_test.go` check each status.
 They use the cases in `implementations/python/tests/fixtures/design_acceptance/`.

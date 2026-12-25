@@ -33,7 +33,7 @@ Refresh does not authorize a collector installation or another guest probe.
 7. Report every retained descendant, including lifecycle tombstones.
 8. Return the SDL through `MaterializationSubmission` on the ordinary result.
 
-Import report types from `raes_contracts.materialization_inventory`.
+Import report types from `implementations/go/contract/admission`.
 Use `RuntimeInventoryReport`, `RuntimeDescendantBinding` and `RuntimeInventoryEvidence`.
 The report uses the existing `/nodes` collection and source digest.
 Its target scope must match `request.materialization_source.target_scope`.

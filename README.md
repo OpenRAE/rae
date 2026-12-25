@@ -29,11 +29,8 @@ How a scenario reaches a run:
 
 ## Validate your first scenario
 
-This branch prepares the Go implementation for the combined launch.
-The published site continues to describe the supported Python release until issue #1804.
-
-Complete the [quickstart](https://openrae.github.io/sdl/quickstart.html) first. You build the Go command and validate a
-small SDL file. You need Go 1.27.5, Git, Bash, and a checkout.
+Complete the [quickstart](https://openrae.github.io/sdl/quickstart.html) first. You build the `raes` command of the reference runtime and validate a
+small SDL file. You need Go 1.27.5, Git, Bash, and access to GitHub.
 The exercise creates no infrastructure.
 
 To explore research questions, read the [research context](https://openrae.github.io/sdl/research.html). To

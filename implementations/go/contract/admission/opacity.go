@@ -155,7 +155,7 @@ func opacityGraphDomains(v any) error {
 
 func opacityGraphIdentities(v any) error {
 	states, transitions := array(at(v, "states")), array(at(v, termTransitions))
-	for field, ref := range map[string]string{"states": "state_ref", termTransitions: termTransitionRef} {
+	for field, ref := range map[string]string{"states": fieldStateRef, termTransitions: termTransitionRef} {
 		rows := array(at(v, field))
 		if len(rowSet(rows, ref)) != len(rows) {
 			return invalid()

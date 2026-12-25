@@ -17,7 +17,7 @@ This needs a trusted realization resolver and an executing provider with an expl
 A backend distribution supplies that provider; see the [operator guide](../../public/guides/external-injects.md).
 The contracts add no scheduler or operation kind.
 
-Import the models and helpers from `raes_contracts.contracts`.
+Import the models and helpers from `implementations/go/contract/admission`.
 Import `require_inject_occurrence_provider` from `raes_backend_protocols.operation_supervision`. The schemas are under
 `contracts/schemas/control-plane/`, and the examples are under
 `contracts/fixtures/control-plane/inject-*` and
@@ -237,11 +237,11 @@ separates supported realization behavior from the broader portable carriers.
 
 | Boundary | Existing owner and adoption rule |
 | --- | --- |
-| Input | `raes_contracts/json_ingress.py::parse_bounded_json_object` rejects duplicate members and nonfinite numbers; select explicit byte/depth bounds before decoding. Reuse `OperationContractModel`, scalar bounds and contextual validators for direct calls and restored records too. Schema validation alone cannot check cross-message joins. |
-| Authority and configuration | Reuse `ControlPlaneSecurityConfig`, `control_plane_api/_auth.py`, `ControlPlaneConfiguration` and `OperationSupervisionConfiguration`. Mutation requires target-bound administrative authority; carried admission context authenticates nobody. Authorize actor/scope readback through `RuntimeControlPlane._operation_read_allowed` before disclosure, with indistinguishable unknown/unauthorized claims. Preserve typed scope/profile/budget checks and bounded HTTP offload. P0 remains a trusted embedder boundary. |
-| Intent and targets | Reuse the authoring validators, compiler/address helpers and `control_plane_plan_authorization.py`. Resolve the exact authorized plan, binding/node/instance revisions, source, realization and placement. Intrinsic/event/schedule assertions and shared-time validity remain independent admission checks; unknown truth refuses. |
+| Input | `implementations/go/base/ingress/ingress.go` rejects duplicate members and nonfinite numbers; select explicit byte/depth bounds before decoding. Reuse `OperationContractModel`, scalar bounds and contextual validators for direct calls and restored records too. Schema validation alone cannot check cross-message joins. |
+| Authority and configuration | Reuse `ControlPlaneSecurityConfig`, `OpenRAE/runtime/implementations/go/runtime/httpapi`, `ControlPlaneConfiguration` and `OperationSupervisionConfiguration`. Mutation requires target-bound administrative authority; carried admission context authenticates nobody. Authorize actor/scope readback through `RuntimeControlPlane._operation_read_allowed` before disclosure, with indistinguishable unknown/unauthorized claims. Preserve typed scope/profile/budget checks and bounded HTTP offload. P0 remains a trusted embedder boundary. |
+| Intent and targets | Reuse the authoring validators, compiler/address helpers and `OpenRAE/runtime/implementations/go/runtime/control`. Resolve the exact authorized plan, binding/node/instance revisions, source, realization and placement. Intrinsic/event/schedule assertions and shared-time validity remain independent admission checks; unknown truth refuses. |
 | Artifacts and secrets | Artifact references supply identity/integrity, not authenticity or fetch permission. Use admitted artifact owners and ADR-071/077 provenance, a closed realization input contract and `SecretReferenceId` for operator-secret references. Omitted input permits no parameters. Keep credentials and guessable secret digests out of identifiers and carriers. |
-| Provider | Reuse `manifest_authority.py`, `require_inject_occurrence_provider`, `require_backend_operation_admission` and `validate_backend_operation_response`. Allowlisting, declaration, installed call shapes and current willingness remain separate checks. Unsupported guarantees refuse explicitly. |
+| Provider | Reuse `implementations/go/contract/admission/capability_authority.go`, `require_inject_occurrence_provider`, `require_backend_operation_admission` and `validate_backend_operation_response`. Allowlisting, declaration, installed call shapes and current willingness remain separate checks. Unsupported guarantees refuse explicitly. |
 | Claims and recovery | Existing admission, supervised execution, invocation ledger and `ControlPlaneStore` owners retain atomic claims, running intent, generation fences, effect reservations and terminal state/audit. `validate_inject_occurrence_claims` supplies neither concurrent persistence nor complete head-chain verification. Adoption must extend versioned codecs and occurrence/slot/order uniqueness across restart; truncated lists or process-local sets cannot provide it. Uncertainty retains claims and exclusion without redispatch. |
 | Results and participants | Reuse the outcome/correlation validators, `OperationEvidenceResolver`, result finalization and backend diagnostics to verify evidence content, native integrity, predecessor isolation and every binding. Resource narrowing needs admitted independence. Existing participant delivery/control/crossing owners additionally enforce audience, policy, control-occurrence, episode/time/flow and delivery reservations. Correlation grants none of that authority; legacy anchors and ADR-066 evidence ownership remain intact. |
 | Errors and release | Reuse existing validation errors, diagnostics, redacted HTTP handlers and action-specific audit fields. Preserve bounded denial audit, fixed log labels and `Cache-Control: no-store`. Arbitrary payloads are not valid audit details; raw exceptions, validation inputs, credentials and provider locators must not escape. |
@@ -249,11 +249,11 @@ separates supported realization behavior from the broader portable carriers.
 Two existing execution boundaries require deliberate integration:
 
 - `require_backend_execution_policy_admission` accepts native plan commands.
-  `operation_provider_execution.py` checks native commitments and
-  `operation_result_finalization.py` checks native snapshot results. An
+  `OpenRAE/runtime/implementations/go/runtime/control` checks native commitments and
+  `OpenRAE/runtime/implementations/go/runtime/control` checks native snapshot results. An
   occurrence reference cannot replace a plan reference unchanged. Extend the
   owning resolution boundary while preserving its policy and result checks.
-- `control_plane_operation_context.py` and `control_plane_store_payloads.py`
+- `OpenRAE/runtime/implementations/go/runtime/httpapi` and `OpenRAE/runtime/implementations/go/runtime/store`
   redact account credentials, not arbitrary inject inputs. RFC 8785 commits
   the actual carrier, including references. Sensitive adoption must cover
   commitments, ephemeral exact-retry proof, snapshots, audit and restore;
@@ -261,7 +261,7 @@ Two existing execution boundaries require deliberate integration:
 
 `Inject.environment` remains a string list, with no assignment or shell grammar.
 Runtime environment bindings use `RuntimeEnvironmentVariable` and
-`runtime_generated_value.py`, retaining name validation, literal/`value_from`
+`implementations/go/processor/realization/projection.go`, retaining name validation, literal/`value_from`
 exclusivity and `redacted`/`operator_secret` omission.
 
 ADR-057 separates scenario fixture values from operator secrets. Backend owners retain native execution
@@ -278,12 +278,12 @@ Non-node targets need an explicit versioned interpretation. Preserve omission/nu
 ordering commitments, historical readers and ADR-061/075 publication rules.
 Accepted ADRs retain ADR-059 amendment/pin protection.
 
-Keep the schema bundle, per-contract publication entries, facade exports, versions, backend allowlists and installed `raes_contracts.corpus` aligned.
+Keep the schema bundle, per-contract publication entries, facade exports, versions, backend allowlists and installed `implementations/go/internal/contract/corpus` aligned.
 Use existing generation and packaging tools. Allowlist changes also affect SDL behavior evidence references
 without advertising backend support.
 
 JSON Schema does not execute `x-raes-invariants`.
-The current `raes_conformance/conformance/validators.py` registry does not register these contracts.
+The current `implementations/go/conformance/contract.go` registry does not register these contracts.
 Direct helper tests and publication are not conformance-CLI adoption.
 Existing fixture tests establish structural/contextual joins and participant-free
 parser/compiler agreement.
@@ -322,7 +322,7 @@ The `participant-free-environment.json` request and occurrence fixtures trigger
 `release` against `orchestration.inject-binding.host.release` on node
 `provision.node.host`, anchored to `gate`. The caller is an authenticated
 operator, not a participant or controller.
-`test_issue_1423_inject_occurrence_contracts.py` compiles this environment and
+`implementations/go/internal/sdl/authoring` compiles this environment and
 checks that the occurrence fixture names only its compiled identities. It
 also imports the same environment under namespace `mod` and checks that each
 compiled binding serves only its own inject. The `namespaced-binding.json`
@@ -337,7 +337,7 @@ show a fully known mixture and an unknown binding. On the participant-free
 occurrence, the `refused` fixture shows a refused start with proven absence.
 The `unceased-effect` fixture shows an applied effect whose cessation is not
 established, which stays indeterminate.
-`test_issue_1366_inject_occurrence_outcomes.py` validates each outcome against
+`implementations/go/backend/operation_test.go` validates each outcome against
 its occurrence and invocation.
 
 ## Limits

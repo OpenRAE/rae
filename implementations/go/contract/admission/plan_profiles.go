@@ -387,7 +387,7 @@ func (e *Validator) authoredProfileAuthority(roots []any, tree map[string]planPr
 			definitions = append(definitions, item)
 		}
 	}
-	result, err := profileAuthorityTransport(map[string]any{termContractID: planProfileContract, termBindings: roots, "definitions": definitions, "constraints": constraints})
+	result, err := profileAuthorityTransport(map[string]any{termContractID: planProfileContract, termBindings: roots, fieldDefinitions: definitions, "constraints": constraints})
 	if err != nil {
 		return nil, err
 	}

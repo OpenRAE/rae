@@ -267,14 +267,19 @@ func admitConstraintWork(document constraintDocument, source map[string]any, lim
 }
 func constraintWorkFailure(document constraintDocument, source map[string]any, limits ConstraintLimits) *constraintResult {
 	budget := constraintAdmission{limits: limits}
+	return budget.document(document, source)
+}
+
+// document charges one constraint document to the budget.
+func (b *constraintAdmission) document(document constraintDocument, source map[string]any) *constraintResult {
 	header := constraintMetadata{{termContractID, termRecursiveRealizationConstraintV1}, {termSemanticProfile, source[termSemanticProfile]}, {termDefaultClosure, constraintClosureWorkMetadata(document.DefaultClosure)}}
-	if !budget.metadataAt(header, "/$document", 0) || !budget.scopes(document.Scopes) || !budget.node(document.Root, "/root", 0) {
-		return budget.failure
+	if !b.metadataAt(header, "/$document", 0) || !b.scopes(document.Scopes) || !b.node(document.Root, "/root", 0) {
+		return b.failure
 	}
 	for _, definition := range document.Definitions {
 		child := constraintAdmissionPath("/definitions", definition.name)
-		if !budget.metadataAt(definition.name, child+"/$key", 0) || !budget.node(definition.rule, child, 0) {
-			return budget.failure
+		if !b.metadataAt(definition.name, child+"/$key", 0) || !b.node(definition.rule, child, 0) {
+			return b.failure
 		}
 	}
 	return nil
@@ -303,7 +308,7 @@ func constraintDomainMetadata(input map[string]any) constraintMetadata {
 	result := constraintMetadata{{termKind, kind}}
 	fields := []string{}
 	switch kind {
-	case postureExact, "boolean":
+	case postureExact, typeBoolean:
 		fields = []string{termValue}
 	case "enum":
 		fields = []string{"values"}

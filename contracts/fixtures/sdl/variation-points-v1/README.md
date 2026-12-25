@@ -16,7 +16,7 @@ The sensor keeps its mount on the shared volume.
 
 The [variation-point reference](../../../../specs/sdl/variation-points.md)
 defines the authoring rules.
-`test_sdl_variation_points.py` checks the base corpus.
-`test_issue_1625_structural_variation.py` checks node inventory choices.
-`test_issue_1733_dependent_declaration_variation.py` checks dependent declarations.
+`implementations/go/sdl/snapshot_test.go` checks the base corpus.
+`implementations/go/contract/admission/selection_test.go` checks node inventory choices.
+`implementations/go/sdl/snapshot_test.go` checks dependent declarations.
 These cases do not establish backend realization of every family member.

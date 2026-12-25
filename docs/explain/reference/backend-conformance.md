@@ -156,7 +156,7 @@ schema, fixture, or profile model.
 ## Architecture decisions
 
 - Backend conformance is an implementation-side verifier under
-  `implementations/python/packages/raes_conformance`. It is not a normative
+  `implementations/go/conformance`. It is not a normative
   artifact family under `contracts/`.
 - `contracts/fixtures/**/<contract-id>/{valid,invalid}/*.json` is the canonical
   fixture corpus. The runner may accept an override root for tests. The
@@ -164,7 +164,7 @@ schema, fixture, or profile model.
 - `contracts/profiles/backend/*.json` is the canonical backend capability
   profile corpus. Load profile-to-contract requirements from these artifacts.
   Do not copy them into a second in-code table.
-- Published payload validation must go through `raes_contracts.contracts`
+- Published payload validation must go through `implementations/go/contract/admission`
   `ContractModel` descendants, `schema_bundle()`, and the existing semantic
   diagnostics helpers.
 - Backend manifests must be rendered through
@@ -183,30 +183,29 @@ schema, fixture, or profile model.
 Reuse these existing surfaces before you add anything new:
 
 - contract models and closed-world validation:
-  `raes_contracts.contracts.ContractModel`, `BackendManifestV2Model`,
+  `implementations/go/contract/admission`, `BackendManifestV2Model`,
   runtime envelope models, plan models, and history event models
 - contract publication inventory: `schema_bundle()` and
   `contracts/schema-publication-manifest.json`
-- contract-corpus resolution: `raes_contracts.corpus.corpus_family_root()` with
+- contract-corpus resolution: `implementations/go/internal/contract/corpus` with
   the `FIXTURES` and `PROFILES` family constants. With this seam, source
   checkouts and packaged installs resolve the same published corpus.
 - backend contract authority:
-  `raes_contracts.manifest_authority.BACKEND_SUPPORTED_CONTRACT_IDS` and
+  `implementations/go/contract/admission` and
   `validate_backend_supported_contract_versions()`
 - controlled vocabulary and concept-binding gates:
-  `raes_contracts.controlled_vocabularies`,
-  `raes_contracts.apparatus`, and the `BackendManifestV2Model` validators
+  `implementations/go/contract/admission`, and the `BackendManifestV2Model` validators
 - manifest rendering: `raes_backend_protocols.manifest.backend_manifest_payload`
 - participant capability declarations:
   `capabilities.participant_runtime.supported_participant_roles`,
   `supported_behavior_features`, and `supported_interaction_features`
 - runtime behavior probes: `compile_runtime_model()`, `plan()`,
   `RuntimeControlPlane`, and `RuntimeTarget`
-- diagnostics: `raes_processor.models.Diagnostic` and `Severity`
+- diagnostics: `diagnostic.Diagnostic` and `Severity`
 - participant-episode semantic invariants:
   `iter_participant_episode_snapshot_violations()`
 - verification workflow: `.ground-control.yaml`, `.gc/plan-rules.md`,
-  `tools/check_repo_policy.py`, `tools/check_requirement_governance.py`, and
+  `implementations/tooling/go/internal/verification/policy.go`, `implementations/tooling/go/governance/requirement_workflow.go`, and
   `tools/verify_all.py`
 
 ## Security and runtime gates
@@ -217,7 +216,7 @@ The conformance path touches these gates:
   canonical repo roots select. Do not fetch remote fixtures. Do not execute
   fixture content.
 - Corpus path resolution: default fixture/profile roots must flow through
-  `raes_contracts.corpus`. Tests may pass explicit temporary override roots for
+  `implementations/go/internal/contract/corpus`. Tests may pass explicit temporary override roots for
   mutated corpora. Loaders must not add `Path(__file__).parents[N]`
   repo-root heuristics again.
 - Profile id and path validation: profile ids must pass the backend-profile id
@@ -383,7 +382,7 @@ Avoid:
 
 The published backend capability profile JSONs under
 `contracts/profiles/backend/` are the single source of truth for the
-profile-to-contract mapping. `raes_contracts.backend_profiles.load_backend_profile`
+profile-to-contract mapping. `implementations/go/contract/profile`
 loads them through `BackendProfileModel`. This model is a closed-world
 `ContractModel`. It validates `required_contracts` against the authoritative
 `BACKEND_SUPPORTED_CONTRACT_IDS` set. The conformance runner reads its

@@ -52,7 +52,7 @@ func disjoint(a []string, b map[string]bool) bool {
 
 func profileCatalog(i validation.Invocation) error {
 	v := i.Instance
-	for field, id := range map[string]string{"strengths": "strength_id", "subject_kinds": "subject_kind", "gate_kinds": "gate_kind", "limitation_categories": "limitation_category"} {
+	for field, id := range map[string]string{"strengths": "strength_id", "subject_kinds": fieldSubjectKind, "gate_kinds": "gate_kind", "limitation_categories": "limitation_category"} {
 		if !unique(rowIDs(at(v, field), id)) {
 			return invalid()
 		}
@@ -166,7 +166,7 @@ func disclosureStrength(i validation.Invocation) error {
 	}
 	passed := map[string]bool{}
 	for _, row := range array(at(i.Instance, "gate_results")) {
-		passed[stringAt(row, "gate_kind")] = stringAt(row, messageOutcome) == "passed"
+		passed[stringAt(row, "gate_kind")] = stringAt(row, messageOutcome) == statusPassed
 	}
 	return require(subset(required, passed) && ((strength != strengthEvidence && strength != strengthFalsification) || len(array(at(i.Instance, fieldEvidenceRefs))) > 0))
 }

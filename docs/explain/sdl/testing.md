@@ -23,43 +23,29 @@ See `.github/workflows/canonical-verification.yml` for its current jobs.
 
 ### Unit tests (standard run)
 
-For parser or validator changes, select the relevant modules:
+For parser or validator changes, select the relevant package and test names:
 
 ```shell
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_sdl_models.py implementations/python/tests/test_sdl_validator.py implementations/python/tests/test_sdl_parser.py -q
+go -C implementations/go test ./internal/sdl/source -run 'TestReferenceDecoding' -count=1
 ```
 
-These modules check source decoding, models, references, shorthand, and source-format limits.
-Add a pytest node id after the module path to select one case.
+This test checks source decoding, diagnostics, and source ranges.
+The `internal/sdl/authoring` package owns imports, references, and semantic validation.
 Exit `0` means the selected cases passed.
 It does not qualify a backend or establish complete requirement coverage.
 
-### Stress tests (standard run)
+### Fuzz tests (CI only)
 
-For a change that affects combined SDL structures, select the relevant module:
-
-```shell
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_sdl_stress.py implementations/python/tests/test_sdl_realworld.py -q
-```
-
-These fixtures combine infrastructure, objectives, workflows, agents, and teams.
-They test the authored structures supported by the current code.
-They do not prove production execution or coverage of absent contracts.
-Use the case names and fixture definitions as the current scenario inventory.
-
-### Fuzz tests (manual trigger only)
-
-CI runs the `fuzz` nox session with Hypothesis.
-The default pytest marker expression excludes fuzz and integration tests.
-Do not run fuzz or integration suites locally.
-For a regression, select a relevant deterministic case from the owning module.
-The parser must return a valid `Scenario` or its documented parse or validation error.
+CI runs the native Go fuzz targets.
+Do not run fuzz suites locally.
+For a regression, select a relevant deterministic case from the owning package.
+The parser must return a scenario or its documented parse or validation error.
 
 ### Full suite
 
 The canonical verification workflow owns full test selection and coverage reduction.
 Use the [development workflow](../../DEVELOPMENT_WORKFLOW.md#run-verification) for targeted local commands.
-A passing local module does not establish full-suite coverage.
+A passing local package does not establish full-suite coverage.
 
 ### Example scenarios
 
@@ -67,12 +53,11 @@ Reusable SDL files live in `examples/scenarios/`.
 The disk-backed example check is:
 
 ```shell
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_example_schema_conformance.py -q
+go -C implementations/go test ./sdl -run 'Example|Fixtures' -count=1
 ```
 
-This module checks strict source decoding and direct validation against the published authoring schema.
-It also checks parser serialization against that schema.
-`test_scenarios.py` covers loader failures and selected example properties.
+These tests validate each example against the published authoring schema.
+They also check that each published YAML fixture is accepted or refused as its directory states.
 The source-profile corpus lives in `contracts/fixtures/sdl/sdl-yaml-v1/`.
 The [complex scenario briefs](complex-scenarios.md) explain example design.
 
@@ -85,13 +70,12 @@ Exposure, evidence, and participant claims need their own named checks.
 Use the corpus that matches the artifact:
 
 - Put reusable positive examples in `examples/scenarios/*.sdl.yaml`.
-- Keep synthetic fixtures in their owning stress or topology test modules.
-- Put parser-negative specimens in `implementations/python/tests/data/sdl/invalid/`.
-- Keep other refusal cases beside the rule they test.
+- Put published positive and negative fixtures in the `valid/` and `invalid/` directories of `contracts/fixtures/sdl/`.
+- Keep synthetic fixtures and other refusal cases beside the rule they test.
 
 Do not put invalid SDL in the positive example corpus.
-Use `load_scenario()` or `parse_sdl()` for scenario loading.
-These boundaries perform source checks, model validation, semantic validation, and advisory handling.
+Use `sdl.ParseFile` or `sdl.Parse` for scenario loading.
+These functions perform source checks, model validation, and semantic validation.
+Use `sdl.Validate` to read the advisories.
 Preserve their documented error types.
-Reuse the owning test's path helper when another test needs the same corpus.
 Do not create a second corpus root or discovery schema.

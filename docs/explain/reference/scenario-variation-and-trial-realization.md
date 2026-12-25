@@ -142,7 +142,7 @@ Runtime observations, scheduler state, and backend refusal have no path back int
 
 | Plane | Named authority | Input artifact | Immutable output artifact | Admission and identity rule | Provenance carried forward |
 | --- | --- | --- | --- | --- | --- |
-| 1. Module composition | `raes.composition` and `module_registry` | Normalized root SDL, locked imports, trust policy, verified module bytes | Expanded scenario family | Resolve the full declaration graph before selection. Preserve qualified canonical symbols. Selected values never change module or declaration identity. | Carry import preorder and namespace. Carry requested and resolved source identities and versions. Include content, manifest, and export digests. Retain signer attribution and bindings. |
+| 1. Module composition | `implementations/go/internal/sdl/authoring` and `module_registry` | Normalized root SDL, locked imports, trust policy, verified module bytes | Expanded scenario family | Resolve the full declaration graph before selection. Preserve qualified canonical symbols. Selected values never change module or declaration identity. | Carry import preorder and namespace. Carry requested and resolved source identities and versions. Include content, manifest, and export digests. Retain signer attribution and bindings. |
 | 2. Scenario-family declaration | SDL models and `SemanticValidator` | Normalized/composed family with a keyed map of variation points | Semantically admitted expanded scenario family | Each point has a stable, qualified ID. Its kind is closed. Its domain is bounded. Its target is typed. Its alternatives are locally valid. The family does not set experiment allocation. | Carry the family semantic digest. Include point, domain, and profile versions. Retain source locations and expansion evidence. |
 | 3. Experiment design | `experiment-authoring-input-v1` and experiment-core validators | Task/family refs, factors, allocation, selection policies, stochastic controls, apparatus intent | Closed experiment spec | Policies target existing point IDs. Factors and conditions remain experiment concepts. Refs and digests pin the family and task. Descriptive legacy randomization fields cannot execute by convention. | Carry spec identity and digest. Include task and family refs. Include factor and condition IDs. Retain policy/control IDs and versions, and the randomness namespace. Include requested apparatus and capture refs. |
 | 4. Trial-set compilation and admission | `raes_processor` using neutral DTOs from `raes_contracts` | Admitted experiment spec, exact family/task bytes, apparatus manifests/accepted envelopes, compiler/identity/RNG profiles | One canonical admitted trial plan | Use a pure, deterministic function of admitted inputs. Preallocate one archival `run_id` per logical coordinate. Emit no plan if any selected entry is invalid, impossible, duplicate, or unrealizable. | Carry all input refs and digests. Include profiles, coordinates, run IDs, selections, and factor assignments. Retain stochastic controls and stream addresses. Include apparatus bindings and bounded admission evidence. |
@@ -624,7 +624,7 @@ No fallback value or scenario resampling is permitted.
 
 The reference implementation exposes this boundary through the closed
 `runtime-fact-binding-plane-v1` contract and
-`raes_runtime.runtime_fact_bindings.RuntimeFactBindingPlane`.
+`binding.RuntimeFactBindingPlaneV1`.
 
 - `RuntimeFactDeclarationModel` fixes portable type and source before values arrive.
   It also fixes sensitivity, visibility, and authority semantics.
@@ -737,8 +737,8 @@ refuses a minimum above one; use the assigned-trial API with an allocator grant.
 The capacity describes available slots; fewer trials can be active during
 startup, cleanup, or the final part of a batch.
 
-The shared contract owner is `raes_contracts.trial_parallelism`. Its `Posture`
-enum lives in `raes_contracts.realization_posture` and remains available through
+The shared contract owner is `implementations/go/contract/admission`. Its `Posture`
+enum lives in `implementations/go/contract/admission` and remains available through
 the existing `realization_envelope` import path. This follows ADR-084's existing
 authority boundaries; that ADR remains an unchanged historical record.
 
@@ -849,7 +849,7 @@ fact_binding_event:
 
 ### Trial realization and archival reconciliation
 
-`raes_processor.trial_realization.realize_admitted_trial_entry` is the
+`implementations/go/processor/trial` is the
 schedule-independent bridge from one sealed plan entry to the existing
 single scenario path.
 It revalidates the complete admitted plan.

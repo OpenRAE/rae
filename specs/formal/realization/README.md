@@ -49,26 +49,26 @@ These bounded reference checks do not qualify every external backend.
 
 ## Implementation mapping
 
-- realization support modes: `implementations/python/packages/raes_contracts/vocabulary.py`
+- realization support modes: `implementations/go/processor/manifest.go`
   (`RealizationSupportMode`)
 - apparatus declarations:
-  `implementations/python/packages/raes_contracts/apparatus.py`
+  `implementations/go/contract`
   (`RealizationSupportDeclaration`, `ConceptBinding`, `ApparatusIdentity`)
 - contract-model gates and JSON schema (backend manifest):
-  `implementations/python/packages/raes_contracts/contracts/`
+  `implementations/go/contract/admission`
   (`RealizationSupportDeclarationModel`)
 - processor-vs-backend asymmetry:
-  `implementations/python/packages/raes_contracts/contracts/`
+  `implementations/go/contract/admission`
   (`ProcessorManifestV2Model` rejects `realization_support`)
 - backend-manifest payload encoding:
-  `implementations/python/packages/raes_backend_protocols/manifest.py`
+  `implementations/go/contract/admission/participant_runtime_capabilities.go`
 - native concept family for realization semantics:
   `contracts/concept-authority/concept-families-v1.json`
   (`realization-and-disclosure`)
 - SDL classifier and instantiation downgrade:
-  `implementations/python/packages/raes/explicitness.py`,
-  `implementations/python/packages/raes/validator/`,
-  `implementations/python/packages/raes/instantiate.py`
+  `implementations/go/internal/sdl/authoring/semantic_explicitness.go`,
+  `implementations/go/internal/sdl/authoring`,
+  `implementations/go/internal/sdl/authoring/instantiate.go`
 - invalid fixtures evidencing fail-closed rejection:
   `contracts/fixtures/backend-manifest/backend-manifest-v2/invalid/hollow-realization-support.json`,
   `contracts/fixtures/backend-manifest/backend-manifest-v2/invalid/malformed-realization-support.json`,
@@ -77,15 +77,15 @@ These bounded reference checks do not qualify every external backend.
 
 ## Tests
 
-- `implementations/python/tests/test_backend_manifest.py` — shape-gate
+- `implementations/go/contract/admission/capability_models_test.go` — shape-gate
   rejection of hollow / malformed backend `realization_support`
-- `implementations/python/tests/test_processor_manifest.py` — processor
+- `OpenRAE/runtime/implementations/go/runtime/control` — processor
   manifest rejection of any `realization_support` section
   (`test_processor_manifest_v2_rejects_realization_support_section`)
-- `implementations/python/tests/test_runtime_contracts.py` — JSON-schema
+- `implementations/go/contract/admission/fixtures_test.go` — JSON-schema
   conditional gate for backend manifests and the assertion that the
   generated processor schema carries no `realization_support` property
-- `implementations/python/tests/test_sem_218_explicitness.py` —
+- `implementations/go/contract/admission` —
   classifier coverage for exact, constrained, and open SDL declarations,
   instantiation downgrade, and unclassifiable variable diagnostics
 

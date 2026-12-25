@@ -113,7 +113,7 @@ func (f *flowControl) crossingBinding(v any) error {
 	if !equal(at(v, "stage"), at(occurrence, "stage")) || stringAt(v, "stage_identity_ref") != identity || !equal(at(v, "related_stage_refs"), related) || !matchingFields(v, record, "participant_address", "episode_id") || !matchingFields(v, subject, "subject_kind", "subject_ref", "subject_revision", "subject_digest") || !equal(at(v, "subject_contract_id"), at(subject, termContractID)) || !equal(at(v, "predecessor_event_refs"), flowSorted(at(record, "predecessor_event_refs"))) {
 		return invalid()
 	}
-	for field, source := range map[string]string{"crossing_policy_id": "policy_id", "crossing_policy_revision": "policy_revision", "crossing_policy_digest": "policy_digest", "crossing_policy_decision_ref": "policy_decision_ref", "crossing_decision_cut_ref": "decision_cut_ref"} {
+	for field, source := range map[string]string{"crossing_policy_id": "policy_id", "crossing_policy_revision": "policy_revision", "crossing_policy_digest": fieldPolicyDigest, "crossing_policy_decision_ref": "policy_decision_ref", "crossing_decision_cut_ref": "decision_cut_ref"} {
 		if !equal(at(v, field), at(policy, source)) {
 			return invalid()
 		}

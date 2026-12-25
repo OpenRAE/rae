@@ -9,7 +9,7 @@ func (r *materializationInventory) membership() error {
 	authority := r.execution.original.collection
 	doc := at(authority, "constraint_document")
 	root := at(doc, "root")
-	if authority == nil || stringAt(doc, "semantic_profile") != "raes/portable-node-membership/v1" || stringAt(root, "kind") != "recursive-record" || len(array(at(doc, "scopes"))) > 0 || len(object(at(doc, "definitions"))) > 0 {
+	if authority == nil || stringAt(doc, "semantic_profile") != "raes/portable-node-membership/v1" || stringAt(root, "kind") != kindRecursiveRecord || len(array(at(doc, "scopes"))) > 0 || len(object(at(doc, "definitions"))) > 0 {
 		return invalid()
 	}
 	groups := map[string]map[string]any{}
@@ -33,7 +33,7 @@ func (r *materializationInventory) membership() error {
 // closed record of keyed collections containing exact identity records. This
 // is the owner's canonical profile, not a general recursive-constraint API.
 func materializationMembershipCollection(rule any, actual map[string]any, fallback any) error {
-	if stringAt(rule, "kind") != "keyed-collection" || stringAt(rule, "collection_kind") != "portable-node" || !equal(at(rule, "identity_fields"), []string{fieldAddress}) || len(array(at(rule, "aliases"))) > 0 {
+	if stringAt(rule, "kind") != termKeyedCollection || stringAt(rule, "collection_kind") != "portable-node" || !equal(at(rule, "identity_fields"), []string{fieldAddress}) || len(array(at(rule, "aliases"))) > 0 {
 		return invalid()
 	}
 	minimum, maxok := integer(defaultMember(rule, "min_items", jsonZero))

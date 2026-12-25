@@ -42,7 +42,7 @@ func propositionEvidence(v any, outcome string) error {
 	if outcome != termTrue && outcome != termFalse {
 		return nil
 	}
-	if stringAt(v, "evaluation_basis") == "observed_state" && (at(v, "probe_binding") == nil || len(array(at(v, "evidence_refs"))) == 0 || at(v, "temporal_context") == nil) {
+	if stringAt(v, "evaluation_basis") == basisObservedState && (at(v, "probe_binding") == nil || len(array(at(v, "evidence_refs"))) == 0 || at(v, "temporal_context") == nil) {
 		return invalid()
 	}
 	if stringAt(v, "evaluation_basis") == "declared_state" && at(v, "declared_artifact_digest") == nil {

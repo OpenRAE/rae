@@ -1,8 +1,7 @@
 # Native verification command reference
 
-The Go graph is a candidate for the #1804 cutover.
-The active Python graph and installed hook remain enforced.
-The [design](../decisions/issue-1801-verification-entrypoints-design.md) maps current gates to native owners.
+The Go tooling module owns the verification graph of this repository ([ADR-127](../decisions/adrs/adr-127-go-native-verification-graph.md)).
+The [design](../decisions/issue-1801-verification-entrypoints-design.md) maps each gate to its owner.
 
 ## Prerequisites
 
@@ -48,8 +47,8 @@ Other routes read selected working-tree files.
 Files under `research/` retain the existing exclusion.
 Private-key fixture exclusions do not exempt files from Gitleaks.
 
-The added-file size check retains the base branch's metadata exemptions.
-These cover `implementations/architecture-api/`, `implementations/architecture.json`, and `implementations/go/runtime/httpapi/openapi.json`.
+An added file has a size limit of 500 KiB.
+The metadata in `implementations/architecture-api/` and `implementations/architecture.json` has no such limit.
 License evidence JSON has a limit of 2 MiB.
 Other hygiene and secret checks still apply.
 
@@ -58,23 +57,20 @@ For these texts, hygiene omits the space and final newline checks. It also accep
 Other hygiene and secret checks still apply.
 
 Native hygiene is read-only.
-It fails on formatting defects instead of applying the retained tools' automatic edits.
+It fails on formatting defects and does not correct them.
 Correct the reported file and stage it again.
 The command never overwrites unstaged changes or stages files itself.
 Links, special files, unreadable inputs, and exceeded limits fail.
 
 The per-file limit is 16 MiB, the total limit is 512 MiB, and the file-count limit is 100,000.
-JSON also has a 512-level nesting limit and the reference's 4,300-digit integer limit.
-The nesting limit is stricter than the retained decoder limit.
+JSON also has a 512-level nesting limit and a 4,300-digit integer limit.
 
 `docs-prose` uses the existing protected-record authorities and the locked Vale and STE tools.
 Protected paths remain visible for manual source review.
 New maintained passages in protected records still need the style guide's explicit stdin checks.
 
-For `docs-prose`, `-staged` selects index filenames and checks their working-tree prose, as the retained lane does.
-The checkout contains no maintained reStructuredText source.
-A selected `.rst` file requires the retained Docutils adapter and fails the native lane.
-The public site's retained Python examples stay under their existing owner until the guide migration.
+For `docs-prose`, `-staged` selects index filenames and checks their working-tree prose.
+The checkout contains no maintained reStructuredText source, and the lane refuses a selected `.rst` file.
 
 The `go-hygiene`, `go-policy`, `go-lint`, and `go-contracts` Make targets call the matching lanes.
 `make go-verify-changed` runs targeted feedback.
@@ -97,7 +93,7 @@ The native CI job provisions both inputs and passes their identities explicitly.
 | --- | --- |
 | `verify`, `verify-static-lane` | Complete modeled-module static checks, hygiene, contracts, governance, and research checks. |
 | `tests`, `verify-tests`, `verify-tests-lane`, `verify-shard` | Complete modeled-module test, contract, consumer, race, and coverage checks. Canonical CI continues to own group partitioning. |
-| `integration`, `verify-integration-lane` | Existing Temporal replay, delivery, process-loss, and PostgreSQL cases with required live fixtures. |
+| `parity-corpus` | Comparison of the Go SDL with the recorded results of the removed Python implementation. |
 | `fuzz`, `mutation` | Existing bounded native lanes. Mutation remains restricted to admitted promotion events. |
 | `contracts` | Generated contracts, publication, JSON, vocabulary, and research checks. |
 | `policy` | Governance, branch merge policy, Conftest self-verification, semantic coverage, claims, and example-library checks. |
@@ -111,7 +107,7 @@ The native CI job provisions both inputs and passes their identities explicitly.
 | `shard-plan`, `verify-shards` | Existing bounded JSON partition protocol on standard input. |
 | `latency` | Existing read-only latency summary on standard input. |
 
-Full test, integration, qualification, proof, fuzz, mutation, and static verification lanes require the existing hosted-runner context.
+Full test, qualification, proof, fuzz, mutation, and static verification lanes require the existing hosted-runner context.
 Run only targeted tests locally.
 The environment markers permit dispatch; they do not authenticate or sandbox repository code.
 
@@ -138,20 +134,20 @@ Proof-input qualification requires an empty `not_run_cases` object and a passed 
 Its `passed_cases` list must include `T11-egress-denied-admission`.
 The lane rejects incomplete reports even when the qualification test passes.
 
-The canonical workflow runs `native-graph` as an additional required job.
+The canonical workflow runs `native-graph` as a required job.
 It installs Go from the reviewed bootstrap revision, then checks out the exact candidate.
 The native static graph executes after that checkout.
 Its stage report stays in the existing GitHub Actions artifact store for one day.
 The aggregate gate refuses failed, cancelled, or skipped native verification.
 This job also runs the locked Gitleaks regression with an explicit scanner binary.
 
-## Hook and cutover boundary
+## Hook setup
 
-`implementations/tooling/hooks/pre-commit` is the prepared native hook.
+`implementations/tooling/hooks/pre-commit` is the commit hook.
 It snapshots the index selected by Git, including an alternate index.
 It then clears repository overrides and invokes the explicitly rooted graph.
-Activation must provision a verifier built from a reviewed revision on `PATH`.
-The hook does not compile mutable working-tree source.
+The hook needs a verifier built from a reviewed revision on `PATH`.
+It does not compile mutable working-tree source.
 
 Provision Gitleaks and its configuration from that same reviewed revision, outside the candidate checkout.
 Set absolute `RAES_HOOK_GITLEAKS_BINARY` and `RAES_HOOK_GITLEAKS_CONFIG` paths.
@@ -160,31 +156,26 @@ The hook ignores Git includes and refuses missing inputs, candidate paths, and s
 It never acquires tools or loads active scanner policy from candidate authorities.
 Candidate configuration and lock changes remain scan inputs.
 
-The retained Python commit hook keeps its established scanner installation route.
-The external provisioning requirement applies only to the prepared native hook.
-Direct worktree hygiene and CI retain the existing admitted installer route.
+The [development container](../explain/development-container.md) builds the verifier and installs the hook.
+Its setup keeps another commit hook and a custom `core.hooksPath` unchanged.
+Direct worktree hygiene and CI use the admitted installer.
 
-Retained Python hygiene rejects links, linked parents, and special files before checks.
-Its existing tools receive bounded private copies.
-Formatting fixes return through held regular-file descriptors without changing the Git index.
-
-The prepared native hook performs only hygiene and secret checks.
+The hook performs only hygiene and secret checks.
 It does not run tests, policy, or lint.
-This issue does not install it or replace `.pre-commit-config.yaml`.
+
+## Required checks
 
 Merge-queue policy permits an absent job condition or the exact `always()` expression for required producers.
-Both validators reject conditions that could skip a merge group.
+The policy check rejects conditions that could skip a merge group.
 
-The commented commands in `.ground-control.yaml` are prepared activation values.
-Issue #1804 changes the active commands, installed hook, and required-check settings together.
-The bootstrap owner must preserve user hooks and `core.hooksPath` during activation.
-The first Python-free toolchain bootstrap retains its separate approved design boundary.
+The Go CodeQL job analyzes both Go modules and fails when its result has a finding.
+The CodeQL publisher analyzes the workflows and the JavaScript release adapter.
+The distribution job installs `raes-mcp` and an external consumer from the committed module.
+It starts with an empty module cache and does an SDL compilation and a plan.
+The supply-chain job scans the lock of each Go module.
 
-Actions CodeQL, Python CodeQL, GitGuardian, CPython compatibility, and supply-chain producers remain in force.
-Go CodeQL, native coverage, and the native vulnerability lane provide their existing Go evidence.
-Issue #1802 prepares native distribution and release qualification.
-No native distribution check is approved as a CPython replacement by this issue.
-Issue #1804 owns that decision.
+`implementations/tooling/branch-merge-policy.json` records the required checks.
+An administrator changes the matching repository rules.
 
 ## SDL and runtime ownership
 
@@ -192,27 +183,19 @@ Each repository uses its own checkout root and complete architecture module mode
 The graph discovers modules from that model.
 Each modeled module reaches build, dependency, lint, test, coverage, and vulnerability checks.
 
-`make go-verify-sdl` prepares static verification, tests, fuzzing, vulnerability scanning, and documentation checks.
-`make go-verify-runtime` prepares the common checks and live integration checks.
+`make go-verify-sdl` runs static verification, tests, fuzzing, vulnerability scanning, and documentation checks.
 Supply `GO_VERIFY_ARGS` with an explicit `-output-dir` for scanner evidence.
-Both targets check the complete model in the current checkout.
-Canonical CI also retains its separate proof, qualification, regression, and admitted mutation producers.
+Canonical CI also has separate proof, qualification, regression, and admitted mutation producers.
 
 No normal invocation needs a sibling checkout, `go.work`, or local `replace` directive.
-Issues #1895 and #1896 adapt the runtime and SDL configurations at the split.
-Migration comparison remains under one temporary owner in this repository until #1872.
+The migration comparison stays in this repository until #1872 removes it.
 
 `implementations/tooling/release/sdl-checks.json` gives one owner to each check, Go test group, and evidence producer.
 `TestSDLGateOwnership` and `TestSDLTestGroupOwnership` compare this record with the workflows and the architecture model.
 
-`make go-sdl-staging` builds the committed SDL source without runtime source, runtime modules, services, or Python.
-`implementations/tooling/release/sdl-source.json` selects that source for the staging build and for the release archive.
+`make go-sdl-staging` builds the committed SDL source that the release archive contains.
+`implementations/tooling/release/sdl-source.json` selects that source.
 Commit the changes before you run this target, because it reads the `HEAD` commit.
-
-The `sdl-candidate` job in the canonical workflow admits the same source on a new runner.
-It replaces the combined module with that source and starts with an empty module cache.
-It installs `raes-mcp`, does an SDL compilation and a plan, builds an external consumer, and runs every test of the module.
-The job uses no runtime source, service, observer, or result. #1804 removes the job when it activates the source.
 
 No SDL build, test, check, or release step downloads or needs a runtime.
 Each runtime owns the tests of its use of the public SDL packages.

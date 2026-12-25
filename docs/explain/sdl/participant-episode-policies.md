@@ -136,7 +136,7 @@ Termination and truncation stay distinct: a task's own dynamics can end an episo
 An external stop remains outside authored intent.
 
 The governed SDL schemas, their publication entries, and the valid and invalid fixtures provide verification evidence.
-So do the [episode policy tests](../../../implementations/python/tests/test_issue_307_dsl_120_participant_episode_policy.py).
+So do the [episode policy tests](../../../implementations/go/internal/sdl/authoring/episode_closure_test.go).
 They cover authoring, composition, semantic checks, checks after instantiation, compilation, and schema compatibility.
 They do not establish Gymnasium API compatibility or runtime adoption.
 The SDL lineage ledger and source audit remain unchanged.

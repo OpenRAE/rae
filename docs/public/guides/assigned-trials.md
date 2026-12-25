@@ -44,8 +44,8 @@ import (
     "context"
     "errors"
     "github.com/OpenRAE/rae/implementations/go/processor/trial"
-    "github.com/OpenRAE/rae/implementations/go/runtime/control"
-    "github.com/OpenRAE/rae/implementations/go/runtime/provider"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/control"
+    "github.com/OpenRAE/runtime/implementations/go/runtime/provider"
 )
 
 func executeAssigned(

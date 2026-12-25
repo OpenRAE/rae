@@ -104,13 +104,13 @@ compiler builds independently.
 - **planning** — `plan()` walks those edges generically (ordering for execution
   order, refresh for change propagation).
 
-`implementations/python/tests/test_fm2_semantics.py` (`TestObjectiveSemanticAgreement`,
+`implementations/go/internal/contract/runtimestate/vectors_test.go` (`TestObjectiveSemanticAgreement`,
 `TestObjectiveWindowAgreement`) is the cross-stage agreement suite; the analyzer
-itself is unit-tested in `implementations/python/tests/test_semantics_objectives.py`.
+itself is unit-tested in `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`.
 
 ## Anti-patterns
 
-- a second objective schema beside `raes.objectives`, or a second reference
+- a second objective schema beside `implementations/go/internal/sdl/authoring`, or a second reference
   resolver beside `SemanticValidator`'s named-reference index / the compiler's
   canonical address helpers;
 - duplicating the window, dependency, or reference-resolution rules in compiler,

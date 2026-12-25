@@ -58,7 +58,7 @@ func (n *literalNormalizer) admitCollectionProfiles(budget *constraintAdmission)
 			n.fail("invalid", "", "Collection profiles must have unique field_pointer values.")
 			break
 		}
-		if len(profile.FieldPointer) > 4096 || profile.FieldPointer != jsonpointer.FromTokens(jsonpointer.Tokens(profile.FieldPointer)) || profile.Closure.Posture != "open" && profile.Closure.Posture != termClosed {
+		if len(profile.FieldPointer) > 4096 || profile.FieldPointer != jsonpointer.FromTokens(jsonpointer.Tokens(profile.FieldPointer)) || profile.Closure.Posture != termOpen && profile.Closure.Posture != termClosed {
 			n.fail("invalid", "", "Collection profile metadata is invalid.")
 			break
 		}

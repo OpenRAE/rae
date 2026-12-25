@@ -144,7 +144,7 @@ follows the backend operation protocol's own rule.
 Readers resolve the sealed profile, resolution context, time-model declaration,
 shared transcript and their own time and composition readbacks through their
 owning authorities. They then call these pure validators from
-`raes_contracts.contracts`:
+`implementations/go/contract/admission`:
 
 1. `validate_mixed_backend_bindings()` requires exactly one matching binding
    for each edge active in an admitted phase. It requires one binding for each
@@ -355,7 +355,7 @@ Invariants:
 - No consumed effect runs twice.
 
 Runtime witnesses live in
-`implementations/python/tests/test_issue_1372_mixed_execution.py`.
+`OpenRAE/runtime/implementations/go/runtime/control`.
 
 ## Limits
 

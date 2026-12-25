@@ -9,7 +9,7 @@ bounded reference coordinator over exactly admitted runtime targets; it does
 not turn the semantic witnesses or portable profile into backend evidence. The semantic oracle is
 [sem234_mixed_composition_model.py](../../../implementations/python/tests/sem234_mixed_composition_model.py),
 with witnesses in
-[test_sem_234_mixed_composition.py](../../../implementations/python/tests/test_sem_234_mixed_composition.py).
+[`mixed_local_test.go`](../../../implementations/go/contract/admission/mixed_local_test.go).
 
 ## Published portable profile
 
@@ -40,11 +40,11 @@ Validation has three explicit stages:
    provider selection, repair, dispatch, or mutation.
 
 The root model lives in
-[`mixed_composition.py`](../../../implementations/python/packages/raes_contracts/contracts/mixed_composition.py),
+[`mixed_local.go`](../../../implementations/go/contract/admission/mixed_local.go),
 with its decomposed local graph checks in
-[`mixed_composition_validation.py`](../../../implementations/python/packages/raes_contracts/contracts/mixed_composition_validation.py);
+[`implementations/go/contract/admission`](../../../implementations/go/contract/admission);
 trusted relationship joins live in
-[`mixed_composition_resolution.py`](../../../implementations/python/packages/raes_contracts/contracts/mixed_composition_resolution.py).
+[`implementations/go/contract/admission`](../../../implementations/go/contract/admission).
 The generated schema must remain identical to `schema_bundle()`. Positive
 and negative fixtures cover alternative, simultaneous-mixed, and staged roots.
 Conformance classifies model success as `structural-context-required`: schema
@@ -156,7 +156,7 @@ transfer, joint/fused action semantics, IFC/noninterference, equivalence,
 exactly-once external effects, or conformance of any production backend.
 
 The executable examples in
-[`test_issue_1355_mixed_mapping_time.py`](../../../implementations/python/tests/test_issue_1355_mixed_mapping_time.py)
+[`OpenRAE/runtime/implementations/go/runtime/control`](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control)
 drive the control plane with an installed bridge and time service. They cover
 an evidenced mixed exchange, separated delivery and observation, missing
 bindings, stale clock readback, unauthorized mapping changes, partial/unknown
@@ -284,12 +284,12 @@ fulfillment of the corresponding invariant family.
 | SEM-234(4), MCB-013–022 | Exact cut, policy/authority joins, existing SEM-230 projection; metadata, revocation and single-controller tests | No provider handshake, new RUN-310 protocol or noninterference proof |
 | SEM-234(5), MCB-027–034 | `advance` and `link_trials`; changed provider, immutable identity, stale/pending/commit and history tests | Synthetic result and trigger facts; no cleanup or derived-model realization |
 | SEM-234(6), MCB-035–037 | Cartesian axis cases and open-loop actuation refusal | Not description closure or a backend/product catalog |
-| SEM-234(7–8), API-407, MCB-023–026, 038–041 | Directed partial-order closure, fresh cuts, explicit loss, refusal and commit tests plus `test_issue_1016_mixed_runtime_coordination.py` and `test_issue_1355_mixed_mapping_time.py` | Trusted installed bridge and time services are required; the stub witnesses are not deployed backend conformance or a physical clock guarantee |
+| SEM-234(7–8), API-407, MCB-023–026, 038–041 | Directed partial-order closure, fresh cuts, explicit loss, refusal and commit tests plus `OpenRAE/runtime/implementations/go/runtime/control` | Trusted installed bridge and time services are required; the stub witnesses are not deployed backend conformance or a physical clock guarantee |
 | MCB-042–045 / ASR-537 | Demonstration and separate-claim definitions; source/nonclaim policy checks | No executed apparatus demonstration, universal transfer, proof or backend conformance result |
-| SEM-230 | Existing `project_history`/crossing decisions plus `test_sem_230_information_flow_control.py` | Retains admission, output projection, release, transformation, hidden/visible labels, policy change and quantified claim boundary |
-| SCE-002 | `test_sce_002_trial_compiler.py` and immutable phase-plan tests | Incumbent composition/parameterization/randomization are reused; mixed compilation is not claimed |
-| API-423 | `test_api_423_participant_crossing_contracts.py` plus edge policy/authority tests | Preserves typed ingress/egress, transformations, disclosure, intervention/inject stage lineage and out-of-line evidence; no generic transport |
-| RUN-310 | `test_run_310_supervisory_lifecycle.py`, `test_api_409_participant_control_occurrences.py`, `test_issue_1003_final_sink_flow_enforcement.py` and `test_issue_1016_mixed_runtime_coordination.py` | Incumbent lifecycle plus bounded admitted mixed-runtime phase handoff; no multi-controller consensus or leases |
+| SEM-230 | Existing `project_history`/crossing decisions plus `implementations/go/contract/admission/flow_models_test.go` | Retains admission, output projection, release, transformation, hidden/visible labels, policy change and quantified claim boundary |
+| SCE-002 | `implementations/go/processor/trial/compiler_reference_test.go` and immutable phase-plan tests | Incumbent composition/parameterization/randomization are reused; mixed compilation is not claimed |
+| API-423 | `implementations/go/contract/admission/crossing_context_test.go` plus edge policy/authority tests | Preserves typed ingress/egress, transformations, disclosure, intervention/inject stage lineage and out-of-line evidence; no generic transport |
+| RUN-310 | `OpenRAE/runtime/implementations/go/runtime/control`, `implementations/go/contract/admission/control_fold_test.go`, `OpenRAE/runtime/implementations/go/runtime/control` | Incumbent lifecycle plus bounded admitted mixed-runtime phase handoff; no multi-controller consensus or leases |
 | #1198 clarification | Existing description/lifecycle oracles composed by the new test | No mandatory internal recipe, universal capability or implied collection claim |
 
 ## Lineage and nonclaims

@@ -98,9 +98,8 @@ to pursue it. A global action contract is required even before assignment;
 assignment adds the participant action-subset check. Relationship and autonomous
 evaluation references follow this explicit assignment, not `owner`.
 
-The tests `test_issue_1338_participant_identity.py`,
-`test_issue_1338_identity_stages.py`, `test_issue_1338_identity_authority.py`, and
-`test_issue_1338_identity_migration.py` exercise these author tasks and their
+The tests `implementations/go/processor/participant_relation_bounds_test.go`,
+`implementations/go/internal/sdl/authoring/editor_complete_test.go`, `implementations/go/internal/sdl/authoring` exercise these author tasks and their
 negative cases. From `implementations/python`, run `.venv/bin/python -m pytest`
 with those four `tests/` paths. These checks cover declarations and compilation. They do not prove live effects.
 Only a runtime action record identifies who actually acted.

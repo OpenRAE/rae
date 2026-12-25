@@ -66,7 +66,7 @@ as a successful result by returning a participant status view.
 
 ## What the executable witnesses establish
 
-[`test_issue_1353_external_inject_design.py`](../../../implementations/python/tests/test_issue_1353_external_inject_design.py)
+[`implementations/go/internal/sdl/authoring`](../../../implementations/go/internal/sdl/authoring)
 models a single target/run store, fixed resolved inject/source, at most three
 claims, two concrete bindings, one attempt per occurrence and a bounded action
 alphabet. It exercises claim conflicts, stale order, atomic-write failure,

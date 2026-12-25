@@ -117,7 +117,7 @@ func resourceMeasurePolicy() (binding.DomainProfileAdmissionPolicyV1, error) {
 // resourceMeasureSupported admits the exact quantity semantics of one pool
 // through the profile owner. A coordinate alone never authorizes use.
 func (e *Validator) resourceMeasureSupported(pool any, reset string, context []byte) bool {
-	if len(context) == 0 || string(context) == "null" {
+	if len(context) == 0 || string(context) == termNull {
 		return false
 	}
 	kind := at(pool, "resource_kind")

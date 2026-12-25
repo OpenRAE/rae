@@ -8,7 +8,7 @@ OpenRAE contracts. They do this with no side effects:
 - Profile data does not become executable.
 
 The reference contract and the offline admission engine are in
-`raes_contracts.domain_profiles`.
+`implementations/go/internal/contract/domainprofile`.
 
 This is a neutral contract seam. It does not add an SDL field. It does not
 migrate the legacy vocabulary of identity-domain profiles. It does not register

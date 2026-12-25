@@ -36,7 +36,7 @@ It does not claim backward structural compatibility for the canonical reader.
 1. Retain the original source and all existing binding artifacts.
    Use canonical spelling and uncomposed authoring source.
    Supply concrete classification values. Convert modules individually and update their pinned import digests.
-2. Use `raes.classification_migration.legacy_classification_source_digest()`
+2. Use `implementations/go/internal/sdl/authoring`
    to obtain the supported legacy source projection digest.
 3. Author a complete `ExternalConceptBindingDocumentModel`. For each legacy association, supply its exact native subject and source digest.
    Supply explicit scheme authority, revision, locator, digest, and concept ID.
@@ -53,7 +53,7 @@ It does not claim backward structural compatibility for the canonical reader.
    omitting an unreferenced declaration. The normal default authorizes no loss.
 6. Check `result.succeeded`. On success, retain `result.output` and `result.report` together.
    Keep every `result.binding_documents` entry with them. Render the
-   output with `raes.formatting.render_sdl_source()` and validate it normally.
+   output with `sdl.RenderSource` and validate it normally.
    On refusal, no candidate SDL or sidecar is returned.
 
 ## Refusals and verification
@@ -73,7 +73,7 @@ Ambiguous coordinates refuse. They do not expand to the owning node.
 local scheme context. These codes use the `classification-migration.` prefix.
 Their bounded messages omit source values.
 
-Run `implementations/python/tests/test_classification_migration.py` for native projection, binding admission, and the transformation report.
+Run `implementations/go/contract/concept/bindings_test.go` for native projection, binding admission, and the transformation report.
 It also checks schema parity and the compatibility timeline. Source-catalog
 integrity retains the existing ATT&CK/ATLAS/NIST checks. Before publication, run the targeted checks for the converted artifact.
 Run full verification in CI.

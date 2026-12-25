@@ -84,6 +84,31 @@ The processor reads three tool profiles through `processor/testdata/tool-support
 Local test data must preserve their relative imports.
 The formal observer also reads reference pins.
 
+## Completed contract operations
+
+The comparison before removal found reference operations and contract rules without a Go owner.
+Each operation in this table now has a Go owner and recorded Python verdicts.
+The table names the operations in `contract/concept` and `contract/admission`.
+
+| Requirement | Operations | Verdict test |
+| --- | --- | --- |
+| SEM-217 | `AlignmentEffects`, `RequiredBindingEffects` | `TestAdoptedFamilyAnnotatesAndAligns` |
+| SEM-218 | `ComposeRealizationConstraints`, `RealizationConstraintRefines` | `TestConstraintCompositionMatchesIndependentPython` |
+| SEM-218 | `ParseRealizationDescription`, `AssessRealizationDescription`, `PromoteDescription`, `ProjectDescription`, `CheckDescriptionEvidence` | `TestDescriptionPromotionMatchesIndependentPython` |
+| SCE-003 | `ResolveDifficulty` | `TestDifficultyResolutionMatchIndependentPython` |
+| GOV-918 | `ProjectSemanticConcepts` and its fact adapters | `TestSemanticProjectionMatchesIndependentPython` |
+| Contract admission | The nested model rules in `embedded_models.go` | `TestModelRulesMatchIndependentPython` |
+
+A semantic projection accepts only facts from its fixed owner adapters.
+It runs each adapter again with the evidence boundary of its frame.
+A fact from another boundary is refused.
+The host supplies the evidence authority, and its error detail does not leave the call.
+A participant perspective is refused, because the exposure-policy service owns that view.
+
+A description promotion returns new constraints and leaves its inputs unchanged.
+These operations grant no execution authority.
+`contract/runtime.CheckSnapshotResults` keeps the replay of outcome history.
+
 ## Comparison boundary
 
 The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
@@ -207,6 +232,10 @@ The requirement client keeps the existing timeout and credential boundary.
 The policy result distinguishes an unavailable service from a successful evaluation.
 The process owner reports a bounded diagnostic and a nonzero exit for either refusal or operational failure.
 No new network client, persistent service or retry loop is necessary.
+
+The private package `internal/formalmodel` holds bounded models of the participant specifications.
+It has test files only, so no command or release can use a model.
+A model gives falsification evidence for its finite domain. It is not a proof.
 
 ## Local checks
 
@@ -350,3 +379,15 @@ The [Go module reference](https://go.dev/ref/mod) defines version tags for a mod
 The [Go command reference](https://go.dev/cmd/go/#hdr-Internal_Directories) defines access to internal packages.
 GitHub can bind a check to its [source application](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
 The [merge group event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#merge_group) has its own commit identity.
+
+## Typed API commitments
+
+These records bind the reviewed interface of each changed package.
+
+<!-- go-api implementations/go/contract/concept 56e094beede49812b188f4ad4534027a0bec98cdb94add4e1b0971310964f2bd -->
+
+<!-- go-api implementations/go/contract/profile 507cdb2ef90aabd02b155ebf6c0a043828c7f2bd92a42dcea852c60ab11142b9 -->
+
+<!-- go-api implementations/go/contract/admission 39bbee0acaba275fd1e9f79d923f2f16ce6e3b141c39bc1c21aae84c0fa2aa86 -->
+
+<!-- go-api implementations/tooling/go/internal/formalmodel aced27286a149412088cd1202ecd95c4669dc457ce616804760e2839359a8d0f -->

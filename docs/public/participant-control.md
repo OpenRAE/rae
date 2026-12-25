@@ -189,8 +189,8 @@ For the seven existing finite examples, retain the following claim without stren
 The [crossing examples](participant-control-explanation.md#read-the-crossing-examples)
 explain what each case establishes. This is a bounded evidence example, not a live-backend certificate.
 
-The following claim is a historical Python evidence example.
-It does not qualify the Go port or a native provider.
+The following claim is a historical evidence example of the earlier Python reference.
+It does not qualify the Go implementation or a native provider.
 
 <!-- participant-control-claim:start -->
 ```json

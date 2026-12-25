@@ -159,7 +159,7 @@ They target declarations in the focused
 published schema, conformance registration, exact subject adapter, neutral
 snapshot, and offline admission function.
 
-`tools/check_autonomous_behavior_vocabularies.py` enforces pinned metadata and
+`implementations/tooling/go/governance/vocabulary_profiles.go` enforces pinned metadata and
 identifier order offline. Its optional `--verify-remote` maintenance mode is
 limited to the official W3C and FIPA HTTPS hosts; normal conformance never
 invokes it.

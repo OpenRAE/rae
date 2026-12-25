@@ -42,7 +42,7 @@ func configurationDocument(configuration ParticipantConfiguration) (map[string]a
 		} else {
 			binding["reference_id"] = entry.Value.ReferenceID
 		}
-		projected := map[string]any{"target_id": entry.TargetID, "value_type": entry.ValueType, termOrigin: entry.Origin, termValue: binding}
+		projected := map[string]any{fieldTargetID: entry.TargetID, "value_type": entry.ValueType, termOrigin: entry.Origin, termValue: binding}
 		if context := entry.ControlContextSelection; context != nil {
 			projected["control_context_selection"] = map[string]any{"slot_id": context.SlotID, "declaration_ref": context.DeclarationRef, "asset_ref": map[string]any{"asset_id": context.AssetRef.AssetID, "asset_version": context.AssetRef.AssetVersion, "asset_digest": context.AssetRef.AssetDigest}}
 		}

@@ -29,21 +29,21 @@ This directory holds the repo-native formal artifacts for SDL workflow control s
 
 ## Implementation mapping
 
-- shared rules: `implementations/python/packages/raes_contracts/workflow/semantics.py`
+- shared rules: `implementations/go/internal/contract/runtimestate/workflow_contract.go`
 - join convergence and guaranteed branch state: `workflow_join_states()` in the shared rules
-- general graph mechanics: `implementations/python/packages/raes_contracts/graphs.py`, through Python `graphlib`
-- validator enforcement: `implementations/python/packages/raes/validator/`
-- compiled contracts: `implementations/python/packages/raes_processor/compiler/`
+- general graph mechanics: `implementations/go/internal/base/graph`, through Python `graphlib`
+- validator enforcement: `implementations/go/internal/sdl/authoring`
+- compiled contracts: `implementations/go/processor`
 - typed runtime results and contract checks:
-  - `implementations/python/packages/raes_processor/models/`
-  - `implementations/python/packages/raes_runtime/manager.py`
+  - `implementations/go/processor`
+  - `OpenRAE/runtime/implementations/go/runtime/control`
 - smoke/regression coverage:
-  - `implementations/python/tests/test_sdl_validator.py`
-  - `implementations/python/tests/test_runtime_models.py`
-  - `implementations/python/tests/test_runtime_manager.py`
-  - `implementations/python/tests/test_runtime_control_plane_api.py`
-  - `implementations/python/tests/test_sce_004_goal_oriented_steps.py`
-  - `implementations/python/tests/test_workflow_join_analysis.py`
+  - `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+  - `implementations/go/contract/admission/decision_test.go`
+  - `OpenRAE/runtime/implementations/go/runtime/control`
+  - `OpenRAE/runtime/implementations/go/runtime/httpapi`
+  - `implementations/go/backend/stub/components_test.go`
+  - `implementations/go/internal/contract/runtimestate/workflow_contract_test.go`
 
 See also [goal-oriented-steps.md](goal-oriented-steps.md) for SCE-004 mode,
 admission, provenance, and success invariants.

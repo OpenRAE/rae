@@ -7,7 +7,7 @@ const (
 )
 
 func sdlDesignation(v any) error {
-	for _, collection := range []string{"scopes", termConstraints} {
+	for _, collection := range []string{termScopes, termConstraints} {
 		seen := map[string]bool{}
 		for _, row := range array(at(v, collection)) {
 			namespace := array(at(row, termNamespace))

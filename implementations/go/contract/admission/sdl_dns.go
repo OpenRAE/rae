@@ -25,7 +25,7 @@ func sdlDNSRecord(v any) error {
 	if slices.Contains(stringsOf(at(v, "text")), "") {
 		return invalid()
 	}
-	for _, field := range []string{"rdata", fieldAddress, "target"} {
+	for _, field := range []string{"rdata", fieldAddress, termTarget} {
 		if stringAt(v, field) != "" {
 			return nil
 		}

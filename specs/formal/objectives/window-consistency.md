@@ -68,13 +68,13 @@ shape before compiler/planner semantics run. Each resolved reference carries:
 
 ## Implementation mapping
 
-- shared semantic source of truth: `implementations/python/packages/raes/semantics/objectives.py`
-- validator checks: `implementations/python/packages/raes/validator/`
+- shared semantic source of truth: `implementations/go/processor/objectives.go`
+- validator checks: `implementations/go/internal/sdl/authoring`
 - compiled runtime references and refresh derivation:
-  - `implementations/python/packages/raes_processor/compiler/`
-  - `implementations/python/packages/raes_processor/models/`
+  - `implementations/go/processor`
+  - `implementations/go/processor`
 - differential and property tests:
-  - `implementations/python/tests/test_semantics_objectives.py`
+  - `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
     (`test_window_invariant_story_refs_must_resolve`,
     `test_window_invariant_script_refs_must_resolve`,
     `test_window_invariant_event_refs_must_resolve`,
@@ -88,4 +88,4 @@ shape before compiler/planner semantics run. Each resolved reference carries:
     `test_window_invariant_events_must_be_inside_reachable_script_window`,
     `test_composition_ready_invariant_imported_window_analysis_uses_expanded_canonical_identities`,
     `test_composition_ready_invariant_namespace_extends_window_identity_without_changing_kind_roles_or_ownership`)
-  - `implementations/python/tests/test_fm2_semantics.py`
+  - `implementations/go/internal/contract/runtimestate/vectors_test.go`

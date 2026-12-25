@@ -14,8 +14,14 @@ removing a capture directory is detected. Adding a capture never edits the
 published-history inventory. It also never edits either
 family's narrative `index.md`; describe the new work in its issue or PR instead.
 
-Use the [frozen contributor setup](../../CONTRIBUTING.md#set-up-the-repository) before these commands.
-Run them from the repository root.
+Use the [contributor setup](../../CONTRIBUTING.md#set-up-the-repository) before these commands.
+Build the capture tool from the repository root, and run the commands there:
+
+```sh
+mkdir -p .cache
+capture_tool="$PWD/.cache/researchcapture"
+go -C implementations/tooling/go build -o "$capture_tool" ./cmd/researchcapture
+```
 
 ## Recording a branch capture
 
@@ -29,12 +35,12 @@ Use an admitted manifest as the protocol, corpus and artifact template. Supply
 both freshly prepared documents together:
 
 ```sh
-uv run --project implementations/python --frozen python -m tools.research_capture record formal-semantic-validation \
+"$capture_tool" record formal-semantic-validation \
   --template docs/research/formal-semantic-validation/bundles/retest-v76.json \
   --snapshot docs/research/prepared-formal-snapshot.json \
   --analysis docs/research/prepared-formal-analysis.json
 
-uv run --project implementations/python --frozen python -m tools.research_capture record specification-coverage \
+"$capture_tool" record specification-coverage \
   --template docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1366-sync-v75.json \
   --snapshot docs/research/prepared-specification-snapshot.json \
   --analysis docs/research/prepared-specification-analysis.json
@@ -84,7 +90,7 @@ Source-bound publication still requires the selected capture to match the live i
 After integration and validation, use a clean checkout of `dev`:
 
 ```sh
-uv run --project implementations/python --frozen python -m tools.research_capture publish formal-semantic-validation
+"$capture_tool" publish formal-semantic-validation
 ```
 
 The command selects the current content-addressed capture and writes a small
@@ -102,16 +108,7 @@ they next synchronize. This change prevents new capture-allocation collisions;
 it does not resolve unrelated feature-code conflicts or historical collisions
 already present on other branches.
 
-## Go capture preparation
-
-Use the Python commands above for the active research index until #1804.
-Build the Go capture tool from the checkout root:
-
-```sh
-mkdir -p .cache
-capture_tool="$PWD/.cache/researchcapture"
-go -C implementations/tooling/go build -o "$capture_tool" ./cmd/researchcapture
-```
+## Go source inventories
 
 Use an isolated candidate checkout for new Go captures.
 Keep the complete source inventory and its SHA-256 from the approved build step.
@@ -160,9 +157,8 @@ The action records and replays the exact capture and uploads it with an inventor
 For a modified checkout, the artifact includes the exact project source files from the approved inventory.
 The action leaves the research index in the producer checkout unchanged.
 
-#1800 supplies the Go research instruments for fresh scientific observations.
-Replay the new observations in hosted CI before #1804 makes them current.
-Go publication uses the same instrument options and requires a clean `dev` checkout.
+The [research instruments design](../decisions/issue-1800-research-instruments-design.md) describes the instruments for fresh observations.
+Publication uses the same instrument options and requires a clean `dev` checkout.
 The source-bound replay must report no validation findings.
 See the [Go capture design](../decisions/issue-2084-go-proof-and-research-captures-design.md)
 for the run record and replay interface.

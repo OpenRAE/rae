@@ -4,8 +4,8 @@ Choose a question, inspect a concrete example, and identify what remains unknown
 The [concepts page](concepts.md) defines the terms used below.
 These routes support study. They do not announce scientific results.
 
-The [Go guide](guides/go.md) describes the prepared port.
-The historical evidence below does not qualify its native execution or final release pair.
+The [Go guide](guides/go.md) describes the current implementation.
+The linked evidence comes from the earlier Python reference. It does not qualify the Go implementation.
 
 ## Start from your first result
 
@@ -19,9 +19,8 @@ Specifications and published contracts define required meaning.
 Code and tests show behavior at a stated revision.
 
 All repository links below use commit
-`e71ddbc29e9e06658ddbe2b2c12edf8ed424f044`, the inspected Python source snapshot.
-This is not a release designation. Match your installation to its release tag
-or commit before you apply a finding. Working records remain in the repository.
+`e71ddbc29e9e06658ddbe2b2c12edf8ed424f044`, the inspected snapshot of the earlier Python reference.
+This is not a release designation. Repeat a check on your installed commit before you apply a finding. Working records remain in the repository.
 They are not included in this hosted guide or its search index.
 
 ## What meaning survives another realization

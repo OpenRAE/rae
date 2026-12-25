@@ -113,7 +113,7 @@ sequence cut. Each cited ref must name the record it resolves to: a shared-state
 ref names the record's `event_id` or `state_address`, and a view ref names its
 `view_id` or `view_ref`.
 
-[`test_issue_253_api_410_contracts.py`](../../../implementations/python/tests/test_issue_253_api_410_contracts.py)
+[`OpenRAE/runtime/implementations/go/runtime/control`](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control)
 loads the JSON above through the model and the published schema. It joins the
 view with the published record in one information state. It also exercises the
 join, access-marker, freshness-basis, view-source, and retrieval rejections

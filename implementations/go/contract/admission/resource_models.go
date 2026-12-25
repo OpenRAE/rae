@@ -53,7 +53,7 @@ func resourceState(v any) error {
 	if err := resourceQuantity(v); err != nil {
 		return err
 	}
-	return require(stringAt(v, "state_ref") == resourceStateReference(v) && resourceNumbersWithin(at(v, "limit"), at(v, "reserved"), at(v, "current_use")) && resourceNumbersWithin(at(v, "configured_capacity"), at(v, "reserved"), at(v, "current_use")) && fieldsUnique(v, "evidence_refs"))
+	return require(stringAt(v, fieldStateRef) == resourceStateReference(v) && resourceNumbersWithin(at(v, "limit"), at(v, "reserved"), at(v, "current_use")) && resourceNumbersWithin(at(v, "configured_capacity"), at(v, "reserved"), at(v, "current_use")) && fieldsUnique(v, "evidence_refs"))
 }
 
 func resourceEvent(v any) error {
