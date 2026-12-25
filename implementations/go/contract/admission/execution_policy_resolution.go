@@ -64,7 +64,7 @@ func ResolveExecutionPolicy(v *Validator, document Fragment, scope string, names
 	return AdmitFragment(v, OperationExecutionPolicy, map[string]any{
 		processLimitScopeField: scope, "retry_unit": unit, "namespace": ns,
 		termGoverningScope: strings.Join(selected.namespace, ".") + "#" + governing,
-		"policy":           policy, "evidence_requirements": resolvedEvidence,
+		"policy":           policy, termEvidenceRequirements: resolvedEvidence,
 	}, ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64})
 }
 

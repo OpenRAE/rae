@@ -1,13 +1,13 @@
 package authoring
 
 import (
-	"bytes"
 	"encoding/json"
 	"maps"
 	"slices"
 
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/internal/base/jsonpointer"
+	"github.com/OpenRAE/rae/implementations/go/internal/base/value"
 )
 
 // Queries own their copied containers. Defaults never alter semantic input or
@@ -115,23 +115,21 @@ func (q *scopeQueries) step(current any, schema map[string]any, pointer, token, 
 func (q *scopeQueries) defaultValue(pointer, field string, schema map[string]any) (any, bool, error) {
 	raw, found := q.w.parser.layoutFor(q.w.id, pointer).FactoryDefaults[field]
 	if !found {
-		value, present := schema[defaultField]
+		published, present := schema[defaultField]
 		if !present {
 			schema, _ = q.w.dereference(schema, "")
-			value, present = schema[defaultField]
+			published, present = schema[defaultField]
 		}
 		if !present {
 			return nil, false, nil
 		}
 		var err error
-		raw, err = json.Marshal(value)
+		raw, err = json.Marshal(published)
 		if err != nil {
 			return nil, false, err
 		}
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var value any
-	err := decoder.Decode(&value)
-	return value, true, err
+	var fallback any
+	err := value.DecodeExact(raw, &fallback)
+	return fallback, true, err
 }

@@ -34,7 +34,7 @@ func (s *Service) Validate(ctx context.Context, content string, structuralOnly, 
 	if err != nil {
 		return "", err
 	}
-	parts := []string{"VALID — scenario '" + pyText(fields[termName]) + "' parsed successfully."}
+	parts := []string{"VALID — scenario '" + scenarioName(fields) + "' parsed successfully."}
 	parts = append(parts, populatedLines(fields)...)
 	parts = append(parts, advisoryLines(admitted)...)
 	if structuralOnly {
@@ -217,7 +217,7 @@ func (s *Service) Instantiate(ctx context.Context, content, parameters string) (
 	if err != nil {
 		return "", err
 	}
-	parts := []string{"INSTANTIATED - scenario '" + pyText(fields[termName]) + "' fully resolved.", "Bindings resolved: " + strconv.Itoa(bindingCount(summary))}
+	parts := []string{"INSTANTIATED - scenario '" + scenarioName(fields) + "' fully resolved.", "Bindings resolved: " + strconv.Itoa(bindingCount(summary))}
 	if counts := sectionCounts(fields, authoringSections); len(counts) > 0 {
 		parts = append(parts, "\nSections:")
 		for _, item := range counts {
@@ -241,4 +241,10 @@ func refusalMessage(refusal map[string]any) string {
 func bindingCount(summary map[string]any) int {
 	count, _ := summary["binding_count"].(int)
 	return count
+}
+
+// scenarioName returns the name of an admitted scenario, which is always text.
+func scenarioName(fields map[string]any) string {
+	name, _ := fields[termName].(string)
+	return name
 }

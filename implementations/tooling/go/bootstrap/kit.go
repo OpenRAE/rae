@@ -325,6 +325,10 @@ func resolveComponents(current string, parts []string, depth int) string {
 // it stays inside the stage. The member path is resolved before any lexical
 // cleaning, so a link to the stage root cannot carry ".." outside it.
 func confinedPath(stage, name string) (string, bool) {
+	// Refuse a lexical escape before any filesystem lookup.
+	if !filepath.IsLocal(name) {
+		return "", false
+	}
 	root := realpath(stage)
 	target := resolveComponents(root, strings.Split(name, "/"), 0)
 	if target != root && !strings.HasPrefix(target, root+string(filepath.Separator)) {

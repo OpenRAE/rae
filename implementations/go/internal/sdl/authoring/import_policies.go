@@ -258,9 +258,9 @@ func executionOwner(tokens []string, old, renamed string, namespace []any) []any
 	if len(namespace) > len(oldOwner) || !slices.Equal(oldOwner[:len(namespace)], stringItems(namespace)) {
 		return nil
 	}
-	depth := len(newOwner) - len(oldOwner) + len(namespace)
-	result := make([]any, depth)
-	for i, part := range newOwner[:depth] {
+	owner := newOwner[:len(newOwner)-len(oldOwner[len(namespace):])]
+	result := make([]any, len(owner))
+	for i, part := range owner {
 		result[i] = part
 	}
 	return result

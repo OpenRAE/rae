@@ -44,8 +44,26 @@ func (e *Validator) comparisonRequest(i validation.Invocation) error {
 func coordinateKey(v any) []string {
 	return []string{stringAt(v, "artifact_kind"), stringAt(v, "canonical_identity"), stringAt(v, "canonical_digest")}
 }
+
+// coordinateModelKinds gives the published artifact_kind default of each
+// coordinate model.
+func coordinateModelKinds() map[string]string {
+	return map[string]string{
+		"ScenarioCoordinateModel":                planeScenario,
+		"ModuleCoordinateModel":                  "module",
+		"TaskCoordinateModel":                    kindTask,
+		"RunCoordinateModel":                     "run",
+		"StudyCoordinateModel":                   kindStudy,
+		"EvidenceSpecificationCoordinateModel":   "evidence-specification",
+		"ExternalConceptBindingsCoordinateModel": "external-concept-bindings",
+	}
+}
+
 func comparisonCoordinate(v any) error {
-	kind := stringAt(v, "artifact_kind")
+	return comparisonCoordinateOf(stringAt(v, "artifact_kind"), v)
+}
+
+func comparisonCoordinateOf(kind string, v any) error {
 	prefix, field := kind, kind+"_id"
 	switch kind {
 	case "evidence-specification":

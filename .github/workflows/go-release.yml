@@ -89,17 +89,17 @@ jobs:
           ref: ${{ github.workflow_sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.resolve.outputs.source_sha }}
           fetch-depth: 0
           path: candidate
           persist-credentials: false
-      - name: Install the locked Go toolchain
-        run: |
-          set -euo pipefail
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Require the candidate execution sandbox
         run: |
           set -euo pipefail
@@ -201,12 +201,6 @@ jobs:
           ref: ${{ github.workflow_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.resolve.outputs.source_sha }}
-          fetch-depth: 0
-          path: candidate
-          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: go-release-distributions-${{ needs.resolve.outputs.source_sha }}
@@ -220,6 +214,12 @@ jobs:
           set -euo pipefail
           go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
           echo "${go_bin}" >> "${GITHUB_PATH}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.resolve.outputs.source_sha }}
+          fetch-depth: 0
+          path: candidate
+          persist-credentials: false
       - name: Require the candidate execution sandbox
         run: |
           set -euo pipefail

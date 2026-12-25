@@ -84,14 +84,14 @@ func experimentRootModel(id string) string {
 	switch id {
 	case "backend-manifest-v2":
 		return termBackendManifestV2Model
-	case "processor-manifest-v2":
+	case contractProcessor:
 		return termProcessorManifestV2Model
 	case "participant-implementation-manifest-v1":
 		return termParticipantImplementationManifestModel
 
 	case "admitted-trial-plan-v1":
 		return modelAdmittedTrialPlan
-	case "experiment-apparatus-context-v1":
+	case termExperimentApparatusContextV1:
 		return "ExperimentApparatusContextModel"
 	case "experiment-authoring-input-v1":
 		return modelExperimentSpec
@@ -99,7 +99,7 @@ func experimentRootModel(id string) string {
 		return "ExperimentBindingDescriptorSetModel"
 	case contractExperimentCapture:
 		return "ExperimentCaptureSpecModel"
-	case "experiment-derived-measure-v1":
+	case termExperimentDerivedMeasureV1:
 		return "ExperimentDerivedMeasureModel"
 	case "experiment-evidence-record-v1":
 		return modelExperimentEvidence

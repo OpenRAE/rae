@@ -1,13 +1,13 @@
 package realization
 
 import (
-	"bytes"
 	"encoding/json"
 
 	"github.com/OpenRAE/rae/implementations/go/base/ingress"
 	"github.com/OpenRAE/rae/implementations/go/contract/admission"
 	"github.com/OpenRAE/rae/implementations/go/contract/binding"
 	"github.com/OpenRAE/rae/implementations/go/contract/diagnostic"
+	"github.com/OpenRAE/rae/implementations/go/internal/base/value"
 )
 
 // EvaluationOptions supplies independent apparatus declarations for pure readback checks.
@@ -180,9 +180,7 @@ func decodeEvaluationTransport(contract string, input, output any) error {
 	if err := owner.CheckPortable(contract, raw, limits); err != nil {
 		return err
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if decoder.Decode(output) != nil {
+	if value.DecodeExact(raw, output) != nil {
 		return invalidRealization()
 	}
 	return nil

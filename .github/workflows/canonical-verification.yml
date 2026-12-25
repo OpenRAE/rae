@@ -177,6 +177,16 @@ jobs:
       go-crossing-model-sha256: ${{ steps.go-proof.outputs.crossing_model_sha256 }}
       go-crossing-inputs-sha256: ${{ steps.go-proof.outputs.crossing_inputs_sha256 }}
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The proof configuration binds files from the source history.
@@ -192,11 +202,9 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           set -euo pipefail
-          kit="${RUNNER_TEMP}/go-proof-kit"
           proof="${RUNNER_TEMP}/go-proof"
           mkdir "${proof}"
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
-          go_tool="${go_bin}/go"
+          go_tool="$(command -v go)"
           "${go_tool}" -C implementations/tooling/go mod download
           "${go_tool}" -C implementations/go mod download
           "${go_tool}" -C implementations/go mod verify
@@ -256,6 +264,16 @@ jobs:
     needs: proof-archive
     runs-on: ubuntu-24.04
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -263,8 +281,7 @@ jobs:
       - name: Fetch locked generic-tool inputs with the qualified client
         run: |
           set -euo pipefail
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          "${go_bin}/go" -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/devartifact" ./cmd/devartifact
+          go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/devartifact" ./cmd/devartifact
           mkdir .canonical-tool-inputs
           "${RUNNER_TEMP}/devartifact" --repo-root "${PWD}" bootstrap fetch-inputs \
             public-ubuntu-24.04-x86_64 .canonical-tool-inputs \
@@ -610,15 +627,21 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ inputs.ref }}
-      - name: Install the locked Go toolchain
-        run: |
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Install the locked analysis solver
         if: matrix.group == 'processor' || matrix.group == 'authoring'
         run: |
@@ -733,15 +756,21 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ inputs.ref }}
-      - name: Install the locked Go toolchain
-        run: |
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Build the locked Go tools
         run: |
           go -C implementations/tooling/go build -o "${RUNNER_TEMP}/go-tools/" \
@@ -1044,16 +1073,23 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.workflow_sha }}
           persist-credentials: false
-          ref: ${{ inputs.ref }}
-      - name: Install the locked Go toolchain and analysis solver
+      - name: Install the locked Go toolchain
         run: |
           set -euo pipefail
           go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
           echo "${go_bin}" >> "${GITHUB_PATH}"
-          export PATH="${go_bin}:${PATH}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref }}
+      - name: Install the locked analysis solver
+        run: |
+          set -euo pipefail
           solver=$(go -C implementations/tooling/go run ./cmd/devartifact --repo-root "${GITHUB_WORKSPACE}" tool z3-analysis)
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
       - name: Check that the SDL reproduces the corpus
@@ -1186,14 +1222,20 @@ jobs:
       GOFLAGS: -mod=readonly
       GOWORK: "off"
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           ref: ${{ inputs.ref }}
-      - name: Install the locked Go toolchain
-        run: |
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Prepare pinned dependencies for offline API inspection
         run: |
           go -C implementations/go mod download
@@ -1310,16 +1352,24 @@ jobs:
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
     steps:
+      - name: Checkout the triggering commit for the toolchain installer
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - name: Install the locked Go toolchain
+        run: |
+          set -euo pipefail
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ inputs.ref }}
-      - name: Install the locked Go toolchain
+      - name: Install the locked analysis solver
         run: |
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
-          export PATH="${go_bin}:${PATH}"
+          set -euo pipefail
           solver=$(go -C implementations/tooling/go run ./cmd/devartifact --repo-root "${GITHUB_WORKSPACE}" tool z3-analysis)
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
       - name: Prepare native research coverage

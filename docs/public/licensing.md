@@ -61,7 +61,7 @@ The policy check compares the shipped modules with the reviewed inventory in bot
 It rejects an additional module and a missing module.
 The build inventory records tools and native inputs separately from the shipped modules.
 
-## Inspect release evidence
+## Check the evidence files
 
 Obtain the release archives and evidence files from the same workflow run.
 The release has two archives, two CycloneDX SBOMs, a build inventory, and an evidence index.

@@ -649,7 +649,7 @@
       "design": "docs/decisions/issue-1783-sdl-semantics-design.md",
       "api_files": {
         "linux-amd64": [
-          "implementations/architecture-api/shared/3e42969a40fc247e7594a2bc85d115003b6b0458aeb8a78270d30d227c367c1f.json",
+          "implementations/architecture-api/shared/c6effc1cb0513bd7143bfa56ca6da036b6ee9db3541c29c781590d6c05543aad.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
         ]
@@ -1065,7 +1065,7 @@
           "implementations/architecture-api/shared/a60e552953df0553b09f295a316b8d647a83fed3afb4e8ce552f03fc603854ef.json",
           "implementations/architecture-api/shared/afdd5dc2ffe3a934d0efbd63fe2057c4ba0d1b5c2bce2145830a1e94e24e8dfe.json",
           "implementations/architecture-api/shared/b04940511242196ac02f3b8096a3274c2f914cb4cd175da90333147bcb49cd38.json",
-          "implementations/architecture-api/shared/cede33cfc3b685057ca346c56745757d5d56ffbbc0983eef16fc65d145956c2f.json",
+          "implementations/architecture-api/shared/0714c1f971817f82bb26d634e727ce5dc907af84d7eda934b0206c6edccc70f4.json",
           "implementations/architecture-api/shared/ba50a70ff645da2dcb249b5c95921fcc9532d1d04b4afa789e92911edfa2c9d8.json",
           "implementations/architecture-api/shared/bb79f7bbe47b67aa58b5c6824794e6011713635f1e927322b92271b22475d67f.json",
           "implementations/architecture-api/shared/bfb3c5917e08ca24e38bf8f14fc3b5a3a6079a9b0df7e11727c02d87fac034a7.json",
@@ -3014,7 +3014,7 @@
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
     "docs/decisions/issue-1799-go-governance-design.md": "68408b3a85c8e61b90b9544416506161c2e072f3c19f6fa9a719e3ff5edd2c8d",
-    "docs/decisions/issue-1783-sdl-semantics-design.md": "79ca5ca45a4ff6f3192cff1ac7cfddf052777baff78531c41f6a42e72d4ae7fd",
+    "docs/decisions/issue-1783-sdl-semantics-design.md": "ab7df0f0850aa0d15fe6323bc643aefe70c9fcd8720b6e9a2fb9a88dde00e680",
     "docs/decisions/issue-1785-sdl-operations-design.md": "c594a5e07c2df9706c1eaeb5d5dcab56ab7aa4e207fdc31d69dac55a6fc8d500",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "de85ca76b1c263f93f6d27b2883167e08ce0af8b01b2d7a6de90f300df8fe2e9",
     "docs/decisions/issue-2008-sdl-semantic-fixtures-design.md": "93ee0f27747f5adce6296d00f5190a7f5b7a917d9a6ad1afaa7d1ca2554c53b6",
@@ -3389,7 +3389,7 @@
           "runtime"
         ],
         "existing": "implementations/go/contract/admission",
-        "existing_api_sha256": "39bbee0acaba275fd1e9f79d923f2f16ce6e3b141c39bc1c21aae84c0fa2aa86",
+        "existing_api_sha256": "11a29938dc12d01dae9bea7e2b5eb6f7d18a542540f292e683e070157f8c62df",
         "declarations": "implementations/architecture-api/planned/rae/contract/admission.go.txt",
         "declarations_sha256": "c9309d029bc60eb7bd7bff9fb8b70027f1f89483c177fb3df467b5be36c2ca6a"
       },

@@ -13,7 +13,7 @@ func (s evidenceStore) prepareReplayInputs(ctx context.Context, opts captureOpti
 	}
 	roots := opts.inputRoots
 	if len(roots) == 0 {
-		roots = []string{s.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence", "implementations/python/tests", "implementations/python/packages"}
+		roots = []string{s.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence"}
 	}
 	collector := replayInputCollector{store: s, pins: map[string]string{}}
 	for _, root := range roots {

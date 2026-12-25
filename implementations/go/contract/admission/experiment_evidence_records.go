@@ -85,7 +85,7 @@ func evidenceWindowBounds(run, window any) (*time.Time, *time.Time, error) {
 		return nil, nil, err
 	}
 	kind := stringAt(window, "window_kind")
-	if kind == kindRun || kind == "task" {
+	if kind == kindRun || kind == kindTask {
 		return evidenceRunWindow(run, start, end)
 	}
 	if kind == "interval" && (start == nil || end == nil) || start == nil && end == nil {

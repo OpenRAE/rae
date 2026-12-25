@@ -97,6 +97,7 @@ The table names the operations in `contract/concept` and `contract/admission`.
 | SEM-218 | `ParseRealizationDescription`, `AssessRealizationDescription`, `PromoteDescription`, `ProjectDescription`, `CheckDescriptionEvidence` | `TestDescriptionPromotionMatchesIndependentPython` |
 | SCE-003 | `ResolveDifficulty` | `TestDifficultyResolutionMatchIndependentPython` |
 | GOV-918 | `ProjectSemanticConcepts` and its fact adapters | `TestSemanticProjectionMatchesIndependentPython` |
+| SEM-224 | `ContractPlane`, `SDLSectionPlane`, `RuntimeFamilyPlane`, `SinglePrimaryPlane`, `ScenarioObservabilityRefs` | `TestEachCarrierHasOnePrimaryPlane`, `TestScenarioObservabilityRefsMatchIndependentPython` |
 | Contract admission | The nested model rules in `embedded_models.go` | `TestModelRulesMatchIndependentPython` |
 
 A semantic projection accepts only facts from its fixed owner adapters.
@@ -384,6 +385,8 @@ These records bind the reviewed interface of each changed package.
 
 <!-- go-api implementations/go/contract/profile 507cdb2ef90aabd02b155ebf6c0a043828c7f2bd92a42dcea852c60ab11142b9 -->
 
-<!-- go-api implementations/go/contract/admission 39bbee0acaba275fd1e9f79d923f2f16ce6e3b141c39bc1c21aae84c0fa2aa86 -->
-
 <!-- go-api implementations/tooling/go/internal/formalmodel aced27286a149412088cd1202ecd95c4669dc457ce616804760e2839359a8d0f -->
+
+<!-- go-api implementations/go/contract/admission 11a29938dc12d01dae9bea7e2b5eb6f7d18a542540f292e683e070157f8c62df -->
+
+<!-- go-api implementations/go/internal/base/value 6bd0b44effb8e454d34053b85412eb0a8eed58085754da3a8937f815670d43c9 -->

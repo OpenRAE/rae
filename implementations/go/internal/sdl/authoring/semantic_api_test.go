@@ -106,22 +106,7 @@ func checkConstructedSemanticVector(t *testing.T, parser *Parser, document *Docu
 
 func checkSemanticExplicitness(t *testing.T, parser *Parser, document, admitted *Document, vector semanticVector) {
 	t.Helper()
-	var records map[string]ExplicitnessRecord
-	if admitted != nil {
-		records = admitted.Explicitness()
-	} else {
-		if document.expanded != nil {
-			document = document.expanded
-		}
-		model, err := parser.newSemanticModel(document)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err = model.loadIntent(); err != nil {
-			t.Fatal(err)
-		}
-		records = model.intent.records
-	}
+	records := semanticExplicitness(t, parser, document, admitted)
 	if vector.ExplicitnessSHA256 != "" {
 		if got := explicitnessDigest(records); got != vector.ExplicitnessSHA256 {
 			t.Errorf("explicitness digest = %s; want %s", got, vector.ExplicitnessSHA256)
@@ -139,6 +124,24 @@ func checkSemanticExplicitness(t *testing.T, parser *Parser, document, admitted 
 	}
 }
 
+func semanticExplicitness(t *testing.T, parser *Parser, document, admitted *Document) map[string]ExplicitnessRecord {
+	t.Helper()
+	if admitted != nil {
+		return admitted.Explicitness()
+	}
+	if document.expanded != nil {
+		document = document.expanded
+	}
+	model, err := parser.newSemanticModel(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = model.loadIntent(); err != nil {
+		t.Fatal(err)
+	}
+	return model.intent.records
+}
+
 // explicitnessDigest binds every field of each record in path order. A length
 // precedes each text, and an absent variable list differs from an empty list.
 func explicitnessDigest(records map[string]ExplicitnessRecord) string {
@@ -146,7 +149,7 @@ func explicitnessDigest(records map[string]ExplicitnessRecord) string {
 	write := func(value string) { _, _ = fmt.Fprintf(hash, "%d:%s", len(value), value) }
 	for _, name := range slices.Sorted(maps.Keys(records)) {
 		record := records[name]
-		for _, value := range []string{name, record.Path, string(record.Classification), string(record.Provenance), record.Reason} {
+		for _, value := range []string{name, record.Path, record.Classification, record.Provenance, record.Reason} {
 			write(value)
 		}
 		if record.Variables == nil {

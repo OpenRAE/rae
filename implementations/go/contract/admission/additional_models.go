@@ -1,9 +1,10 @@
 package admission
 
 func (e *Validator) additionalModel(name string, v any) (bool, error) {
+	if kind := coordinateModelKinds()[name]; kind != "" {
+		return true, comparisonCoordinateOf(text(defaultMember(v, "artifact_kind", kind)), v)
+	}
 	switch name {
-	case "ScenarioCoordinateModel", "ModuleCoordinateModel", "TaskCoordinateModel", "RunCoordinateModel", "StudyCoordinateModel", "EvidenceSpecificationCoordinateModel", "ExternalConceptBindingsCoordinateModel":
-		return true, comparisonCoordinate(v)
 	case "OperationAdmissionContext":
 		return true, require(fieldsUnique(v, "authorization_scope"))
 	case "RandomStreamBoundedIntegerVectorCaseModel":
@@ -55,7 +56,7 @@ func (e *Validator) additionalModel(name string, v any) (bool, error) {
 	case "observation-demand-v1":
 		return true, observationDemandRules(v)
 	case "RealizedBindingProvenanceModel":
-		return true, require(stringAt(v, "descriptor", "target", "plane") == "scenario" || at(v, "configuration_digest") != nil)
+		return true, require(stringAt(v, "descriptor", "target", "plane") == planeScenario || at(v, "configuration_digest") != nil)
 	case "ReusableAssetFamilyTrustPolicyModel":
 		return true, reusableFamilyPolicy(v)
 	default:

@@ -48,7 +48,7 @@ func approvedReplayInput(name string) bool {
 	if !safePath(name) || path.Clean(name) != name {
 		return false
 	}
-	for _, prefix := range []string{"contracts/", "specs/", "examples/", "docs/", "implementations/python/tests/", "implementations/python/packages/"} {
+	for _, prefix := range []string{"contracts/", "specs/", "examples/", "docs/"} {
 		if strings.HasPrefix(name, prefix) {
 			return true
 		}

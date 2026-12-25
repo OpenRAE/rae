@@ -314,7 +314,7 @@ func (a *augmentationAdmission) requirement(reference string) error {
 		return nil
 	}
 	tokens := jsonpointer.Tokens(reference)
-	if len(tokens) != 2 || !set([]any{"evidence_requirements", "objectives", "assertions", "propositions"})[tokens[0]] {
+	if len(tokens) != 2 || !set([]any{termEvidenceRequirements, "objectives", "assertions", "propositions"})[tokens[0]] {
 		return invalid()
 	}
 	_, err := a.original.resolve(reference)

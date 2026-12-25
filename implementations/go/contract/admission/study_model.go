@@ -28,7 +28,7 @@ func studyFactorDeclarations(v any) error {
 }
 
 func studyDefinition(v any) error {
-	if ref := at(v, "definition_ref"); ref != nil && (stringAt(ref, "ref_kind") != "study" || !equal(at(ref, "ref_id"), at(v, "study_id")) || at(ref, "ref_version") == nil || at(ref, "ref_digest") == nil || at(ref, "ref_path") != nil) {
+	if ref := at(v, "definition_ref"); ref != nil && (stringAt(ref, "ref_kind") != kindStudy || !equal(at(ref, "ref_id"), at(v, "study_id")) || at(ref, "ref_version") == nil || at(ref, "ref_digest") == nil || at(ref, "ref_path") != nil) {
 		return invalid()
 	}
 	return nil
