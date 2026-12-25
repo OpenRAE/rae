@@ -224,6 +224,7 @@ func TestSDLTransferDeltaRefusesDrift(t *testing.T) {
 }
 
 // These SDL edits are absent from the completed extraction. The #1897 change inventory records them.
+// #2186 changes the publication comparison because the compressed bundle bytes changed.
 func approvedTransferDelta() map[string][2]string {
 	return map[string][2]string{
 		"docs/migration/runtime-lifetime.md":                                        {"74aade0052d4465281ba1d4caea62fec7e332cd2", "c0afa2934f0897999e118b84c088fb886878b13c"},
@@ -234,6 +235,7 @@ func approvedTransferDelta() map[string][2]string {
 		"docs/public/guides/external-injects.md":                                    {"2e2892a5cc99170313fdbb2fec464d54580b93a4", "7342ccbfc4b727e28be4c8717c3edfb892754115"},
 		"docs/public/guides/supervised-execution.md":                                {"d88f70bd01591d8fc2a3b15354b2eafea9da7dcd", "79fec04e8b6affd0cfe2de941ca89703e00269b3"},
 		"implementations/go/internal/parity/adapter_operations.go":                  {"518387392aadd8a03e2ccac69bf27af49784ab04", "cbf7c8829820105fc60f22160288fa2e32dc0fb0"},
+		"implementations/go/internal/parity/publication_comparison.go":              {"fe197e890fbbb3dcbe130dfe433298e66614fc80", "576be3471afbe47aa96a277e2a2c02173dbcc748"},
 		"implementations/go/runtime/command/command.go":                             {"7ea342ba0b80fdb64961650be26698010f48e3d9", "34dc4e7a79fe294850b3e514baa81927a54201f9"},
 		"implementations/go/runtime/conformance/target_test.go":                     {"6f50b998c654c6d914fceeccaad39f3c9d30cc6d", "52bd2bc78fd2361d1ad31cc30459f423318201e0"},
 		"implementations/go/runtime/control/inject_delivery_runtime_test.go":        {"362c3912cc6a10dc5c6beae10864cf235b0dcdf2", "327f4811ca9d1ba33f70d0028996f677949fcd5b"},

@@ -34,10 +34,10 @@ Paths in this table start at `implementations/go/` unless stated otherwise.
 
 The publication comparison checks the module slot, digest prefix, nonce grammar,
 matching index path, and indexed manifest digest.
-The command runner checks the reported digests and sizes against the published blobs.
 The comparison then removes the random nonce and the values that depend on the compressed bytes.
 These values are the bundle and manifest digests and the manifest size.
 It compares all other result fields and generated files.
+`TestRecordedPublicationsMatchTheirBlobs` checks the reported digests and sizes against the published blobs.
 The runner never reads the expected result.
 
 ## Input, integrity, and recovery boundaries

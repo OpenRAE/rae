@@ -2,11 +2,8 @@ package parity
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 	"testing"
-
-	"github.com/OpenRAE/rae/implementations/go/base/digest"
 )
 
 func TestPublicationComparisonKeepsStableIdentity(t *testing.T) {
@@ -83,43 +80,5 @@ func TestPublicationComparisonRefusesAnIncompletePublication(t *testing.T) {
 	failed := json.RawMessage(`{"exit_code":1}`)
 	if projected, err := publicationComparison(nil, failed); err != nil || string(projected) != string(failed) {
 		t.Fatalf("a failed publication changed: %s %v", projected, err)
-	}
-}
-
-func TestPublishedLayoutMatchesItsBlobs(t *testing.T) {
-	bundle := "bundle bytes"
-	content := digest.SHA256([]byte(bundle))
-	manifest := fmt.Sprintf(`{"layers":[{"digest":%q,"size":%d}]}`, content, len(bundle))
-	hash := digest.SHA256([]byte(manifest))
-	index := fmt.Sprintf(`{"manifests":[{"digest":%q,"size":%d}]}`, hash, len(manifest))
-	check := func(t *testing.T, index, bundle, content string) error {
-		t.Helper()
-		dir := t.TempDir()
-		blob := func(name string) string { return "dist/blobs/sha256/" + strings.TrimPrefix(name, "sha256:") }
-		files := map[string][]byte{
-			"dist/index.json": []byte(index),
-			blob(hash):        []byte(manifest),
-			blob(digest.SHA256([]byte("bundle bytes"))): []byte(bundle),
-		}
-		if err := materialize(dir, files); err != nil {
-			t.Fatal(err)
-		}
-		stdout := fmt.Sprintf(`{"layout_dir":"dist","manifest_digest":%q,"content_digest":%q}`, hash, content)
-		return checkPublishedLayout(dir, []byte(stdout))
-	}
-	if err := check(t, index, bundle, content); err != nil {
-		t.Fatal(err)
-	}
-	for name, row := range map[string][3]string{
-		"reported content digest": {index, bundle, "sha256:" + strings.Repeat("0", 64)},
-		"manifest size":           {strings.Replace(index, fmt.Sprintf(`"size":%d`, len(manifest)), `"size":1`, 1), bundle, content},
-		"bundle bytes":            {index, "Bundle bytes", content},
-		"no manifest":             {`{"manifests":[]}`, bundle, content},
-	} {
-		t.Run(name, func(t *testing.T) {
-			if err := check(t, row[0], row[1], row[2]); err == nil {
-				t.Fatal("a wrong publication identity was accepted")
-			}
-		})
 	}
 }
