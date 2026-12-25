@@ -59,6 +59,15 @@ The other five are in `experiment/`.
 They are `assignment_test.go`, `experiment_terms.go`, `fixtures_test.go`, `record_authority_boundaries_test.go` and `record_validation.go`.
 A difference needs transfer evidence or an approved disposition before removal.
 
+The nine files were compared with the `dev` branch of `OpenRAE/runtime`.
+The maintainer approves these dispositions with the merge of the activation change.
+
+| Files | Difference from the runtime repository | Disposition |
+| --- | --- | --- |
+| `experiment/{experiment_terms,record_validation}.go`, `experiment/record_authority_boundaries_test.go` | Module paths only | Transferred |
+| `command/command.go`, `httpapi/openapi.json` | The runtime displays the name `OpenRAE` where the SDL copy displayed `RAES`. | The runtime copy stays. |
+| `conformance/target_test.go`, `control/inject_delivery_runtime_test.go`, `experiment/{assignment,fixtures}_test.go` | Test code only | The runtime tests stay. |
+
 The product import search found no direct runtime import in the retained SDL packages.
 The migration readers are `cli_description.go`, `console_binary.go`, `console_worker.go`, `participant_http.go` and `store_operations.go`.
 They also include the five `http_*_test.go` files that import runtime packages.
@@ -240,8 +249,8 @@ The following table describes the final producers and the remaining differences.
 | `go-regression`, `go-architecture`, `fuzz` | Base verifier, isolated regression replay, model checks and bounded fuzz targets. The required fuzz result depends on actual fuzz execution. Mutation remains in CI. |
 | `distribution`, free-threaded preview | Native clean build, race checks, supported platform installation and consumer execution. The preview alone never supplied a required result. |
 | `supply-chain` | Locked scanner reports for product and tooling plus retained npm dependencies. Scanner failure prevents success. |
-| CodeQL | Go extraction covers all modeled modules. The current read-only job saves SARIF with `upload: never`. A separate trusted upload must preserve code scanning enforcement. |
-| Title, body and closing audit | Trusted Go policy binary, event data and limited issue lookup. The current native body job can return early. It cannot replace the guard in that state. |
+| CodeQL | Go extraction covers all modeled modules. The read-only job saves SARIF with `upload: never` and fails when the output has a finding. |
+| Title, body and closing audit | Trusted Go policy binary, event data and limited issue lookup. The body guard runs from the reviewed base revision and has no early return. |
 | Bootstrap platforms and development image | Native host, container, local tool and proof qualification. Each supported platform needs real installation and refusal results. |
 | Documentation, classification and Scorecard | Native setup, current path filters and unchanged trust restrictions. The GitGuardian and maintainer applications retain their own checks. |
 | Release Please, build, attest, admit, publish and synchronization | The active SDL dry run ends at admission. Only delivery 3 can install draft, tag, publication and synchronization authority. |
@@ -280,9 +289,9 @@ A new implementation cannot enlarge the theorem claim.
 The [Go architecture](../develop/go-architecture.md) and [runtime view](../explain/sdl/runtime-architecture.md) need current ownership labels at activation.
 The published evidence diagrams still describe their recorded systems.
 
-ADR-125 and ADR-126 are accepted. ADR-127 is proposed and supersedes ADR-014 at activation.
-ADR-103 concerns Python coverage. Its applicable protection continues in the native coverage decision.
-The structural rules of ADR-117 and ADR-121 continue through the model and analyzers.
+ADR-127 is accepted and supersedes ADR-014.
+ADR-125 supersedes ADR-103 and keeps the 90 percent coverage floor.
+ADR-126 supersedes ADR-117 and ADR-121. The model and analyzers keep their structural rules.
 
 An amendment and the ADR index preserve decision history.
 The activation changes no language rule or formal claim. The tooling decision has classification FM0.
@@ -313,8 +322,7 @@ flowchart TB
   Store -->|subject digests| Sign[Attestation job]
   Sign -->|signed provenance| Admit
   Store -->|archives and reports| Admit
-  Store -->|Go SARIF| Scan[Trusted scan upload]
-  Scan -->|analysis identity| Reduce
+  Run -->|Go SARIF without findings| Reduce
   Admit -->|verified inventory| Reduce
   Reduce -->|commit bound results| GH[Branch protection]
   Store -->|isolated installation| Consumer[Clean consumer]
@@ -324,13 +332,13 @@ flowchart TB
 | Boundary and asset | Threat and control | Verification |
 | --- | --- | --- |
 | Candidate to trusted tools | A candidate selects its own verifier. A protected revision fixes the verifier, flags and policy. | `TestSDLReleaseUsesSeparateCandidateAndProtectedHistory`, `TestSDLStageRefusesFlagInjection` |
-| Supplier to installation | A substituted tool or linked file changes the build. Locked hashes, bounded extraction and private roots protect the tool tree. | `TestBootstrapIdentity`, `TestSDLPolicyRefusals` |
-| Index to hook | Unstaged changes alter the check. The reviewed binary reads the immutable index and approved scanner settings. | `TestActivationIndex` |
-| Build to privileged job | Candidate code can read credentials. The build has no write token. Signing and upload jobs execute no candidate code. | `TestActivationCredentials` and hosted permission evidence |
-| Git to verifier | A missing object or changed record produces a false claim. Exact blob and replay checks protect provenance. | `TestSDLFixtureRecordRefusals`, `TestActivationHistory` |
-| Artifacts to consumer | A foreign subject, license gap or partial output reaches a consumer. Exact inventory and new private output prevent reuse. | `TestActivationGrants`, `TestSDLStageInterruptionPermitsRetry`, `TestSDLReleaseInventory` |
-| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestActivationResults` and live check readback |
-| Installed server to client | A stale module or unavailable process passes a build. An external consumer checks resolution and real MCP results. | `TestActivationConsumer` and the installed server exchange |
+| Supplier to installation | A substituted tool or linked file changes the build. Locked hashes, bounded extraction and private roots protect the tool tree. | `TestFetchPublishesOnlyVerifiedPayloads`, `TestInstallRefusesUnsafeArchives`, `TestSDLPolicyRefusals` |
+| Index to hook | Unstaged changes alter the check. The reviewed binary reads the immutable index and approved scanner settings. | `TestNativeHookScansIndexAndPreservesUnstagedBytes`, `TestNativeHookRequiresReviewedExternalScanner` |
+| Build to privileged job | Candidate code can read credentials. The build has no write token. Signing jobs execute no candidate code. | The `tooling-action-permissions` policy check and hosted permission evidence |
+| Git to verifier | A missing object or changed record produces a false claim. Exact blob and replay checks protect provenance. | `TestSDLFixtureRecordRefusals`, `TestRetiredSourceRecordMatchesHistory` |
+| Artifacts to consumer | A foreign subject, license gap or partial output reaches a consumer. Exact inventory and new private output prevent reuse. | `TestLicenseCheckOfShippedModules`, `TestSDLStageInterruptionPermitsRetry`, `TestSDLReleaseInventory` |
+| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestCanonicalGateRequiresNativeGraphSuccess` and live check readback |
+| Installed server to client | A stale module or unavailable process passes a build. An external consumer checks resolution and real MCP results. | `implementations/tooling/release/sdl/distribution.sh` |
 
 The [release design](issue-1802-go-release-design.md) retains input limits, process deadlines, atomic output and refusal codes.
 The dry run has no contents write permission.

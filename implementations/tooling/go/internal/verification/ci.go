@@ -152,14 +152,8 @@ func (c *ciRun) productDependencies(ctx context.Context) stageResult {
 }
 
 func (c *ciRun) checkProductTestInputs(context.Context) stageResult {
-	for _, name := range []string{"RAES_TEST_Z3", "RAES_SEMANTIC_ORACLE", "RAES_FORMAT_BYTE_ORACLE"} {
-		value := os.Getenv(name)
-		if !filepath.IsAbs(value) {
-			return refusal(statusError, "missing CI input "+name, 1)
-		}
-	}
-	if os.Getenv("RAES_TEST_PG_HOST") == "" {
-		return refusal(statusError, "missing CI PostgreSQL fixture", 1)
+	if !filepath.IsAbs(os.Getenv("RAES_TEST_Z3")) {
+		return refusal(statusError, "missing CI input RAES_TEST_Z3", 1)
 	}
 	c.productInputs = true
 	return pass()

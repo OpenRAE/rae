@@ -165,10 +165,6 @@ type exampleCLIExpectation struct {
 	rule, path, message string
 	findingCount        int
 }
-type exampleCLIExecution struct {
-	code           int
-	stdout, stderr string
-}
 
 func exampleCheckCLI(t *testing.T, base []string, root, option string, expected exampleCLIExpectation) {
 	t.Helper()

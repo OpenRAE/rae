@@ -1,8 +1,10 @@
 package bootstrap
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,8 +22,8 @@ func TestContainerSelectsOneGoPayload(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id, err := goPayload(artifacts); err != nil || id != "go" {
-		t.Errorf("goPayload() = %q, %v", id, err)
+	if id, payloadErr := goPayload(artifacts); payloadErr != nil || id != "go" {
+		t.Errorf("goPayload() = %q, %v", id, payloadErr)
 	}
 	delete(artifacts, "go")
 	_, err = goPayload(artifacts)
@@ -60,21 +62,25 @@ func TestPrepareKitBuildsAndReusesTheKit(t *testing.T) {
 		return previous(ctx, request, destination)
 	}
 	cached := filepath.Join(kit, "archives", "go", rawName(t, "go"))
-	for _, tampered := range []bool{false, true} {
-		if tampered {
-			if err := os.WriteFile(cached, []byte("tampered"), 0o600); err != nil {
-				t.Fatal(err)
-			}
+	valid, err := os.ReadFile(cached) // #nosec G304 -- test-owned kit path.
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, content := range [][]byte{valid, []byte("tampered")} {
+		tampered := !bytes.Equal(content, valid)
+		// #nosec G703 -- The test owns the kit in its private temporary directory.
+		if writeErr := os.WriteFile(cached, content, 0o600); writeErr != nil {
+			t.Fatal(writeErr)
 		}
-		if err := prepareKit(t.Context(), root, containerHost, kit); err != nil {
-			t.Fatal(err)
+		if kitErr := prepareKit(t.Context(), root, containerHost, kit); kitErr != nil {
+			t.Fatal(kitErr)
 		}
 		if tampered != (fetches == 1) {
 			t.Errorf("fetches = %d with tampered = %t", fetches, tampered)
 		}
 	}
-	if got, err := os.ReadFile(cached); /* #nosec G304 -- test-owned kit path. */ err != nil || string(got) != string(data) {
-		t.Errorf("refetched Go archive differs: %v", err)
+	if got, readErr := os.ReadFile(cached); /* #nosec G304 -- test-owned kit path. */ readErr != nil || string(got) != string(data) {
+		t.Errorf("refetched Go archive differs: %v", readErr)
 	}
 	entries, err := os.ReadDir(filepath.Dir(kit))
 	names := []string{}
@@ -145,10 +151,11 @@ func TestPrepareContainerInstallsTheNativeHook(t *testing.T) {
 		t.Errorf("scanner setting = %q", got)
 	}
 	config := git(t, root, "config", "--local", "--get", "raes.hookGitleaksConfig")
-	if data, err := os.ReadFile(config); /* #nosec G304 -- test-owned kit path. */ err != nil || !strings.HasPrefix(config, kit) || string(data) != "title = \"rules\"\n" {
+	data, err := fs.ReadFile(os.DirFS(kit), strings.TrimPrefix(config, kit+"/"))
+	if err != nil || !strings.HasPrefix(config, kit) || string(data) != "title = \"rules\"\n" {
 		t.Errorf("scanner configuration %q = %q, %v", config, data, err)
 	}
-	record, err := os.ReadFile(os.Getenv("GO_RECORD"))
+	record, err := os.ReadFile(os.Getenv("GO_RECORD")) // #nosec G304 G703 -- The fixture owns the record of its Go command.
 	if err != nil || strings.Count(string(record), "mod download") != 2 || strings.Count(string(record), "mod verify") != 2 || strings.Count(string(record), "./cmd/goverify") != 1 {
 		t.Errorf("go calls = %q, %v", record, err)
 	}
@@ -175,8 +182,9 @@ func TestPrepareContainerKeepsTheUsersHooks(t *testing.T) {
 			if !strings.Contains(progress, "Git hooks: skipped") {
 				t.Errorf("progress = %q", progress)
 			}
+			want := map[string]string{"hook": user}[name]
 			data, err := os.ReadFile(filepath.Join(root, ".git", "hooks", "pre-commit")) // #nosec G304 -- test-owned checkout.
-			if name == "hook" && (err != nil || string(data) != user) || name != "hook" && err == nil {
+			if string(data) != want || (err == nil) != (want != "") {
 				t.Errorf("pre-commit hook = %q, %v", data, err)
 			}
 		})

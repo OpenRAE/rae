@@ -357,11 +357,11 @@ func hygieneFindings(name string, data []byte, added bool) []governance.Finding 
 
 func addedSizeLimit(name string) int {
 	const kibibyte = 1024
-	switch {
-	case name == "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json",
-		name == "contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json":
+	switch name {
+	case "contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json",
+		"contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json":
 		return 750 * kibibyte
-	case name == "implementations/tooling/license-inventory.json":
+	case "implementations/tooling/license-inventory.json":
 		return 2048 * kibibyte
 	default:
 		return 500 * kibibyte

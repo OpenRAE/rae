@@ -95,24 +95,11 @@ jobs:
           fetch-depth: 0
           path: candidate
           persist-credentials: false
-      # The existing bootstrap stays active until #1804 supplies its native start.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
           set -euo pipefail
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Require the candidate execution sandbox
         run: |
           set -euo pipefail
@@ -130,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
-          "${RUNNER_TEMP}/releaseevidence" build --repo-root "${GITHUB_WORKSPACE}" \
+          "${RUNNER_TEMP}/releaseevidence" build-sdl --repo-root "${GITHUB_WORKSPACE}" \
             --candidate-root "${GITHUB_WORKSPACE}/candidate" --source-sha "${SOURCE_SHA}" \
             --release-tag "${RELEASE_TAG}" --distribution-dir "${RUNNER_TEMP}/dist" --evidence-dir "${RUNNER_TEMP}/evidence"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -228,23 +215,11 @@ jobs:
         with:
           name: go-release-evidence-${{ needs.resolve.outputs.source_sha }}
           path: evidence
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
           set -euo pipefail
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Require the candidate execution sandbox
         run: |
           set -euo pipefail
@@ -264,7 +239,8 @@ jobs:
           set -euo pipefail
           /usr/bin/gh --version
           go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/releaseevidence" ./cmd/releaseevidence
-          "${RUNNER_TEMP}/releaseevidence" verify --repo-root "${GITHUB_WORKSPACE}" --source-sha "${SOURCE_SHA}" \
+          "${RUNNER_TEMP}/releaseevidence" verify-sdl --repo-root "${GITHUB_WORKSPACE}" \
+            --candidate-root "${GITHUB_WORKSPACE}/candidate" --source-sha "${SOURCE_SHA}" \
             --release-tag "${RELEASE_TAG}" --distribution-dir "${GITHUB_WORKSPACE}/dist" --evidence-dir "${GITHUB_WORKSPACE}/evidence" \
             --emit-subjects "${RUNNER_TEMP}/admitted.env"
           test -s "${RUNNER_TEMP}/admitted.env"

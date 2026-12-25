@@ -145,14 +145,19 @@ func TestLicenseInventoryOfTheRepository(t *testing.T) {
 			t.Errorf("the shipped notices omit %s %s", record.Name, record.Version)
 		}
 		for _, notice := range record.Notices {
-			text, err := os.ReadFile(filepath.Join(checkoutRoot, notice.Path))
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !strings.Contains(string(shipped), noticeText(string(text))) {
-				t.Errorf("the shipped notices omit the text of %s", notice.Path)
-			}
+			requireShippedNotice(t, string(shipped), notice.Path)
 		}
+	}
+}
+
+func requireShippedNotice(t *testing.T, shipped, path string) {
+	t.Helper()
+	text, err := os.ReadFile(filepath.Join(checkoutRoot, path)) // #nosec G304 -- A notice that the checkout records.
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(shipped, noticeText(string(text))) {
+		t.Errorf("the shipped notices omit the text of %s", path)
 	}
 }
 

@@ -1,9 +1,8 @@
 name: CodeQL
 
 # Code scanning default setup is off. This workflow reports the CodeQL contexts
-# that the main, dev and go-cutover rulesets require. Each branch contains the
-# release helper's CJS source, so each branch publishes scans for three languages.
-# The Go build uses a separate read-only analysis job.
+# that the main, dev and go-cutover rulesets require. The Go build runs candidate
+# code, so its job has no permission to publish. That job refuses each finding.
 on:
   push:
     branches: [main, dev, go-cutover]
@@ -30,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, python, javascript-typescript]
+        language: [actions, javascript-typescript]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -125,3 +124,12 @@ jobs:
           path: ${{ runner.temp }}/go-codeql-results/*.sarif
           if-no-files-found: error
           retention-days: 7
+      - name: Refuse each Go finding
+        # The job has no permission to publish results, so it is the gate itself.
+        run: |
+          set -euo pipefail
+          jq -r '.runs[].results[] | [.ruleId, .locations[0].physicalLocation.artifactLocation.uri,
+            .locations[0].physicalLocation.region.startLine, .message.text] | @tsv' \
+            "${RUNNER_TEMP}/go-codeql-results/go.sarif"
+          jq -e '(.runs | length) > 0 and all(.runs[]; (.results | type) == "array" and (.results | length) == 0)' \
+            "${RUNNER_TEMP}/go-codeql-results/go.sarif" > /dev/null

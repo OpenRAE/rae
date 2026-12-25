@@ -149,3 +149,4 @@ Do not extract Python or repeat the Go port.
 | --- | --- | --- |
 | 2026-10-31 | #1711 | ADR-121 makes `raes_contracts` the lowest package: it imports no first-party package and owns the shared authored types. `raes_processor` owns its analysis evidence, and `raes_schemas` composes the published schemas. |
 | 2026-11-04 | #1891 | Recorded the planned runtime repository owner and one-way public dependencies at the common Go cutover; preserved behavioral decisions. |
+| 2026-12-25 | #1804 | The Go cutover removed the Python packages that this record names. The Go architecture model of ADR-126 enforces the same ownership between language, processor and runtime. The runtime is in its own repository. |

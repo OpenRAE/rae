@@ -152,10 +152,3 @@ func compareRelatedWorkCLIOutput(t *testing.T, checker string, got, want related
 		t.Errorf("%s JSON findings differ (-want +got):\n%s", checker, diff)
 	}
 }
-
-const relatedWorkCLIPython = `import sys
-from pathlib import Path
-from tools import check_related_work_comparison as reference
-reference.REPO_ROOT = Path(sys.argv.pop(1))
-raise SystemExit(reference.main())
-`

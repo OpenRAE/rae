@@ -230,7 +230,8 @@ func hostProfile(document map[string]any, id string) map[string]any {
 	panic("missing fixture host " + id)
 }
 
-func profileEntry(document map[string]any, id string) map[string]any {
+func linuxProfileEntry(document map[string]any) map[string]any {
+	const id = "public-linux-x86_64"
 	for _, value := range fixtureList(document["profiles"]) {
 		if profile := fixtureMap(value); profile["profile_id"] == id {
 			return profile

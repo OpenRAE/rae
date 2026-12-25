@@ -14,7 +14,6 @@ import (
 
 const claimCLITool = "behavioral-relation-claims"
 const claimCLICatalog = "contracts/concept-authority/behavioral-relations-v1.json"
-const claimCLIEvidence = "contracts/fixtures/formal-analysis/participant-opacity-model-check-evidence-v1/valid/opaque-transition-model.json"
 const claimCLIProse = "The two systems are trace equivalent."
 const claimCLIGuide = "docs/conformance/example.md"
 const claimCLIExceptions = "tools/policy/exceptions.yaml"
@@ -95,12 +94,3 @@ func checkClaimCLIStreams(t *testing.T, root, observer, digest string, tc claimC
 		t.Errorf("findings (-reference +Go):\n%s", diff)
 	}
 }
-
-// Invoke the unchanged Python entry point with its repository root set to the
-// same temporary fixture tree as the Go checker.
-const claimCLIPython = `import sys
-from pathlib import Path
-from tools import check_behavioral_relation_claims as reference
-reference.REPO_ROOT = Path(sys.argv.pop(1))
-raise SystemExit(reference.main())
-`

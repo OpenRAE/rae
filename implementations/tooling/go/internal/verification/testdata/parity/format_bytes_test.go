@@ -2,7 +2,6 @@ package parity
 
 import (
 	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -14,20 +13,16 @@ type formatOracle struct {
 	Content  string `json:"content"`
 }
 
-// CI records exact bytes with the unchanged Python formatter. The ordinary
-// corpus stores decoded stdout; this check retains byte-level compatibility.
+// TestFormatterBytes compares exact bytes with the retained formatter
+// recording. The ordinary corpus stores decoded stdout.
 func TestFormatterBytes(t *testing.T) {
-	path := os.Getenv("RAES_FORMAT_BYTE_ORACLE")
-	if path == "" {
-		t.Skip("CI supplies the independent Python byte oracle")
+	var rows []formatOracle
+	if err := json.Unmarshal(readRecording(t, "format-bytes.json.gz"), &rows); err != nil {
+		t.Fatal(err)
 	}
-	rows := loadFormatOracle(t, path)
 	byName := formatterCases(t)
-	if os.Getenv("CI") == "true" && len(rows) != len(byName) {
-		t.Fatal("CI byte oracle does not cover every formatter case")
-	}
-	if len(rows) == 0 {
-		t.Fatal("empty formatter oracle")
+	if len(rows) == 0 || len(rows) != len(byName) {
+		t.Fatal("the byte recording does not cover every formatter case")
 	}
 	seen := map[string]bool{}
 	for _, row := range rows {
@@ -81,19 +76,6 @@ func formatterOutputArgs(args []string) []string {
 	return result
 }
 
-func loadFormatOracle(t *testing.T, path string) []formatOracle {
-	t.Helper()
-	//nolint:gosec // The CI/test command supplies this local oracle path; SDL cannot set it.
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var rows []formatOracle
-	if err = json.Unmarshal(raw, &rows); err != nil {
-		t.Fatal(err)
-	}
-	return rows
-}
 func formatterCases(t *testing.T) map[string]Case {
 	t.Helper()
 	cases, err := loadTestCases()

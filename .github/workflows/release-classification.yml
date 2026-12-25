@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
 
 permissions:

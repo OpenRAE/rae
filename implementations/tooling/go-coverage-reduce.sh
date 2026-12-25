@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared native reducer. Keep the retained canonical producer unchanged through #1804.
+# Join the coverage of every test group and separate exercise of one Go module.
 set -euo pipefail
 shopt -s nullglob
 coverage_directories=("${RUNNER_TEMP}/go-shards/"*/data)
@@ -28,7 +28,7 @@ go list ./... | LC_ALL=C sort > "${RUNNER_TEMP}/expected-go-packages.txt"
 cat "${package_inventories[@]}" | LC_ALL=C sort > "${RUNNER_TEMP}/tested-go-packages.txt"
 diff -u "${RUNNER_TEMP}/expected-go-packages.txt" "${RUNNER_TEMP}/tested-go-packages.txt"
 if [ "${TOOLING_COVERAGE}" = true ]; then
-  for exercise in proof mcrl2 research research-replay; do
+  for exercise in proof mcrl2 research-replay; do
     coverage_directory="${RUNNER_TEMP}/go-tool-execution/go-tool-execution-coverage-${exercise}-${COVERAGE_REF}"
     if ! compgen -G "${coverage_directory}/covmeta.*" > /dev/null ||
       ! compgen -G "${coverage_directory}/covcounters.*" > /dev/null; then
@@ -37,15 +37,6 @@ if [ "${TOOLING_COVERAGE}" = true ]; then
     fi
     coverage_directories+=("${coverage_directory}")
   done
-fi
-if [ "${PRODUCT_COVERAGE}" = true ]; then
-  coverage_directory="${RUNNER_TEMP}/go-product-execution"
-  if ! compgen -G "${coverage_directory}/covmeta.*" > /dev/null ||
-    ! compgen -G "${coverage_directory}/covcounters.*" > /dev/null; then
-    echo "Missing native crossing observation coverage" >&2
-    exit 1
-  fi
-  coverage_directories+=("${coverage_directory}")
 fi
 coverage_inputs="$(printf '%s,' "${coverage_directories[@]}")"
 coverage_inputs="${coverage_inputs%,}"

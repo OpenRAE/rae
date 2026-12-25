@@ -22,7 +22,6 @@ on:
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
   merge_group:
     types: [checks_requested]
@@ -38,19 +37,36 @@ concurrency:
 jobs:
   title-guard:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
+      CGO_ENABLED: "0"
     steps:
       # Check out the BASE ref, not the PR head, so the policy executable is
-      # the trusted already-merged copy. A PR that edits or removes
-      # tools/check_pr_title.py must not be able to weaken its own required
-      # check (codex review finding, issue #567). The shared validator is still
-      # exercised against the PR's own code by the test suite in ci.yml.
+      # the trusted already-merged copy. A PR that edits the guard cannot weaken
+      # its own required check (issue #567). The Go tests in ci.yml still
+      # exercise the guard of the PR.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
+      - name: Select the reviewed guard source
+        # A base revision from before the Go cutover has no Go guard. The reviewed
+        # cutover revision then supplies it, so each pull request is checked.
+        run: |
+          set -euo pipefail
+          if [ ! -f implementations/tooling/go/cmd/policycheck/main.go ]; then
+            git fetch --no-tags --depth 1 origin 456687cb4aee353587a8d81eb16dcd6d6c416e8f
+            git -c core.hooksPath=/dev/null switch --detach 456687cb4aee353587a8d81eb16dcd6d6c416e8f
+          fi
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Build the reviewed guard
+        run: go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/policycheck" ./cmd/policycheck
       - name: Resolve the queued pull request
         # A merge group event carries no pull request. Read the queued pull
         # request from the API so this check validates its current title and
@@ -88,26 +104,9 @@ jobs:
       - name: Validate PR title
         env:
           EVENT_PATH: ${{ github.event_name == 'merge_group' && format('{0}/pull-request-event.json', runner.temp) || github.event_path }}
-        # The checker reads the title and body from $GITHUB_EVENT_PATH (set
-        # automatically by the runner). It is stdlib-only, so no dependency
-        # install is needed. Body and commit messages are read only for
-        # `BREAKING CHANGE:` footers, which release-please copies into
-        # CHANGELOG.md along with the squashed title (#908); prose elsewhere is
-        # not inspected.
+        # The guard reads the title, the body and the commit messages. It reads the
+        # last two only for `BREAKING CHANGE:` footers, which release-please copies
+        # into CHANGELOG.md with the squashed title (#908).
         run: |
-          if [ ! -f tools/check_pr_title.py ]; then
-            echo "::notice::tools/check_pr_title.py is not on the base ref yet; skipping (bootstrap for the PR that introduces the guard). Enforcement is active for every subsequent PR."
-            exit 0
-          fi
-          # The checker comes from the base ref, but this workflow file comes
-          # from the PR head, so on the PR that introduces --commit-messages-file
-          # the base copy does not accept it yet. Probe before passing it, the
-          # same bootstrap shape as the missing-file case above. Enforcement of
-          # commit-message footers is active from the next PR onward.
-          guard_args=()
-          if python tools/check_pr_title.py --help 2>/dev/null | grep -q -- '--commit-messages-file'; then
-            guard_args+=(--commit-messages-file "${RUNNER_TEMP}/pr-commit-messages.txt")
-          else
-            echo "::notice::base-ref tools/check_pr_title.py predates --commit-messages-file; title-only enforcement for this PR."
-          fi
-          python tools/check_pr_title.py --event-path "${EVENT_PATH}" "${guard_args[@]}"
+          "${RUNNER_TEMP}/policycheck" --tool pr-title --event-path "${EVENT_PATH}" \
+            --commit-messages-file "${RUNNER_TEMP}/pr-commit-messages.txt"

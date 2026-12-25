@@ -357,10 +357,10 @@ func installHooks(ctx context.Context, root, kit string) (string, error) {
 	target := filepath.Join(directory, "hooks", "pre-commit")
 	current, err := os.ReadFile(target) // #nosec G304 -- The commit hook of the user's own checkout.
 	if err == nil && !strings.Contains(string(current), hookCommand) || err != nil && !errors.Is(err, os.ErrNotExist) {
-		return "skipped: the checkout has another pre-commit hook", nil //nolint:nilerr // An unreadable hook belongs to the user.
+		return "skipped: the checkout has another pre-commit hook", nil // An unreadable hook belongs to the user.
 	}
-	if err := installVerifier(ctx, root, kit); err != nil {
-		return "", err
+	if installErr := installVerifier(ctx, root, kit); installErr != nil {
+		return "", installErr
 	}
 	hook, err := os.ReadFile(filepath.Join(root, hookSource)) // #nosec G304 -- The reviewed hook of this checkout.
 	if err != nil {
@@ -422,7 +422,7 @@ func gitOutput(ctx context.Context, root string, arguments ...string) (string, e
 		return "", failure("the checkout's git state could not be read")
 	}
 	if err != nil {
-		return "", nil //nolint:nilerr // Git reports an absent repository or setting with its exit status.
+		return "", nil // Git reports an absent repository or setting with its exit status.
 	}
 	return strings.TrimSpace(string(output)), nil
 }

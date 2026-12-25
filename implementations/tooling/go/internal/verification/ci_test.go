@@ -59,7 +59,7 @@ func TestCIGraphUsesCompleteModuleLanes(t *testing.T) {
 			t.Errorf("the test lane dispatched static stage %s", stage.Name)
 		}
 	}
-	t.Setenv("RAES_TEST_PG_HOST", "")
+	t.Setenv("RAES_TEST_Z3", "")
 	got = invokeArgs(t, testArgs)
 	expectStage(t, got, "product-test-inputs", statusError)
 	expectStage(t, got, "race/"+productDir, statusError)
@@ -147,7 +147,7 @@ func ciFixture(t *testing.T) string {
 	t.Helper()
 	for key, value := range map[string]string{
 		"CI": "true", "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
-		"GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1", "RAES_TEST_PG_HOST": "fixture",
+		"GITHUB_RUN_ID": "123", "GITHUB_RUN_ATTEMPT": "1",
 		"RAES_GO_TEST_SANDBOX_IMAGE": "docker.io/library/ubuntu@sha256:" + strings.Repeat("a", 64),
 	} {
 		t.Setenv(key, value)
@@ -173,9 +173,7 @@ func ciFixture(t *testing.T) string {
 	t.Setenv("PATH", tools+string(os.PathListSeparator)+os.Getenv("PATH"))
 	inputs := t.TempDir()
 	write(t, inputs, "input", "sample CI input")
-	for _, name := range []string{"RAES_TEST_Z3", "RAES_SEMANTIC_ORACLE", "RAES_FORMAT_BYTE_ORACLE"} {
-		t.Setenv(name, filepath.Join(inputs, "input"))
-	}
+	t.Setenv("RAES_TEST_Z3", filepath.Join(inputs, "input"))
 	return root
 }
 

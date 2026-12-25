@@ -209,7 +209,6 @@ func languageEvaluationMissing(path string) string {
 	return "missing or unsafe repository artifact '" + path + "'"
 }
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func checkLanguageEvaluationTestReport(t *testing.T, root string, want ...Finding) {
 	t.Helper()
 	report, err := CheckResearch(t.Context(), ResearchRequest{Tool: languageEvaluationTestTool, Root: root})

@@ -2,7 +2,8 @@
 
 Issue #2080 ports the development-artifact admission tools in [ADR-106](adrs/adr-106-developer-package-and-artifact-management.md) to Go.
 The [preflight](issue-2080-development-artifact-admission-preflight.md) records the guardrails.
-The Python tools stay in force until #1804.
+#1804 removed the Python tools, and the Python, uv and Temporal installers.
+The Python comparisons below record how the port was qualified.
 This design does not change a lock, a policy, a schema or a profile.
 
 ## Decisions from the maintainer
@@ -27,7 +28,7 @@ None of them is public.
 | `archive` | Bounded admission of untrusted archives | `Extract`, `Tree`, `ManifestBytes`, `Describe`, `ParseManifest`, `CopyExact`, `DrainTrailer`, `Entry`, `Limits`, `Ceiling`, `Sink`, `Error` |
 | `install` | Private verified installations | `Tool`, `Tree`, `RequireTree`, `Locked`, `TreeLegacy`, `RequirePrivateDirectory` |
 | `devtool` | The reviewed command-line tools and their outcomes | `Ensure`, `Tools`, `HostPlatform`, `ScanOSV`, `ClassifyOSV` |
-| `bootstrap` | Host profiles, bootstrap kits and the development container | `SetupPlan`, `Inspect`, `Fetch`, `InstallGo`, `InstallPython`, `InstallUV`, `GenericTools`, `ProofSupport`, `DevcontainerImage`, `PrepareContainer`, `DefaultKit`, `InstallTemporal` |
+| `bootstrap` | Host profiles, bootstrap kits and the development container | `SetupPlan`, `Inspect`, `Fetch`, `InstallGo`, `GenericTools`, `ProofSupport`, `DevcontainerImage`, `PrepareContainer`, `DefaultKit` |
 | `cmd/policycheck` | Command for the policy check and the selection modes | `--tool tooling-artifact-policy` |
 | `cmd/devartifact` | Command for acquisition, installation and bootstrap operations | Subcommands with the reference arguments |
 
@@ -222,6 +223,6 @@ This change removes no Python gate.
 
 <!-- go-api implementations/tooling/go/devtool f7b292d31f54087aaa2f6b9562f63e874d2ba82ed0045bf4f6733af4dbe5a3c7 -->
 
-<!-- go-api implementations/tooling/go/bootstrap a85acf27a0e4fc8fe09fe05533217659f354e78aaae5e982fbbbbb497f7f10bc -->
+<!-- go-api implementations/tooling/go/bootstrap 7b6c2027eba6139f5528551c7d0100f53775f48abaef2af3d81ad144d166621b -->
 
 <!-- go-api implementations/tooling/go/cmd/devartifact dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->

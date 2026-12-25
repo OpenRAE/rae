@@ -28,7 +28,6 @@ const (
 	laneDocsLinks      = "docs-links"
 	laneDocsProse      = "docs-prose"
 	laneOSV            = "osv_scan"
-	laneIntegration    = "integration"
 	laneVerifyShard    = "verify-shard"
 	laneQualifyInstall = "local-installation-qualification"
 	laneQualifyProof   = "proof-input-qualification"
@@ -36,6 +35,7 @@ const (
 	laneCrossing       = "participant-crossing-machine-check"
 	laneCoverageReduce = "verify-coverage-reduce"
 	laneSDLStaging     = "sdl-staging"
+	laneParity         = "parity-corpus"
 	gitHead            = "HEAD"
 
 	laneChanged        = "verify-changed"
@@ -136,7 +136,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		return runLatency(stdin, stdout, stderr, opts.checks)
 	case laneShardPlan, laneVerifyShards:
 		return runShards(lane, stdin, stdout, stderr)
-	case laneVerify, laneVerifyTests, laneFuzz, laneMutation, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
+	case laneVerify, laneVerifyTests, laneFuzz, laneMutation, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing, laneParity:
 		if !inCI() {
 			return usageError(stderr, "full lanes require the CI runner")
 		}
@@ -278,7 +278,9 @@ func (r runner) steps(lane string) []step {
 		return []step{{"coverage-reduction", r.reduceCoverage}}
 	case laneSDLStaging:
 		return r.sdlStagingSteps()
-	case laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneIntegration, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
+	case laneParity:
+		return r.paritySteps()
+	case laneContracts, laneLint, laneDocs, laneDocsLocal, laneDocsLinks, laneDocsProse, laneOSV, laneVerifyShard, laneQualifyInstall, laneQualifyProof, laneOpacityProof, laneCrossing:
 		return r.remainingSteps(lane)
 	default:
 		return r.ciSteps(lane)

@@ -9,7 +9,6 @@ on:
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
 
 permissions:
@@ -21,18 +20,24 @@ jobs:
   report-open-closing-issues:
     if: github.event.pull_request.merged == true
     runs-on: ubuntu-24.04
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           ref: dev
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Report issues that remain open
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          python tools/check_pr_body.py
-          --report-open-closing-issues
-          --summary-file "$GITHUB_STEP_SUMMARY"
+          go -C implementations/tooling/go run ./cmd/policycheck
+          -repo-root "${GITHUB_WORKSPACE}" -tool pr-body -event-path "${GITHUB_EVENT_PATH}"
+          -report-open-closing-issues
+          -summary-file "${GITHUB_STEP_SUMMARY}"

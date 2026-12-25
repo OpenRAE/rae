@@ -19,12 +19,12 @@ type semanticCorpusVector struct {
 	InputError  string          `json:"input_error"`
 }
 
-// CI records every retained MCP source input with the unchanged reference.
+// The parity lane supplies the recorded result of every retained MCP source.
 // These checks exercise the SDL owner independently of the response envelope.
 func TestSemanticCorpusReference(t *testing.T) {
 	path := os.Getenv("RAES_SEMANTIC_ORACLE")
 	if path == "" {
-		t.Skip("CI supplies the independent semantic corpus oracle")
+		t.Skip("the parity lane supplies the semantic corpus recording")
 	}
 	//nolint:gosec // The test command supplies this local path; SDL cannot set it.
 	raw, err := os.ReadFile(path)
@@ -39,7 +39,7 @@ func TestSemanticCorpusReference(t *testing.T) {
 	if err = json.Unmarshal(raw, &oracle); err != nil {
 		t.Fatal(err)
 	}
-	if oracle.Schema != "raes-sdl-semantic-oracle/v1" || len(oracle.Cases) == 0 || os.Getenv("CI") == "true" && !oracle.Complete {
+	if oracle.Schema != "raes-sdl-semantic-oracle/v2" || len(oracle.Cases) == 0 || !oracle.Complete {
 		t.Fatal("missing or incomplete semantic corpus oracle")
 	}
 	parser, err := New(source.DefaultLimits())

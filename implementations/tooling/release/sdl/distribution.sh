@@ -1,22 +1,19 @@
 #!/usr/bin/env bash
-# Rehearse the activated SDL checkout (#1897). #1804 retires this script.
-# Usage: candidate.sh CHECKOUT STAGED_SOURCE NEW_DIRECTORY
+# Install the SDL module and its server as a consumer does, and use them.
+# Usage: distribution.sh CHECKOUT NEW_DIRECTORY
 set -euo pipefail
 
 checkout="$1"
-staged="$2"
-work="$3"
+work="$2"
 module="implementations/go"
 public="github.com/OpenRAE/rae/${module}"
 export GOENV=off GOWORK=off GOTOOLCHAIN=local CGO_ENABLED=0
 export GOFLAGS="-mod=readonly -buildvcs=false"
 
-# Use the staged module in place of the combined module. Keep the other repository inputs.
+# Use only committed files.
 mkdir "${work}"
-git -C "${checkout}" archive HEAD | tar -x -C "${work}"
+git -C "${checkout}" archive HEAD "${module}" docs/public/_static/examples | tar -x -C "${work}"
 mv "${work}/${module}/testdata/consumer" "${work}/consumer"
-rm -r "${work:?}/${module}"
-cp -R "${staged}/${module}" "${work}/${module}"
 test ! -e "${work}/${module}/runtime"
 test ! -e "${work}/${module}/internal/parity"
 
@@ -40,7 +37,7 @@ call() {
     '{jsonrpc: "2.0", id: 2, method: "tools/call", params: {name: $tool, arguments: {sdl_content: $source}}}')"
   jq -e ".id == 2 and (.result.isError | not) and (.result.content[0].text | fromjson | $2)" <<< "${reply}" > /dev/null
 }
-request '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"sdl-candidate","version":"1"}}}'
+request '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"sdl-distribution","version":"1"}}}'
 jq -e '.id == 1 and .result.serverInfo.name == "raes"' <<< "${reply}" > /dev/null
 printf '%s\n' '{"jsonrpc":"2.0","method":"notifications/initialized"}' >&"${server_input}"
 call sdl_compile '.diagnostics == [] and .runtime_model.domains.provisioning.nodes == 1'
@@ -48,10 +45,8 @@ call sdl_plan '(.claim_boundary | length > 0) and (.diagnostics | type == "array
 exec {server_input}>&-
 wait "${server_pid}"
 
-# Build an external consumer of the public packages against the staged module.
+# Build an external consumer of the public packages against this module.
 go -C "${work}/consumer" mod edit -replace="${public}=${work}/${module}"
 GOFLAGS="-mod=mod -buildvcs=false" go -C "${work}/consumer" mod tidy
 test "$(go -C "${work}/consumer" list -m -f '{{.Dir}}' "${public}")" = "${work}/${module}"
 go -C "${work}/consumer" test -count=1 ./...
-
-go -C "${work}/${module}" test -count=1 -timeout 20m ./...

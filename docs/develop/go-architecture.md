@@ -1,13 +1,13 @@
 # Current Go architecture
 
-This is the current system view for the Go port.
+This is the current system view of the Go implementation.
 [The model](../../implementations/architecture.json) owns package placement, dependencies, build contexts and intended interfaces.
 [ADR-126](../decisions/adrs/adr-126-go-architecture-model.md) owns the checking rules.
 The generated view lists the code that exists now.
 An empty layer is planned, not implemented.
-Python remains the behavioral reference for components not yet ported.
+The [parity corpus](../decisions/issue-1778-parity-corpus-design.md) keeps the recorded behavior of the removed Python implementation.
 
-The [runtime repository split](../decisions/issue-1891-runtime-repository-boundary.md) takes effect at the common #1804 Go launch.
+The [runtime repository split](../decisions/issue-1891-runtime-repository-boundary.md) took effect at the #1804 Go cutover.
 The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) defines the source selection and admission boundary.
 `OpenRAE/sdl` retains SDL, the processor, canonical contracts, portable backend interfaces, stubs and pure conformance.
 The reference runtime in `OpenRAE/runtime` owns execution, control, HTTP, stores, workers and live conformance.
@@ -15,7 +15,7 @@ Runtime imports the public SDL APIs.
 Released SDL products have no runtime dependency.
 
 The [original inventory](../decisions/issue-1891-runtime-extraction-inventory.json) preserves the source baseline.
-The SDL build design identifies the completed transfer record and four open differences.
+The [activation design](../decisions/issue-1804-sdl-activation-design.md) records the final transfer dispositions.
 
 ## Components and consumer boundary
 
@@ -61,9 +61,9 @@ flowchart TB
         Base[Shared base primitives - implemented, required types public]
     end
     subgraph RuntimeRepo[Reference runtime - execution authority]
-        Runtime[Shared runtime control plane - implemented in this checkout]
-        HTTP[HTTP adapter - implemented in this checkout]
-        CLI[Combined raes command - implemented in this checkout]
+        Runtime[Shared runtime control plane]
+        HTTP[HTTP adapter]
+        CLI[Combined raes command]
     end
     Consumers --> API
     API --> App
@@ -80,7 +80,7 @@ flowchart TB
     Runtime --> Backend
     Runtime --> Providers
     Contracts --> Base
-    Runtime --> Temporal[Temporal workflows and workers - implemented in this checkout]
+    Runtime --> Temporal[Temporal workflows and workers]
 ```
 
 Published contract admission is implemented.
@@ -109,19 +109,17 @@ Diagnostics preserve code, pointer, source range, stage and severity.
 
 Typed handles and caller validators cannot be replaced with JSON-only shims.
 RAES owns semantic admission, defaults, schemas, vocabulary and address grammar.
-Consumer adapters must not call Python.
-They must not copy core checks.
+Consumer adapters must not copy core checks.
 
-Coldlight embeds the shared runtime selected by ADR-104 and ADR-113, using the new runtime repository's released API after cutover.
+Coldlight embeds the shared runtime selected by ADR-104 and ADR-113, from the runtime repository.
 Its planned API includes actor-bound submissions, idempotent receipts, snapshots, participant transitions and audit.
 It also includes store, lease and clock interfaces and Temporal execution adapters.
-In this checkout, `runtime/control` implements `BindSequence` and `AdvanceSequence` on its sequence owner interface.
 ADR-104's P0/P1/P2 profiles describe reference capabilities, not proof of Go delivery.
 P3 coordinated multi-process, multi-tenant service remains a nonclaim.
 
 The [native release design](../decisions/issue-1802-go-release-design.md) adds `releaseevidence` in the tooling module.
 It prepares Go archives, SBOMs and admission evidence with protected policy.
-The active Python publisher remains until #1804.
+The activation change runs the protected dry run. A second change installs the publisher.
 
 ## Data flows and protection boundaries
 
@@ -140,7 +138,7 @@ flowchart LR
     end
     subgraph RuntimeRepo[Runtime repository - existing protection boundary preserved]
         Policy[Actor / scope / target policy - planned]
-        Runtime[Shared operation runtime - implemented in this checkout]
+        Runtime[Shared operation runtime]
     end
     Documents -->|bounded JSON bytes| Ingress
     Documents -->|bounded YAML bytes| Source[SDL source decoding - implemented]
@@ -162,9 +160,9 @@ flowchart LR
 | Asset / threat | Boundary and control | Evidence / verification |
 | --- | --- | --- |
 | Source containment and parser exhaustion | Bounded supplied sources; strict ingress before semantic admission | Base ingress, native SDL authoring and public facade tests; source parity vectors; transitive local import trust regressions |
-| Cross-actor operations | Transport authenticates; core binds actor, scope, target and idempotency | ADR-104; future runtime conformance tests |
-| Confused transport authority | One route authority; invalid bearer credentials cannot fall back to proxy headers | ADR-104; reference security configuration and route tests |
-| Uncertain effects and corrupt state | Backend admission, atomic terminal commits, CAS and leases | ADR-104 and ADR-113; Go ledger and Temporal integration tests |
+| Cross-actor operations | Transport authenticates; core binds actor, scope, target and idempotency | ADR-104; conformance tests of the runtime repository |
+| Confused transport authority | One route authority; invalid bearer credentials cannot fall back to proxy headers | ADR-104; route tests of the runtime repository |
+| Uncertain effects and corrupt state | Backend admission, atomic terminal commits, CAS and leases | ADR-104 and ADR-113; ledger and Temporal tests of the runtime repository |
 | Secret disclosure | Logical secret references; native credentials stay in the host | ADR-115 and ADR-116; future adapter redaction tests |
 | Audit confusion | Operational logs carry no values and cannot replace evidence or audit | ADR-066 and ADR-116 |
 | Architectural drift | Exact typed API, package graph, design commitments and source-bound view checks | ADR-126; arch and archcheck negative tests |
@@ -179,7 +177,7 @@ Review checks these trust explanations whenever bound evidence changes.
 | --- | --- |
 | SDL source decoding and presentation | `internal/sdl/source`; ordered YAML graph, Core scalars, key diagnostics, copied sources and request budgets |
 | Strict bounded JSON | `base/ingress.Parse`; standard encoding/json alone does not enforce the published ingress policy |
-| Canonical bytes | `base/canonjson`; JCS and sorted Python JSON are distinct compatibility profiles |
+| Canonical bytes | `base/canonjson`; JCS and sorted JSON are distinct compatibility profiles |
 | Digests | `base/digest`; reuse crypto/sha256, not local digest wrappers in each slice |
 | Random streams | `base/randstream`; admitted BLAKE3 adapter preserves profiles and seek behavior |
 | Addresses and pointers | `base/address` and `base/jsonpointer`; published grammars remain authoritative |
@@ -196,7 +194,7 @@ Review checks these trust explanations whenever bound evidence changes.
 | Realization relations | `processor/realization`; compilation, selection, evaluation and portable plan authority; shared recursive constraints stay in contract admission |
 | Semantic comparison | `processor/comparison`; bounded analysis of sealed native artifacts and explicit scopes |
 | Analysis services | The #1789 design assigns typed input admission, bounded analysis, and replay to `processor/analysis`; implementation is pending |
-| Operation and persistence semantics | Implemented runtime layer; the store and Temporal adapter share the same control plane |
+| Operation and persistence semantics | `OpenRAE/runtime`; this repository keeps only the portable contracts |
 | Architecture checks | Tooling `arch`; standard Go types and existing model/findings, no product-internal imports |
 | Governance patterns | Tooling `governance`; the [#1983 target](../decisions/issue-1799-go-governance-design.md#issue-1983-pattern-boundary) uses Go regex syntax and classified configuration errors. Product contract matching keeps its separate profile. |
 | Development-artifact admission | Tooling `governance` owns the policy check and exact selection; `acquire`, `archive`, `install`, `devtool` and `bootstrap` own acquisition, archive admission, private installation, tools and host kits ([#2080 design](../decisions/issue-2080-development-artifact-admission-design.md)) |
@@ -209,17 +207,15 @@ The model's `public` flag does not override Go `internal` visibility.
 Pure conformance, authoring services and MCP remain in `rae`; live conformance, execution services, HTTP and combined `raes` publication belong with runtime.
 
 The [backend conformance design](../decisions/issue-1796-public-api-proposal.md) exposes the portable checks at `conformance` and `conformance/realization`.
-The runtime-owned `runtime/conformance` runner uses those checks through their public imports.
+The `conformance` runner of the runtime repository uses those checks through their public imports.
 Its typed harnesses supply inputs and independent observations.
 The runner owns invocation, measured facts and verdicts.
 
-The current graph shows the combined checkout until #1804.
 The [SDL consumer boundary](../decisions/adrs/adr-126-go-architecture-model.md#sdl-consumer-boundary-for-1897) permits any conformant runtime.
 The SDL module remains `github.com/OpenRAE/rae/implementations/go`.
 
 The layer descriptions and the split decision define future ownership.
 The generated consumer tables show the public package plan and the sole executable publishers.
-ARCH-015 keeps implemented runtime code on public `rae` packages and keeps `rae` consumer packages away from runtime code.
 The [external consumer fixture](../../implementations/go/testdata/consumer) imports the public packages at a pinned module version.
 The [#1892 design](../decisions/issue-1892-public-go-packages-design.md) records the moves and their controls.
 
@@ -231,15 +227,12 @@ Compatibility reasons and parity evidence:
 The architecture check does not alter those semantics.
 The [shared-primitives completion design](../decisions/issue-1779-shared-primitives-completion.md) owns the newly merged base helpers and their compatibility reasons.
 
-The [crossing evidence design](../decisions/issue-1798-participant-crossing-design.md) declares private model and runtime observation commands.
+The [crossing evidence design](../decisions/issue-1798-participant-crossing-design.md) declares the private model command and the runtime observation boundary.
 The shared capture owner coordinates model generation, native comparison, and independent admission through separate offline sandboxes.
 
 ## Maintenance
 
 The [Go verification graph design](../decisions/issue-2081-go-verification-graph-design.md) defines native tooling lanes and their evidence boundary.
-
-The [Go store design](../decisions/issue-1792-runtime-store-design.md) describes the provider implementations and their protection boundaries.
-The [Go Temporal design](../decisions/issue-1793-temporal-execution-design.md) describes the workflow and worker boundaries.
 
 Each port slice changes the model before code.
 Do not copy shared helpers.
@@ -462,7 +455,7 @@ flowchart BT
 | Trust-view evidence | SHA-256 |
 | --- | --- |
 | `contracts/schemas/experiment-core/materialization-archive-record-v1.json` | `fb61b1d9bb70ffedf7fec94325c3751a29ef7db7f6e8bea8fc96c064d101ba90` |
-| `docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md` | `c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9` |
+| `docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md` | `066014cc9b62157972876c9f46b9d1d201009076f8e2b36311f647f49e74253f` |
 | `docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md` | `938ce2443ce7bd9e5cfa151d9740610ac23fa4338efa48c3cb022c7543bab24a` |
 | `docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md` | `790d2c4119d2c37562aaad3d5cee3ffa4740ac150511f035f3376dd46d28e4b0` |
 | `docs/decisions/adrs/adr-107-artifact-promotion-and-release-admission.md` | `f2809d357cc0dd66eb63207fa1305b10743e5ee7c732d99e78fddb2e20eacb24` |
@@ -495,7 +488,7 @@ flowchart BT
 | `docs/decisions/issue-1797-cli-completion-decision.md` | `888a4f7cd7b2f77646fc2990408235bdd055a8ae823470bb127e09ba9dd331ea` |
 | `docs/decisions/issue-1797-runtime-transport-api-proposal.md` | `cd0f9284a1633b84ab0ccbd3b00e4111af28dbfeac6d304538a6e54065cbd633` |
 | `docs/decisions/issue-1798-participant-crossing-design.md` | `a7defce58db24a768f2a621927f8c7a049c2b40da7cfbfd4c8ae2c98874c9415` |
-| `docs/decisions/issue-1799-go-governance-design.md` | `a0410cd1207b64c0292aae0938c57815699e1f2bd40b4844558872e380fad3dd` |
+| `docs/decisions/issue-1799-go-governance-design.md` | `68408b3a85c8e61b90b9544416506161c2e072f3c19f6fa9a719e3ff5edd2c8d` |
 | `docs/decisions/issue-1800-research-instruments-design.md` | `bed48ad3dd20ed30911f3a5d37d2662fc6edd4399354f29cbadb2daca5791736` |
 | `docs/decisions/issue-1802-go-release-design.md` | `404e1fd3289fd8783c45ff89fb0407cc854955f345b618f8d90793cbabac1181` |
 | `docs/decisions/issue-1803-go-documentation-design.md` | `c5e6596fde355463ea60be464aa6865c868ce039f977f9f98dc05407a3ce7f4e` |
@@ -509,16 +502,16 @@ flowchart BT
 | `docs/decisions/issue-2116-numeric-parameter-derivations-design.md` | `548f2221e251d43a53c80d67504ea8ddbbc62a63a46ed8d72aae5e6f31ab2e86` |
 | `specs/sdl/diagnostics.md` | `899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef` |
 | `specs/sdl/document-model.md` | `b1dfa25a31930d77c77f1011d5a734d40220515122e9455fb068fc92401eb5a7` |
-<!-- go-component base 337e4c32ca121ad998b8a3dd04af4ce1e8b71e3b80a325b4c85b8bd48735c476 -->
-<!-- go-component contract 7e35688cb7c5b41ca8d3dcc9011f9381c4c936793fcb6748fca04f01c828e41d -->
-<!-- go-component sdl f6bc3eb87bd261a7efbef019f35e6c63f9267aff09729146da8903f2289b138b -->
-<!-- go-component processor 090232e963fa4cf1742916d030642fe07ecb79d47585ced43166cc72175a9436 -->
-<!-- go-component backend e622f2084d4de9f52cb27d27d49b3aada7af387a3435928bf9ec4b394775466e -->
-<!-- go-component conformance f3461a4e3cfad9254a842a15d2fe4995430d33f4c3d276922c181267b59f33db -->
-<!-- go-component app 5f390bc5b7fbbeacb2e20fe374934c681210a760cefa7c9c4b6eb32f1684be82 -->
-<!-- go-component adapter eb86b3fd5bfcf9e3a2b6e50cf367ddeeff64958e0b646c3234a1bfef25b5509b -->
-<!-- go-component command 243266718690a5b82a541ae93574471d6471b17024a5ee912239ee9d02318da9 -->
-<!-- go-component tooling 548ea7c681f40f600ef3b154612faa9241b713b65fc6148f51c5deff896fe0c0 -->
+<!-- go-component base 8b0d0e8d0db64e92ec86d50abcfd608d38a1da8c74d42b6c5c04276d0ba285ad -->
+<!-- go-component contract ff522dfa537e1a02021e57a239570fe608515e0a78002e0f567d34188f1f2929 -->
+<!-- go-component sdl 8816d4af8a30188a0303efe3130345489f238b25a6f436a08a7ec2e5fea097d4 -->
+<!-- go-component processor 1ed05482ac8e6ade84fa2d745f3d47d3650174b2b925d9fbf5c6c654e46f98d0 -->
+<!-- go-component backend aa1e7cdb77e5e38b8e12b63f66418e2be41a1b74eef2c914886fb18282c9d2fa -->
+<!-- go-component conformance 2cbdc0778c8c5065970fd08eb5a30556898f88e8154216908ff45c4fc7e0d6c2 -->
+<!-- go-component app 23f4ed418e6c3399157c62390600997921653986959dae6626e078eae4a3ac7a -->
+<!-- go-component adapter 055a6d3bb446638031a02b04afac8aebf85d6bb34c3d056302dfbcdbe523787f -->
+<!-- go-component command 34b3c0127acc337fb13f165f72e40172b5f72175ab5fddbd4abfd945bd7a03e0 -->
+<!-- go-component tooling 7fb736477a50c6888b811d43b9e0904d660a10a315b3395ba92eb9d1a44e3660 -->
 
 <!-- /go-view -->
 

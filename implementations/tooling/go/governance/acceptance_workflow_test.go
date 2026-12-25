@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +22,7 @@ type workflowJob struct {
 	Steps []workflowStep    `yaml:"steps"`
 }
 type workflowStep struct {
-	ID   string            `yaml:"id"`
+	Name string            `yaml:"name"`
 	Uses string            `yaml:"uses"`
 	Run  string            `yaml:"run"`
 	With map[string]any    `yaml:"with"`
@@ -41,42 +42,45 @@ func workflow(t *testing.T, name string) workflowFile {
 	return w
 }
 
-func TestBaseRevisionGuard(t *testing.T) {
-	w := workflow(t, "pr-body-policy.yml")
-	job, ok := w.Jobs["go-body-guard"]
-	if !ok {
-		t.Fatal("PR body workflow has no Go base-revision guard job")
-	}
-	var run string
-	checkouts := 0
-	for _, step := range job.Steps {
+// guardScript joins the guard steps of one job. It requires one credential-free
+// checkout of the base revision before them.
+func guardScript(t *testing.T, name, job, validate string) string {
+	t.Helper()
+	var script strings.Builder
+	checkouts, found := 0, 0
+	for _, step := range workflow(t, name).Jobs[job].Steps {
 		if strings.HasPrefix(step.Uses, "actions/checkout@") {
 			checkouts++
-			if step.With["ref"] != "${{ github.event.pull_request.base.sha }}" || step.With["persist-credentials"] != false {
-				t.Fatal("Go body guard does not select the credential-free base checkout")
+			ref, _ := step.With["ref"].(string)
+			if !strings.Contains(ref, "github.event.pull_request.base.sha") || strings.Contains(ref, "head") || step.With["persist-credentials"] != false {
+				t.Fatal("the guard does not select the credential-free base checkout")
 			}
 		}
-		if step.ID == "validate-go-body" {
-			run = step.Run
+		if slices.Contains([]string{"Select the reviewed guard source", "Build the reviewed guard", validate}, step.Name) {
+			found++
+			script.WriteString("(\n" + strings.TrimSpace(step.Run) + "\n)\n")
 		}
 	}
-	if checkouts != 1 || run == "" {
-		t.Fatalf("Go guard checkouts = %d, command = %q, want one base checkout and its validation command", checkouts, run)
+	if checkouts != 1 || found != 3 {
+		t.Fatalf("guard checkouts = %d and steps = %d, want one base checkout and three steps", checkouts, found)
 	}
-	for _, tc := range []struct {
-		name               string
-		baseGuard, baseJob bool
-		wantExit           int
-	}{
-		{"trusted-base", true, true, 0},
-		{"introducing-PR", false, false, 0},
-		{"broken-established-base", false, true, 1},
+	return script.String()
+}
+
+func TestBaseRevisionGuard(t *testing.T) {
+	for _, guard := range []struct{ tool, workflow, job, validate string }{
+		{"pr-body", "pr-body-policy.yml", "body-guard", "Validate pull request body"},
+		{"pr-title", "pr-title-lint.yml", "title-guard", "Validate PR title"},
 	} {
-		t.Run(tc.name, func(t *testing.T) { exerciseBaseGuard(t, run, tc.baseGuard, tc.baseJob, tc.wantExit) })
+		script := guardScript(t, guard.workflow, guard.job, guard.validate)
+		// A base without the guard uses the reviewed revision. Without it, the check fails.
+		for name, baseGuard := range map[string]bool{"trusted base": true, "unavailable reviewed revision": false} {
+			t.Run(guard.tool+"/"+name, func(t *testing.T) { exerciseBaseGuard(t, guard.tool, script, baseGuard) })
+		}
 	}
 }
 
-func exerciseBaseGuard(t *testing.T, script string, baseGuard, baseJob bool, wantExit int) {
+func exerciseBaseGuard(t *testing.T, tool, script string, baseGuard bool) {
 	t.Helper()
 	root := t.TempDir()
 	runner := t.TempDir()
@@ -88,15 +92,11 @@ func exerciseBaseGuard(t *testing.T, script string, baseGuard, baseJob bool, wan
 	git("config", "user.name", "Test")
 	git("config", "user.email", "test@example.invalid")
 	git("config", "commit.gpgsign", "false")
-	baseWorkflow := "jobs:\n  body-guard: {}\n"
-	if baseJob {
-		baseWorkflow += "  go-body-guard: {}\n"
-	}
-	write(".github/workflows/pr-body-policy.yml", baseWorkflow)
+	write("README.md", "base\n")
 	const module = "implementations/tooling/go/"
 	if baseGuard {
 		write(module+"go.mod", "module guardfixture\n\ngo 1.27.3\n")
-		write(module+"cmd/policycheck/main.go", "package main\nimport (\"flag\"; \"fmt\"; \"os\")\nfunc main(){tool:=flag.String(\"tool\",\"\",\"\"); event:=flag.String(\"event-path\",\"\",\"\");flag.Parse();if *tool!=\"pr-body\"||*event==\"\"||flag.NArg()!=0{os.Exit(2)};fmt.Println(\"trusted-base\")}\n")
+		write(module+"cmd/policycheck/main.go", "package main\nimport (\"flag\"; \"fmt\"; \"os\")\nfunc main(){tool:=flag.String(\"tool\",\"\",\"\"); event:=flag.String(\"event-path\",\"\",\"\");flag.String(\"commit-messages-file\",\"\",\"\");flag.Parse();if *tool!=\""+tool+"\"||*event==\"\"||flag.NArg()!=0{os.Exit(2)};fmt.Println(\"trusted-base\")}\n")
 	}
 	git("add", ".")
 	git("commit", "-qm", "base")
@@ -120,7 +120,7 @@ func exerciseBaseGuard(t *testing.T, script string, baseGuard, baseJob bool, wan
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd.Env = []string{"PATH=" + filepath.Join(testGoRoot(t), "bin") + string(os.PathListSeparator) + os.Getenv("PATH"), "GOCACHE=" + filepath.Join(cache, "go-build"), "GOTOOLCHAIN=local", "GOPROXY=off", "RUNNER_TEMP=" + runner, "GITHUB_EVENT_PATH=" + event, "GITHUB_REPOSITORY=OpenRAE/rae", "HEAD_EXECUTION_MARKER=" + marker}
+	cmd.Env = []string{"PATH=" + filepath.Join(testGoRoot(t), "bin") + string(os.PathListSeparator) + os.Getenv("PATH"), "GOCACHE=" + filepath.Join(cache, "go-build"), "GOTOOLCHAIN=local", "GOPROXY=off", "RUNNER_TEMP=" + runner, "CGO_ENABLED=0", "EVENT_PATH=" + event, "GITHUB_REPOSITORY=OpenRAE/rae", "HEAD_EXECUTION_MARKER=" + marker}
 	output, err := cmd.CombinedOutput()
 	status := 0
 	if err != nil {
@@ -131,8 +131,8 @@ func exerciseBaseGuard(t *testing.T, script string, baseGuard, baseJob bool, wan
 			t.Fatal(err)
 		}
 	}
-	if (status == 0) != (wantExit == 0) {
-		t.Fatalf("base guard exit = %d (%s), want success=%t", status, output, wantExit == 0)
+	if (status == 0) != baseGuard {
+		t.Fatalf("base guard exit = %d (%s), want success=%t", status, output, baseGuard)
 	}
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
 		t.Fatalf("candidate sentinel state = %v, want it never executed", err)

@@ -1,3 +1,0 @@
-[
-  "type github.com/OpenRAE/rae/implementations/go/runtime/profile.ID constraints[] string comparable=true"
-]

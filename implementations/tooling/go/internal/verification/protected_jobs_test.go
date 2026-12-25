@@ -61,7 +61,6 @@ func protectedRevision(t *testing.T, steps []protectedStep) string {
 func TestProtectedJobsInstallGoFromOneReviewedRevision(t *testing.T) {
 	jobs := map[string]string{
 		"go-regression": "canonical-verification.yml",
-		"sdl-candidate": "canonical-verification.yml",
 		"native-graph":  "canonical-verification.yml",
 		"analyze-go":    "codeql.yml",
 	}

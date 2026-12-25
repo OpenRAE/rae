@@ -93,7 +93,7 @@ func withGraphArtifact(t *testing.T, f *toolingFixture) {
 	}
 	f.edit(t, artifactLockPath, func(d map[string]any) { d["artifacts"] = append(fixtureList(d["artifacts"]), artifact) })
 	f.edit(t, artifactProfilesPath, func(d map[string]any) {
-		profile := profileEntry(d, "public-linux-x86_64")
+		profile := linuxProfileEntry(d)
 		profile["supported_artifact_ids"] = append(fixtureList(profile["supported_artifact_ids"]), graphArtifactID)
 	})
 	rebindLockEvidence(t, f)
@@ -210,7 +210,7 @@ func lockCases() []toolingCase {
 			firstPlatform(lockArtifact(d, "vale"))["profile_ids"] = []any{"public-macos-arm64"}
 		}), rules: []string{"tooling-profile-platform"}},
 		{name: "profile support", mutate: profilesEdit(func(d map[string]any) {
-			profile := profileEntry(d, "public-linux-x86_64")
+			profile := linuxProfileEntry(d)
 			ids := []any{}
 			for _, id := range fixtureList(profile["supported_artifact_ids"]) {
 				if id != "vale" {
@@ -252,7 +252,7 @@ func lockCases() []toolingCase {
 			fixtureMap(firstPlatform(lockArtifact(d, "go"))["installed_identity"])["target"] = ""
 		}), rules: []string{"tooling-installed-identity-target"}},
 		{name: "unknown supported artifact", mutate: profilesEdit(func(d map[string]any) {
-			profile := profileEntry(d, "public-linux-x86_64")
+			profile := linuxProfileEntry(d)
 			profile["supported_artifact_ids"] = append(fixtureList(profile["supported_artifact_ids"]), "absent-a", "absent-b")
 		}), rules: []string{"tooling-profile-artifact"}},
 		{name: "missing dependency", mutate: lockEdit(func(d map[string]any) { firstPlatform(lockArtifact(d, "vale"))["dependencies"] = []any{"absent-tool"} }), rules: []string{"tooling-dependency-missing"}},
@@ -265,7 +265,7 @@ func lockCases() []toolingCase {
 			d["profiles"] = append(fixtureList(d["profiles"]), fixtureList(d["profiles"])[0])
 		}), rules: []string{"tooling-profile-duplicate"}},
 		{name: "profile alias", mutate: profilesEdit(func(d map[string]any) {
-			platform := fixtureMap(profileEntry(d, "public-linux-x86_64")["platform"])
+			platform := fixtureMap(linuxProfileEntry(d)["platform"])
 			platform["aliases"] = append(fixtureList(platform["aliases"]), "darwin-arm64")
 		}), rules: []string{"tooling-profile-alias"}},
 	}

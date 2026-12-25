@@ -1,7 +1,7 @@
 # Accepted-ADR manifest (ADR-059).
 #
 # Each entry names one accepted ADR and mirrors its `## Amendments` refs.
-# tools/check_adr_immutability.py compares each accepted ADR with the base
+# The Go policy check adr-immutability compares each accepted ADR with the base
 # revision: a change to its canonical content must add a `## Amendments` row in
 # the same change, or the ADR is superseded by a new ADR. No content digest is
 # stored; git holds the ADR history (issue #1929).
@@ -60,24 +60,6 @@ adrs:
       - date: 2026-08-02
         ref: "#122"
         summary: "Superseded §6's no-SDL-episode-syntax non-goal for the joint episode+budget design (SEM-222/DSL-120/ACT-623, #122): DSL-120/ACT-623 add an authored episode-structure surface (init, turn structure, terminal/truncation conditions, reset policy) as intent compiling to the existing ParticipantEpisode* contracts; runtime identity, state/reason/action separation, and the schema-first boundary are unchanged."
-  - id: ADR-014
-    path: docs/decisions/adrs/adr-014-nox-as-canonical-verification-graph.md
-    amendments:
-      - date: 2026-07-31
-        ref: "#963"
-        summary: Parallelized deterministic verification and contract batches, scoped pre-commit without duplicating full regression, and moved external links to dedicated docs CI.
-      - date: 2026-08-14
-        ref: "#1134"
-        summary: Added a required cross-interpreter CI matrix while retaining verify as the reproducible single-interpreter local gate.
-      - date: 2026-09-03
-        ref: "#1164"
-        summary: Split private nox helpers into an acyclic support package while retaining root noxfile.py as the sole public session registry and preserving coverage and static analysis.
-      - date: 2026-09-22
-        ref: "#1348"
-        summary: Restricted local defaults, pre-push, changed verification, and completion to targeted feedback; reserved full test suites for CI/CD, superseding earlier local full-regression obligations while preserving required CI and Sonar gates.
-      - date: 2026-10-28
-        ref: "#1672"
-        summary: Narrowed standard interpreter support to CPython 3.14; the required python-compatibility check runs one time in smoke-only mode because the canonical graph runs the hermetic suite on the same interpreter.
   - id: ADR-015
     path: docs/decisions/adrs/adr-015-sdl-processor-layering-and-source-file-size-cap.md
     amendments:
@@ -87,6 +69,9 @@ adrs:
       - date: 2026-10-30
         ref: "#1734"
         summary: "Raised the cap from 500 to 1,000 lines as a backstop to the ADR-117 structural checks; set the SonarCloud S104 maximum to 1001 in a project profile; re-baselined _ADR015_INITIAL_OVERSIZED_FILES to the files over 1,000 lines: none."
+      - date: 2026-12-25
+        ref: "#1804"
+        summary: "The Go cutover removed the Python packages and checks that this record names. ADR-125 and ADR-126 own the layers and the source rules of the Go code. The history of the decision is unchanged."
   - id: ADR-016
     path: docs/decisions/adrs/adr-016-semantic-layer-scope-and-coverage-model.md
   - id: ADR-017
@@ -206,6 +191,9 @@ adrs:
       - date: 2026-11-04
         ref: "#1891"
         summary: "Recorded the planned runtime repository owner and one-way public dependencies at the common Go cutover; preserved behavioral decisions."
+      - date: 2026-12-25
+        ref: "#1804"
+        summary: "The Go cutover removed the Python packages that this record names. The Go architecture model of ADR-126 enforces the same ownership between language, processor and runtime. The runtime is in its own repository."
   - id: ADR-037
     path: docs/decisions/adrs/adr-037-runtime-file-service-and-filesystem-presence-semantics.md
   - id: ADR-038
@@ -564,8 +552,6 @@ adrs:
       - date: 2026-09-24
         ref: "#1355"
         summary: "Required executable mixed mappings, bridge and time coordination, independent stage readback, and native staged handoff while preserving historical reference-only meaning."
-  - id: ADR-103
-    path: docs/decisions/adrs/adr-103-branch-aware-python-coverage-policy.md
   - id: ADR-104
     path: docs/decisions/adrs/adr-104-runtime-control-plane-architecture.md
     amendments:
@@ -674,27 +660,12 @@ adrs:
         summary: "Recorded the planned runtime repository owner and one-way public dependencies at the common Go cutover; preserved behavioral decisions."
   - id: ADR-116
     path: docs/decisions/adrs/adr-116-shared-exceptions-and-operational-logging.md
-  - id: ADR-117
-    path: docs/decisions/adrs/adr-117-ratcheted-structural-checks.md
-    amendments:
-      - date: 2026-10-30
-        ref: "#1752"
-        summary: "I6: the adoption commit bounds a baseline that is absent at the base revision. Thus a dev to main promotion can pass."
-      - date: 2026-10-31
-        ref: "#1711"
-        summary: "Checks 4 to 6: private members, imports inside functions and hidden imports. Check 6 applies the layer and module-boundary rules to each dynamic edge. I10 adopts a new counted family."
   - id: ADR-118
     path: docs/decisions/adrs/adr-118-shared-primitives-and-injected-wall-clock.md
   - id: ADR-119
     path: docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md
   - id: ADR-120
     path: docs/decisions/adrs/adr-120-owned-and-admitted-typed-descriptor-profiles.md
-  - id: ADR-121
-    path: docs/decisions/adrs/adr-121-strict-package-layers.md
-    amendments:
-      - date: 2026-11-25
-        ref: "#2020"
-        summary: "On go-cutover, ADR-121 named the Go engineering standards, now ADR-123. The dev sync brought this released ADR; its decision is unchanged."
   - id: ADR-122
     path: docs/decisions/adrs/adr-122-dev-merge-queue.md
     amendments:
@@ -716,6 +687,9 @@ adrs:
       - date: 2026-12-23
         ref: "#1804"
         summary: "On go-cutover, ADR-124 named the Go architecture model, now ADR-126. The dev sync brought this accepted ADR; its decision is unchanged."
+      - date: 2026-12-25
+        ref: "#1804"
+        summary: "The Go cutover removed the Python distribution with its temporalio dependency. Its two authorized exceptions left the license policy. The grant rules now apply to the Go module and the raes-mcp archive."
   - id: ADR-125
     path: docs/decisions/adrs/adr-125-go-engineering-standards.md
     amendments:
@@ -767,3 +741,9 @@ adrs:
       - date: 2026-12-23
         ref: "#1804"
         summary: "Renumbered from ADR-124 to ADR-126 because dev accepted another ADR-124; the decision is unchanged."
+  - id: ADR-127
+    path: docs/decisions/adrs/adr-127-go-native-verification-graph.md
+    amendments:
+      - date: 2026-12-25
+        ref: "#1804"
+        summary: "Accepted at the Go cutover. The Go CodeQL job now fails when its output contains a finding."

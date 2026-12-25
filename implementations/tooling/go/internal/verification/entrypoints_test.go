@@ -35,10 +35,12 @@ func TestPreparedMakeCommandsInvokeNativeGraph(t *testing.T) {
 
 func TestRetiredSDLRuntimeLaneIsUnknown(t *testing.T) {
 	t.Setenv("CI", "true")
-	var stderr bytes.Buffer
-	status := Run(t.Context(), []string{"sdl-runtime-integration"}, strings.NewReader(""), io.Discard, &stderr)
-	if status != 2 || !strings.Contains(stderr.String(), "unknown verification lane") {
-		t.Fatalf("the retired runtime lane was recognized: %d %s", status, &stderr)
+	for _, lane := range []string{"sdl-runtime-integration", "integration", "verify-integration-lane"} {
+		var stderr bytes.Buffer
+		status := Run(t.Context(), []string{lane}, strings.NewReader(""), io.Discard, &stderr)
+		if status != 2 || !strings.Contains(stderr.String(), "unknown verification lane") {
+			t.Fatalf("the retired lane %s was recognized: %d %s", lane, status, &stderr)
+		}
 	}
 }
 
@@ -92,7 +94,7 @@ func TestOwnershipProfilesKeepCompleteNativeChecks(t *testing.T) {
 	if err := os.WriteFile(tool, []byte("#!/bin/sh\n[ \"$GOTOOLCHAIN\" = local ] && [ \"$GOWORK\" = off ] && [ \"$GOENV\" = off ] && [ \"$GOFLAGS\" = -mod=readonly ] || exit 98\nprintf '%s\\n' \"$@\"\n"), 0o700); err != nil { // #nosec G306 -- The private fixture records native lane arguments.
 		t.Fatal(err)
 	}
-	for _, profile := range []string{"sdl", "runtime"} {
+	for _, profile := range []string{"sdl"} {
 		cmd := exec.CommandContext(t.Context(), "make", "--no-print-directory", "go-verify-"+profile, "GO="+tool) // #nosec G204 G702 -- Fixed ownership targets use an isolated argument recorder.
 		cmd.Dir = root
 		data, err := cmd.CombinedOutput()
@@ -104,11 +106,7 @@ func TestOwnershipProfilesKeepCompleteNativeChecks(t *testing.T) {
 				t.Fatalf("ownership profile %s omitted %s", profile, lane)
 			}
 		}
-		ownerLane := laneDocs
-		if profile == "runtime" {
-			ownerLane = laneIntegration
-		}
-		if !strings.Contains(string(data), "\n"+ownerLane+"\n") {
+		if !strings.Contains(string(data), "\n"+laneDocs+"\n") {
 			t.Fatalf("ownership profile %s omitted its owner-specific lane", profile)
 		}
 	}

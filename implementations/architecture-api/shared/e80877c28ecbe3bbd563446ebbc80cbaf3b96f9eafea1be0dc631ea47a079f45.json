@@ -1,8 +1,0 @@
-[
-  "func github.com/OpenRAE/rae/implementations/go/runtime/archive.Open(outputDir string, compiler github.com/OpenRAE/rae/implementations/go/contract/admission.MaterializationCompiler) (*github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive, error)",
-  "method *github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive func (*github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive).ArchivedMaterializationSDL() []byte selected=func() []byte",
-  "method *github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive func (*github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive).Close() error selected=func() error",
-  "method *github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive func (*github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive).PublishMaterialization(ctx context.Context, source []byte) (github.com/OpenRAE/rae/implementations/go/contract/binding.MaterializationArchiveRecordV1, error) selected=func(ctx context.Context, source []byte) (github.com/OpenRAE/rae/implementations/go/contract/binding.MaterializationArchiveRecordV1, error)",
-  "method *github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive func (*github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive).ReadMaterialization(ctx context.Context, record github.com/OpenRAE/rae/implementations/go/contract/binding.MaterializationArchiveRecordV1) ([]byte, error) selected=func(ctx context.Context, record github.com/OpenRAE/rae/implementations/go/contract/binding.MaterializationArchiveRecordV1) ([]byte, error)",
-  "type github.com/OpenRAE/rae/implementations/go/runtime/archive.Archive constraints[] struct{} unexported-fields=true comparable=true"
-]

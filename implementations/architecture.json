@@ -280,10 +280,6 @@
           "reason": "Maintained CommonMark syntax-tree parser for documentation links, references and nested directive bodies without execution."
         },
         {
-          "path": "github.com/odvcencio/gotreesitter",
-          "reason": "Maintained pure-Go Tree-sitter runtime and Python grammar preserve inert Python source trees within the existing CGO-disabled architecture checks."
-        },
-        {
           "path": "github.com/open-policy-agent/opa/v1",
           "reason": "The same Apache-2.0 Rego engine version as locked Conftest 0.68.0; evaluates unchanged policy locally without another binary installer or network policy service."
         },
@@ -1206,7 +1202,7 @@
           "implementations/architecture-api/shared/39162939e018d29af205f6484b936df526f9cdb3a005d4d33dec8f16e41e3add.json",
           "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
-          "implementations/architecture-api/shared/950ba8da5a8378f788b12c275aad2209616bc49feae612bf3f0ba15b66285a66.json",
+          "implementations/architecture-api/shared/2c36d2f1a14d097b328727287078385894584cf49781970b9dad6ce83d520f1b.json",
           "implementations/architecture-api/shared/caeb266c67a114bb24f005b5c3020bfc0f6e2cdabf1ed65ac660f5a7eb3b6068.json",
           "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
           "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json",
@@ -1345,7 +1341,7 @@
           "implementations/architecture-api/shared/482015f275aaabafbfa5bfcf68e07f43f14d9d68a4783ba7ef32c65a27aec1b8.json",
           "implementations/architecture-api/shared/5d069d9f773da33d0f5cf10f1d7a90f7209ad560ebddba6c031a9ef96b6de9c3.json",
           "implementations/architecture-api/shared/81c072c7ddc51a28b2af4e3267a8e29fdcd9f96590dfe6cc06af1d6c861b5b58.json",
-          "implementations/architecture-api/shared/c56b85d534193d562c1731c33573018d68b8da4d01d1497bb140201a77496511.json",
+          "implementations/architecture-api/shared/e6ff0f6836eb7abcad62d71055ce72fdbca246643edc40f5083aeee69d3ff928.json",
           "implementations/architecture-api/shared/f296678ae17bc36122386aeb68e7b3a23bf7323c451df9c2640b9f14f9a406da.json",
           "implementations/architecture-api/shared/f9ff18e0a057834c5ba23c6c50579293e3132ee783cfe5a0d00694a95f8f529e.json"
         ]
@@ -3006,13 +3002,13 @@
     "docs/decisions/issue-1780-contract-validation-design.md": "ad175ef43483bc44aa6eff75ed293d54a7e2867384a5d37d8c38fbd03e503a98",
     "docs/decisions/issue-1896-sdl-only-builds.md": "28fdcba612460cf7bb96c4ceb11cba78dd26f946aaf00c57d20c5655c4017ca8",
     "docs/decisions/issue-1891-runtime-repository-boundary.md": "e8233ecdf836dbbad4dda9ef373572dd466f1cf59ad0eeb4ab01cc9fd476e406",
-    "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "c5201fa70c4ec42ba652acd92b92bb98493c107f273ec3e319477ad58d9febb9",
+    "docs/decisions/adrs/adr-036-sdl-processor-runtime-module-boundaries.md": "066014cc9b62157972876c9f46b9d1d201009076f8e2b36311f647f49e74253f",
     "docs/decisions/issue-1825-public-go-api.md": "4fa81a7e7b4643e0cba83e7750df3432e79885c1060698c8f5c09c1e94db12ff",
     "docs/decisions/issue-1892-public-go-packages-design.md": "70636d1c81b6987ffe806354a7de1127e159af76de683fdf706f96088ecc1236",
     "specs/sdl/document-model.md": "b1dfa25a31930d77c77f1011d5a734d40220515122e9455fb068fc92401eb5a7",
     "specs/sdl/diagnostics.md": "899a8b8328e73928cbd4fb927a67145a4b6e231a0b07048e87904ad87aa2ddef",
     "docs/decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md": "b29df4c1c6dcb690d540532011f498a0a1afbe794877ec38e5b80d8cb66b5442",
-    "docs/decisions/issue-1799-go-governance-design.md": "a0410cd1207b64c0292aae0938c57815699e1f2bd40b4844558872e380fad3dd",
+    "docs/decisions/issue-1799-go-governance-design.md": "68408b3a85c8e61b90b9544416506161c2e072f3c19f6fa9a719e3ff5edd2c8d",
     "docs/decisions/issue-1783-sdl-semantics-design.md": "79ca5ca45a4ff6f3192cff1ac7cfddf052777baff78531c41f6a42e72d4ae7fd",
     "docs/decisions/issue-1785-sdl-operations-design.md": "7d626972902d0b098856828fef78389ee25300410927548c58e820b5c43eee83",
     "docs/decisions/issue-1784-runtime-inventory-design.md": "de85ca76b1c263f93f6d27b2883167e08ce0af8b01b2d7a6de90f300df8fe2e9",

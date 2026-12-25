@@ -1,4 +1,0 @@
-[
-  "method github.com/OpenRAE/rae/implementations/go/runtime/provider.LeaseProvider func (github.com/OpenRAE/rae/implementations/go/runtime/provider.LeaseProvider).Acquire(ctx context.Context, target string) (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease, error) selected=func(ctx context.Context, target string) (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease, error)",
-  "type github.com/OpenRAE/rae/implementations/go/runtime/provider.LeaseProvider constraints[] interface{Acquire(ctx context.Context, target string) (github.com/OpenRAE/rae/implementations/go/runtime/provider.OwnerLease, error)} comparable=true"
-]

@@ -10,7 +10,6 @@ on:
     paths-ignore:
       - '.release-please-manifest.json'
       - 'CHANGELOG.md'
-      - 'implementations/python/packages/raes/_version.py'
       - 'implementations/go/internal/base/release/release.go'
   workflow_dispatch:
 
@@ -28,77 +27,41 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {profile: public-ubuntu-24.04-x86_64, runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu, project_closure: public-linux-x86_64-cp314-all-extras}
-          - {profile: public-linux-arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, project_closure: public-linux-arm64-cp314-all-extras}
-          - {profile: public-macos-arm64, runner: macos-15, target: aarch64-apple-darwin, project_closure: public-macos-arm64-cp314-all-extras}
+          - {profile: public-ubuntu-24.04-x86_64, runner: ubuntu-24.04}
+          - {profile: public-linux-arm64, runner: ubuntu-24.04-arm}
+          - {profile: public-macos-arm64, runner: macos-15}
     env:
-      UV_PYTHON: "3.14.7"
-      UV_PYTHON_PLATFORM: ${{ matrix.target }}
-      RAES_EXPECTED_PYTHON: "3.14"
-      RAES_PYTHON_CLOSURE_PROFILE: ${{ matrix.project_closure }}
-      RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY: "1"
-      PYTHONDONTWRITEBYTECODE: "1"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install exact uv payload
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.4"
-          enable-cache: false
-      - name: Install frozen qualification environment
-        run: uv sync --project implementations/tooling/python --frozen --no-default-groups
-      - name: Validate reviewed bootstrap policy
-        env:
-          RAES_REQUIREMENT_UID: GOV-913
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups python tools/check_tooling_artifact_policy.py
-      - name: Exercise supported Python wheel and ABI closure
-        if: matrix.project_closure != ''
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s python-compatibility
-      - name: Exercise verified tool acquisition and reuse
-        run: |
-          set -o pipefail
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile generic-tools | tee "${RUNNER_TEMP}/generic-tools-python.json"
-      - name: Exercise the locked Go toolchain and Go tool module
+      - name: Install the locked Go toolchain
         env:
           HOST_PROFILE_ID: ${{ matrix.profile }}
-          GOTOOLCHAIN: local
-          GOFLAGS: -mod=readonly
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs "${HOST_PROFILE_ID}" "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go "${HOST_PROFILE_ID}" "${kit}" --go-artifact-id go > "${kit}/go.json"
-          export PATH="${kit}/$(jq -r .path "${kit}/go.json")/bin:${PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh "${HOST_PROFILE_ID}" "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Exercise the locked Go tool module
+        run: |
           go -C implementations/tooling/go mod verify
           go -C implementations/tooling/go tool golangci-lint version
           go -C implementations/tooling/go tool gremlins --version
-      - name: Qualify the Go development-artifact tools against the Python reference
+      - name: Qualify the development-artifact tools
         env:
           HOST_PROFILE_ID: ${{ matrix.profile }}
-          GOTOOLCHAIN: local
-          GOFLAGS: -mod=readonly
-          GOWORK: "off"
+          RAES_REQUIREMENT_UID: GOV-913
         run: |
           set -euo pipefail
-          reference_kit="${RUNNER_TEMP}/go-kit"
-          export PATH="${reference_kit}/$(jq -r .path "${reference_kit}/go.json")/bin:${PATH}"
           candidate="${RUNNER_TEMP}/go-candidate"
           go -C implementations/tooling/go build -trimpath -o "${candidate}/" ./cmd/devartifact ./cmd/policycheck
           "${candidate}/policycheck" --tool tooling-artifact-policy --repo-root .
-          python_host="$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            tools/check_tooling_artifact_policy.py --select-host-profile "${HOST_PROFILE_ID}")"
-          go_host="$("${candidate}/policycheck" --tool tooling-artifact-policy --repo-root . \
-            --select-host-profile "${HOST_PROFILE_ID}")"
-          test "${python_host}" = "${go_host}"
-          # The Go tools install into their own private state, cold and then warm.
+          "${candidate}/policycheck" --tool tooling-artifact-policy --repo-root . \
+            --select-host-profile "${HOST_PROFILE_ID}" \
+            | jq -e --arg profile "${HOST_PROFILE_ID}" '.host_profile.host_profile_id == $profile' > /dev/null
+          # The tools install into their own private state, cold and then warm.
           state="${RUNNER_TEMP}/go-state"
           mkdir -m 700 "${state}"
           for authority in artifacts.lock.json admission-policy.json selector-bindings.json \
@@ -108,53 +71,34 @@ jobs:
             install -m 600 "implementations/tooling/${authority}" "${state}/implementations/tooling/${authority}"
           done
           for attempt in cold warm; do
-            "${candidate}/devartifact" -repo-root "${state}" bootstrap generic-tools > "${RUNNER_TEMP}/generic-tools-go-${attempt}.json"
-            cmp "${RUNNER_TEMP}/generic-tools-python.json" "${RUNNER_TEMP}/generic-tools-go-${attempt}.json"
+            "${candidate}/devartifact" -repo-root "${state}" bootstrap generic-tools > "${RUNNER_TEMP}/generic-tools-${attempt}.json"
+            jq -e '.outcome == "passed"' "${RUNNER_TEMP}/generic-tools-${attempt}.json" > /dev/null
           done
-          candidate_kit="${RUNNER_TEMP}/go-candidate-kit"
-          mkdir "${candidate_kit}"
-          "${candidate}/devartifact" bootstrap fetch-inputs "${HOST_PROFILE_ID}" "${candidate_kit}" --artifact-id go
-          "${candidate}/devartifact" bootstrap install-go "${HOST_PROFILE_ID}" "${candidate_kit}" \
-            --go-artifact-id go > "${candidate_kit}/go.json"
-          cmp "${reference_kit}/go.json" "${candidate_kit}/go.json"
-          "${candidate_kit}/$(jq -r .path "${candidate_kit}/go.json")/bin/go" version
+          cmp "${RUNNER_TEMP}/generic-tools-cold.json" "${RUNNER_TEMP}/generic-tools-warm.json"
+          kit="${RUNNER_TEMP}/go-candidate-kit"
+          mkdir "${kit}"
+          "${candidate}/devartifact" bootstrap fetch-inputs "${HOST_PROFILE_ID}" "${kit}" --artifact-id go
+          "${candidate}/devartifact" bootstrap install-go "${HOST_PROFILE_ID}" "${kit}" --go-artifact-id go > "${kit}/go.json"
+          test "$("${kit}/$(jq -er .path "${kit}/go.json")/bin/go" version)" = "$(go version)"
       - name: Exercise maintained curl behavior
+        # The test skips on a host without a qualified client. That is a failure here.
         run: |
-          uv run --project implementations/tooling/python --frozen --no-default-groups --group acquisition-tests python \
-            -m pytest -q implementations/python/tests/test_issue_1217_bootstrap_profiles.py \
-            implementations/python/tests/test_issue_1220_isabelle_acquisition.py -m integration -k real_curl
-      - name: Exercise verified local installation behavior
-        run: >-
-          uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py
-          -s local-installation-qualification -- --output local-installation-qualification.json
+          set -euo pipefail
+          go -C implementations/tooling/go test ./acquire -run '^TestRealClientKeepsTransferContract$' -count=1 -v \
+            | tee "${RUNNER_TEMP}/curl-behavior.log"
+          grep -Fq -- '--- PASS: TestRealClientKeepsTransferContract ' "${RUNNER_TEMP}/curl-behavior.log"
+      - name: Qualify local installation behavior
+        run: |
+          set -euo pipefail
+          result="${RUNNER_TEMP}/local-installation-qualification.json"
+          RAES_GO_QUALIFICATION_OUTPUT="${result}" \
+            go -C implementations/tooling/go test ./install -run '^TestLocalInstallationQualification$' -count=1 -timeout 4m
+          jq -e '.cold_processes == 32 and .warm_clients == 100 and (.passed_cases | length) == 7' "${result}" > /dev/null
       - name: Retain local installation results
-        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bootstrap-${{ matrix.profile }}-${{ github.sha }}
-          path: local-installation-qualification.json
-          if-no-files-found: error
-      - name: Qualify Go local installation behavior
-        env:
-          GOTOOLCHAIN: local
-          GOWORK: "off"
-          GOFLAGS: -mod=readonly
-        run: |
-          set -euo pipefail
-          kit="${RUNNER_TEMP}/go-kit"
-          go_tool="${kit}/$(jq -er .path "${kit}/go.json")/bin/go"
-          result="${RUNNER_TEMP}/go-local-installation-qualification.json"
-          RAES_GO_QUALIFICATION_OUTPUT="${result}" \
-            "${go_tool}" -C implementations/tooling/go test ./install -run '^TestLocalInstallationQualification$' -count=1 -timeout 4m
-          jq -cS '{schema,installation_policy,cold_processes,warm_clients,crash_checkpoints,passed_cases:(.passed_cases | sort)}' \
-            local-installation-qualification.json > "${RUNNER_TEMP}/python-local-stable.json"
-          jq -cS '{schema,installation_policy,cold_processes,warm_clients,crash_checkpoints,passed_cases:(.passed_cases | sort)}' \
-            "${result}" | cmp "${RUNNER_TEMP}/python-local-stable.json" -
-      - name: Retain Go local installation results
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: go-bootstrap-${{ matrix.profile }}-${{ github.sha }}
-          path: ${{ runner.temp }}/go-local-installation-qualification.json
+          path: ${{ runner.temp }}/local-installation-qualification.json
           if-no-files-found: error
 
   development-image:
@@ -164,29 +108,27 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
       RAES_REQUIREMENT_UID: GOV-913
-      UV_PYTHON: "3.14.7"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install exact uv payload
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.4"
-          enable-cache: false
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Validate the image definition before building
         env:
           HOST_PROFILE_ID: container-ubuntu-24.04-x86_64
         run: |
-          tool_python=(uv run --project implementations/tooling/python --frozen --no-default-groups python)
-          uv sync --project implementations/tooling/python --frozen --no-default-groups
-          "${tool_python[@]}" tools/check_tooling_artifact_policy.py
+          candidate="${RUNNER_TEMP}/go-candidate"
+          go -C implementations/tooling/go build -trimpath -o "${candidate}/" ./cmd/devartifact ./cmd/policycheck
+          "${candidate}/policycheck" --tool tooling-artifact-policy --repo-root .
           plan="${RUNNER_TEMP}/development-image-plan.json"
-          "${tool_python[@]}" -m tools.devcontainer_image --host-profile-id "${HOST_PROFILE_ID}" > "${plan}"
+          "${candidate}/devartifact" devcontainer-image --host-profile-id "${HOST_PROFILE_ID}" > "${plan}"
           # The locked platform manifest must be the one the reviewed base index publishes for this platform.
           architecture="$(jq -r '.oci_platform | split("/")[1]' "${plan}")"
           resolved="$(docker buildx imagetools inspect --raw \
@@ -211,44 +153,35 @@ jobs:
       - name: Open the container as a dev-container client does
         run: |
           workspace=/workspaces/rae
-          image_path="$(docker image inspect raes-development-image:smoke \
-            --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^PATH=//p')"
-          remote_path="$(jq -r .remoteEnv.PATH .devcontainer/devcontainer.json)"
-          remote_path="${remote_path//'${containerWorkspaceFolder}'/${workspace}}"
-          remote_path="${remote_path//'${containerEnv:PATH}'/${image_path}}"
           setup_command="$(jq -r .updateContentCommand .devcontainer/devcontainer.json)"
-          {
-            echo "DEVCONTAINER_WORKSPACE=${workspace}"
-            echo "DEVCONTAINER_REMOTE_PATH=${remote_path}"
-          } >> "${GITHUB_ENV}"
+          echo "DEVCONTAINER_WORKSPACE=${workspace}" >> "${GITHUB_ENV}"
           for attempt in first repeated; do
             echo "::group::${attempt} lifecycle setup"
             docker run --rm --volume "${RUNNER_TEMP}/rae:${workspace}" --volume raes-development-cache:/home/raes/.cache \
-              --workdir "${workspace}" --env PATH="${remote_path}" raes-development-image:smoke bash -c "${setup_command}"
+              --workdir "${workspace}" raes-development-image:smoke bash -c "${setup_command}"
             echo "::endgroup::"
           done
       - name: Verify the development environment
         run: |
           docker run --rm --volume "${RUNNER_TEMP}/rae:${DEVCONTAINER_WORKSPACE}" \
             --volume raes-development-cache:/home/raes/.cache --workdir "${DEVCONTAINER_WORKSPACE}" \
-            --env PATH="${DEVCONTAINER_REMOTE_PATH}" raes-development-image:smoke bash -euo pipefail -c '
+            raes-development-image:smoke bash -euo pipefail -c '
               test "$(id -u)" -ne 0
-              for tool in uv python go nox pre-commit ruff gh git ssh gpg make jq less nano; do
+              for tool in go gh git ssh gpg make jq less nano; do
                 command -v "${tool}"
               done
               test "$(go env GOTOOLCHAIN)" = local
               test -x .git/hooks/pre-commit
               test ! -e .git/hooks/pre-push
-              uv run --project implementations/python --frozen python -c "import raes, raes_processor, raes_runtime"
-              uv run --project implementations/python --frozen raes --help
-              uv run --project implementations/python --frozen python -m pytest -q \
-                -c implementations/python/pyproject.toml implementations/python/tests/test_issue_1238_development_container.py
+              export GOFLAGS=-mod=readonly GOWORK=off
+              go -C implementations/go build -o /tmp/ ./cmd/raes-mcp ./cmd/researchobserve
+              go -C implementations/tooling/go test ./bootstrap -run Container -count=1
             '
       - name: Confirm proof and container-daemon capabilities are refused, not implied
         run: |
           docker run --rm --volume "${RUNNER_TEMP}/rae:${DEVCONTAINER_WORKSPACE}" \
             --volume raes-development-cache:/home/raes/.cache --workdir "${DEVCONTAINER_WORKSPACE}" \
-            --env PATH="${DEVCONTAINER_REMOTE_PATH}" raes-development-image:smoke bash -euo pipefail -c '
+            raes-development-image:smoke bash -euo pipefail -c '
               for absent in bwrap docker podman isabelle; do
                 if command -v "${absent}" >/dev/null; then
                   echo "development image must not supply ${absent}" >&2
@@ -256,11 +189,11 @@ jobs:
                 fi
               done
               test ! -e /var/run/docker.sock
-              if nox -s participant-opacity-proof > /tmp/proof.log 2>&1; then
+              if go -C implementations/tooling/go run ./cmd/prooftool --repo-root "${PWD}" isabelle preflight > /tmp/proof.log 2>&1; then
                 echo "unsupported proof execution must fail" >&2
                 exit 1
               fi
-              grep -Fx "participant-opacity-proof: bubblewrap is required to enforce offline proof replay" /tmp/proof.log
+              jq -e ".outcome == \"failed\" and (.missing | index(\"bubblewrap\") != null)" /tmp/proof.log
             '
       - name: Record bounded clean-image evidence
         env:
@@ -282,13 +215,13 @@ jobs:
               artifact_lock_sha256: $lock_sha256,
               development_profiles_sha256: $profiles_sha256,
               commands: [
-                "tools/check_tooling_artifact_policy.py",
+                "policycheck --tool tooling-artifact-policy",
                 "docker buildx imagetools inspect --raw <base index> (locked platform manifest matches the index)",
                 "docker buildx build --no-cache --pull (Dockerfile pins the platform)",
-                "devcontainer.json updateContentCommand with remoteEnv PATH (first and repeated)",
-                "project imports and raes --help",
-                "pytest implementations/python/tests/test_issue_1238_development_container.py",
-                "nox -s participant-opacity-proof (expected capability refusal)"
+                "devcontainer.json updateContentCommand (first and repeated)",
+                "go build ./cmd/raes-mcp ./cmd/researchobserve",
+                "go test ./bootstrap -run Container",
+                "prooftool isabelle preflight (expected capability refusal)"
               ],
               outcome: "passed"
             }' \

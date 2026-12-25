@@ -42,7 +42,7 @@ func TestNativeResearchStageExecutesWithBoundObserver(t *testing.T) {
 }
 
 func TestOwnershipLanesAcceptCommonResearchInputs(t *testing.T) {
-	for _, lane := range []string{laneVerify, laneVerifyTests, laneFuzz, laneOSV, laneDocs, laneIntegration} {
+	for _, lane := range []string{laneVerify, laneVerifyTests, laneFuzz, laneOSV, laneDocs} {
 		if _, err := parseOptions(lane, []string{"-observer-path", "/admitted/observer", "-observer-sha256", strings.Repeat("a", 64), "-solver-path", "/admitted/solver", "-solver-sha256", strings.Repeat("b", 64)}, os.Stderr); err != nil {
 			t.Fatalf("ownership lane %s rejected the common profile inputs: %v", lane, err)
 		}
