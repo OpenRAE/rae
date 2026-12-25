@@ -1,9 +1,0 @@
-[
-  "const github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.UnexpectedStatus untyped int = 70",
-  "func github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.FindSolver() (string, error)",
-  "func github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Leaves(host github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Host) []github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Leaf",
-  "package cli",
-  "type github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Host constraints[] struct{Dir string \"\" embedded=false; Release string \"\" embedded=false; Cache string \"\" embedded=false; Solver func() (string, error) \"\" embedded=false} unexported-fields=false comparable=false",
-  "type github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Leaf constraints[] struct{Path []string \"\" embedded=false; Summary string \"\" embedded=false; Run func(ctx context.Context, args []string, streams github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Streams) int \"\" embedded=false} unexported-fields=false comparable=false",
-  "type github.com/OpenRAE/rae/implementations/go/internal/adapter/cli.Streams constraints[] struct{In io.Reader \"\" embedded=false; Out io.Writer \"\" embedded=false; Err io.Writer \"\" embedded=false} unexported-fields=false comparable=true"
-]

@@ -10,7 +10,7 @@ The expected results come from the Python implementation, not from a hand-writte
 
 ## Corpus
 
-The harness and its data are in `implementations/go/internal/parity`.
+The harness and its data are in `implementations/tooling/go/internal/verification/testdata/parity`.
 
 | Part | Content |
 | --- | --- |
@@ -79,8 +79,8 @@ flowchart LR
 
 ## Recorder
 
-`tools/parity_corpus.py` recorded the corpus in CI from the live command, tool, route and schema registries.
+A Python recorder produced the corpus in CI from the live command, tool, route and schema registries.
 The recorder used a fixed clock, fixed random streams and hash seed 0.
 Input collection observed the CI tests and did not change their calls or results.
-The `parity-corpus` job records the corpus again while the Python implementation is in this repository.
-It fails when one file differs.
+Issue #1804 removed the recorder with the Python implementation.
+The committed corpus stays, and the `parity-corpus` job compares the Go components with it.
