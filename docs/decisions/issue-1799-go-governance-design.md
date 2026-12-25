@@ -434,7 +434,7 @@ The Go latency report uses `PythonJSONValueString` for job names.
 This function uses the existing JSON decoder and Python value formatting.
 It preserves the reference's required-check selection for numeric and other JSON names.
 
-<!-- go-api implementations/tooling/go/governance 55e896fd047a1d6f6a35382b00aea62d14bd4806fb1cdf100b02776dbf300e92 -->
+<!-- go-api implementations/tooling/go/governance 688e102bcb331ef4d825c2406fad11080020aee72d209314399343e7d3801448 -->
 
 <!-- go-api implementations/tooling/go/cmd/policycheck dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 
@@ -445,4 +445,4 @@ It reuses the closed workflow parser and confined repository readers.
 Cycles are visited once; invalid pins, links, aliases and duplicate keys fail.
 The [release design](issue-1802-go-release-design.md) owns the consuming release operation.
 
-<!-- go-api implementations/tooling/go/governance 55e896fd047a1d6f6a35382b00aea62d14bd4806fb1cdf100b02776dbf300e92 -->
+<!-- go-api implementations/tooling/go/governance 688e102bcb331ef4d825c2406fad11080020aee72d209314399343e7d3801448 -->

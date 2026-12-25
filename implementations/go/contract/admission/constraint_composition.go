@@ -263,7 +263,7 @@ func composeExact(left, right map[string]any, sameOrigin bool) (map[string]any, 
 	return left, ""
 }
 
-func domainMembership(actual any, node any) string {
+func domainMembership(actual, node any) string {
 	engine := constraintEvaluation{limits: DefaultConstraintLimits()}
 	return engine.domain(&constraintNode{Domain: at(node, fieldDomain)}, actual, "").Status
 }

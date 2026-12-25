@@ -77,11 +77,11 @@ func (c *checker) publicDocumentation(ctx context.Context, r *repository) (Repor
 	if len(findings) != 0 {
 		return finish(findings), nil
 	}
-	if c.request.Tool == publicDocsLinksCheck && (!r.file(nativeDocsConfig) || c.request.OutputRoot == "") {
-		return finish([]Finding{finding("public-docs-output-root", "external link checks require the native site configuration and built output", publicDocsRoot)}), nil
-	}
-	if c.request.OutputRoot == "" {
+	if c.request.Tool != publicDocsLinksCheck && c.request.OutputRoot == "" {
 		return finish(findings), nil
+	}
+	if !r.file(nativeDocsConfig) || c.request.OutputRoot == "" {
+		return finish([]Finding{finding("public-docs-output-root", "output and link checks require the site configuration and built output", publicDocsRoot)}), nil
 	}
 	return c.checkDocumentationOutput(ctx, r, root, entries, sources)
 }
@@ -91,22 +91,11 @@ func (c *checker) checkDocumentationOutput(ctx context.Context, r *repository, r
 	if err != nil {
 		return finish([]Finding{finding("public-docs-output-root", "generated documentation output must stay inside the repository", c.request.OutputRoot)}), nil //nolint:nilerr // Output containment is an evaluated policy rule.
 	}
-	if r.file(nativeDocsConfig) {
-		site, siteErr := newNativeDocSite(r, root, output, entries, sources)
-		if siteErr != nil {
-			return Report{}, siteErr
-		}
-		return finish(site.check(ctx, c.request.Tool == publicDocsLinksCheck)), nil
-	}
-	findings, err := publicOutputFindings(r, root, output, c.request.OutputRoot, sources)
+	site, err := newNativeDocSite(r, root, output, entries, sources)
 	if err != nil {
 		return Report{}, err
 	}
-	assets, err := publicAssetFindings(r, root, output, entries)
-	if err != nil {
-		return Report{}, err
-	}
-	return finish(append(findings, assets...)), nil
+	return finish(site.check(ctx, c.request.Tool == publicDocsLinksCheck)), nil
 }
 
 func publicRootFinding() []Finding {

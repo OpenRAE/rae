@@ -17,6 +17,7 @@ const (
 	VersionedSourceProfile = "raes-versioned-sdl/v1"
 
 	versionedContract     = "sdl-authoring-input-v1"
+	versionedSourceFault  = "sdl-versioned-source"
 	semanticRevisionField = "semantic_revision"
 )
 
@@ -111,7 +112,7 @@ func carryRevision(content []byte, options ParseOptions) ([]byte, error) {
 	fields[semanticRevisionField] = json.RawMessage(`"` + CurrentSemanticRevision + `"`)
 	carried, err := json.Marshal(fields)
 	if err != nil {
-		return nil, fault.New(fault.Operational, "sdl-versioned-source", nil)
+		return nil, fault.New(fault.Operational, versionedSourceFault, nil)
 	}
 	return carried, nil
 }
@@ -123,7 +124,7 @@ func authoredFields(scenario Scenario) (map[string]json.RawMessage, error) {
 	}
 	var fields map[string]json.RawMessage
 	if err = json.Unmarshal(owned.document.JSON(), &fields); err != nil {
-		return nil, fault.New(fault.Operational, "sdl-versioned-source", nil)
+		return nil, fault.New(fault.Operational, versionedSourceFault, nil)
 	}
 	return fields, nil
 }
@@ -140,7 +141,7 @@ func (document VersionedSource) CanonicalBytes() ([]byte, error) {
 		"contract_id": document.ContractID, "payload": payload,
 	})
 	if err != nil {
-		return nil, fault.New(fault.Operational, "sdl-versioned-source", nil)
+		return nil, fault.New(fault.Operational, versionedSourceFault, nil)
 	}
 	canonical, err := canonjson.JCS(encoded)
 	if err != nil {

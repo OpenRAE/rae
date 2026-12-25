@@ -112,7 +112,7 @@ func observedFact(subject concept.Subject, result map[string]any, boundary Fragm
 	if probe := result["probe_binding"]; probe != nil && !records.cite(stringAt(probe, fieldArtifactDigest)) {
 		return SemanticFact{}, invalid()
 	}
-	if decided := outcome == factSatisfied || outcome == factNotSatisfied; decided && len(records.digests) == 0 {
+	if (outcome == factSatisfied || outcome == factNotSatisfied) && len(records.digests) == 0 {
 		return SemanticFact{}, invalid()
 	}
 	return SemanticFact{

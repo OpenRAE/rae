@@ -179,6 +179,33 @@ The paths are below `implementations/tooling/go/`.
 | Python class ancestry, installed wheel, smoke sandbox and pull request body migration | Retired with the Python distribution and its checks. |
 | Design record checks for #794, #811, #812, #813 and #1151 | History. The records stay unchanged. |
 
+### Retired documentation checks
+
+The native site builder replaced Sphinx in issue #2082.
+Only the Sphinx extension supplied the page read records, so the `public-docs-reads` check is removed.
+The `public-docs` check now accepts only the output of the native builder.
+It refuses built output when the site configuration is absent.
+`governance/docs_native_output_test.go` holds the refusal cases.
+
+### Governed records that keep Python paths
+
+`contracts/concept-authority/behavioral-relations-v1.json` is revision `rev14` of a governed catalog.
+Its evidence references name the Python files that produced the evidence for that revision.
+The published proof and crossing records bind this revision, so this change keeps its bytes.
+The participant crossing profiles in `contracts/profiles/behavioral-relation/` have the same disposition.
+
+### Python functions without a Go operation of the same name
+
+| Python function | Disposition |
+| --- | --- |
+| `validate_evidence_output_contract`, `reverse_delete_order`, `analyze_objective_window_step_refs`, `name_indicates_secret` | No Python code called them. |
+| `find_scenarios`, `load_scenario`, `project_typed_runtime_concern`, `validate_raes_semantic_invariant_annotations` | Only Python tests called them. |
+| `canonicalize_portable_contract` | `conformance/transformations.go` owns the conformance operation. |
+| `generate_factorial_conditions` | `processor/trial` owns the factorial selection. |
+| `refresh_impacted_nodes` | `processor/planning/ordering.go` owns the refresh order. |
+| `inject_occurrence_effect` | `contract/admission/inject.go` owns the effect rule. |
+| `selected_consumer_rows` | `internal/sdl/authoring/semantic_variation_structure.go` owns the consumer selection. |
+
 ## Comparison boundary
 
 The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
@@ -469,3 +496,5 @@ These records bind the reviewed interface of each changed package.
 <!-- go-api implementations/go/internal/app/pipeline 4c06663995db8e792d32870dfe3b9e5bee38ad240e94612bb9535761915ed550 -->
 
 <!-- go-api implementations/go/sdl 363187cf0a2256eedf8ec08fbbea764752ba12abed9f711e87592bcc30c0f714 -->
+
+<!-- go-api implementations/tooling/go/governance 688e102bcb331ef4d825c2406fad11080020aee72d209314399343e7d3801448 -->

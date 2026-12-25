@@ -36,7 +36,7 @@ func (c *checker) schemaCoverage(r *repository) (Report, error) {
 func classifyCoverage(r *repository) ([]coverageRow, []Finding, error) {
 	catalog, err := publicationCatalog(r)
 	if err != nil {
-		return nil, []Finding{finding(coverageCatalogRule, "schema publication catalog could not be read; check_schema_publication.py owns the detail", publicationManifest)}, nil //nolint:nilerr // The reference turns catalog read errors into this gate finding.
+		return nil, []Finding{finding(coverageCatalogRule, "schema publication catalog could not be read; the schema-publication check owns the detail", publicationManifest)}, nil //nolint:nilerr // The reference turns catalog read errors into this gate finding.
 	}
 	entries, ok := catalog.get("schemas").([]any)
 	if !ok {

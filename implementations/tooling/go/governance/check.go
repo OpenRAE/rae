@@ -31,21 +31,6 @@ const (
 	ClosingAudit Mode = "closing-audit"
 )
 
-// DocumentRead is an actual read recorded by the documentation builder.
-// Page is the builder's document name; File is resolved against its source root.
-type DocumentRead struct{ Page, File string }
-
-// Documentation contains observations from the trusted builder, not claims
-// extracted from a candidate document. ImportedModules contains actual imported
-// source files; ModuleRoots restrict the existing documented-module exemption.
-// The unchanged Sphinx guard remains enforced until the native builder lands.
-type Documentation struct {
-	SourceRoot      string
-	Reads           []DocumentRead
-	ImportedModules []string
-	ModuleRoots     []string
-}
-
 // Request selects a check and its explicit inputs. Today is an ISO date; an
 // empty value uses the injected Clock. PR text and event files are untrusted.
 // IssuesFile is an explicit local fixture option and is never selected by an event.
@@ -64,7 +49,6 @@ type Request struct {
 	Mode                      Mode
 	CheckSet                  string
 	OutputRoot                string
-	Documentation             *Documentation
 	Body                      string
 	Title                     string
 	CommitMessages            string
@@ -128,7 +112,7 @@ func (c *checker) check(ctx context.Context) (Report, error) {
 	case "authority-boundary", "assurance-policy", "repo-policy":
 	case "adr-immutability", "agent-guidance", "contract-requirement-tracing", "requirement-context", "requirement-governance", "project-positioning", "deprecation-lifecycle", "identity-cutover", "concept-authority-governance":
 	case attackVocabularyCheck, atlasVocabularyCheck, nistVocabularyCheck, autonomousVocabularyCheck:
-	case schemaPublicationCheck, jsonArtifactCheck, schemaCoverageCheck, "public-docs-reads", "public-docs", publicDocsLinksCheck:
+	case schemaPublicationCheck, jsonArtifactCheck, schemaCoverageCheck, "public-docs", publicDocsLinksCheck:
 	case toolingPolicyCheck, "merge-queue-policy", "prose-selection":
 	default:
 		return Report{}, errors.New("governance check is not implemented")
@@ -157,8 +141,6 @@ func (c *checker) checkRepository(ctx context.Context, r *repository) (Report, e
 		return c.authorityBoundary(r)
 	case "public-docs", publicDocsLinksCheck:
 		return c.publicDocumentation(ctx, r)
-	case "public-docs-reads":
-		return c.documentationReads(r)
 	case schemaCoverageCheck:
 		return c.schemaCoverage(r)
 	case jsonArtifactCheck:
