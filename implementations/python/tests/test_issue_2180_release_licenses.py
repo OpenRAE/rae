@@ -144,7 +144,10 @@ def make_release(tmp_path):
 
     version = RELEASE_VERSION
     root = Path(__file__).resolve().parents[3]
-    project = tomllib.loads((root / "implementations/python/pyproject.toml").read_text())["project"]
+    pyproject = tomllib.loads((root / "implementations/python/pyproject.toml").read_text())
+    project = pyproject["project"]
+    included = pyproject["tool"]["hatch"]["build"]["targets"]["sdist"]["force-include"]
+    resources = {source: member for source, member in included.items() if member.startswith("packages/")}
     metadata_text = f"Metadata-Version: 2.5\nName: openrae-sdl\nVersion: {version}\nLicense-Expression: MIT\nProvides-Extra: distributed\n"
     metadata_text += "".join(f"Requires-Dist: {r}\n" for r in project["dependencies"])
     metadata_text += "".join(
@@ -173,6 +176,8 @@ def make_release(tmp_path):
                     archive.write(root / name, name.removeprefix("implementations/python/packages/"))
                 elif name.startswith("contracts/"):
                     archive.write(root / name, "raes_contracts/_corpus/" + name.removeprefix("contracts/"))
+            for source, member in resources.items():
+                archive.write(root / source.removeprefix("../../"), member.removeprefix("packages/"))
             archive.writestr(
                 "raes_contracts/_corpus/provenance/THIRD_PARTY_NOTICES.md",
                 (root / "THIRD_PARTY_NOTICES.md").read_bytes(),
@@ -212,6 +217,8 @@ def make_release(tmp_path):
                 )
             elif name.startswith("contracts/"):
                 archive.add(root / name, f"openrae_sdl-{version}/_corpus/" + name.removeprefix("contracts/"))
+        for source, member in resources.items():
+            archive.add(root / source.removeprefix("../../"), f"openrae_sdl-{version}/" + member)
         for name in ("pyproject.toml", "hatch_build.py"):
             archive.add(root / "implementations/python" / name, f"openrae_sdl-{version}/" + name)
         payload = metadata_text.encode()

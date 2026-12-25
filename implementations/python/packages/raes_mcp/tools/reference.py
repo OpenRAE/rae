@@ -7,65 +7,19 @@ and annotated real-world examples.
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from raes_contracts.errors import OperationalError
+from raes_contracts.project_resources import read_project_resource
 
 from raes_mcp.stdio import StdioServer
-
-# Docs / examples on disk — allowlisted filenames only
-
 
 _VALIDATION_DOC = "validation.md"
 
 
-def _find_repo_root(start: Path) -> Path:
-    """Walk up from a known module file until a repo-root marker is found.
-
-    Avoids hard-coded `parents[N]` indices that break when the package is
-    relocated within the source tree.
-    """
-    for candidate in (start, *start.parents):
-        if (candidate / ".git").exists() or (candidate / ".ground-control.yaml").exists():
-            return candidate
-    raise OperationalError("could not locate OpenRAE repo root")
-
-
-try:
-    _REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
-except OperationalError:
-    # Installed distributions can start without the optional repository documents.
-    _REPO_ROOT = None
-
-_DOCS_DIR = _REPO_ROOT / "docs" / "explain" / "sdl" if _REPO_ROOT else None
-_EXAMPLES_DIR = _REPO_ROOT / "examples" / "scenarios" if _REPO_ROOT else None
-
-_ALLOWED_DOCS = frozenset({"sections.md", "parser.md", _VALIDATION_DOC})
-_ALLOWED_EXAMPLES = frozenset(
-    {
-        "hospital-ransomware-surgery-day.sdl.yaml",
-        "satcom-release-poisoning.sdl.yaml",
-        "port-authority-surge-response.sdl.yaml",
-    }
-)
-
-
 def _read_doc(name: str) -> str:
-    if name not in _ALLOWED_DOCS or _DOCS_DIR is None:
-        return f"Documentation file not available: {name}"
-    path = _DOCS_DIR / name
-    if not path.exists():
-        return f"Documentation file not found: {name}"
-    return path.read_text()
+    return read_project_resource(f"docs/explain/sdl/{name}")
 
 
 def _read_example(name: str) -> str:
-    if name not in _ALLOWED_EXAMPLES or _EXAMPLES_DIR is None:
-        return f"Example file not available: {name}"
-    path = _EXAMPLES_DIR / name
-    if not path.exists():
-        return f"Example file not found: {name}"
-    return path.read_text()
+    return read_project_resource(f"examples/scenarios/{name}")
 
 
 # Section-level reference snippets

@@ -1,10 +1,6 @@
 from __future__ import annotations
 
-from pathlib import Path
-
-import pytest
 from raes.agent_guidance import agent_guidance
-from raes_contracts.errors import OperationalError
 
 
 def test_agent_guidance_exposes_required_categories() -> None:
@@ -36,18 +32,3 @@ def test_agent_guidance_rejects_unknown_audience() -> None:
 
     assert payload["status"] == "invalid"
     assert payload["diagnostics"][0]["code"] == "agent_guidance.audience"
-
-
-class _InstalledLocation(type(Path())):
-    """A location with no repository markers, as in an installed distribution."""
-
-    def exists(self, *, follow_symlinks: bool = True) -> bool:
-        return False
-
-
-def test_agent_guidance_outside_a_checkout_is_an_operational_failure(tmp_path: Path) -> None:
-    from raes.agent_guidance import _find_repo_root
-
-    installed_location = _InstalledLocation(tmp_path)
-    with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
-        _find_repo_root(installed_location)

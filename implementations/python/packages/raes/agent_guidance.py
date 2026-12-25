@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from pathlib import Path
 from typing import Any
 
 import yaml
-from raes_contracts.errors import OperationalError
+from raes_contracts.project_resources import read_project_resource
 
-_GUIDANCE_RELATIVE_PATH = Path("specs") / "agent-guidance" / "agent-guidance.yaml"
+_GUIDANCE_PATH = "specs/agent-guidance/agent-guidance.yaml"
 _ALLOWED_AUDIENCES = frozenset({"all", "contributor", "operator"})
 
 
@@ -36,10 +35,9 @@ def agent_guidance(*, audience: str = "all") -> dict[str, Any]:
 
 
 def _load_profile() -> dict[str, Any]:
-    path = _find_repo_root(Path(__file__).resolve().parent) / _GUIDANCE_RELATIVE_PATH
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = yaml.safe_load(read_project_resource(_GUIDANCE_PATH))
     if not isinstance(data, dict):
-        raise RuntimeError(f"{path} must contain a YAML mapping")
+        raise RuntimeError(f"{_GUIDANCE_PATH} must contain a YAML mapping")
     return data
 
 
@@ -60,11 +58,3 @@ def _filter_profile(profile: dict[str, Any], audience: str) -> dict[str, Any]:
             if isinstance(entry, dict) and audience in {str(item) for item in entry.get("audience", [])}
         ]
     return data
-
-
-def _find_repo_root(start: Path) -> Path:
-    for candidate in (start, *start.parents):
-        if (candidate / ".ground-control.yaml").exists() or (candidate / ".git").exists():
-            return candidate
-    # An installed distribution has no repository checkout, so the guidance resource is unavailable.
-    raise OperationalError(f"could not locate OpenRAE repo root from {start}")

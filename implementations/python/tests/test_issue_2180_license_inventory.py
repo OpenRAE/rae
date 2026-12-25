@@ -198,6 +198,7 @@ def test_managed_version_bump_preserves_only_the_version_literal(tmp_path):
 
 def test_all_shipped_checkout_sources_have_ownership():
     import subprocess
+    import tomllib
 
     paths = set(
         subprocess.check_output(
@@ -213,4 +214,7 @@ def test_all_shipped_checkout_sources_have_ownership():
             "implementations/python/hatch_build.py",
         }
     )
+    project = tomllib.loads((ROOT / "implementations/python/pyproject.toml").read_text())
+    included = project["tool"]["hatch"]["build"]["targets"]["sdist"]["force-include"]
+    paths.update(source.removeprefix("../../") for source, member in included.items() if member.startswith("packages/"))
     assert paths <= {path for path, _, _ in read_inventory(ROOT).files}

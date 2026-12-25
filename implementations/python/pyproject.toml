@@ -126,6 +126,17 @@ include = ["packages", "hatch_build.py", "pyproject.toml"]
 "../../README.md" = "README.md"
 "../../LICENSE" = "LICENSE"
 "../../THIRD_PARTY_NOTICES.md" = "THIRD_PARTY_NOTICES.md"
+# Documents that the MCP tools serve. The wheel build hook reads this list too.
+"../../specs/agent-guidance/agent-guidance.yaml" = "packages/raes_contracts/_resources/specs/agent-guidance/agent-guidance.yaml"
+"../../docs/explain/sdl/sections.md" = "packages/raes_contracts/_resources/docs/explain/sdl/sections.md"
+"../../docs/explain/sdl/parser.md" = "packages/raes_contracts/_resources/docs/explain/sdl/parser.md"
+"../../docs/explain/sdl/validation.md" = "packages/raes_contracts/_resources/docs/explain/sdl/validation.md"
+"../../examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml" = "packages/raes_contracts/_resources/examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml"
+"../../examples/scenarios/satcom-release-poisoning.sdl.yaml" = "packages/raes_contracts/_resources/examples/scenarios/satcom-release-poisoning.sdl.yaml"
+"../../examples/scenarios/port-authority-surge-response.sdl.yaml" = "packages/raes_contracts/_resources/examples/scenarios/port-authority-surge-response.sdl.yaml"
+"../../examples/experiments/techvault-red-tactic-sweep.exp.yaml" = "packages/raes_contracts/_resources/examples/experiments/techvault-red-tactic-sweep.exp.yaml"
+"../../examples/experiments/techvault-smoke-run.exp.yaml" = "packages/raes_contracts/_resources/examples/experiments/techvault-smoke-run.exp.yaml"
+"../../examples/experiments/techvault-variation-selection.exp.yaml" = "packages/raes_contracts/_resources/examples/experiments/techvault-variation-selection.exp.yaml"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

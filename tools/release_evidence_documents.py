@@ -53,6 +53,7 @@ _ARTIFACT_METADATA = "license-artifact-metadata"
 
 _NOTICES_FILENAME = "THIRD_PARTY_NOTICES.md"
 _PYPROJECT_PATH = "implementations/python/pyproject.toml"
+_PACKAGES_PREFIX = "packages/"
 CYCLONEDX_SPEC_VERSION = "1.6"
 BUILD_INVENTORY_SCHEMA_VERSION = "raes-build-inventory/v1"
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -454,10 +455,11 @@ def _verify_wheel_metadata_if_needed(
 
 def _expected_archive_files(repo_root: Path, inventory: Inventory, role: str) -> dict[str, bytes]:
     expected = {}
+    resources = _project_resource_targets(repo_root, role)
     for path, digest, owner in inventory.files:
         if source_digest(repo_root, path) != digest:
             raise EvidenceDocumentError(_ARTIFACT_SOURCE, "reviewed source digest differs")
-        target = _archive_target(path, role)
+        target = resources.get(path) or _archive_target(path, role)
         if target is None:
             continue
         record = next(c for c in inventory.components if c.component_id == owner)
@@ -465,6 +467,16 @@ def _expected_archive_files(repo_root: Path, inventory: Inventory, role: str) ->
             raise EvidenceDocumentError("license-artifact-tool", "tool source enters consumer archive")
         expected[target] = (repo_root / path).read_bytes()
     return expected
+
+
+def _project_resource_targets(repo_root: Path, role: str) -> dict[str, str]:
+    """Map each served project document to its archive member."""
+    targets = tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["tool"]["hatch"]["build"]["targets"]
+    return {
+        source.removeprefix("../../"): member if role == "sdist" else member.removeprefix(_PACKAGES_PREFIX)
+        for source, member in targets["sdist"]["force-include"].items()
+        if member.startswith(_PACKAGES_PREFIX)
+    }
 
 
 def _archive_relative_files(files: dict[str, bytes], role: str, stem: str) -> dict[str, bytes]:
@@ -480,7 +492,7 @@ def _archive_target(path: str, role: str) -> str | None:
     if path.startswith("implementations/python/packages/"):
         target = path.removeprefix("implementations/python/packages/")
         if role == "sdist":
-            target = "packages/" + target
+            target = _PACKAGES_PREFIX + target
     elif path.startswith("contracts/"):
         target = ("_corpus/" if role == "sdist" else "raes_contracts/_corpus/") + path.removeprefix("contracts/")
     elif role == "sdist" and path in {

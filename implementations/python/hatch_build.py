@@ -1,15 +1,18 @@
 """Hatchling hooks for the raes package (#537, #684).
 
-Two things this package needs live *outside* this Python project directory, at
+Three things this package needs live *outside* this Python project directory, at
 the repository root, and are pulled in at build time:
 
 * the published contract corpus (``<repo>/contracts``) — bundled into the wheel
-  as package data by the build hook below; and
+  as package data by the build hook below;
+* the documents that the MCP tools serve — bundled at
+  ``raes_contracts/_resources`` by the same hook, from the sdist
+  ``force-include`` list; and
 * the project ``README.md`` (``<repo>/README.md``) — injected as the PyPI long
   description by the metadata hook below, so there is a single README source and
   no duplicate copy under ``implementations/python``.
 
-Both reach ``../..`` in a source checkout and fall back to a copy vendored into
+All reach ``../..`` in a source checkout and fall back to a copy vendored into
 the sdist, so the ``uv build`` sdist→wheel path also resolves them: the sdist
 force-includes ``../../contracts`` as ``_corpus/`` and ``../../README.md`` as
 ``README.md`` (see ``[tool.hatch.build.targets.sdist.force-include]``).
@@ -25,6 +28,7 @@ from hatchling.metadata.plugin.interface import MetadataHookInterface
 
 _WHEEL_DESTINATION = "raes_contracts/_corpus"
 _NOTICE_WHEEL_DESTINATION = "raes_contracts/_corpus/provenance/THIRD_PARTY_NOTICES.md"
+_RESOURCE_PREFIX = "packages/raes_contracts/_resources/"
 
 
 class CustomBuildHook(BuildHookInterface):
@@ -55,6 +59,18 @@ class CustomBuildHook(BuildHookInterface):
         if not notice.is_file():
             raise FileNotFoundError("THIRD_PARTY_NOTICES.md is required in source checkouts and source distributions")
         build_data["force_include"][str(notice)] = _NOTICE_WHEEL_DESTINATION
+        self._include_project_resources(root, build_data["force_include"])
+
+    def _include_project_resources(self, root: Path, force_include: dict[str, str]) -> None:
+        targets = self.metadata.config["tool"]["hatch"]["build"]["targets"]
+        for source, vendored in targets["sdist"]["force-include"].items():
+            # An unpacked sdist already has the file in its package tree.
+            if not vendored.startswith(_RESOURCE_PREFIX) or (root / vendored).is_file():
+                continue
+            path = (root / source).resolve()
+            if not path.is_file():
+                raise FileNotFoundError(f"project resource not found for packaging: {source}")
+            force_include[str(path)] = vendored.removeprefix("packages/")
 
 
 class ReadmeMetadataHook(MetadataHookInterface):
