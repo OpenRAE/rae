@@ -81,7 +81,7 @@ The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
 The current corpus has 28,394 cases and 23,042 inputs.
 The manifest binds the interpreter, lock, recorder, Unicode version, commit and tree.
 The final combined comparison checks every input, case, runner and result.
-It sets `RAES_PARITY_REQUIRE_COMPLETE`, because `TestCorpus` otherwise skips a key that has no runner.
+`TestCorpus` fails when a recorded key has no runner.
 
 The second comparison checks compiled package identities and the staged server against that same candidate.
 A case count alone cannot show equivalence.

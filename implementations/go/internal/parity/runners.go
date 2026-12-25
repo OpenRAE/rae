@@ -19,6 +19,7 @@ import (
 func runners() map[string]Runner {
 	registered := map[string]Runner{
 		"cli-schema registry":                cliDescription,
+		"mcp-schema registry":                mcpRegistry,
 		"http-schema registry":               httpDescription,
 		"http-trace participant episodes":    httpTrace,
 		"http-trace operation provisioning":  httpTrace,
@@ -68,6 +69,13 @@ func runners() map[string]Runner {
 		"primitive address":                  primitive,
 		"primitive render":                   primitive,
 		"primitive plan-root":                primitive,
+	}
+	// A bare group, an unknown command and an unmatched route have no leaf key.
+	for _, key := range commandGroupKeys {
+		registered[key] = commandRunner()
+	}
+	for _, method := range []string{"GET", "HEAD", "POST"} {
+		registered["http "+method+" unmatched"] = participantHTTPRunner(method)
 	}
 	for _, name := range mcpToolNames {
 		registered["mcp "+name] = mcpRunner(name)

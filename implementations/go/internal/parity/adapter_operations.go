@@ -249,6 +249,9 @@ const (
 // projectStdout applies the recorder's projection of each command's
 // standard output. Text output has no machine-readable value.
 func projectStdout(c Case, code int, stdout []byte) (any, error) {
+	if slices.Contains(commandGroupKeys, c.Key()) {
+		return groupStdout(c, stdout), nil
+	}
 	if len(bytes.TrimSpace(stdout)) == 0 || textOutput(c, code) {
 		return nil, nil //nolint:nilnil // The recorder keeps no value for text output.
 	}

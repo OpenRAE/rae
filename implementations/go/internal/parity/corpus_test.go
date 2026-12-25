@@ -5,14 +5,12 @@ import (
 	"maps"
 	"os"
 	"slices"
-	"strconv"
 	"testing"
 )
 
-// TestCorpus checks each command that has a runner against the corpus. It
-// skips each command without a runner, so its output reports the commands
-// that the Go implementation does not cover yet. Commands and cases are
-// independent, so they run in parallel.
+// TestCorpus checks each recorded command against the corpus. It fails when a
+// command has no runner. Commands and cases are independent, so they run in
+// parallel.
 func TestCorpus(t *testing.T) {
 	cases, err := loadTestCases()
 	if err != nil {
@@ -32,24 +30,13 @@ func TestCorpus(t *testing.T) {
 	if err = decodeFile(os.DirFS("."), "runner-inventory.json", &inventory); err != nil {
 		t.Fatalf("read implemented inventory: %v", err)
 	}
-	complete := false
-	if value, ok := os.LookupEnv("RAES_PARITY_REQUIRE_COMPLETE"); ok {
-		complete, err = strconv.ParseBool(value)
-		if err != nil {
-			t.Fatalf("RAES_PARITY_REQUIRE_COMPLETE: %v", err)
-		}
-	}
-	if err := checkCoverage(cases, registered, inventory.Implemented, complete); err != nil {
+	if err := checkCoverage(cases, registered, inventory.Implemented); err != nil {
 		t.Fatal(err)
 	}
 	for _, key := range slices.Sorted(maps.Keys(byKey)) {
 		t.Run(key, func(t *testing.T) {
 			t.Parallel()
-			run, ok := registered[key]
-			if !ok {
-				t.Skipf("no Go runner covers %q (%d cases)", key, len(byKey[key]))
-			}
-			checkCases(t, run, byKey[key])
+			checkCases(t, registered[key], byKey[key])
 		})
 	}
 }

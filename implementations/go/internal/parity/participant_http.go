@@ -232,6 +232,29 @@ func openRecordedHTTP(ctx context.Context, input participantHTTPRequest) (*httpa
 	return handler, nil
 }
 
+// serveOnce records one response and reports whether the handler started it.
+func serveOnce(handler http.Handler, r *http.Request) (*httptest.ResponseRecorder, bool) {
+	recorder := httptest.NewRecorder()
+	tracker := &observedResponse{ResponseWriter: recorder}
+	handler.ServeHTTP(tracker, r)
+	return recorder, tracker.started
+}
+
+// serveClient answers a request as the recording client observes it. That
+// client follows the redirect of a trailing slash.
+func serveClient(handler http.Handler, r *http.Request) (*httptest.ResponseRecorder, bool, error) {
+	recorder, started := serveOnce(handler, r)
+	if recorder.Code != http.StatusTemporaryRedirect {
+		return recorder, started, nil
+	}
+	next, err := redirected(r, recorder.Header().Get("Location"))
+	if err != nil {
+		return nil, false, err
+	}
+	recorder, started = serveOnce(handler, next)
+	return recorder, started, nil
+}
+
 func serveRecordedHTTP(handler *httpapi.Handler, r *http.Request, input participantHTTPRequest) (json.RawMessage, error) {
 	security := httpapi.DefaultSecurity()
 	if input.Principal != "" && input.Principal != "anonymous" {
@@ -246,10 +269,11 @@ func serveRecordedHTTP(handler *httpapi.Handler, r *http.Request, input particip
 	for name, value := range input.Headers {
 		r.Header.Set(name, value)
 	}
-	recorder := httptest.NewRecorder()
-	tracker := &observedResponse{ResponseWriter: recorder}
-	handler.ServeHTTP(tracker, r)
-	if !tracker.started {
+	recorder, started, err := serveClient(handler, r)
+	if err != nil {
+		return nil, err
+	}
+	if !started {
 		return json.Marshal(map[string]any{"status_code": nil, "headers": map[string]string{}, "body": nil})
 	}
 	headers := map[string]string{}
@@ -258,7 +282,11 @@ func serveRecordedHTTP(handler *httpapi.Handler, r *http.Request, input particip
 			headers[name] = value
 		}
 	}
-	body, err := recordedHTTPBody(recorder.Body.Bytes(), recorder.Code >= 400)
+	content := recorder.Body.Bytes()
+	if r.Method == http.MethodHead {
+		content = nil // A client receives no body for this method.
+	}
+	body, err := recordedHTTPBody(content, recorder.Code >= 400)
 	if err != nil {
 		return nil, err
 	}

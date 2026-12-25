@@ -9,8 +9,8 @@
 // their results.
 //
 // Each Go port adds a [Runner] for the commands that it implements to the
-// registry in runners.go. TestCorpus runs each case that has a runner, and it
-// skips and so reports each command that has no runner yet.
+// registry in runners.go. TestCorpus runs each case and fails when a command
+// has no runner.
 package parity
 
 import (

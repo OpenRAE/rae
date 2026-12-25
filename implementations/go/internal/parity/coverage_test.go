@@ -14,21 +14,18 @@ func TestCoverageRequiresImplementedRunners(t *testing.T) {
 		name        string
 		registered  map[string]Runner
 		implemented []string
-		complete    bool
 		wantError   bool
 	}{
-		{"unported", nil, nil, false, false},
-		{"implemented", map[string]Runner{key: run}, []string{key}, false, false},
-		{"complete", map[string]Runner{key: run}, []string{key}, true, false},
-		{"removed runner", nil, []string{key}, false, true},
-		{"nil runner", map[string]Runner{key: nil}, []string{key}, false, true},
-		{"no cases", map[string]Runner{"cli other": run}, []string{"cli other"}, false, true},
-		{"untracked runner", map[string]Runner{key: run}, nil, false, true},
-		{"duplicate inventory", map[string]Runner{key: run}, []string{key, key}, false, true},
-		{"incomplete cutover", nil, nil, true, true},
+		{"implemented", map[string]Runner{key: run}, []string{key}, false},
+		{"removed runner", nil, []string{key}, true},
+		{"nil runner", map[string]Runner{key: nil}, []string{key}, true},
+		{"no cases", map[string]Runner{"cli other": run}, []string{"cli other"}, true},
+		{"untracked runner", map[string]Runner{key: run}, nil, true},
+		{"duplicate inventory", map[string]Runner{key: run}, []string{key, key}, true},
+		{"missing runner", nil, nil, true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			err := checkCoverage(cases, test.registered, test.implemented, test.complete)
+			err := checkCoverage(cases, test.registered, test.implemented)
 			if got := err != nil; got != test.wantError {
 				t.Errorf("checkCoverage() failed = %t, want %t; error = %v", got, test.wantError, err)
 			}

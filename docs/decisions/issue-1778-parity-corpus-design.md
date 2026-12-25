@@ -89,8 +89,7 @@ Malformed or concatenated JSON results fail before comparison.
 
 `runner-inventory.json`, outside the generated corpus, records implemented runner keys.
 Removing a registered runner for an implemented key fails, as does a runner without
-cases. `RAES_PARITY_REQUIRE_COMPLETE=1` rejects all uncovered keys at cutover and
-requires the derived corpus inventory to pass. Every normal run validates that
+cases. A recorded key without a runner also fails. Every normal run validates that
 the declared surfaces, fixture digests and regression origins have actual cases.
 The implemented inventory includes the canonical JSON and random-stream runners.
 Port issues must add both their runner and its required key in the same change.

@@ -1287,7 +1287,7 @@ jobs:
             cat "${log}"
             exit 1
           fi
-          awk '/no Go runner covers/ || /^ok[[:space:]]/ { print }' "${log}"
+          awk '/^ok[[:space:]]/ { print }' "${log}"
           if [ "${TEST_MODE}" = coverage ]; then
             cp cover.out "${coverage_dir}/package-profile.out"
           fi
