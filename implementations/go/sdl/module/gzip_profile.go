@@ -1,31 +1,23 @@
 package module
 
 import (
-	"encoding/binary"
-	"hash/crc32"
-	"math"
-
-	compatible "github.com/autonubil/go-wazuh/pkg/zlib"
+	"bytes"
+	"compress/gzip"
 )
 
-// publisherGzip retains the established mtime=0, level=9, no-filename envelope
-// and zlib's raw deflate profile. Received data uses the standard decoder.
+// publisherGzip writes one gzip member without a name or a modification time.
+// The compressed bytes depend on the Go version; the tar bytes do not.
 func publisherGzip(raw []byte, limit int64) ([]byte, error) {
-	size := uint64(len(raw))
-	if size > math.MaxUint32 {
-		return nil, invalid()
-	}
-	compressed, err := compatible.CompressWith(raw, 9, -15, 8, compatible.StrategyDefault)
+	var result bytes.Buffer
+	writer, err := gzip.NewWriterLevel(&boundedWriter{writer: &result, remaining: limit}, gzip.BestCompression)
 	if err != nil {
 		return nil, operational(err)
 	}
-	if int64(len(compressed))+18 > limit {
-		return nil, invalid()
+	if _, err = writer.Write(raw); err != nil {
+		return nil, err
 	}
-	result := make([]byte, 10, 10+len(compressed)+8)
-	copy(result, []byte{0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 2, 0xff})
-	result = append(result, compressed...)
-	result = binary.LittleEndian.AppendUint32(result, crc32.ChecksumIEEE(raw))
-	result = binary.LittleEndian.AppendUint32(result, uint32(size))
-	return result, nil
+	if err = writer.Close(); err != nil {
+		return nil, err
+	}
+	return result.Bytes(), nil
 }

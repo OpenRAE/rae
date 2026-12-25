@@ -17,7 +17,6 @@ func shippedLicenseExpressions() map[string][]string {
 	bsd, mit, apache := []string{"BSD-3-Clause"}, []string{"MIT"}, []string{"Apache-2.0"}
 	return map[string][]string{
 		licenseStandardLibrary:                     bsd,
-		licenseWazuhModule:                         {"Apache-2.0", "Zlib"},
 		"github.com/goccy/go-yaml":                 mit,
 		"github.com/google/go-cmp":                 bsd,
 		"github.com/google/jsonschema-go":          mit,
@@ -103,11 +102,7 @@ func shippedLicenseFixture(t *testing.T) *toolingFixture {
 		if !reviewed {
 			t.Fatalf("%s has no reviewed license expression", name)
 		}
-		notices := supplierNotices(t, fixture, name)
-		if slices.Contains(grants, "Zlib") {
-			notices = append(notices, supplierNotices(t, fixture, "zlib")...)
-		}
-		components = append(components, shippedLicenseRecord(name, module, grants, notices))
+		components = append(components, shippedLicenseRecord(name, module, grants, supplierNotices(t, fixture, name)))
 		edges = append(edges, map[string]any{"parent": product, "child": name, "profile": profile, "configuration": "base", "relationship": "module", "marker": "", "extra": "", "evidence_sha256": licenseZeroDigest})
 	}
 	data, err := json.Marshal(map[string]any{"schema_version": "raes-license-inventory/v1", "policy_sha256": licenseDigest(fixture.files[licensePolicyPath]), "profiles": []any{profile}, "configurations": []any{"base"},
@@ -298,13 +293,6 @@ func TestLicenseCheckRefusesInvalidInventories(t *testing.T) {
 			delete(f.files, licenseNoticeRoot+"/"+module+"/LICENSE")
 			fixtureComponent(d, module)["notices"] = license(f)
 		}, "license-supplier-legal-evidence github.com/spf13/pflag"},
-		{"embedded supplier without its notice", func(_ *toolingFixture, d map[string]any) {
-			record := fixtureComponent(d, licenseWazuhModule)
-			record["notices"] = slices.DeleteFunc(fixtureList(record["notices"]), func(notice any) bool {
-				name, ok := fixtureMap(notice)["path"].(string)
-				return ok && strings.Contains(name, "/zlib/")
-			})
-		}, "license-supplier-legal-evidence " + licenseWazuhModule},
 		{"unrecorded supplier notice", func(f *toolingFixture, _ map[string]any) {
 			f.files[toolingRoot+"/licenses/notices/go/github.com/spf13/pflag/NOTICE"] = []byte("Additional terms\n")
 		}, "license-supplier-legal-evidence github.com/spf13/pflag"},
