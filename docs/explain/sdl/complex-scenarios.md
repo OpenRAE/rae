@@ -1,41 +1,39 @@
-# Complex SDL Scenario Designs
+# Complex SDL scenario designs
 
-This document is the up-front design pass for several intentionally
-large, high-state SDL example scenarios. The goal is to design the
-experiments first, then encode them in SDL, rather than letting the
-current parser surface dictate the scenario concept.
+This document gives the first design of several large SDL example scenarios.
+Each scenario has much state on purpose. The experiments are designed first and
+then written in SDL. The current parser surface does not set the scenario concept.
 
 The corresponding specifications live in `examples/scenarios/*.sdl.yaml`.
 
-## Design Principles
+## Design principles
 
 - Stress multiple trust boundaries at once: identity, network,
   application, data, vendor access, and recovery paths.
-- Include both attack and defense experiments, not just topology.
+- Include both attack and defense experiments, and not topology alone.
 - Use the current declarative experiment surface:
   conditions, entities, orchestration, agents, objectives, and variables.
   (Graded scoring is not an SDL surface — it lives in the experiment/evaluator
   plane per [ADR-073](../../decisions/adrs/adr-073-scoring-reward-language-scope.md).)
-- Prefer scenarios grounded enough to expose parser, validation, runtime, and
-  contract limits rather than abstract toy graphs.
-- Surface authoring friction explicitly when the SDL makes a concept
-  awkward or requires approximation.
-- When a scenario depends on observability, evidence capture, or participant
-  decision surfaces, distinguish authored world-state concerns from broader
-  ecosystem requirements that are outside the current SDL syntax or require
-  external contracts.
+- Prefer scenarios that are realistic enough to show parser, validation, runtime,
+  and contract limits. Do not prefer abstract toy graphs.
+- Say so when a concept is hard to write in the SDL or needs an approximation.
+- Some scenarios depend on observability, evidence capture, or participant
+  decision surfaces. For these, keep authored world state apart from wider
+  ecosystem requirements. Those requirements are outside the current SDL syntax
+  or need external contracts.
 
-## Scenario 1: Hospital Ransomware on Surgery Day
+## Scenario 1: hospital ransomware on surgery day
 
 **Filename:** `examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml`
 
-### Exercise Question
+### Exercise question
 
 Can a hospital blue team preserve clinical operations and recover from
-third-party-access ransomware during a live surgery-day crisis while a
-red team attempts data theft and radiology disruption?
+third-party-access ransomware during a live surgery-day crisis? At the same
+time, a red team attempts data theft and radiology disruption.
 
-### Topology Shape
+### Topology shape
 
 - Public access edge for mail and VPN
 - Corporate IT segment
@@ -45,7 +43,7 @@ red team attempts data theft and radiology disruption?
 - Backup / recovery segment
 - Vendor support segment
 
-### Key Systems
+### Key systems
 
 - Secure mail gateway
 - VPN concentrator
@@ -59,7 +57,7 @@ red team attempts data theft and radiology disruption?
 - SIEM / SOC node
 - Vendor jump host
 
-### Key State
+### Key state
 
 - PHI dataset in the EHR database
 - DICOM/radiology archive in PACS
@@ -68,7 +66,7 @@ red team attempts data theft and radiology disruption?
 - Immutable backup manifest and restore runbooks
 - Clinical and security telemetry that exist inside the scenario world
 
-### Exercise Narrative
+### Exercise narrative
 
 1. A vendor advisory and phishing wave arrive ahead of the clinical day.
 2. Red obtains a foothold through email or vendor access.
@@ -79,20 +77,20 @@ red team attempts data theft and radiology disruption?
 5. Blue must contain access, preserve patient-facing availability, and
    restore from trusted backups.
 
-### Intended Declarative Semantics
+### Intended declarative semantics
 
 - Red objectives: establish foothold, exfiltrate PHI, disrupt radiology
 - Blue objectives: detect the intrusion, preserve EHR/PACS availability,
   restore from immutable backups, produce an incident report
 - Windows tied to an exercise story with pre-surgery, live-clinic, and
   recovery phases
-- Objective success expressed against observable `conditions` (e.g. service
-  uptime and recovery state); any graded scoring of the exercise is an
+- Objective success uses postcondition `assertions`, for example on service
+  uptime and recovery state. Graded scoring of the exercise is an
   experiment/evaluator-plane concern, not authored SDL
 - Strong distinction between in-world telemetry, authored
   `evidence_requirements`, and experiment-side captured evidence
 
-### SDL Stress Surface
+### SDL stress surface
 
 - Broad coverage across topology, participant, narrative, objective, workflow,
   and evidence authoring surfaces
@@ -100,17 +98,17 @@ red team attempts data theft and radiology disruption?
 - Multiple agents with distinct initial knowledge and subnet scope
 - Objectives that target systems, relationships, and content
 
-## Scenario 2: SatCom Supply-Chain Release Poisoning
+## Scenario 2: satellite communications supply-chain poisoning
 
 **Filename:** `examples/scenarios/satcom-release-poisoning.sdl.yaml`
 
-### Exercise Question
+### Exercise question
 
-Can a platform engineering team detect and contain a poisoned signed
-release before it propagates from CI/CD into regional edge gateways,
-while maintaining customer telemetry and tenant isolation?
+Can a platform engineering team find and contain a poisoned signed
+release before it moves from CI/CD into regional edge gateways? Can the
+team also keep customer telemetry and tenant isolation?
 
-### Topology Shape
+### Topology shape
 
 - Corporate engineering network
 - Build / CI network
@@ -120,7 +118,7 @@ while maintaining customer telemetry and tenant isolation?
 - Customer / federation boundary
 - Security monitoring network
 
-### Key Systems
+### Key systems
 
 - Git forge
 - CI runner
@@ -134,7 +132,7 @@ while maintaining customer telemetry and tenant isolation?
 - SIEM
 - Vendor and customer identity providers
 
-### Key State
+### Key state
 
 - Release manifests and golden configs
 - Registry credentials and signing material
@@ -142,7 +140,7 @@ while maintaining customer telemetry and tenant isolation?
 - Rollback playbooks and canary reports
 - Tenant-facing telemetry and internal observability streams
 
-### Exercise Narrative
+### Exercise narrative
 
 1. Engineering enters a release freeze for a planned rollout.
 2. Red compromises a build or support path and poisons a candidate
@@ -152,7 +150,7 @@ while maintaining customer telemetry and tenant isolation?
 4. Blue must detect the trust break, stop promotion, roll back affected
    gateways, and preserve tenant telemetry.
 
-### Intended Declarative Semantics
+### Intended declarative semantics
 
 - Red objectives: gain build access, poison a signed artifact, propagate
   to at least one edge region
@@ -165,23 +163,23 @@ while maintaining customer telemetry and tenant isolation?
 - Useful stress case for authored observability versus experiment evidence
   capture versus apparatus augmentation
 
-### SDL Stress Surface
+### SDL stress surface
 
 - Variables used in deployment and exercise properties
 - Rich relationship graph around release, trust, and management
 - Multi-agent experiment with overlapping but distinct objectives
 
-## Scenario 3: Port Authority Surge and Yard Disruption
+## Scenario 3: port authority surge and yard disruption
 
 **Filename:** `examples/scenarios/port-authority-surge-response.sdl.yaml`
 
-### Exercise Question
+### Exercise question
 
-Can a port authority maintain customs integrity and safe yard operations
-during a cargo-surge day while a red team tampers with manifests and
-degrades crane/HMI operations?
+Can a port authority keep customs integrity and safe yard operations
+during a cargo-surge day? At the same time, a red team tampers with
+manifests and degrades crane/HMI operations.
 
-### Topology Shape
+### Topology shape
 
 - Public shipping / portal edge
 - Terminal IT segment
@@ -192,7 +190,7 @@ degrades crane/HMI operations?
 - Security monitoring network
 - Backup / historian network
 
-### Key Systems
+### Key systems
 
 - Shipping portal
 - Manifest database
@@ -207,7 +205,7 @@ degrades crane/HMI operations?
 - SOC node
 - Backup vault
 
-### Key State
+### Key state
 
 - Cargo manifests
 - Hazardous materials list
@@ -217,7 +215,7 @@ degrades crane/HMI operations?
 - OT and safety telemetry that blue teams may depend on and red teams may try
   to degrade
 
-### Exercise Narrative
+### Exercise narrative
 
 1. The port starts a surge day with elevated inbound cargo.
 2. Red manipulates manifest data and attempts to degrade OT visibility
@@ -227,7 +225,7 @@ degrades crane/HMI operations?
 4. Blue must preserve safety, validate cargo integrity, and recover
    terminal throughput.
 
-### Intended Declarative Semantics
+### Intended declarative semantics
 
 - Red objectives: tamper with manifests, degrade yard operations
 - Blue objectives: preserve customs clearance fidelity, maintain safe HMI
@@ -236,8 +234,8 @@ degrades crane/HMI operations?
   recovery
 - Entities model port IT, yard ops, customs, vendor, red, and white cell
 
-### SDL Stress Surface
+### SDL stress surface
 
 - IT/OT crossover without requiring runtime-only deployment semantics
-- Relationship targets that matter to the experiment, not just topology
+- Relationship targets that matter to the experiment, and not topology alone
 - Content-heavy environment with both operational and evidentiary data

@@ -24155,7 +24155,7 @@
     },
     {
       "path": "docs/explain/sdl/sections.md",
-      "sha256": "b01111a5fa93f8f74502c29bdd471a8039b80bad679055c97adc3092c07207ce",
+      "sha256": "8368e750d36393e77457824dd4a0bc5855a55386d4cafe2bdca8e66c2dc3fc2d",
       "owner": "openrae-sdl"
     },
     {
@@ -25325,7 +25325,7 @@
     },
     {
       "path": "implementations/python/packages/raes/semantics/objective_semantics/_analysis.py",
-      "sha256": "34d05ef0412bdf4d556cce0702068dbafe198f02d4749783e30dfd9945ce4d0e",
+      "sha256": "35bddf3cbc168ae0056153f65b7e1fa4f5397d637b22046135085c08176bd746",
       "owner": "openrae-sdl"
     },
     {
@@ -28350,7 +28350,7 @@
     },
     {
       "path": "implementations/python/packages/raes_mcp/tools/reference.py",
-      "sha256": "521ad74dced4d63524078e60f5120c6030a053d6fb6302c6bbf4c809dc43fc47",
+      "sha256": "76a296cd5de5406ca7e0a928d2fea9144c8b974a020d432462b90d0d16554ebc",
       "owner": "openrae-sdl"
     },
     {

@@ -60,7 +60,7 @@ For example, a user can ask an agent to connect `web` to `net2`. The agent can a
 
 - `sdl_content`: the SDL YAML string
 - `cursor_path`: a JSON-pointer-like location such as `/`,
-  `/nodes/web/features`, or `/objectives/red-access/success/conditions`
+  `/nodes/web/features`, or `/objectives/red-access/success/assertions`
 - `prefix`: an optional label prefix filter
 
 Completion contexts include:
