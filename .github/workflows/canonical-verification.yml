@@ -220,12 +220,9 @@ jobs:
           set -euo pipefail
           kit="${RUNNER_TEMP}/go-proof-kit"
           proof="${RUNNER_TEMP}/go-proof"
-          mkdir "${kit}" "${proof}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          go_tool="${kit}/$(jq -er .path "${kit}/go.json")/bin/go"
+          mkdir "${proof}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
+          go_tool="${go_bin}/go"
           "${go_tool}" -C implementations/tooling/go mod download
           "${go_tool}" -C implementations/go mod download
           "${go_tool}" -C implementations/go mod verify
@@ -775,13 +772,8 @@ jobs:
           uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s contracts -- --base-rev "${{ steps.commit.outputs.base_rev }}"
       - name: Install the locked Go toolchain for documentation
         run: |
-          kit="${RUNNER_TEMP}/docs-go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/docs-go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Run deterministic documentation checks
         env:
           BASE_REV: ${{ steps.commit.outputs.base_rev }}
@@ -1147,13 +1139,8 @@ jobs:
           version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Install the locked analysis solver
         if: matrix.group == 'processor' || matrix.group == 'parity' || matrix.group == 'authoring'
         run: |
@@ -1356,13 +1343,8 @@ jobs:
           version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Install the locked analysis solver
         if: matrix.name == 'product'
         run: |
@@ -2146,13 +2128,8 @@ jobs:
           version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Prepare pinned dependencies for offline API inspection
         run: |
           go -C implementations/go mod download
@@ -2304,13 +2281,8 @@ jobs:
           implementations/python/.venv/bin/python -c 'import pytest, hypothesis'
       - name: Install the locked Go toolchain
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"
@@ -2451,13 +2423,8 @@ jobs:
       - name: Install the locked Go toolchain and analysis solver
         working-directory: workflow-source
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
           solver=$(uv run --project implementations/tooling/python --frozen --no-default-groups python \
             -c 'from tools.z3_tool import ensure_z3; print(ensure_z3())')
           echo "RAES_TEST_Z3=${solver}" >> "${GITHUB_ENV}"

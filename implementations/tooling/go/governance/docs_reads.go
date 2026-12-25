@@ -87,7 +87,7 @@ func containedDocumentPath(root, name string) bool {
 	return name == root || strings.HasPrefix(name, strings.TrimRight(root, string(filepath.Separator))+string(filepath.Separator))
 }
 func documentModuleSuffix(name string) bool {
-	return slices.Contains([]string{".py", ".pyc", ".so"}, filepath.Ext(strings.TrimLeft(filepath.Base(name), ".")))
+	return slices.Contains([]string{pythonExtension, ".pyc", ".so"}, filepath.Ext(strings.TrimLeft(filepath.Base(name), ".")))
 }
 
 func documentedModules(r *repository, observations *Documentation) (map[string]bool, error) {

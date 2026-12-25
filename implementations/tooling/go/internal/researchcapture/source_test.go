@@ -20,12 +20,12 @@ func checkVersionDeclaration(t *testing.T, name, source string) {
 	plain := strings.Replace(source, "12.0.0", "release-managed", 1)
 	want := testFileDigest([]byte(plain))
 	for _, content := range []string{source, strings.Replace(source, "12.0.0", "12.3.4-rc.1", 1)} {
-		if got, err := releaseSourceDigest(name, []byte(content)); err != nil || got != want {
+		if got, err := ReleaseSourceDigest(name, []byte(content)); err != nil || got != want {
 			t.Fatalf("release source digest = %q, %v; want %q", got, err, want)
 		}
 	}
 	for _, content := range []string{strings.Replace(source, "12.0.0", "wrong", 1), source + source, source + "\xff"} {
-		if _, err := releaseSourceDigest(name, []byte(content)); err == nil {
+		if _, err := ReleaseSourceDigest(name, []byte(content)); err == nil {
 			t.Fatal("invalid release version source was admitted")
 		}
 	}

@@ -170,11 +170,17 @@ func invokeArgs(t *testing.T, args []string) report {
 
 func fixture(t *testing.T) string {
 	t.Helper()
+	reviewed := t.TempDir()
+	// The hook refuses a linked scanner, and a host can install its commands as links.
+	scanner := filepath.Join(reviewed, "gitleaks")
+	if err := os.WriteFile(scanner, []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil { // #nosec G306 -- The test scanner in this private directory must be executable.
+		t.Fatal(err)
+	}
 	installer := ensureDevelopmentTool
 	t.Cleanup(func() { ensureDevelopmentTool = installer })
 	ensureDevelopmentTool = func(ctx context.Context, root, name, local string) (string, error) {
 		if name == "gitleaks" {
-			return "/usr/bin/true", nil
+			return scanner, nil
 		}
 		return installer(ctx, root, name, local)
 	}
@@ -187,9 +193,8 @@ func fixture(t *testing.T) string {
 	git(t, root, "config", "user.email", "tests@example.invalid")
 	git(t, root, "config", "user.name", "Tests")
 	write(t, root, ".gitleaks.toml", "title = 'fixture'\n")
-	reviewed := t.TempDir()
 	write(t, reviewed, "gitleaks.toml", "title = 'reviewed fixture'\n")
-	t.Setenv("RAES_HOOK_GITLEAKS_BINARY", "/usr/bin/true")
+	t.Setenv("RAES_HOOK_GITLEAKS_BINARY", scanner)
 	t.Setenv("RAES_HOOK_GITLEAKS_CONFIG", filepath.Join(reviewed, "gitleaks.toml"))
 	write(t, root, "implementations/architecture.json", "{\"schema\":\"raes-go-architecture/v2\",\"modules\":[{\"dir\":\"sample\",\"path\":\"example.com/sample\"}]}")
 	write(t, root, "sample/go.mod", "module example.com/sample\n\ngo 1.27.3\n")
@@ -377,5 +382,51 @@ func TestVerifyChangedRequiresExplicitCheckoutTrust(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "sample", "selected-ran")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("candidate test ran without trust: %v", err)
+	}
+}
+
+// TestSupplierNoticesKeepExactBytes covers checkout bytes and whitespace rules.
+// A notice of a supplier is exempt. An authored notice is not.
+func TestSupplierNoticesKeepExactBytes(t *testing.T) {
+	attributes, err := os.ReadFile("../../../../../.gitattributes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const notices = "implementations/tooling/licenses/notices/"
+	for name, want := range map[string]string{
+		notices + "go/example.com/module/LICENSE": statusPassed,
+		notices + "option-ext/NOTICE":             statusFailed,
+		notices + "webpki-root-certs/NOTICE":      statusFailed,
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := fixture(t)
+			write(t, root, ".gitattributes", string(attributes))
+			write(t, root, name, "Terms\n\n")
+			expectStage(t, invoke(t, root), "whitespace", want)
+			git(t, root, "add", "--", name)
+			command := exec.CommandContext(t.Context(), "git", "-c", "core.autocrlf=true", "cat-file", "--filters", "--path="+name, ":"+name) // #nosec G204 -- Fixed Git arguments and fixture paths never enter a shell.
+			command.Dir = root
+			data, err := command.Output()
+			if err != nil || !bytes.Equal(data, []byte("Terms\n\n")) {
+				t.Fatalf("checkout changed notice bytes: %q, %v", data, err)
+			}
+		})
+	}
+}
+
+// TestAuthoredNoticesPermitIndentedTerms keeps the default whitespace rules for
+// the authored notices, which contain indented license text.
+func TestAuthoredNoticesPermitIndentedTerms(t *testing.T) {
+	attributes, err := os.ReadFile("../../../../../.gitattributes")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, supplier := range []string{"option-ext", "webpki-root-certs"} {
+		t.Run(supplier, func(t *testing.T) {
+			root := fixture(t)
+			write(t, root, ".gitattributes", string(attributes))
+			write(t, root, "implementations/tooling/licenses/notices/"+supplier+"/NOTICE", "Terms\n        indented terms\n")
+			expectStage(t, invoke(t, root), "whitespace", statusPassed)
+		})
 	}
 }

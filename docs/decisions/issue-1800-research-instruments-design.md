@@ -493,6 +493,10 @@ It does not copy those rules or maintain another index.
 `RecordedSourceValid` checks the historical source identity shape for both instruments.
 It grants no claim that recorded sources are current.
 
+`ReleaseSourceDigest` returns the digest of one source file.
+For a version file of Release Please, it does not include the version literal.
+The license inventory check uses this function for its owned files.
+
 The normal research entry point validates every release before replaying the selected record.
 Historical records keep archive validation. The selected record uses native replay.
 
@@ -548,7 +552,7 @@ Go candidates stay outside the active Python evidence index until #1804.
 
 <!-- go-api implementations/go/cmd/researchobserve dd92019f9ac35814436893305a3163d7a7ce002936e9c6037a734e820cc1c2fa -->
 
-<!-- go-api implementations/tooling/go/internal/researchcapture 1a4b8bb34960f5df65db45615fd724b44fcbfe048725ea2a39e79442a00e0162 -->
+<!-- go-api implementations/tooling/go/internal/researchcapture 6ee6ed78d5e71d1e8aaf1f470ed11c77aaaa3d8d175c4a43374e6b22557e161d -->
 
 ## Review corrections
 
