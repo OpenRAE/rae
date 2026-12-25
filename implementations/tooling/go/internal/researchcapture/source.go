@@ -29,7 +29,9 @@ var (
 	goVersion     = regexp.MustCompile(`(?m)^(const version = ")[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?(" // x-release-please-version)$`)
 )
 
-func releaseSourceDigest(name string, data []byte) (string, error) {
+// ReleaseSourceDigest returns the digest of source bytes. For a version file of
+// Release Please, it does not include the version literal.
+func ReleaseSourceDigest(name string, data []byte) (string, error) {
 	pattern := pythonVersion
 	switch name {
 	case pythonRelease:
@@ -82,7 +84,7 @@ func (s evidenceStore) computePythonDigest(names []string) (string, error) {
 		if total > sourceLimit {
 			return "", refusal("implementation source budget exceeded")
 		}
-		hash, err := releaseSourceDigest(name, data)
+		hash, err := ReleaseSourceDigest(name, data)
 		if err != nil {
 			return "", err
 		}
@@ -253,7 +255,7 @@ func (s evidenceStore) goSourcePins(ctx context.Context, state document, current
 		if err != nil || total > sourceLimit {
 			return nil, refusal("implementation source budget exceeded or a source file is unavailable")
 		}
-		hash, err := releaseSourceDigest(name, data)
+		hash, err := ReleaseSourceDigest(name, data)
 		if err != nil || hash != text(row[sha256Field]) {
 			return nil, refusal("Go source inventory differs from the checkout")
 		}
@@ -291,7 +293,7 @@ func equalSourceBytes(name string, recorded, live []byte) bool {
 	if name != goRelease {
 		return false
 	}
-	recordedSHA, recordedErr := releaseSourceDigest(name, recorded)
-	liveSHA, liveErr := releaseSourceDigest(name, live)
+	recordedSHA, recordedErr := ReleaseSourceDigest(name, recorded)
+	liveSHA, liveErr := ReleaseSourceDigest(name, live)
 	return recordedErr == nil && liveErr == nil && recordedSHA == liveSHA
 }

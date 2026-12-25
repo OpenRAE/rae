@@ -42,13 +42,8 @@ jobs:
           version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Check reviewed consumer license policy
         run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
       - name: Validate and build public docs

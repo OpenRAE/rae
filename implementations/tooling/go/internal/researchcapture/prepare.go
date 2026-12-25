@@ -364,7 +364,7 @@ func (b *nativeBuildInputs) projectRows(revision string) ([]any, []any, [][3]str
 			return nil, nil, nil, 0, refusal("Go project source changed during collection")
 		}
 		total += len(data)
-		sha, err := releaseSourceDigest(name, data)
+		sha, err := ReleaseSourceDigest(name, data)
 		if err != nil {
 			return nil, nil, nil, 0, err
 		}

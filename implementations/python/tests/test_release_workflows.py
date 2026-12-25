@@ -1671,7 +1671,7 @@ def test_go_lanes_enforce_each_go_engineering_standard() -> None:
     ]
     scripts = "\n".join(step.get("run", "") for job in (go, tests) for step in job["steps"])
     for command in (
-        "install-go public-ubuntu-24.04-x86_64",
+        "implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64",
         "go mod tidy -diff",
         "go mod verify",
         'golangci-lint run --config "${GITHUB_WORKSPACE}/implementations/.golangci.yml" ./...',

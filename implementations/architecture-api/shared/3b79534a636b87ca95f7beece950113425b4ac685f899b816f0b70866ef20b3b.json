@@ -1,6 +1,7 @@
 [
   "func github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.Inspect(ctx context.Context, root string, familyName string) (github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.Inventory, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.RecordedSourceValid(data []byte) bool",
+  "func github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.ReleaseSourceDigest(name string, data []byte) (string, error)",
   "func github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.Run(ctx context.Context, args []string, out io.Writer, stderr io.Writer) int",
   "package researchcapture",
   "type github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.Inventory constraints[] struct{Records []github.com/OpenRAE/rae/implementations/tooling/go/internal/researchcapture.Record \"\" embedded=false; Selected string \"\" embedded=false} unexported-fields=false comparable=false",
