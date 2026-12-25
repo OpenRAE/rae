@@ -906,22 +906,29 @@ class TestOperationTools:
         assert payload["stage"] == "planning"
         assert "SECRET-MARKER" not in json.dumps(payload)
 
-    def test_missing_repository_checkout_is_an_operational_failure(self, tmp_path):
-        from pathlib import Path
+    @pytest.mark.parametrize(
+        ("tool", "arguments", "path"),
+        [
+            ("raes_agent_guidance", {}, "specs/agent-guidance/agent-guidance.yaml"),
+            ("sdl_section_reference", {"section": "nodes"}, "docs/explain/sdl/sections.md"),
+            ("sdl_get_example", {"name": "port"}, "examples/scenarios/port-authority-surge-response.sdl.yaml"),
+            ("experiment_get_example", {"name": "smoke"}, "examples/experiments/techvault-smoke-run.exp.yaml"),
+        ],
+    )
+    def test_unavailable_resource_names_the_versioned_source(
+        self, server, monkeypatch, tmp_path, tool, arguments, path
+    ):
+        from importlib.metadata import version
 
-        from raes_contracts.errors import OperationalError
-        from raes_mcp.tools import experiment_authoring, reference
+        from raes_contracts import project_resources
+        from raes_mcp.stdio import ToolError
 
-        class _InstalledLocation(type(Path())):
-            """A location with no repository markers, as in an installed distribution."""
-
-            def exists(self, *, follow_symlinks: bool = True) -> bool:
-                return False
-
-        for module in (reference, experiment_authoring):
-            installed_location = _InstalledLocation(tmp_path)
-            with pytest.raises(OperationalError, match="could not locate OpenRAE repo root"):
-                module._find_repo_root(installed_location)
+        monkeypatch.setattr(project_resources, "_BUNDLED_ROOT", tmp_path)
+        monkeypatch.setattr(project_resources, "_source_checkout_root", lambda _module: None)
+        with pytest.raises(ToolError) as failure:
+            _call(server, tool, arguments)
+        assert f"https://github.com/OpenRAE/sdl/blob/v{version('openrae-sdl')}/{path}" in str(failure.value)
+        assert str(tmp_path) not in str(failure.value)
 
 
 # ---------------------------------------------------------------------------

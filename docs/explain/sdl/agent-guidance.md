@@ -31,6 +31,30 @@ With the guidance profile, users get:
 The profile is not a permission system and does not execute SDL. It is a
 read-only guidance surface.
 
+## Supported routes
+
+The guidance tools work from an installed distribution and from a source checkout.
+Both routes start the `raes-mcp` server. The guidance tools read files and do not write them.
+
+| Route | Command | Source of the documents |
+| --- | --- | --- |
+| Installed | `raes-mcp` | Copies in the installed `openrae-sdl` distribution |
+| Source checkout | `uv run --project implementations/python --frozen raes-mcp` | Files in the checkout that contains the running code |
+
+To install a release, use the wheel URL in the
+[release guide](../releasing.md#pinning-from-a-downstream-backend).
+You can start the installed server from any directory.
+It does not read documents from the current directory or from a repository above the installation.
+
+The distribution includes the guidance profile, and the documents and examples that the reference tools return.
+It does not include all the files that `source_refs` names.
+Read those files at the tag of your release:
+
+1. Get the installed version with `raes --version`.
+2. Open `https://github.com/OpenRAE/sdl/blob/v<version>/<path>`. Replace `<path>` with the source reference.
+
+If a tool cannot find one of its documents, it returns an error with this versioned URL.
+
 ## MCP tool
 
 Call `raes_agent_guidance` after `raes_tool_surface` and before an agent starts

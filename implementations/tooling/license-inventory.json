@@ -1825,7 +1825,7 @@
       "provenance": [
         {
           "path": "implementations/python/pyproject.toml",
-          "sha256": "79b275ebcfb017c3be3f418259e00b35f6be4b6837665b4cffc7934779f9fd1e",
+          "sha256": "b5decf502588fd6050f913854472ed9619e53471bd8e379deba0e0fa10cf2a0e",
           "kind": "build-configuration"
         },
         {
@@ -24149,13 +24149,58 @@
       "owner": "openrae-sdl"
     },
     {
+      "path": "docs/explain/sdl/parser.md",
+      "sha256": "86fc724f24bca6b0d7fab678e0d561a6bc434333bdd9ea109253bb4349603555",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "docs/explain/sdl/sections.md",
+      "sha256": "b01111a5fa93f8f74502c29bdd471a8039b80bad679055c97adc3092c07207ce",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "docs/explain/sdl/validation.md",
+      "sha256": "7d22aa46901f0ad28f8a28a5b078a7e8e8205f79cd3c6d0b54d12d679d95237b",
+      "owner": "openrae-sdl"
+    },
+    {
       "path": "docs/public/_static/raes-ecosystem.svg",
       "sha256": "b58098afa4bf9a82aef5403ec8b80a951e4fa6fb83af1ab75a0095314983bf78",
       "owner": "asset:raes-ecosystem.svg"
     },
     {
+      "path": "examples/experiments/techvault-red-tactic-sweep.exp.yaml",
+      "sha256": "0fe2c47d76a89df8f3f4887c5b2de785db69f2705f047871751901c8816e0b81",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "examples/experiments/techvault-smoke-run.exp.yaml",
+      "sha256": "8b1681534761e074ad3b5c0a51c2fb2fec3c52e1a796b769ea38f6a726d7eb4a",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "examples/experiments/techvault-variation-selection.exp.yaml",
+      "sha256": "b2ce6991c812092ac1169c993889c5541b0d5de6e5bc0215b67cae3602b2587f",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml",
+      "sha256": "144f39d33776b16b6057eb66038778d3446c8c6ae512b07774051abcb37e1e20",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "examples/scenarios/port-authority-surge-response.sdl.yaml",
+      "sha256": "0d5497ec946b863e6985284ec487dde7d7f6bf710a985be51401ac0e5e79dc4f",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "examples/scenarios/satcom-release-poisoning.sdl.yaml",
+      "sha256": "cc29a410842ae0c4483f7809c74d639308046d0e8be8641898e4855639570572",
+      "owner": "openrae-sdl"
+    },
+    {
       "path": "implementations/python/hatch_build.py",
-      "sha256": "fc725addc2de06949f2de46295d30e17a73b293e1e1aa1cca2807f13abfd3c84",
+      "sha256": "0d209ce5f52e8c0dd34fe61eb91eb7f7c8881731a08385e899a39cc26d2359df",
       "owner": "openrae-sdl"
     },
     {
@@ -24455,7 +24500,7 @@
     },
     {
       "path": "implementations/python/packages/raes/agent_guidance.py",
-      "sha256": "11b6eb71fe93b5264c0a5abfb300eec84a8b1f05aa92823dc400964b37cd588f",
+      "sha256": "11f0468a04870b97a8107e958efb8c5142c131d1095b20c48e94005753e0fb1d",
       "owner": "openrae-sdl"
     },
     {
@@ -27834,6 +27879,11 @@
       "owner": "openrae-sdl"
     },
     {
+      "path": "implementations/python/packages/raes_contracts/project_resources.py",
+      "sha256": "c809a8d5b1d1aed67996fda626d36ab07813eba177b9fc9af1b0d7cfd9d71c94",
+      "owner": "openrae-sdl"
+    },
+    {
       "path": "implementations/python/packages/raes_contracts/propositions.py",
       "sha256": "d037813d738150d6fd918fae83e5e85b01c01f4f7ead3fd10b15700eec4c8754",
       "owner": "openrae-sdl"
@@ -28215,7 +28265,7 @@
     },
     {
       "path": "implementations/python/packages/raes_mcp/stdio.py",
-      "sha256": "500c99a6e1a42591a142826618a83e37163dd7d756c96e1a6e057c6e0e49cbac",
+      "sha256": "2a6f0e14563397cdbbcbc2fe80604a5ca7c29cc73ce79e2c7ee48ee7fca15136",
       "owner": "openrae-sdl"
     },
     {
@@ -28250,7 +28300,7 @@
     },
     {
       "path": "implementations/python/packages/raes_mcp/tools/experiment_authoring.py",
-      "sha256": "54619e2c00b8ab4ebb0c3c5b23c07971ba8f99e5aa1cd63611416f93572ebf69",
+      "sha256": "b48f52a21eff192cba415518426a0d3fe6b8e07d06cc57fad6f16f3130e7ef27",
       "owner": "openrae-sdl"
     },
     {
@@ -28300,7 +28350,7 @@
     },
     {
       "path": "implementations/python/packages/raes_mcp/tools/reference.py",
-      "sha256": "080657360d48a0945187ddf19fc10d64dc21051c831f54340c79e7842b3d6bc4",
+      "sha256": "521ad74dced4d63524078e60f5120c6030a053d6fb6302c6bbf4c809dc43fc47",
       "owner": "openrae-sdl"
     },
     {
@@ -30840,7 +30890,12 @@
     },
     {
       "path": "implementations/python/pyproject.toml",
-      "sha256": "79b275ebcfb017c3be3f418259e00b35f6be4b6837665b4cffc7934779f9fd1e",
+      "sha256": "b5decf502588fd6050f913854472ed9619e53471bd8e379deba0e0fa10cf2a0e",
+      "owner": "openrae-sdl"
+    },
+    {
+      "path": "specs/agent-guidance/agent-guidance.yaml",
+      "sha256": "82c6edad0f034e60607eab9f0a864656dcc45d0f4310f42cf9ac41ec50d77935",
       "owner": "openrae-sdl"
     }
   ]

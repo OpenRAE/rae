@@ -20,6 +20,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 
@@ -370,6 +371,61 @@ json.dumps(backend_conformance_report_payload(missing))
     assert result.returncode == 0, result.stderr
 
 
+def _project_resources() -> dict[str, str]:
+    """Map each served document to its sdist member, from the packaging list."""
+    project = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
+    included = project["tool"]["hatch"]["build"]["targets"]["sdist"]["force-include"]
+    return {
+        source.removeprefix("../../"): member for source, member in included.items() if member.startswith("packages/")
+    }
+
+
+@requires_uv
+def test_installed_mcp_tools_serve_the_packaged_documents(installed_python: Path, tmp_path: Path):
+    """Discovery and guidance work from an unrelated checkout that has files at the same paths."""
+    (tmp_path / ".git").mkdir()
+    for path in _project_resources():
+        decoy = tmp_path / path
+        decoy.parent.mkdir(parents=True, exist_ok=True)
+        decoy.write_text("unrelated project", encoding="utf-8")
+    calls = [
+        ("raes_tool_surface", {}),
+        ("raes_agent_guidance", {}),
+        ("sdl_section_reference", {"section": "nodes"}),
+        ("sdl_parser_reference", {}),
+        ("sdl_validation_reference", {}),
+        *(("sdl_get_example", {"name": name}) for name in ("hospital", "satcom", "port")),
+        *(("experiment_get_example", {"name": name}) for name in ("sweep", "smoke", "variation")),
+    ]
+    initialize = {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}
+    messages = [
+        {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": initialize},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        *(
+            {"jsonrpc": "2.0", "id": index, "method": "tools/call", "params": {"name": name, "arguments": arguments}}
+            for index, (name, arguments) in enumerate(calls, start=1)
+        ),
+    ]
+    server = installed_python.parent / ("raes-mcp.exe" if sys.platform == "win32" else "raes-mcp")
+    result = _run(
+        [str(server)],
+        input="".join(json.dumps(message) + "\n" for message in messages),
+        cwd=tmp_path,
+        env=_sanitized_runtime_env(tmp_path),
+    )
+    assert result.returncode == 0, result.stderr
+    replies = [json.loads(line)["result"] for line in result.stdout.splitlines()][1:]
+    assert len(replies) == len(calls)
+    assert not any(reply.get("isError") for reply in replies), replies
+    texts = [reply["content"][0]["text"] for reply in replies]
+    assert "raes_agent_guidance" in json.loads(texts[0])["recommended_workflow"]
+    assert json.loads(texts[1])["profile"] == "raes-agent-guidance"
+    assert texts[2].startswith("## Nodes")
+    documents = [path for path in _project_resources() if path.endswith(("parser.md", "validation.md"))]
+    documents += [path for path in _project_resources() if path.startswith("examples/")]
+    assert texts[3:] == [(REPO_ROOT / path).read_text(encoding="utf-8") for path in documents]
+
+
 # Concrete backends live in their own distributions (issue #967). RAES ships the
 # portable run-archive helper but no backend implementation or lifecycle code.
 _REMOVED_BACKEND_PACKAGES = ("raes_reference_backend", "raes_backend_libvirt")
@@ -476,12 +532,16 @@ def test_issue_2180_sdist_and_derived_wheel_preserve_licenses(tmp_path):
         prefix = archive.getnames()[0].split("/")[0] + "/"
         for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
             assert archive.extractfile(prefix + name).read() == (REPO_ROOT / name).read_bytes()
+        for path, member in _project_resources().items():
+            assert archive.extractfile(prefix + member).read() == (REPO_ROOT / path).read_bytes()
     wheel = next(tmp_path.glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
         metadata_path = next(name for name in archive.namelist() if name.endswith(".dist-info/METADATA"))
         metadata = BytesParser().parsebytes(archive.read(metadata_path))
         assert set(metadata.get_all("License-File", [])) == {"LICENSE", "THIRD_PARTY_NOTICES.md"}
         assert set(metadata.get_all("Provides-Extra", [])) == {"distributed"}
+        for path, member in _project_resources().items():
+            assert archive.read(member.removeprefix("packages/")) == (REPO_ROOT / path).read_bytes()
         for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
             assert (
                 archive.read(metadata_path.removesuffix("METADATA") + "licenses/" + name)

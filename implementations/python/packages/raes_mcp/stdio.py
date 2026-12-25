@@ -14,6 +14,7 @@ from typing import Any, BinaryIO, Literal, TextIO, get_type_hints
 from pydantic import BaseModel, ConfigDict, ValidationError, create_model
 from raes_contracts.errors import InvalidInputError, OperationalError
 from raes_contracts.operational_logging import get_logger
+from raes_contracts.project_resources import ProjectResourceUnavailableError
 
 
 class ToolError(OperationalError):
@@ -135,6 +136,8 @@ class StdioServer:
                     result = await result
         except ToolError:
             raise
+        except ProjectResourceUnavailableError as error:
+            raise ToolError(str(error)) from None
         except Exception:
             _LOGGER.exception("MCP tool %s stopped after an unexpected error", tool.name)
             raise ToolError(_INTERNAL_TOOL_ERROR) from None

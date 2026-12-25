@@ -454,10 +454,11 @@ def _verify_wheel_metadata_if_needed(
 
 def _expected_archive_files(repo_root: Path, inventory: Inventory, role: str) -> dict[str, bytes]:
     expected = {}
+    resources = _project_resource_targets(repo_root, role)
     for path, digest, owner in inventory.files:
         if source_digest(repo_root, path) != digest:
             raise EvidenceDocumentError(_ARTIFACT_SOURCE, "reviewed source digest differs")
-        target = _archive_target(path, role)
+        target = resources.get(path) or _archive_target(path, role)
         if target is None:
             continue
         record = next(c for c in inventory.components if c.component_id == owner)
@@ -465,6 +466,16 @@ def _expected_archive_files(repo_root: Path, inventory: Inventory, role: str) ->
             raise EvidenceDocumentError("license-artifact-tool", "tool source enters consumer archive")
         expected[target] = (repo_root / path).read_bytes()
     return expected
+
+
+def _project_resource_targets(repo_root: Path, role: str) -> dict[str, str]:
+    """Map each served project document to its archive member."""
+    targets = tomllib.loads((repo_root / _PYPROJECT_PATH).read_text())["tool"]["hatch"]["build"]["targets"]
+    return {
+        source.removeprefix("../../"): member if role == "sdist" else member.removeprefix("packages/")
+        for source, member in targets["sdist"]["force-include"].items()
+        if member.startswith("packages/")
+    }
 
 
 def _archive_relative_files(files: dict[str, bytes], role: str, stem: str) -> dict[str, bytes]:
