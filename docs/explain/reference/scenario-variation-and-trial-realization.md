@@ -266,8 +266,9 @@ An explicit governed-reference or late-bound target kind authorizes credential s
 The runtime secret-name classifier remains advisory under ADR-057.
 It does not replace that typed boundary.
 
-Until the recorded-selection integration lands, public instantiation must reject a non-empty variation registry.
+Direct public instantiation must reject a non-empty variation registry.
 It must not silently discard the registry.
+[Complete selection](../sdl/variation-points.md#select-a-complete-family-member) resolves the registry before instantiation.
 Absent or empty registries retain the existing singleton-family behavior.
 
 ### Structural validity and combination constraints
@@ -1156,6 +1157,5 @@ The implementation issues inherit these minimum evidence obligations:
 Issues #786 and #787 now provide executable family-declaration and selection-authoring coverage.
 This includes published schemas and contextual family admission.
 It includes positive/negative fixtures and unit tests.
-Trial-coordinate compilation and selected-scenario instantiation/provenance remain assigned to their follow-on issues.
-So do runtime fact binding and the property/differential witnesses above.
-SCE-002 remains DRAFT until that remaining evidence lands.
+Issues #789, #790, and #791 provide trial-coordinate compilation, selected-scenario instantiation/provenance, and runtime fact binding.
+SCE-002 is ACTIVE. Its [requirement record](../../requirements/SCE-002/requirement.md) lists the implementation and tests.
