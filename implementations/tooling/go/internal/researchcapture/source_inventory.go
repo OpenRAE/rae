@@ -17,7 +17,10 @@ import (
 	"golang.org/x/mod/sumdb/dirhash"
 )
 
-const goSourceSumFile = "implementations/go/go.sum"
+const (
+	goSourceSumFile = "implementations/go/go.sum"
+	toolingSumFile  = "implementations/tooling/go/go.sum"
+)
 
 const sourceInventoryFile = "source-inventory.json"
 
@@ -162,7 +165,7 @@ func (s evidenceStore) verifyCachedModule(directory, moduleVersion, expected str
 func (s evidenceStore) sourceModuleLocks(ctx context.Context, state document, pins []goSourcePin) (map[[3]string]bool, error) {
 	locks := make(map[[3]string]bool)
 	for _, pin := range pins {
-		if pin.name != goSourceSumFile && pin.name != "implementations/tooling/go/go.sum" {
+		if pin.name != goSourceSumFile && pin.name != toolingSumFile {
 			continue
 		}
 		data, err := s.goSourceBytes(ctx, state, pin.name, false)

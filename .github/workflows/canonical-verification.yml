@@ -187,8 +187,6 @@ jobs:
           set -euo pipefail
           go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
           echo "${go_bin}" >> "${GITHUB_PATH}"
-          # The candidate checkout replaces this workspace, so keep the helper.
-          cp implementations/tooling/crossing-closure.sh "${RUNNER_TEMP}/crossing-closure.sh"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # The proof configuration binds files from the source history.
@@ -228,7 +226,7 @@ jobs:
           go_sha="$(jq -er '.artifacts[] | select(.artifact_id == "go") | .platforms[]
             | select(.platform_id == "linux-x86_64") | .raw_manifest[0].sha256' implementations/tooling/artifacts.lock.json)"
           "${proof}/prooftool" proof inputs --go-executable "${go_tool}" --go-archive-sha256 "${go_sha}" > "${proof}/inputs.json"
-          bash "${RUNNER_TEMP}/crossing-closure.sh" "${proof}" "${module_cache}"
+          "${proof}/researchcapture" --repo-root "${GITHUB_WORKSPACE}" crossing closure "${proof}" "${module_cache}"
           tar -C "${module_cache}" -czf "${proof}/crossing-modules.tar.gz" --null --verbatim-files-from -T "${proof}/crossing-cache-paths.nul"
           (
             cd "${proof}"
