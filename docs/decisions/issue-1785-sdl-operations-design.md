@@ -138,20 +138,19 @@ stateDiagram-v2
 ## Module integrity and persistence
 
 The module owner uses Go's standard library.
-This supplies Ed25519, SHA-256, gzip decoding, tar, HTTP, and rooted file access.
+This supplies Ed25519, SHA-256, gzip, tar, HTTP, and rooted file access.
 The publisher keeps Python tar headers.
 A bounded adapter wraps the standard tar writer.
-The standard Go compressor failed the exact compressed-byte vector.
+The publisher compresses the tar stream with `compress/gzip` at the best compression level.
+The gzip header has no file name and no modification time.
 
-For this byte profile, use `github.com/autonubil/go-wazuh/pkg/zlib` v1.4.0.
-Its raw deflate encoder matched the Python fixture in a separate probe.
-The package has no runtime imports beyond the standard library.
-Only the encoder receives the bounded local input for publication.
-The received-archive path retains standard-library decoding.
+The compressed bytes are different from the Python zlib bytes.
+A different Go version can also change the compressed bytes.
+Thus the bundle and manifest digests can change when a publisher publishes the same module again.
+The uncompressed tar bytes continue to match the Python fixtures.
+Verification compares the SHA-256 of the received bundle with the manifest.
+It accepts existing Python bundles and new Go bundles.
 
-The module pin is commit `52a4472cf366abd2408ca6f146e8578d54780a05`.
-Its module checksum is `h1:YgVmxlAAvzjbEsShinkyq9R71aV0aQhC8Wn2NVDFekk=`.
-The upstream license is Apache-2.0; normal dependency provenance and distribution checks apply.
 One payload builder serves signing and verification.
 
 It uses `base/canonjson.Sorted` with ASCII escaping and no newline.
@@ -222,9 +221,11 @@ Each operation returns an admitted document and a separate JSON result envelope.
 The envelope contains the published report and any transformed binding documents.
 A refusal returns the report without a document or partial linked output.
 Reports retain the published operation, policy, derivation, preservation, and digest profiles.
+
 Publication corpus comparisons validate the complete immutable layout coordinate and its matching index path.
-They omit only the independent random nonce of that directory.
-All publication digests and other publication output values remain exact.
+They also check that the index names the reported manifest digest.
+They omit the bundle and manifest digests, the manifest size, and the digest prefix and random nonce of that directory.
+All other publication output values remain exact.
 
 Syntax migration remains with the formatter.
 Semantic migration requires source-bound author decisions and the published migration context.
@@ -282,7 +283,7 @@ Keep SDL dependencies within the SDL, contract, and base layers.
 Reuse the existing policy, standards, corpus, regression, coverage, and scheduled mutation gates.
 
 No new policy gate, schema, requirement UID, or service is required.
-Publication uses the pinned pure Go zlib encoder described above.
+Publication uses the standard Go compressor described above.
 The [verification index](issue-1785-sdl-operations-verification.md) maps issue criteria to code and tests.
 Local checks select specific operation cases and changed documents.
 CI owns full corpus, race, coverage, mutation, fuzz, and regression runs.
@@ -301,7 +302,7 @@ The operation-specific [preflight](issue-1785-sdl-operations-preflight.md) suppl
 - [Ed25519](https://pkg.go.dev/crypto/ed25519), Go 1.27.3: standard signing and verification.
 - [Archive reader](https://pkg.go.dev/archive/tar), Go 1.27.3: sequential bounded inspection without extraction.
 
-- [Zlib-compatible encoder](https://pkg.go.dev/github.com/autonubil/go-wazuh/pkg/zlib), v1.4.0: exact raw deflate with the established parameters.
+- [Gzip writer](https://pkg.go.dev/compress/gzip), Go 1.27.5: bundle compression.
 
 This document explains the operation design; the issue plan owns implementation tasks.
 Review keeps technical terms, quantities, and normative meaning.

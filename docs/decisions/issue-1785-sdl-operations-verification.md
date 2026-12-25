@@ -8,6 +8,7 @@ The behavior reference is the unchanged Python source tree at
 `17bf4515bf12747af69c8598a2fc82d73e9651b9`.
 The delivery base is `go-cutover`.
 No Python product file, published schema, or published golden expectation changes.
+
 New operation fixtures are separate from the published golden corpus.
 Their recorders call the reference owners and support `--check`.
 Large reference fixtures use gzip with a fixed zero timestamp.
@@ -23,7 +24,7 @@ Paths in this table start at `implementations/go/` unless stated otherwise.
 | Issue criterion | Implementation | Verification |
 | --- | --- | --- |
 | Instantiate, select, compose, transform, and migrate SDL | `internal/sdl/authoring/instantiate.go:45`, `selection.go:26`, `imports.go:80`, `transformation.go:40`, `migration.go:37` | `TestInstantiationReference`: 124 cases, including 43 selections; `TestTransformationReference`: 19 cases; `TestMigrationReference`: 171 cases; `TestOwnedReferenceRewriteReference`: 96 cases |
-| Preserve the six command surfaces | `internal/parity/semantic_operations.go`, `module_operations.go`, and `runners.go` | `TestSDLOperationCommands`: 635 frozen command cases; `TestPublicationComparisonKeepsStableIdentity` checks the nonce comparison boundary |
+| Preserve the six command surfaces | `internal/parity/semantic_operations.go`, `module_operations.go`, and `runners.go` | `TestSDLOperationCommands`: 635 frozen command cases; `TestPublicationComparisonKeepsStableIdentity` checks the nonce and digest comparison boundary |
 | Verify Python signatures and reject changed modules | `sdl/module/verify.go`, `signature_encoding.go`, and `archive.go` | `TestRegistryVerifiesPythonSignedArtifact`, `TestSignatureBindsPublishedCoordinates`, `TestSignatureEncodingAndUnsignedPolicy`, and `TestSignatureCandidateFailureKeepsValidAlternative` |
 | Keep input bounds, integrity checks, errors, and recovery | Source, contract, authoring, and module owners described below | Native boundary tables below; existing source and constructor boundary tests |
 | Keep historical defect behavior | Shared admission, reference, provenance, and migration owners | The defect table below names reference tests and native evidence |
@@ -32,7 +33,10 @@ Paths in this table start at `implementations/go/` unless stated otherwise.
 | Pass hosted quality checks | Existing CI workflows and Ground Control review and readiness gates | Full suites, race checks, coverage, regression, fuzz, and mutation remain hosted gates |
 
 The publication comparison checks the module slot, digest prefix, nonce grammar,
-and matching index path before it removes the independent random nonce.
+matching index path, and indexed manifest digest.
+The command runner checks the reported digests and sizes against the published blobs.
+The comparison then removes the random nonce and the values that depend on the compressed bytes.
+These values are the bundle and manifest digests and the manifest size.
 It compares all other result fields and generated files.
 The runner never reads the expected result.
 

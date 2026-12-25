@@ -42,6 +42,9 @@ func commandRunner() Runner {
 			if err = collectGenerated(c, dir, generated); err != nil {
 				return err
 			}
+			if err = checkPublication(c, code, dir, stdout); err != nil {
+				return err
+			}
 			result = map[string]any{"exit_code": code, "stdout": projected}
 			if len(generated) > 0 {
 				result["generated_files"] = generated

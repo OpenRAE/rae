@@ -3,7 +3,6 @@ module github.com/OpenRAE/rae/implementations/go
 go 1.27.5
 
 require (
-	github.com/autonubil/go-wazuh v1.4.0
 	github.com/goccy/go-yaml v1.19.2
 	github.com/google/go-cmp v0.7.0
 	github.com/gowebpki/jcs v1.0.2
