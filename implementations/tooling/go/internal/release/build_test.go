@@ -29,7 +29,7 @@ type builtFixture struct {
 // releaseServer is a small MCP server for the release smoke test.
 const releaseServer = `package main
 import("bufio";"encoding/json";"fmt";"os";"github.com/OpenRAE/rae/implementations/go/internal/base/release")
-func main(){s:=bufio.NewScanner(os.Stdin);for s.Scan(){var q struct{ID int;Method string};if json.Unmarshal(s.Bytes(),&q)!=nil{os.Exit(1)};var result any;switch q.Method{case "initialize":result=map[string]any{"serverInfo":map[string]string{"version":release.Version()}};case "tools/list":result=map[string]any{"tools":[]any{map[string]string{"name":"sdl_overview"}}};case "tools/call":result=map[string]any{"content":[]any{map[string]string{"type":"text","text":"embedded corpus"}}};default:continue};b,e:=json.Marshal(map[string]any{"jsonrpc":"2.0","id":q.ID,"result":result});if e!=nil{os.Exit(1)};fmt.Println(string(b))}}
+func main(){s:=bufio.NewScanner(os.Stdin);for s.Scan(){var q struct{ID int;Method string};if json.Unmarshal(s.Bytes(),&q)!=nil{os.Exit(1)};var result any;switch q.Method{case "initialize":result=map[string]any{"serverInfo":map[string]string{"version":"1"}};case "tools/list":result=map[string]any{"tools":[]any{map[string]string{"name":"sdl_overview"}}};case "tools/call":result=map[string]any{"content":[]any{map[string]string{"type":"text","text":"{\"processor\":{\"identity\":{\"version\":\""+release.Version()+"\"}}}"}}};default:continue};b,e:=json.Marshal(map[string]any{"jsonrpc":"2.0","id":q.ID,"result":result});if e!=nil{os.Exit(1)};fmt.Println(string(b))}}
 `
 
 func sourceBuildFixture(t *testing.T, tamper bool) (builtFixture, error) {

@@ -35,7 +35,8 @@ The sole release target is Linux amd64, with CGO disabled and the reviewed Go to
 The hosted workflow uses `ubuntu-24.04`.
 Other development profiles do not establish release support.
 The executable uses the tag's version through its linker setting.
-Its MCP handshake must report that version.
+Its `raes_reference_manifests` tool must report that version.
+The `serverInfo.version` field has the separate version of the MCP server.
 
 The build produces two archives, two CycloneDX 1.6 SBOMs, `build-inventory.json` and `release-evidence-index.json`.
 The binary archive includes the executable, project license and upstream license and notice texts.
