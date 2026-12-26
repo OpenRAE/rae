@@ -97,7 +97,6 @@ func TestBehavioralClaimsProseReference(t *testing.T) {
 		{"boundary-with-lookalike-identity", "Relation: `near-trace-equivalence-v1`. The two systems are trace equivalent within the evidence boundary.", "are trace equivalent", "trace-equivalence"},
 		{"previous-sentence-nonclaim", "The finite probe does not establish a general claim. The two systems are trace equivalent.", "are trace equivalent", "trace-equivalence"},
 		{"legacy-alias", `"form": "behavior-history-equivalent", "evidence_boundary": "one terminal record"`, "behavior-history-equivalent", "participant-projected-history-equivalence"},
-		// test_sem_230_information_flow_control.py::test_positive_noninterference_claim_requires_relation_and_evidence_boundary
 		{"SEM-230-unbound", "The participant channel guarantees noninterference.", "guarantees noninterference", "policy-noninterference"},
 		{"SEM-230-bound", "Relation: `policy-noninterference`. The bounded model satisfies noninterference only for the enumerated traces; the evidence boundary is the finite SEM-230 abstract domain.", "", ""},
 		{"SEM-230-nonclaim", "The finite leakage cases do not establish universal noninterference.", "", ""},
@@ -106,7 +105,7 @@ func TestBehavioralClaimsProseReference(t *testing.T) {
 			request := claimTestRequest(t, claimTestAcceptCatalog)
 			path := claimTestTextPath
 			if tc.name == "legacy-alias" {
-				path = "implementations/python/packages/example.py"
+				path = "implementations/go/example.go"
 			}
 			testWrite(t, request.Root, path, []byte(tc.text))
 			if tc.phrase == "" {
@@ -129,7 +128,8 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"examples/example.toml",
 		"contracts/profiles/example.yml",
 		"contracts/fixtures/example/invalid/prose.json",
-		"implementations/python/packages/example.py",
+		"implementations/go/contract/testdata.go",
+		"implementations/go/example.go",
 	}
 	for _, path := range slices.Backward(paths) {
 		testWrite(t, request.Root, path, []byte(prose))
@@ -139,8 +139,10 @@ func TestBehavioralClaimsSurfaceOrderReference(t *testing.T) {
 		"docs/_build/example.md",
 		"docs/decisions/issue-001-example-preflight.md",
 		"docs/raw.txt",
-		"implementations/python/tests/example.py",
-		"implementations/go/example.md",
+		"implementations/go/example.txt",
+		"implementations/go/contract/example_test.go",
+		"implementations/go/contract/testdata/vectors.json",
+		"implementations/tooling/go/example.go",
 	} {
 		testWrite(t, request.Root, ignored, []byte(prose))
 	}

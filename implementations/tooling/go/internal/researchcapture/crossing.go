@@ -63,9 +63,13 @@ func parseCrossing(args []string) (crossingOptions, error) {
 }
 
 func crossingCommand(ctx context.Context, repoPath string, args []string) (string, error) {
-	opts, err := parseCrossing(args)
-	if err != nil {
-		return "", err
+	closure := len(args) == 3 && args[0] == "closure"
+	var opts crossingOptions
+	var err error
+	if !closure {
+		if opts, err = parseCrossing(args); err != nil {
+			return "", err
+		}
 	}
 	rootPath, err := filepath.Abs(repoPath)
 	if err != nil {
@@ -77,6 +81,9 @@ func crossingCommand(ctx context.Context, repoPath string, args []string) (strin
 	}
 	defer func() { _ = root.Close() }()
 	store := evidenceStore{root: rootPath, repo: root, now: time.Now, moduleFileLimit: 16 << 20} //nolint:forbidigo // The command binds the system clock; candidates cannot choose it.
+	if closure {
+		return "", store.bindCrossingClosure(ctx, args[1], args[2])
+	}
 	limited, cancel := context.WithTimeout(ctx, 2160*time.Second)
 	defer cancel()
 	return store.crossingRun(limited, opts)

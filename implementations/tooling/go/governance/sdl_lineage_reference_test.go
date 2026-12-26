@@ -77,9 +77,9 @@ func seedLineageRepo(t *testing.T) (string, map[string]any) {
 		"ADR-000":                        "Internal authority\n",
 		"docs/explain/sdl/precedents.md": "Precedents\n",
 		lineageTestProse:                 "Lineage\n",
-		"docs/explain/sdl/related-work-comparison.md":      "Related work\n",
-		"docs/explain/sdl/validation.md":                   "Validation\n",
-		"implementations/python/packages/raes/__init__.py": "",
+		"docs/explain/sdl/related-work-comparison.md": "Related work\n",
+		"docs/explain/sdl/validation.md":              "Validation\n",
+		"implementations/go/sdl/scenario.go":          "",
 	} {
 		testWrite(t, root, path, []byte(content))
 	}

@@ -142,61 +142,28 @@
     "examples/scenarios/participant-tools/twice-imported.sdl.yaml": [
       "DSL-117"
     ],
-    "implementations/python/packages/raes/_behavior_authoring.py": [
+    "implementations/go/internal/sdl/authoring/references.go": [
       "DSL-117"
     ],
-    "implementations/python/packages/raes/composition/_behavior.py": [
-      "DSL-117"
-    ],
-    "implementations/python/packages/raes/composition/_expand.py": [
-      "DSL-117"
-    ],
-    "implementations/python/packages/raes/composition/_profiles.py": [
+    "implementations/go/internal/sdl/authoring/rewrite.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes/descriptor_profiles.py": [
+    "implementations/go/internal/sdl/authoring/semantic_descriptors.go": [
       "DSL-117",
       "SEM-218"
     ],
-    "implementations/python/packages/raes/validator/_core.py": [
+    "implementations/go/internal/sdl/authoring/semantic_policies.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes/validator/_sections.py": [
+    "implementations/go/internal/sdl/authoring/semantic_references.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/compiler/pipeline.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_processor/models/runtime_model.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_processor/planner/__init__.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_processor/planner/core.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_processor/planner/descriptor_profiles.py": [
+    "implementations/go/processor/planning/profiles.go": [
       "DSL-117",
       "SEM-218"
     ],
-    "implementations/python/packages/raes_runtime/manager_plan_admission.py": [
-      "DSL-117",
+    "implementations/go/processor/projection.go": [
       "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_1208_profile_boundaries.py": [
-      "DSL-117",
-      "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_297_behavior_authoring.py": [
-      "DSL-117"
-    ],
-    "implementations/python/tests/test_issue_298_descriptor_profiles.py": [
-      "DSL-117",
-      "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_298_tool_authoring.py": [
-      "DSL-117"
     ],
     "specs/formal/participant-semantics/README.md": [
       "DSL-117"

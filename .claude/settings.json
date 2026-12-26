@@ -18,7 +18,7 @@
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/check_policy_after_edit.sh",
-            "timeout": 30
+            "timeout": 120
           }
         ]
       }

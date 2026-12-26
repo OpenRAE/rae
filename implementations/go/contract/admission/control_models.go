@@ -70,7 +70,7 @@ func controlDelayEffect(v any) error {
 	return require(!numericGreater(at(v, "earliest_order"), at(v, "latest_order")) && !numericGreater(at(v, "latest_order"), at(v, "expiry_order")))
 }
 func controlHandoffEffect(v any) error {
-	if err := controlReferenceKinds(v, map[string]string{"transition": messageControl, "completion_obligation": "evidence"}); err != nil {
+	if err := controlReferenceKinds(v, map[string]string{"transition": messageControl, "completion_obligation": termEvidence}); err != nil {
 		return err
 	}
 	return require(!equal(at(v, "prior_controller_ref"), at(v, "resulting_controller_ref")))

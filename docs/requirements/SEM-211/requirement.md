@@ -25,9 +25,10 @@ Requirement inventory expansion. Participant actions need portable meaning for w
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated scenario schema participant action semantics)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring input schema participant action semantics)
 - IMPLEMENTS → SPEC `contracts/schemas/snapshots/runtime-snapshot-v1.json` (Runtime snapshot schema participant action semantics)
-- TESTS → TEST `implementations/python/tests/test_sem_211_participant_action_semantics.py` (SEM-211 participant action semantics tests)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (Participant behavior tests with action result publication)
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_exposure_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-211 action semantics)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity reference)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)
-- TESTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle for SEM-211 action semantics)

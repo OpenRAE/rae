@@ -38,7 +38,6 @@ type formalReprField struct {
 }
 type formalReprLayout struct {
 	Version int                          `json:"version"`
-	Sources map[string]string            `json:"sources"`
 	Models  map[string][]formalReprField `json:"models"`
 }
 
@@ -46,7 +45,7 @@ type formalReprLayout struct {
 // the native admitted model; no expected output or digest enters this path.
 func formalModelString(name string, value any) (string, error) {
 	var layout formalReprLayout
-	if err := json.Unmarshal(formalModelLayout, &layout); err != nil || layout.Version != 1 {
+	if err := json.Unmarshal(formalModelLayout, &layout); err != nil || layout.Version != 2 {
 		return "", errors.New("invalid formal formatting metadata")
 	}
 	return layout.model(name, value, false, 0)

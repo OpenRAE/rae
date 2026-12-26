@@ -245,176 +245,78 @@
     "docs/research/specification-coverage/captures/capture-f99d00e64e0f58faeb0073edf42e18bee7538f2da8df12980e05cb3931ef1a0e/snapshot.json": [
       "SEM-225"
     ],
-    "implementations/python/packages/raes/materialization_provenance.py": [
+    "implementations/go/backend/stub/manifest_test.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_backend_protocols/inventory.py": [
-      "ASR-532"
+    "implementations/go/backend/stub/observations_test.go": [
+      "SEM-218"
     ],
-    "implementations/python/packages/raes_backend_stubs/manifest.py": [
+    "implementations/go/conformance/contract.go": [
       "SEM-225"
     ],
-    "implementations/python/packages/raes_conformance/conformance/validators.py": [
+    "implementations/go/contract/admission/capability_authority.go": [
+      "SEM-218",
       "SEM-225"
     ],
-    "implementations/python/packages/raes_contracts/contracts/bundle.py": [
+    "implementations/go/contract/admission/capability_models_test.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_contracts/contracts/materialization_attestation.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/contracts/realization_plans.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/manifest_authority.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/materialization.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/materialization_inventory.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/plan_projection.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/planned_realization_constraint.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/planning.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_contracts/realization_collections.py": [
-      "SEM-218"
-    ],
-    "implementations/python/packages/raes_operations/run_artifacts.py": [
+    "implementations/go/contract/admission/manifest_models.go": [
       "SEM-225"
     ],
-    "implementations/python/packages/raes_processor/planner/core.py": [
+    "implementations/go/contract/admission/materialization_archive.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/materialization.py": [
+    "implementations/go/contract/admission/materialization_execution.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/materialization_admission.py": [
+    "implementations/go/contract/admission/materialization_lineage.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/materialization_inventory.py": [
+    "implementations/go/contract/admission/materialization_models.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/materialization_lineage.py": [
+    "implementations/go/contract/admission/materialization_refusal_test.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/prepared_node_admission.py": [
+    "implementations/go/contract/admission/plan_models.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/prepared_node_projection.py": [
+    "implementations/go/contract/admission/realization_observation_test.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/planner/realization_collections.py": [
+    "implementations/go/processor/planning/descendants_test.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_processor/semantics/realization_runtime_common.py": [
+    "implementations/go/processor/planning/materialization.go": [
       "SEM-218"
     ],
-    "implementations/python/packages/raes_runtime/backend_call_contracts.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/backend_calls.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/backend_inventory.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/backend_materialization.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/backend_observation_calls.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/backend_realization_authority.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_api_models.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_inventory.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_plan_authorization.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_submission.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_supervised_execution.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/manager.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/manager_inventory.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/manager_plan_admission.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/operation_inventory_binding.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/operation_provider_execution.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/operation_result_finalization.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/registry.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_runtime/registry_target_validation.py": [
-      "ASR-532"
-    ],
-    "implementations/python/tests/runtime_descendant_fixtures.py": [
+    "implementations/go/processor/planning/prepared_nodes.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_backend_manifest.py": [
+    "implementations/go/processor/planning/prepared_selection.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1649_inventory_admission.py": [
+    "implementations/go/processor/projection.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1649_inventory_bounds.py": [
+    "implementations/go/processor/realization/evaluation.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1649_inventory_contracts.py": [
+    "implementations/go/processor/realization/evaluation_values.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1649_inventory_durability.py": [
+    "implementations/go/processor/realization/node_collection.go": [
       "SEM-218"
     ],
-    "implementations/python/tests/test_issue_1649_inventory_http.py": [
-      "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_1649_inventory_provenance.py": [
-      "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_1649_runtime_descendants.py": [
-      "SEM-218"
-    ],
-    "implementations/python/tests/test_issue_1649_supervised_inventory.py": [
-      "SEM-218"
+    "implementations/tooling/go/cmd/contractgen/main.go": [
+      "ASR-532"
     ],
     "specs/formal/runtime-contracts/backend-result-admission.md": [
       "SEM-218"
     ],
     "specs/sdl/materialization-attestation.md": [
       "SEM-225"
-    ],
-    "tools/generate_contract_schemas.py": [
-      "ASR-532"
     ]
   }
 }

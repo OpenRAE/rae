@@ -20,15 +20,20 @@ Primary-source refresh shows that participant execution is often shaped by expli
 
 ## Traceability
 
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_authored_exposure.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_event_reference.go`
+- TESTS → TEST `implementations/go/processor/participant_event_reference_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `302`
 - IMPLEMENTS → SPEC `specs/supply-chain/participant-control-context-assets.md`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-context-asset-v1.json`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-context-change-v1.json`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-context-record-v1.json`
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-context-view-v1.json`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_contracts/contracts/participant_control_context.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_contracts/participant_control_context.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_conformance/conformance/control_context_assets.py`
-- TESTS → TEST `implementations/python/tests/test_act_620_control_context_assets.py`
-- TESTS → TEST `implementations/python/tests/test_act_620_control_context_authority.py`
-- TESTS → TEST `implementations/python/tests/test_act_620_control_context_publication.py`
+- IMPLEMENTS → CODE `implementations/go/contract/admission/control_context_local.go`
+- IMPLEMENTS → CODE `implementations/go/contract/admission/control_context_record.go`
+- IMPLEMENTS → CODE `implementations/go/conformance/contract.go`
+- IMPLEMENTS → CODE `implementations/go/contract/admission/control_context.go`
+- TESTS → TEST `implementations/go/contract/admission/control_context_test.go`
+- TESTS → TEST `implementations/go/processor/participant_authored_exposure_test.go`
+- TESTS → TEST `implementations/go/contract/admission/associated_public_test.go`
+- TESTS → TEST `implementations/go/contract/admission/associated_test.go`

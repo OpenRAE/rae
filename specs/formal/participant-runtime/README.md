@@ -29,11 +29,11 @@ What exists:
 - ADR-022 and `specs/formal/participant-semantics/` define participant action,
   observation, visibility, failure, temporal, attribution, interaction, and
   outcome semantics.
-- `ParticipantBehaviorHistoryEvent` records action attempts, state
+- `ParticipantBehaviorHistoryEventModel` records action attempts, state
   transitions, observations, joint action set ids, realized order,
   interaction class, shared-state refs, temporal contexts, attribution edges,
   and outcome interpretations.
-- `RuntimeSnapshot` carries participant episode state/history and behavior
+- `binding.RuntimeSnapshotV1` carries participant episode state/history and behavior
   history as plain-data runtime surfaces.
 - ADR-041 and the `participant-implementation-manifest-v1` /
   `participant-implementation-provenance-v1` contracts define the apparatus
@@ -43,9 +43,9 @@ What exists:
   interaction features, and required evidence contracts.
 - The bounded RUN-305 runtime state/history slice has contract, schema,
   semantic-validator, runtime-adapter, control-plane, and focused integration
-  coverage in `test_run_305_participant_runtime_state_history.py`.
-- `test_participant_runtime_invariants.py` is separately a closed, test-local
-  oracle for selected formal trace predicates; it is not production runtime
+  coverage in `OpenRAE/runtime/implementations/go/runtime/control`.
+- `implementations/tooling/go/internal/formalmodel/trace_model_test.go` is separately a closed, test-local
+  model of selected formal trace predicates; it is not production runtime
   enforcement evidence.
 
 What is missing:
@@ -165,9 +165,9 @@ on it must be downgraded.
 Enforcement columns mean:
 
 - `Contract field` - the runtime/support record field that carries the claim.
-- `Schema gate` - JSON Schema or Pydantic shape constraints that can reject the
+- `Schema gate` - JSON Schema shape constraints that can reject the
   invalid shape without whole-trace knowledge.
-- `Semantic gate` - Python semantic validation, conformance validation, or an
+- `Semantic gate` - Go semantic validation, conformance validation, or an
   executable abstract-model check needed when schema shape is insufficient.
 - `Probe` - a negative fixture or adversarial trace that must be rejected or
   forced to downgrade.
@@ -182,7 +182,7 @@ Enforcement columns mean:
 | PRT-06 | Non-RL cyber, human, script, playbook, and external actions are valid through action contracts and provenance, not action-space membership. | v1 MUST | `action_contract_ref`, `command_ref`, `actor_provenance`, `action_validity_basis_ref` | validity-basis enum and conditional refs | `StepActionValid`, `ActionValidityBasisOK` | human action with no RL action-space ref is rejected despite action contract |
 | PRT-07 | Participant-visible observation, hidden truth, scoring state, centralized-training state, evidence, and information state remain separate. | v1 MUST | `ObservationEnvelope`, `VisibleHistory`, `information_guarantee` | required projection/history refs for stronger guarantees | `KernelOK`, `HistoryConsistent`, `PerfectRecall` | hidden state id enters visible history without projection |
 | PRT-08 | RL/MARL/game claims preserve action/observation spaces, masks, rewards, returns, termination/truncation, possible/live/active agents, current actor, null cleanup, chance, and mean-field semantics. | v1 MUST when such claims are made | `ParticipantInterface`, `InteractionContextEnvelope`, `StepSignalEnvelope` | conditional refs by `interaction_mode` and `chance_mode` | `InteractionClaimOK`, `AgentSetDisciplineOK`, `ChanceDisclosureOK`, `MeanFieldDisclosureOK` | AEC cleanup null counted as ordinary action-space member; non-acting live agent silently dropped from reward/observation scope |
-| PRT-09 | Shared operational state is addressable, revisioned or digest-pinned, provenance-bearing, and separate from metadata/detail maps. | v1 MUST | `SharedStateRecord`, `SharedStateAccess` | address/kind/revision/digest conditional fields | `RevisionDiscipline`, state-ref validator | shared-state claim stored only in `RuntimeSnapshot.metadata` |
+| PRT-09 | Shared operational state is addressable, revisioned or digest-pinned, provenance-bearing, and separate from metadata/detail maps. | v1 MUST | `SharedStateRecord`, `SharedStateAccess` | address/kind/revision/digest conditional fields | `RevisionDiscipline`, state-ref validator | shared-state claim stored only in `binding.RuntimeSnapshotV1.metadata` |
 | PRT-10 | Concurrency and time claims use explicit order, isolation, conflict, clock, lookahead, rollback, and supersession records. | v1 MUST when concurrency/time claims are made | `JointActionRecord`, `TimeManagementContext` | order/isolation/conflict/time enums and conditional refs | `OrderDiscipline`, `ConflictOK`, `TimeManagementOK` | simultaneity inferred from near-equal wall-clock timestamps |
 | PRT-11 | Capability is a component-wise vector; weak adapter, clock, observer, redaction, evidence-store, replay, or benchmark support downgrades the claim. | v1 MUST | `capability_guarantee_vector`, component capability declarations | concern/applicability/strength vocabularies | `CapabilityOK`, meet/satisfaction validator | scalar "supported=true" accepted for exact concurrency claim |
 | PRT-12 | Cyber command/action mappings preserve command, target, actuator, session, credential refs, knowledge/foothold/visibility/detection deltas, and source-tool identity. | v1 MUST when cyber action claims are made | `CyberActionEnvelope` | conditional refs for OpenC2/CACAO/CALDERA mappings | command/source mapping validator | raw credential value appears in `credential_ref` |
@@ -3962,7 +3962,7 @@ The same rule applies to raw tool output and private participant memory.
 <!-- vale RAES.HeadingCase = NO -->
 ### I6 - no metadata state model
 
-`RuntimeSnapshot.metadata`, history `details`, and diagnostic details are not
+`binding.RuntimeSnapshotV1.metadata`, history `details`, and diagnostic details are not
 the shared operational state model. They may carry auxiliary information only
 when no portable claim depends on it.
 
@@ -5434,10 +5434,10 @@ These include full benchmark validity, shared-state revision discipline, RL/MARL
 
 Implemented enforcement surfaces:
 
-- contract fields: `RuntimeSnapshot.participant_episode_results`,
-  `RuntimeSnapshot.participant_episode_history`, and
-  `RuntimeSnapshot.participant_behavior_history`;
-- public/persistence parity: `ControlPlaneStore` persists the three fields and
+- contract fields: `binding.RuntimeSnapshotV1.participant_episode_results`,
+  `binding.RuntimeSnapshotV1.participant_episode_history`, and
+  `binding.RuntimeSnapshotV1.participant_behavior_history`;
+- public/persistence parity: `provider.AtomicStore` persists the three fields and
   the HTTP `/snapshot` DTO publishes the same participant behavior history
   field instead of dropping it;
 - schema gates: `RuntimeSnapshotEnvelopeModel.participant_behavior_history`
@@ -5445,18 +5445,18 @@ Implemented enforcement surfaces:
   Common event identity fields are non-empty, and `event_type` and `observation_status` use closed portable vocabularies.
   `realized_order` is non-negative when present, and generated
   schema drift is checked by the contract-schema parity tests;
-- semantic gates: `iter_participant_behavior_snapshot_violations` rejects malformed behavior-history maps, non-list histories, non-mapping events, missing common identity fields, and unknown event types.
+- semantic gates: `processor.ParticipantSnapshotHistoryViolations` rejects malformed behavior-history maps, non-list histories, non-mapping events, missing common identity fields, and unknown event types.
   It rejects outer-key / `participant_address` mismatches, invalid optional-field shape, and duplicate `shared_state_refs`.
   It rejects metadata/detail-map smuggling of participant runtime state.
   It also rejects behavior events that reference an episode absent from the
   participant episode state/history surfaces when those episode surfaces are
   present;
 - transition gates:
-  `iter_participant_runtime_history_transition_violations` rejects backend
+  the history-transition rules in `implementations/go/internal/contract/runtimestate` reject backend
   apply results that delete, shrink, or rewrite existing participant episode or
   behavior history prefixes;
 - runtime apply gate:
-  `participant_runtime_state_contract_diagnostics` combines RUN-311 episode
+  the runtime apply check combines RUN-311 episode
   snapshot invariants with the RUN-305 behavior-history snapshot validator.
   The backend apply path then applies the append-only transition validator before persisting returned snapshots.
   It compares against a defensive baseline rather
@@ -5468,7 +5468,7 @@ Implemented enforcement surfaces:
   attribution, visibility, and outcome checks.
   The RUN-305 runtime gate does not
   duplicate that semantic layer;
-- probes: `test_run_305_participant_runtime_state_history.py` covers public `/snapshot` parity, backend-apply rejection, and outer/inner participant mismatch.
+- probes: `OpenRAE/runtime/implementations/go/runtime/control` covers public `/snapshot` parity, backend-apply rejection, and outer/inner participant mismatch.
   It covers unknown episode anchoring when episode surfaces exist, and metadata state smuggling.
   It also covers append-only history rewrite/deletion rejection, and model/schema
   rejection of unsupported behavior event types.
@@ -5516,25 +5516,25 @@ execution runtime surfaces.
 
 Implementation artifact:
 
-- `implementations/python/tests/test_participant_runtime_invariants.py`
+- `implementations/tooling/go/internal/formalmodel/trace_model_test.go` states the predicates.
+- `implementations/tooling/go/internal/formalmodel/trace_test.go` checks them.
 
-Bidirectional predicate mapping:
+Predicate mapping:
 
-| Spec predicate | Spec anchor | Oracle/test coverage |
+| Spec predicate | Spec anchor | Model predicate |
 | --- | --- | --- |
-| `ValidTrace(tr)` | `Valid Trace Predicate` | `valid_trace`, `test_valid_trace_accepts_generated_valid_traces`, `test_valid_trace_rejects_targeted_mutations` |
-| `MonotoneSequence(tr)` | `Valid Trace Predicate` / predicate bullet | `monotone_sequence`, `test_monotone_sequence_accepts_generated_valid_traces`, `test_monotone_sequence_rejects_sequence_regression` |
-| `RevisionDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `revision_discipline`, `test_revision_discipline_accepts_generated_valid_traces`, `test_revision_discipline_accepts_known_unknown_and_unsupported_write_support`, `test_revision_discipline_rejects_unknown_prior_revision`, `test_revision_discipline_rejects_invalid_disclosure_specific_writes` |
-| `OrderDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `order_discipline`, `test_order_discipline_accepts_generated_valid_traces`, `test_order_discipline_accepts_supported_order_claim_strengths`, `test_order_discipline_rejects_wall_clock_causality`, `test_order_discipline_rejects_claim_without_declared_basis` |
-| `ConflictOK(j, tr)` | `Concurrent Participant Execution` conflict predicates | `conflict_ok`, `test_conflict_ok_accepts_generated_valid_traces`, `test_conflict_ok_accepts_supported_conflict_policy_variants`, `test_conflict_ok_rejects_undisclosed_concurrent_write_conflict`, `test_conflict_ok_rejects_invalid_policy_specific_records`, `test_conflict_ok_rejects_joint_action_witnesses_that_are_not_exact_permutations` |
-| `TimeManagementOK(tm, tr)` | `Concurrent Participant Execution` time-management predicates | `time_management_ok`, `test_time_management_ok_accepts_generated_valid_traces`, `test_time_management_ok_accepts_supported_time_mode_variants`, `test_time_management_ok_rejects_wall_clock_exact_time_claim`, `test_time_management_ok_rejects_invalid_mode_specific_contexts` |
+| `ValidTrace(tr)` | `Valid Trace Predicate` | `validTrace` |
+| `MonotoneSequence(tr)` | `Valid Trace Predicate` / predicate bullet | `monotoneSequence` |
+| `RevisionDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `revisionDiscipline` |
+| `OrderDiscipline(tr)` | `Valid Trace Predicate` / predicate bullet | `orderDiscipline` |
+| `ConflictOK(j, tr)` | `Concurrent Participant Execution` conflict predicates | `conflictsOK` |
+| `TimeManagementOK(tm, tr)` | `Concurrent Participant Execution` time-management predicates | `timeManagementOK` |
 
-The test module maps back to these spec anchors in its module docstring and
-predicate docstrings. Its Hypothesis generator varies valid abstract traces
-across revision-support disclosures, order-claim strengths, conflict policies,
-and time-management modes. Its mutation helpers isolate sequence regression,
-revision violation, order violation, invalid conflict witnesses/policies, and
-time-domain violations as negative evidence.
+`TestEachPermittedTraceVariantIsValid` accepts each combination of the permitted variants.
+The variants are the revision-support disclosures, order-claim strengths, conflict policies, time-management modes and four trace lengths.
+`TestEachTraceViolationFailsOnlyItsPredicate` applies each violation to each combination.
+A violation must fail its own predicate, and the other predicates must stay true.
+`TestTraceEventsNeedDistinctIdentities` refuses an empty trace and an empty or repeated event identity.
 
 <!-- vale RAES.HeadingCase = NO -->
 ## RUN-306 - participant decision and execution lifecycle

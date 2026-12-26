@@ -21,6 +21,7 @@ A positive result supports only a finite model-check claim.
 It supplies no proof certificate or checked abstraction-map witness.
 Runtime realization remains a separate claim.
 So do backend conformance, noninterference, opacity, and independent reproduction.
+
 The result has no time or probability claim.
 It excludes concurrency, fairness, handoff, and other profiles.
 The historical mapping keeps its known gaps.
@@ -29,24 +30,24 @@ A public or scientific claim cites this result only with an admitted separate re
 
 ## Components and interfaces
 
-`implementations.formal.participant_crossing.machine_check` owns result production and admission.
-Its public interfaces are `build_bundle`, `admit_bundle`, `publish`, and `load_retained`.
-The command-line interface supplies `record`, `check`, and `replay` operations.
-The module uses existing tools.
+`implementations/tooling/go/internal/researchcapture` owns result production and admission.
+`implementations/tooling/go/cmd/researchcapture` supplies its commands.
+The package uses existing tools.
 These include the exporter, corpus, claim validator, and checker adapter.
-`machine_check_evidence` owns closed metadata construction within the same formal package.
-`machine_check_publication` admits results and stages a fixed CI inventory with separate execution provenance.
-`tools.nox_support.machine_check_lane.run_machine_check` owns the offline nox command.
-The named nox session uses an installed Python closure without dependency synchronization or network acquisition.
+The same package builds the closed metadata.
+
+It admits results and stages a fixed CI inventory with separate execution provenance.
+The check runs in an offline container without dependency synchronization or network acquisition.
 The corpus has a fixed comparison inventory.
 The complete producer and CI job have explicit time limits.
 The producer permits at most 47 native comparisons within 2,160 seconds.
 
-`export.build_bundle` constructs both models from independent transition authorities.
+`implementations/tooling/go/cmd/crossingcheck` constructs both models from independent transition authorities.
 It checks every enabled edge and reached state.
 It checks the initial states, source bytes, and profile contract.
 The exporter must reproduce the retained AUT bytes.
 Only then can the checker receive those bytes.
+
 The retained corpus supplies a separate trusted pin.
 It also fixes the subject for mutation review.
 A fresh run repeats every required mutation.
@@ -58,6 +59,7 @@ The result binds complete domain counts, state counts, transition counts, and se
 The retained model construction record keeps its own historical source digests.
 It binds the historical mapping manifest and case bytes without claiming current runtime coverage.
 It records the archive checksum.
+
 It records the executable and installed-tree identities.
 It records the fixed command and resource limits.
 Canonical JSON identity and exact file-byte identity retain their existing meanings.
@@ -70,14 +72,15 @@ Subject sources define both models, the mutations, the witness checks, and the e
 They also include the profile, the corpus pin, and this specification.
 Shared libraries, tool-admission code, locks, and command modules are apparatus.
 Each run checks every subject and apparatus source before and after native execution.
+
 A change during a run publishes nothing.
 The hosted execution record names the source revision, host, native packages, and lock digests.
 Native replay must reproduce every subject byte.
 So an apparatus change that alters a result fails replay.
 An apparatus change that keeps every subject byte keeps the retained record admissible.
 
-Positive evidence contains the existing `BehavioralClaimBindingModel`.
-`validate_behavioral_claim_binding` checks its exact catalog, profile, projection, and carrier joins.
+Positive evidence contains the existing behavioral claim binding.
+`admission.BehavioralClaimContext` checks its exact catalog, profile, projection, and carrier joins.
 The assurance axis and evidence scope are `model-check`.
 The assurance status is `model-checked`.
 The quantifier covers all admitted inputs of this named complete finite profile.
@@ -111,6 +114,7 @@ The native sandbox forms a trust boundary.
 It receives synthetic model files.
 It receives the verified tool tree.
 Both mounts are read-only.
+
 It receives no network, repository, home directory, credentials, or runtime authority.
 Existing CPU and memory limits apply.
 So do time, file-size, and descriptor limits.
@@ -148,16 +152,19 @@ ADR-100 remains the semantic decision authority.
 ADR-117 governs module interfaces and import structure.
 The check needs no new public schema.
 It needs no service, store, registry, route, or signing system.
+
 Existing executable validators express the architecture constraints.
 The issue scope assigns exact files to existing requirements.
 The existing canonical model-check job owns native replay and bounded artifact publication.
 Publication uses the repository's existing CI artifact destination and pinned actions.
 The CI source revision accompanies the artifact digest outside reproducible result bytes.
+
 The execution record names the observed runner image and host profile.
-It records native package versions and Python closure identity.
+It records native package versions and tool closure identity.
 Existing bootstrap host probes qualify the hosted image.
 The producer checks source stability before and after native execution.
 The tooling gate owns the shared validation-source inventory.
+
 Both native evidence producers check that inventory for stability during each run.
 It covers the selected-policy validators, their shared readers, and governing schemas.
 The tool archive, executable, and installed-tree digests bind the admitted tool in the subject.

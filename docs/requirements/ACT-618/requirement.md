@@ -39,24 +39,16 @@ Requirement inventory expansion. Participant behavior needs explicit local outco
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `218` (Complete participant-local outcome categories and state)
-- IMPLEMENTS → CODE `implementations/python/packages/raes_contracts/participant_outcome_semantics.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes/semantics/participant_outcome.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_contracts/contracts/participant_outcomes.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_contracts/contracts/participant_outcome_history.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_runtime/participant_outcome_state.py`
-- IMPLEMENTS → CODE `implementations/python/packages/raes_runtime/participant_outcome_control.py`
+- IMPLEMENTS → CODE `implementations/go/contract/admission/outcome_interpretation_model.go`
+- IMPLEMENTS → CODE `implementations/go/contract/runtime/participant_outcome.go`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-outcome-report-v2.json`
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/local-outcomes.md`
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/participant-local-outcomes.md`
-- TESTS → TEST `implementations/python/tests/test_act_618_outcome_definition.py`
-- TESTS → TEST `implementations/python/tests/test_act_618_outcome_state.py`
-- TESTS → TEST `implementations/python/tests/test_act_618_outcome_control.py`
-- TESTS → TEST `implementations/python/tests/test_participant_concurrent_batch_reservations.py`
-- TESTS → TEST `implementations/python/tests/test_specification_coverage.py`
-- TESTS → TEST `implementations/python/tests/test_formal_semantic_validation.py`
-- TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py`
+- TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_boundary_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
+- TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/analysis-v41.json`
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/analysis-v41.json`
-- IMPLEMENTS → CODE `implementations/python/packages/raes/validator/_participant_outcome_renderers.py`
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/analysis-v42.json`
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/analysis-v42.json`

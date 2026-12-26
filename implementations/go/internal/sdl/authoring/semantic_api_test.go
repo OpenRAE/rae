@@ -2,7 +2,11 @@ package authoring
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -22,10 +26,13 @@ type semanticVector struct {
 	Canonical          string                        `json:"canonical"`
 	CanonicalError     string                        `json:"canonical_error"`
 	Digest             string                        `json:"digest"`
-	Accepted           bool                          `json:"accepted"`
-	Findings           []semanticFindingVector       `json:"findings"`
-	Advisories         []string                      `json:"advisories"`
-	Locations          []*semanticLocationVector     `json:"locations"`
+	// The corpus recording keeps these digests in place of the complete values.
+	CanonicalSHA256    string                    `json:"canonical_sha256"`
+	ExplicitnessSHA256 string                    `json:"explicitness_sha256"`
+	Accepted           bool                      `json:"accepted"`
+	Findings           []semanticFindingVector   `json:"findings"`
+	Advisories         []string                  `json:"advisories"`
+	Locations          []*semanticLocationVector `json:"locations"`
 }
 type semanticFindingVector struct {
 	Message string   `json:"message"`
@@ -99,21 +106,12 @@ func checkConstructedSemanticVector(t *testing.T, parser *Parser, document *Docu
 
 func checkSemanticExplicitness(t *testing.T, parser *Parser, document, admitted *Document, vector semanticVector) {
 	t.Helper()
-	var records map[string]ExplicitnessRecord
-	if admitted != nil {
-		records = admitted.Explicitness()
-	} else {
-		if document.expanded != nil {
-			document = document.expanded
+	records := semanticExplicitness(t, parser, document, admitted)
+	if vector.ExplicitnessSHA256 != "" {
+		if got := explicitnessDigest(records); got != vector.ExplicitnessSHA256 {
+			t.Errorf("explicitness digest = %s; want %s", got, vector.ExplicitnessSHA256)
 		}
-		model, err := parser.newSemanticModel(document)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err = model.loadIntent(); err != nil {
-			t.Fatal(err)
-		}
-		records = model.intent.records
+		return
 	}
 	if len(records) != len(vector.Explicitness) {
 		t.Errorf("explicitness record count = %d; want %d", len(records), len(vector.Explicitness))
@@ -125,6 +123,47 @@ func checkSemanticExplicitness(t *testing.T, parser *Parser, document, admitted 
 		}
 	}
 }
+
+func semanticExplicitness(t *testing.T, parser *Parser, document, admitted *Document) map[string]ExplicitnessRecord {
+	t.Helper()
+	if admitted != nil {
+		return admitted.Explicitness()
+	}
+	if document.expanded != nil {
+		document = document.expanded
+	}
+	model, err := parser.newSemanticModel(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = model.loadIntent(); err != nil {
+		t.Fatal(err)
+	}
+	return model.intent.records
+}
+
+// explicitnessDigest binds every field of each record in path order. A length
+// precedes each text, and an absent variable list differs from an empty list.
+func explicitnessDigest(records map[string]ExplicitnessRecord) string {
+	hash := sha256.New()
+	write := func(value string) { _, _ = fmt.Fprintf(hash, "%d:%s", len(value), value) }
+	for _, name := range slices.Sorted(maps.Keys(records)) {
+		record := records[name]
+		for _, value := range []string{name, record.Path, record.Classification, record.Provenance, record.Reason} {
+			write(value)
+		}
+		if record.Variables == nil {
+			_, _ = fmt.Fprint(hash, "null;")
+			continue
+		}
+		_, _ = fmt.Fprintf(hash, "%d;", len(record.Variables))
+		for _, variable := range record.Variables {
+			write(variable)
+		}
+	}
+	return hex.EncodeToString(hash.Sum(nil))
+}
+
 func checkSemanticAdvisories(t *testing.T, actual []diagnostic.Diagnostic, expected []string) {
 	t.Helper()
 	if len(actual) != len(expected) {
@@ -148,7 +187,12 @@ func checkSemanticIdentity(t *testing.T, admitted *Document, vector semanticVect
 		}
 		return
 	}
-	if err != nil || string(canonical) != vector.Canonical {
+	if vector.CanonicalSHA256 != "" {
+		sum := sha256.Sum256(canonical)
+		if err != nil || hex.EncodeToString(sum[:]) != vector.CanonicalSHA256 {
+			t.Errorf("canonical digest = %x, %v; want %s", sum, err, vector.CanonicalSHA256)
+		}
+	} else if err != nil || string(canonical) != vector.Canonical {
 		t.Errorf("canonical = %s, %v; want %s", canonical, err, vector.Canonical)
 	}
 	digest, err := admitted.CanonicalDigest()

@@ -8,7 +8,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// Source: test_issue_222_conformance_cli.py::test_processor_cli_uses_same_result_and_exit_status_in_both_formats.
 func TestTextReportStatesTheProcessorResult(t *testing.T) {
 	checker, err := testChecker()
 	if err != nil {
@@ -28,7 +27,6 @@ func TestTextReportStatesTheProcessorResult(t *testing.T) {
 	}
 }
 
-// Source: test_issue_222_conformance_cli.py::test_backend_text_and_json_agree_on_missing_corpus.
 func TestTextReportListsEachDiagnosticOfAFailedSuite(t *testing.T) {
 	checker, err := testChecker()
 	if err != nil {

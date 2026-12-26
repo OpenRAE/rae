@@ -9,7 +9,6 @@ on:
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
   merge_group:
     types: [checks_requested]
@@ -26,6 +25,12 @@ concurrency:
 jobs:
   body-guard:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
+      CGO_ENABLED: "0"
     steps:
       # Load the checker from the base revision so checker changes do not
       # self-validate. The workflow remains review-protected repository code,
@@ -34,9 +39,21 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
+      - name: Select the reviewed guard source
+        # A base revision from before the Go cutover has no Go guard. The reviewed
+        # cutover revision then supplies it, so each pull request is checked.
+        run: |
+          set -euo pipefail
+          if [ ! -f implementations/tooling/go/cmd/policycheck/main.go ]; then
+            git fetch --no-tags --depth 1 origin 456687cb4aee353587a8d81eb16dcd6d6c416e8f
+            git -c core.hooksPath=/dev/null switch --detach 456687cb4aee353587a8d81eb16dcd6d6c416e8f
+          fi
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Build the reviewed guard
+        run: go -C implementations/tooling/go build -trimpath -o "${RUNNER_TEMP}/policycheck" ./cmd/policycheck
       - name: Resolve the queued pull request
         # A merge group event carries no pull request. Read the queued pull
         # request from the API so this check validates its current title and
@@ -60,72 +77,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_PATH: ${{ github.event_name == 'merge_group' && format('{0}/pull-request-event.json', runner.temp) || github.event_path }}
-        run: |
-          validator=tools/check_pr_body.py
-          base_digest=$(sha256sum "$validator" | cut -d ' ' -f 1)
-          # Explicit plain-language-to-Ground-Control-structure migration (#1284).
-          # Fetch only this immutable bundle, never a branch path or PR-head
-          # executable. The pins are review-protected workflow policy,
-          # independent of event input.
-          if [ "$base_digest" = 715222ca14ffa6636f62ab06bfb1b30cd5a0e76e9a303fb602e309fe987a4e41 ]; then
-            bundle=$(mktemp -d "$RUNNER_TEMP/pr-body-policy.XXXXXX")
-            mkdir "$bundle/tools"
-            validator="$bundle/tools/check_pr_body.py"
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/8ed51fedcf61d92f662dbdb8a71bd0ff30f815f8" \
-              --jq .content | base64 --decode > "$validator"
-            gh api "repos/$GITHUB_REPOSITORY/git/blobs/2060ea8ea5bc8e3f9ee42d3707c1882f9990c052" \
-              --jq .content | base64 --decode > "$bundle/tools/pr_body_issue_scope.py"
-            echo "0b8ec2a21b8004a4ed92019b06a02c92f305cc4e0f9f33df4dcf7888eb36dc88  $validator" | sha256sum --check --strict
-            echo "271afe45e06d3d99a245f586ca0f797eae36de9ede7a6a6ee547d34e939af9a3  $bundle/tools/pr_body_issue_scope.py" | sha256sum --check --strict
-          fi
-          python -I -S "$validator" --event-path "$EVENT_PATH"
-
-  go-body-guard:
-    # The native guard reads the pull request event; the Python job covers merge groups.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    env:
-      GOTOOLCHAIN: local
-      GOFLAGS: -mod=readonly
-      CGO_ENABLED: "0"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
-      - name: Install the locked Go toolchain
-        run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -r .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
-      - name: Validate pull request body with the base-owned Go guard
-        id: validate-go-body
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # This file is from the immutable base checkout. Only the introducing
-          # PR may lack the native job; the enforced Python guard covers it.
-          if ! grep -q '^  go-body-guard:' .github/workflows/pr-body-policy.yml; then
-            echo "Native body guard awaits its reviewed base bootstrap; Python body policy remains enforced."
-            exit 0
-          fi
-          if [ ! -f implementations/tooling/go/cmd/policycheck/main.go ]; then
-            echo "::error::Established base revision has no native body validator."
-            exit 1
-          fi
-          guard="${RUNNER_TEMP}/pr-body-policycheck-go"
-          go -C implementations/tooling/go build -trimpath -mod=readonly -o "${guard}" ./cmd/policycheck
-          "${guard}" --tool pr-body --event-path "${GITHUB_EVENT_PATH}"
+        run: '"${RUNNER_TEMP}/policycheck" --tool pr-body --event-path "${EVENT_PATH}"'

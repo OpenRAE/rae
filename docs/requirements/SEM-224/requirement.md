@@ -24,4 +24,6 @@ The ecosystem needs a clear semantic split between in-world observability, exper
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-066-observability-evidence-plane-separation.md` (ADR-066 Observability evidence plane separation)
 - IMPLEMENTS → SPEC `specs/formal/observability-evidence-plane.md` (Formal observability/evidence plane specification)
 - IMPLEMENTS → DOCUMENTATION `specs/sdl/observability-and-evidence.md` (SDL observability and evidence authoring catalog)
-- TESTS → TEST `implementations/python/tests/test_sem_224_observability_plane_semantics.py` (SEM-224 plane classifier + five-distinction test suite)
+- TESTS → TEST `implementations/go/internal/contract/sdlrules/runtime_inventory_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/observability_planes.go`
+- TESTS → TEST `implementations/go/contract/admission/observability_planes_test.go`

@@ -26,8 +26,10 @@ Requirement inventory expansion. Participant behavior requires portable external
 - DOCUMENTS → SPEC `specs/formal/runtime-contracts/participant-backend-contracts.md` (Participant backend-facing contracts formal design (API-406 carriers))
 - DOCUMENTS → SPEC `contracts/schemas/participant-runtime/participant-observation-envelope-v1.json` (Generated participant observation envelope schema)
 - DOCUMENTS → SPEC `contracts/schemas/participant-runtime/participant-shared-state-record-v1.json` (Generated participant shared-state record schema)
-- TESTS → TEST `implementations/python/tests/test_participant_backend_contracts.py` (Participant backend-contract carrier fixture and schema tests)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
 - IMPLEMENTS → CONFIG `contracts/profiles/backend/full-remote-control-plane.json` (Full remote control-plane backend profile API-406 carrier requirements)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (API-406 carrier profile and fixture-suite conformance tests)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-lifecycle-event-v1.json` (participant-lifecycle-event-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-observation-envelope-v1.json` (participant-observation-envelope-v1 published schema)

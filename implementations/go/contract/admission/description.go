@@ -59,7 +59,7 @@ func descriptionProvenance(v any) error {
 		return invalid()
 	}
 	basis := stringAt(v, "basis")
-	return require((basis != basisObserved && basis != "independently-verified") || len(array(at(v, fieldEvidenceRefs))) > 0)
+	return require((basis != basisObserved && basis != basisIndependentlyVerified) || len(array(at(v, fieldEvidenceRefs))) > 0)
 }
 func descriptionFact(owner, fact any, host string) error {
 	known := stringAt(fact, termState) == "known"
@@ -97,6 +97,10 @@ func descriptionBinding(root any, subject, host string, provenance any) error {
 		binding any
 		subject string
 	}
+	// A description outside its carrier keeps the host that each binding names.
+	if host == "" {
+		host = stringAt(root, "owner", "owning_contract_id")
+	}
 	pending := []item{{root, subject}}
 	for work := 0; len(pending) > 0; work++ {
 		if work >= 4096 {
@@ -109,7 +113,7 @@ func descriptionBinding(root any, subject, host string, provenance any) error {
 		use := stringAt(owner, "use")
 		phase := map[string]string{termExperimentEvidenceRecordV1: "capture", termExperimentRunV1: "realization-description"}[host]
 		address := stringAt(owner, "canonical_address")
-		if use != "typed-report" && use != "opaque-exchange" || stringAt(owner, "owning_contract_id") != host || stringAt(owner, "lifecycle_phase") != phase || !strings.HasPrefix(address, "#") || !semanticContains(current.subject, strings.TrimPrefix(address, "#")) {
+		if use != "typed-report" && use != "opaque-exchange" || stringAt(owner, "owning_contract_id") != host || phase == "" || stringAt(owner, "lifecycle_phase") != phase || !strings.HasPrefix(address, "#") || !semanticContains(current.subject, strings.TrimPrefix(address, "#")) {
 			return invalid()
 		}
 		expected := map[string]string{"backend-selected": "backend-selected", basisObserved: basisObserved, "independently-verified": basisObserved}[stringAt(provenance, "basis")]

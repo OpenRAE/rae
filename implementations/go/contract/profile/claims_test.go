@@ -99,7 +99,7 @@ func TestCompletenessMatchesTheReference(t *testing.T) {
 		{ProfileID: "controlled-experiment-scenario", BlockingConcerns: []string{"authored-observed-state-separation", "backend-teardown-reconciliation", "clock-declaration", "credential-intent", "deadlines-and-windows", "host-architecture-constraints", "pacing-and-synchronization", "scoped-specificity-open-world-intent", "temporal-ordering-causality", "time-domain-declaration", "verifier-and-adjudication"}},
 		{ProfileID: "reproducible-benchmark-study-input", BlockingConcerns: []string{"authored-observed-state-separation", "backend-teardown-reconciliation", "clock-declaration", "credential-intent", "credential-materialization", "deadlines-and-windows", "flexible-step-tooling", "hidden-benchmark-assets", "host-architecture-constraints", "pacing-and-synchronization", "participant-action-observation", "participant-budgets", "participant-episode-reset", "portable-behavior-contracts", "reference-trajectories", "scoped-specificity-open-world-intent", "temporal-ordering-causality", "time-domain-declaration", "verifier-and-adjudication", "weakness-exploitability-semantics"}},
 	}
-	for _, revision := range []string{"2026-07-12", CurrentAssessmentRevision} {
+	for _, revision := range []string{"2026-07-12", "2026-10-31", CurrentAssessmentRevision} {
 		assessment, err := p.CompletenessAssessment(revision)
 		if err != nil {
 			t.Fatalf("CompletenessAssessment(%s) error = %v", revision, err)

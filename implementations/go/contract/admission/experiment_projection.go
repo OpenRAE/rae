@@ -186,7 +186,7 @@ func ManifestModelProjection(v *Validator, contractID string, data []byte) ([]by
 		return nil, invalid()
 	}
 	switch contractID {
-	case "backend-manifest-v2", "processor-manifest-v2", "participant-implementation-manifest-v1":
+	case "backend-manifest-v2", contractProcessor, "participant-implementation-manifest-v1":
 		return v.experimentProjection(contractID, data)
 	default:
 		return nil, invalid()

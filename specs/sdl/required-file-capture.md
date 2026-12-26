@@ -61,7 +61,7 @@ Metadata locators MUST reject inline-content schemes such as `data:`.
 This rule applies to the artifact locator and to each record locator.
 
 Count, per-file, and total byte limits apply before reads.
-Callers can supply `AssociatedArtifactValidationLimits` through `ExperimentRunEvidenceInputs.limits` or final validation's `limits` argument.
+Callers can supply `admission.AssociatedArtifactLimits` with the evidence inputs.
 Structured parsing keeps its existing 64 MiB limit.
 Existing owners still govern retention, export, redaction, sensitivity, authorization, and archive availability.
 

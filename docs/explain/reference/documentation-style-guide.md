@@ -86,15 +86,13 @@ Keep the outcome with the command:
 Vale uses the shared `DocTools` rules and local `styles/RAES/` through `.vale.ini`.
 The shared rules check plain words, dismissive words, promotional claims, and heading punctuation.
 Local rules keep RAE vocabulary, heading case, repeated words, and a reading score.
-Shared ste-cli checks Markdown sentence length, paragraph length, and contractions.
-Vale retains the local sentence-length check for reStructuredText.
 
+Shared ste-cli checks Markdown sentence length, paragraph length, and contractions.
 Vale is a style linter. It does not check code accuracy, page purpose, or full
 ASD-STE100 conformance. A reading score does not replace technical review.
 
 The native documentation build checks root community pages and public Markdown.
-The Nox `docs` and `docs-local` sessions also call the shared `docs-prose` stage for selected `.md` and
-`.rst` files across the repository. This includes `docs/explain/` and
+The `goverify docs-prose` stage checks selected `.md` files across the repository. This includes `docs/explain/` and
 `examples/README.md`. Canonical CI gives this stage its verified base revision.
 The full verification graph forwards the same base to the documentation lane.
 
@@ -122,15 +120,14 @@ go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD"
 The stage acquires locked Vale, doc-tools, and STE artifacts and verifies their digests.
 It installs local binaries and sends no documentation to a service.
 Do not replace it with an unpinned download or personal installation.
-The retained Python adapter supplies Docutils only when selected legacy `.rst` files require it.
+Write each document in Markdown. The stage refuses a selected `.rst` file.
 
 | Component | Source and version | License and installation route |
 | --- | --- | --- |
-| Vale | [vale-cli/vale v3.15.2](https://github.com/vale-cli/vale/tree/v3.15.2) | MIT. Use `tools/vale_tool.py` and `implementations/tooling/artifacts.lock.json`. |
+| Vale | [vale-cli/vale v3.15.2](https://github.com/vale-cli/vale/tree/v3.15.2) | MIT. The artifact lock `implementations/tooling/artifacts.lock.json` pins each supported platform. |
 | Shared package | [doc-tools v0.1.0](https://github.com/OpenRAE/doc-tools/tree/v0.1.0) | MIT. The artifact lock pins the archive and installed assets. |
 | STE checker | [ste-cli v0.10.1](https://github.com/TudorAndrei/ste-cli/tree/v0.10.1) | MIT. The artifact lock pins each supported platform. |
 | OpenRAE styles | `styles/RAES/` and `.vale.ini` at the checked-out revision | Repository MIT license. The checkout includes local rules and vocabulary. |
-| docutils | 0.22.4 in `implementations/python/uv.lock` | Public domain with file-specific exceptions in `COPYING.rst`. Use the frozen docs environment. |
 | Hugo | 0.171.2 in `implementations/tooling/artifacts.lock.json` | Apache-2.0. The native build installs the checked binary. |
 
 The package source commit is `97866fad14d7fbb0d6752788ebdc5ae4f235573a`.
@@ -161,7 +158,7 @@ Agents start with [AGENTS.md](../../../AGENTS.md) and this guide for local rules
 
 Update `doc-tools` and `ste-cli` records in `implementations/tooling/artifacts.lock.json` through a reviewed PR.
 Compare the release source, notices, archive digests, installed-file digests, and supported platforms.
-Update affected host profiles, selector bindings, and `tools/tool_versions.py` together.
+Update affected host profiles, selector bindings, and `implementations/tooling/go/cmd/prooftool/install.go` together.
 Use the upstream release notes and the existing artifact admission checks.
 Keep one active owner for each style check.
 Run explicit-path checks and negative samples before merge.
@@ -192,13 +189,7 @@ Exit code `0` means Vale and the applicable shared STE checks found no enabled e
 If the result is nonzero, find the cause. Correct real prose errors.
 Then run the same command again. If a proposed change changes the meaning, keep the accurate technical term. Record a narrow exception and its reason in the PR.
 
-Shared ste-cli does not parse reStructuredText markup.
-The stage sends `.rst` files only to Vale and Docutils.
-Review their STE meaning manually.
-
-Vale 3.15.2 needs `rst2html` on `PATH` for `.rst` files.
-The [Vale reStructuredText reference](https://docs.vale.sh/formats/restructuredtext)
-gives this dependency. The pinned version checks public Markdown with its native parser.
+Vale checks public Markdown with its native parser.
 Examine the generated API text at its Go source and in rendered HTML.
 
 For `.adoc`, `.txt`, source comments, or another format, examine meaning and
@@ -219,17 +210,10 @@ make -C docs docs-links
 The first command checks the public sources and writes the site to `docs/_build/html`.
 It checks routes and local links. The second command also checks external links.
 Both commands acquire the reviewed tools before use.
-They need no Python or Nox.
 
-The retained Nox sessions also check changed repository prose and the guide-example tests.
 Full repository checks run in CI.
 Keep local tests targeted and pre-commit limited to hygiene and secrets.
 
-Issue [#1799](https://github.com/OpenRAE/sdl/issues/1799) owns the Go documentation guards.
-Issue [#2082](https://github.com/OpenRAE/sdl/issues/2082) owns the Go documentation build.
-Issue [#1803](https://github.com/OpenRAE/sdl/issues/1803) owns the guide migration.
-Issue [#1804](https://github.com/OpenRAE/sdl/issues/1804) owns publication.
-Until cutover, published usage gives the behavior of the supported Python release.
 Before you give an SDL, runtime, or backend artifact name, find its source owner.
 
 ## Select one reader purpose
@@ -316,7 +300,7 @@ Do a separate Vale check of each new maintained introduction or amendment.
 Use the existing stdin interface, with the source path and format:
 
 ```shell
-"$vale_bin" --no-global --config=.vale.ini --ext=.md --path=docs/decisions/adrs/adr-014-nox-as-canonical-verification-graph.md <<'PROSE'
+"$vale_bin" --no-global --config=.vale.ini --ext=.md --path=docs/decisions/adrs/adr-127-go-native-verification-graph.md <<'PROSE'
 ## Amendment
 
 The command checks the file.
@@ -324,7 +308,7 @@ PROSE
 ```
 
 Replace the sample with the actual maintained passage. Keep its markup,
-conditions, terms, and obligations. Use `--ext=.rst` for reStructuredText.
+conditions, terms, and obligations.
 Record the exact source path, passage, command, result, and manual review in the
 PR. Do not rewrite or annotate pinned historical text to clear a style finding.
 
@@ -383,7 +367,7 @@ Use "not implemented" or "outside the current scope".
 
 The aim of documentation is to help a reader use the current repository.
 Give the supported task, the applicable entrypoint, and the known boundary.
-Include commands only when they match the current CLI or Python API.
+Include commands only when they match the current CLI or Go API.
 Do not hide prerequisites, partial implementations, or validation limits.
 
 ## Citations

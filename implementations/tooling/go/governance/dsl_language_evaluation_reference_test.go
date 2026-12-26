@@ -156,12 +156,11 @@ func languageEvaluationFixture(t *testing.T) string {
 		languageEvaluationTestDir + "protocol-v2.json", languageEvaluationTestDir + "execution-snapshot-accessibility-v1.json", languageEvaluationTestSupplement,
 		"docs/explain/getting-started.md", "docs/explain/reference/glossary.md", "docs/explain/sdl/parser.md",
 		"docs/research/related-work-comparison/protocol-v1.json", "examples/library/catalog.yaml",
-		"implementations/python/packages/raes/language_service.py", "implementations/python/packages/raes_mcp/tools/completeness.py",
 		"specs/agent-guidance/agent-guidance.yaml", "specs/formal/participant-semantics/README.md", "specs/sdl/diagnostics.md", "specs/sdl/references.md",
 	} {
 		testWrite(t, root, path, languageEvaluationRead(t, "../../../..", path))
 	}
-	for _, path := range []string{"examples/scenarios", "implementations/python/packages/raes_cli"} {
+	for _, path := range []string{"examples/scenarios"} {
 		if err := os.MkdirAll(filepath.Join(root, path), 0o700); err != nil {
 			t.Fatal(err)
 		}
@@ -210,21 +209,8 @@ func languageEvaluationMissing(path string) string {
 	return "missing or unsafe repository artifact '" + path + "'"
 }
 
-//nolint:gocognit // This test checks the complete reference comparison in one fixture.
 func checkLanguageEvaluationTestReport(t *testing.T, root string, want ...Finding) {
 	t.Helper()
-	if interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON"); interpreter != "" {
-		absolute, err := filepath.Abs(root)
-		if err != nil {
-			t.Fatal(err)
-		}
-		reference := languageEvaluationReferenceFindings(t, interpreter, absolute)
-		if len(want) != 0 || len(reference) != 0 {
-			if diff := cmp.Diff(want, reference); diff != "" {
-				t.Errorf("findings (-want +Python):\n%s", diff)
-			}
-		}
-	}
 	report, err := CheckResearch(t.Context(), ResearchRequest{Tool: languageEvaluationTestTool, Root: root})
 	if err != nil {
 		t.Fatal(err)

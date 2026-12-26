@@ -5,10 +5,8 @@ Start with [setup](#set-up-the-repository), then run a
 [targeted check](#run-the-checks).
 Report vulnerabilities through [SECURITY.md](SECURITY.md).
 
-The `go-cutover` checkout prepares the Go implementation.
-Issue #1804 activates its prepared verification, hooks, releases, and documentation.
-The active Python release gates remain enforced until that cutover.
-These instructions do not qualify a Go release or a live backend.
+This repository contains the Go SDL, its tools, and the published contracts.
+These instructions do not qualify a release or a live backend.
 
 ## Choose the right route
 
@@ -46,11 +44,9 @@ content. The guard also enforces the following rules:
   this repository. GitHub reads that as a closing route, so reword the mention,
   for example as "the issue 1219 migration". Other issue mentions are accepted.
 
-The executable body rules are in `tools/check_pr_body.py` and the
+The executable body rules are the `pr-body` check of `policycheck` and the
 [PR template](.github/PULL_REQUEST_TEMPLATE.md).
 The base revision supplies the validator.
-A reviewed migration can admit a pinned replacement bundle.
-Do not change validator pins to bypass a failed check.
 
 ## Set up the repository
 
@@ -118,7 +114,7 @@ CI acquires proof inputs through the
 [canonical verification workflow](.github/workflows/canonical-verification.yml).
 Do not disable isolation to make a proof check pass.
 
-Use the prepared native change selector while iterating:
+Use the change selector while iterating:
 
 ```shell
 make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout
@@ -137,8 +133,7 @@ go -C implementations/tooling/go run ./cmd/goverify docs-prose -repo-root "$PWD"
 The first command illustrates exact test selection; use a test that exists for your change.
 The [native command reference](docs/develop/native-verification.md) gives selectors and required evidence inputs.
 Full test, integration, fuzz, mutation, proof, and completion lanes run in CI/CD.
-The active Python graph still owns the merge gate until #1804 activates the native graph.
-Do not replace the installed commit hook early.
+To install the commit hook, follow the [hook setup](docs/develop/native-verification.md#hook-setup).
 
 Run targeted checks for the changes you make. CI/CD runs the full gate before
 merge, including language, contract, generated-artifact, and shared-runtime checks.
@@ -169,5 +164,5 @@ Read the [release procedure](docs/explain/releasing.md) before proposing a relea
 These records do not replace the private security-reporting route.
 
 Consumer artifacts use the [reviewed license policy](docs/public/licensing.md).
-Keep repository tools in the `dev` and `docs` dependency groups.
+Keep repository tools in the tooling module `implementations/tooling/go`.
 Run the artifact policy check after changes to software inputs or packaged files.

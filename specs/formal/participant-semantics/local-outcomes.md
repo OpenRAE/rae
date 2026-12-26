@@ -93,7 +93,7 @@ remains with ACT-616/#217; this contract adds no holdings owner.
 
 ## Production and authority
 
-`RuntimeControlPlane.record_participant_outcome` uses the embedder-admitted
+`ControlPlane.RecordParticipantOutcome` uses the embedder-admitted
 compiled model. Participant and rule must exist. A compiled behavior specification
 must declare the rule and select the participant explicitly or by its entity role.
 Rule action sources must also be among the participant's declared actions. Callers supply references, never a
@@ -122,7 +122,7 @@ never raw evidence or caller payloads.
 ## Historical compatibility
 
 `participant-outcome-report-v1` remains unchanged. The explicit
-`decode_participant_outcome_report` reader dispatches `1.0.0` and `2.0.0`, rejecting
+report reader in `implementations/go/contract/admission` dispatches `1.0.0` and `2.0.0`, rejecting
 unsupported versions. V1 lacks the local definition, cut and revision chain, so
 there is no lossless automatic upgrade. No category, attainment or unknown
 observation is synthesized from historical status or absent fields.

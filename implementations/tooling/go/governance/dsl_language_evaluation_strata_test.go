@@ -7,7 +7,6 @@ import (
 )
 
 func TestDSLLanguageEvaluationBoundStrataReference(t *testing.T) {
-	interpreter := languageEvaluationExecutionInterpreter(t)
 	for _, tc := range []struct {
 		name, failingStratum, path string
 		adjust                     func(languageEvaluationExecution, map[string]any)
@@ -20,7 +19,7 @@ func TestDSLLanguageEvaluationBoundStrataReference(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := languageEvaluationFixture(t)
-			languageEvaluationRunFixture(t, interpreter, languageEvaluationBuildExecution, root, "demonstrated")
+			languageEvaluationApplyRecorded(t, root, "demonstrated")
 			bundle := languageEvaluationExecution{
 				protocol: languageEvaluationObject(t, root, languageEvaluationTestProtocol),
 				snapshot: languageEvaluationObject(t, root, languageEvaluationTestSnapshot),
@@ -32,7 +31,7 @@ func TestDSLLanguageEvaluationBoundStrataReference(t *testing.T) {
 			languageEvaluationWrite(t, root, languageEvaluationTestProtocol, bundle.protocol)
 			languageEvaluationWrite(t, root, languageEvaluationTestSnapshot, bundle.snapshot)
 			languageEvaluationWrite(t, root, languageEvaluationTestAnalysis, bundle.analysis)
-			languageEvaluationRunFixture(t, interpreter, languageEvaluationRefreshExecution, root, "demonstrated")
+			languageEvaluationApplyRecorded(t, root, tc.name)
 			analysis := languageEvaluationObject(t, root, languageEvaluationTestAnalysis)
 			checkLanguageEvaluationStrata(t, analysis, tc.failingStratum, tc.name == "gating-failure-under-passing-pool")
 			languageEvaluationCompareEvidence(t, root, tc.path, tc.rules)

@@ -1568,7 +1568,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/conditions.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_propositions.go",
               "symbol_or_pointer": "conditions"
             }
           ],
@@ -1691,7 +1691,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/scenario.py",
+              "artifact": "implementations/go/internal/sdl/authoring/models.go",
               "symbol_or_pointer": "description"
             }
           ],
@@ -1786,7 +1786,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/entities.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_sections.go",
               "symbol_or_pointer": "entities"
             }
           ],
@@ -1850,7 +1850,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
               "symbol_or_pointer": "events"
             }
           ],
@@ -2008,7 +2008,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/features.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_model.go",
               "symbol_or_pointer": "features"
             }
           ],
@@ -2134,7 +2134,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/infrastructure.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_infrastructure.go",
               "symbol_or_pointer": "infrastructure"
             }
           ],
@@ -2198,7 +2198,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
               "symbol_or_pointer": "injects"
             }
           ],
@@ -2293,7 +2293,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/scenario.py",
+              "artifact": "implementations/go/internal/sdl/authoring/models.go",
               "symbol_or_pointer": "name"
             }
           ],
@@ -2357,7 +2357,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/nodes.py",
+              "artifact": "implementations/go/contract/admission/sdl_nodes.go",
               "symbol_or_pointer": "nodes"
             }
           ],
@@ -2684,7 +2684,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
               "symbol_or_pointer": "scripts"
             }
           ],
@@ -2748,7 +2748,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
               "symbol_or_pointer": "stories"
             }
           ],
@@ -2881,7 +2881,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/scenario.py",
+              "artifact": "implementations/go/internal/sdl/authoring/models.go",
               "symbol_or_pointer": "version"
             }
           ],
@@ -2944,7 +2944,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/vulnerabilities.py",
+              "artifact": "implementations/go/internal/sdl/authoring/models.go",
               "symbol_or_pointer": "vulnerabilities"
             }
           ],
@@ -3756,7 +3756,7 @@
               "symbol_or_pointer": "#"
             },
             {
-              "artifact": "implementations/python/packages/raes_contracts/contracts/participant_flow_control_validation.py",
+              "artifact": "implementations/go/contract/admission/flow_resolution.go",
               "symbol_or_pointer": "validate_participant_flow_control_resolved_context"
             }
           ],
@@ -3835,8 +3835,8 @@
             "docs/decisions/adrs/adr-101-adversarial-participant-flow-control.md",
             "docs/decisions/issue-1002-sem-233-portable-flow-control-contracts-preflight.md",
             "specs/formal/participant-semantics/adversarial-flow-control.md",
-            "implementations/python/tests/test_sem_233_adversarial_boundary_flow.py",
-            "implementations/python/tests/test_sem_233_flow_control_contracts.py",
+            "implementations/go/contract/admission/flow_action_test.go",
+            "implementations/go/contract/admission/crossing_context_test.go",
             "docs/research/adversarial-participant-control/current-state-assessment.md"
           ],
           "compatibility_direction": "raes_relative_to_source"
@@ -4526,7 +4526,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/conditions.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_propositions.go",
               "symbol_or_pointer": "conditions"
             }
           ],
@@ -4647,7 +4647,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+              "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
               "symbol_or_pointer": "events"
             }
           ],
@@ -4710,7 +4710,7 @@
           ],
           "raes_boundaries": [
             {
-              "artifact": "implementations/python/packages/raes/nodes.py",
+              "artifact": "implementations/go/contract/admission/sdl_nodes.go",
               "symbol_or_pointer": "nodes"
             }
           ],
@@ -5243,35 +5243,35 @@
       "source_ref": "ocr-sdl-v0.21.2",
       "derivation_scope": [
         {
-          "artifact": "implementations/python/packages/raes/scenario.py",
+          "artifact": "implementations/go/internal/sdl/authoring/models.go",
           "symbol_or_pointer": "Scenario identity fields and OCR-derived top-level section structure"
         },
         {
-          "artifact": "implementations/python/packages/raes/nodes.py",
+          "artifact": "implementations/go/contract/admission/sdl_nodes.go",
           "symbol_or_pointer": "Node, VM, Switch, Resources, and Role model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/conditions.py",
+          "artifact": "implementations/go/internal/sdl/authoring/semantic_propositions.go",
           "symbol_or_pointer": "Condition model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/entities.py",
+          "artifact": "implementations/go/internal/sdl/authoring/semantic_sections.go",
           "symbol_or_pointer": "Entity model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/orchestration/__init__.py",
+          "artifact": "implementations/go/internal/sdl/authoring/semantic_workflows.go",
           "symbol_or_pointer": "Inject, Event, Script, and Story model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/infrastructure.py",
+          "artifact": "implementations/go/internal/sdl/authoring/semantic_infrastructure.go",
           "symbol_or_pointer": "InfraNode model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/features.py",
+          "artifact": "implementations/go/internal/sdl/authoring/semantic_model.go",
           "symbol_or_pointer": "Feature model lineage"
         },
         {
-          "artifact": "implementations/python/packages/raes/vulnerabilities.py",
+          "artifact": "implementations/go/internal/sdl/authoring/models.go",
           "symbol_or_pointer": "Vulnerability model lineage"
         }
       ],

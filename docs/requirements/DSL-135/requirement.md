@@ -21,5 +21,5 @@ APTL SCN-010 misp-suricata-sync (#349) is a bare-container periodic sync loop, a
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_scheduled_job.py` (test_runtime_scheduled_job.py)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-047-scheduled-job-runtime-inventory.md` (ADR-047 Scheduled Job Runtime Inventory)

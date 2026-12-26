@@ -25,6 +25,6 @@ Requirement inventory expansion. Deprecation and removal need explicit lifecycle
 - IMPLEMENTS → SPEC `specs/evolution/versioning-deprecation-and-migration.md` (Versioning, Deprecation, and Migration Specification)
 - IMPLEMENTS → GITHUB_ISSUE `90` (Issue #90: Versioning, deprecation & migration governance)
 - IMPLEMENTS → SPEC `specs/evolution/deprecation-records.yaml` (Ecosystem Deprecation Records ledger (GOV-902))
-- IMPLEMENTS → CODE_FILE `tools/check_deprecation_lifecycle.py` (Deprecation & lifecycle policy gate (GOV-902))
-- TESTS → TEST `implementations/python/tests/test_deprecation_lifecycle.py` (Deprecation-lifecycle gate tests (GOV-902))
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/deprecation.go`
+- TESTS → TEST `implementations/tooling/go/governance/deprecation_test.go`
 - IMPLEMENTS → PULL_REQUEST `756` (PR #756 — realize GOV-902 deprecation & lifecycle rules)

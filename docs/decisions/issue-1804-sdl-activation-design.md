@@ -59,6 +59,15 @@ The other five are in `experiment/`.
 They are `assignment_test.go`, `experiment_terms.go`, `fixtures_test.go`, `record_authority_boundaries_test.go` and `record_validation.go`.
 A difference needs transfer evidence or an approved disposition before removal.
 
+The nine files were compared with the `dev` branch of `OpenRAE/runtime`.
+The maintainer approves these dispositions with the merge of the activation change.
+
+| Files | Difference from the runtime repository | Disposition |
+| --- | --- | --- |
+| `experiment/{experiment_terms,record_validation}.go`, `experiment/record_authority_boundaries_test.go` | Module paths only | Transferred |
+| `command/command.go`, `httpapi/openapi.json` | The runtime displays the name `OpenRAE` where the SDL copy displayed `RAES`. | The runtime copy stays. |
+| `conformance/target_test.go`, `control/inject_delivery_runtime_test.go`, `experiment/{assignment,fixtures}_test.go` | Test code only | The runtime tests stay. |
+
 The product import search found no direct runtime import in the retained SDL packages.
 The migration readers are `cli_description.go`, `console_binary.go`, `console_worker.go`, `participant_http.go` and `store_operations.go`.
 They also include the five `http_*_test.go` files that import runtime packages.
@@ -75,13 +84,151 @@ The processor reads three tool profiles through `processor/testdata/tool-support
 Local test data must preserve their relative imports.
 The formal observer also reads reference pins.
 
+## Completed contract operations
+
+The comparison before removal found reference operations and contract rules without a Go owner.
+Each operation in this table now has a Go owner and recorded Python verdicts.
+The table names the operations in `contract/concept` and `contract/admission`.
+
+| Requirement | Operations | Verdict test |
+| --- | --- | --- |
+| SEM-217 | `AlignmentEffects`, `RequiredBindingEffects` | `TestAdoptedFamilyAnnotatesAndAligns` |
+| SEM-218 | `ComposeRealizationConstraints`, `RealizationConstraintRefines` | `TestConstraintCompositionMatchesIndependentPython` |
+| SEM-218 | `ParseRealizationDescription`, `AssessRealizationDescription`, `PromoteDescription`, `ProjectDescription`, `CheckDescriptionEvidence` | `TestDescriptionPromotionMatchesIndependentPython` |
+| SCE-003 | `ResolveDifficulty` | `TestDifficultyResolutionMatchIndependentPython` |
+| GOV-918 | `ProjectSemanticConcepts` and its fact adapters | `TestSemanticProjectionMatchesIndependentPython` |
+| SEM-224 | `ContractPlane`, `SDLSectionPlane`, `RuntimeFamilyPlane`, `SinglePrimaryPlane`, `ScenarioObservabilityRefs` | `TestEachCarrierHasOnePrimaryPlane`, `TestScenarioObservabilityRefsMatchIndependentPython` |
+| Contract admission | The nested model rules in `embedded_models.go` | `TestModelRulesMatchIndependentPython` |
+
+A semantic projection accepts only facts from its fixed owner adapters.
+It runs each adapter again with the evidence boundary of its frame.
+A fact from another boundary is refused.
+The host supplies the evidence authority, and its error detail does not leave the call.
+A participant perspective is refused, because the exposure-policy service owns that view.
+
+A description promotion returns new constraints and leaves its inputs unchanged.
+These operations grant no execution authority.
+`contract/runtime.CheckSnapshotResults` keeps the replay of outcome history.
+
+### Completed public operations
+
+These public Go operations replace Python operations that had no Go equivalent.
+
+| Requirement | Operation | Test |
+| --- | --- | --- |
+| DSL-125 | `sdl.ControlContextOwner` | `sdl/control_context_test.go` |
+| DSL-125, ACT-620 | `processor.AuthoredExposureResolver`, `processor.DeliverParticipantDecisionSurfaceV2` | `processor/participant_authored_exposure_test.go` |
+| ACT-620 | `processor.ResolveParticipantDecisionAnchor` | `processor/participant_event_reference_test.go` |
+| Language | `sdl.AuthoringSpecificity`, `sdl.Migrate`, `sdl.Transform`, `sdl.LegacyClassificationDigest` | `sdl/specificity_test.go`, `sdl/transformation_test.go` |
+| SCE-002 | `admission.ReconcileReplacementTrials` | `contract/admission/trial_replacement_accounting_test.go` |
+| Language | `sdl.ReadVersionedSource`, `sdl.FormatVersionedSource` | `sdl/versioned_source_test.go` |
+| Language | `sdl.ComposeTruth`, `sdl.QuantifySubjectTruth`, `sdl.EvaluateAssertion` | `sdl/truth_test.go` |
+
+A v2 decision surface now refuses an authored asset without its disclosure record.
+It also refuses a withheld asset.
+The delivery operation resolves the records again with current authority.
+
+The digest of a history event now includes the default fields, as in Python.
+A runtime that computed this digest from the raw row must use `ResolveParticipantDecisionAnchor`.
+
+The MCP and command adapters replay recorded Python results from their own test data.
+The recorded set is a small part of the golden corpus, and it covers each MCP tool.
+
+### Replayed Python test inputs
+
+The golden corpus does not contain each input of the Python tests.
+A recorder kept the inputs of 285 Python test files that no design record cites.
+Go then read the same SDL sources and contract documents.
+The replay found these differences, and Go now gives the Python result.
+
+| Difference | Test |
+| --- | --- |
+| Go refused to instantiate a scenario with an unnamed service. | `internal/sdl/authoring/concrete_source_test.go` |
+| Go applied the authored token limits to a larger concrete document. | `internal/sdl/authoring/concrete_source_test.go` |
+| Go left out the null fields of a mixed-control policy. | `processor/reference_compilation_test.go` |
+| Go left out the default fields of a materialized node. | `processor/reference_compilation_test.go` |
+| An invocation tool carried resolved evidence references, not the authored references. | `processor/reference_compilation_test.go` |
+| Go classified a null field that the concrete scenario omits. | `sdl/omitted_field_test.go` |
+| Six contract definitions did not apply their own rules as fragments. | `contract/admission/nested_owner_test.go` |
+
+One difference stays.
+Python writes `then_step`, `else_step`, `default_step` and `next_step` in snapshot profile v2.
+The published schema permits only `then`, `else`, `default` and `next`, and Go writes these names.
+Thus the v2 digest of a scenario with a workflow branch is different in Go.
+The maintainer decided on 2026-12-25 that Go must not reproduce this Python bug, because OpenRAE is the authority.
+`sdl/emitted_snapshot_test.go` checks the Go output against the schema.
+
+### Python test files without an earlier record
+
+This table gives the disposition of the other Python test files that no design record cites.
+The paths are below `implementations/tooling/go/`.
+
+| Python subject | Disposition |
+| --- | --- |
+| Privileged workflow exceptions for CodeQL, issue finalization, the queue label and SonarCloud | `governance/tooling_privileged_workflow_test.go` refuses each wider job. |
+| Merge-group credentials and permissions | `governance/tooling_cases_test.go` |
+| Queued pull request, SonarCloud target and mutation promotion steps | `internal/verification/merge_group_steps_test.go` runs the live steps. |
+| Canonical gate results | `internal/verification/entrypoints_test.go` refuses each result other than success for each job. |
+| Scorecard, documentation workflow and Read the Docs publication limits | `internal/verification/publication_authority_test.go` |
+| Secret scanner exceptions | `internal/verification/secret_exceptions_test.go` runs the locked scanner. |
+| Path ownership of GOV-903, SEM-218, SEM-225, SEM-234, SEM-235, API-424 and DSL-120 | `governance/requirement_ownership_policy_test.go` |
+| Release evidence verifier | `internal/release/reference_test.go` replays the recorded results. |
+| Tool archives, solver installation and documentation tools | `archive/archive_test.go` and `devtool/devtool_test.go` |
+| Policy evaluation errors | `governance/repo_rego_test.go` |
+| Corpus storage | `internal/verification/testdata/parity/storage_test.go` |
+| Corpus recorders, corpus refresh and reference recorders | Retired with the Python recorders. The recorded corpus stays. |
+| Python class ancestry, installed wheel, smoke sandbox and pull request body migration | Retired with the Python distribution and its checks. |
+| Design record checks for #794, #811, #812, #813 and #1151 | History. The records stay unchanged. |
+
+### Retired documentation checks
+
+The native site builder replaced Sphinx in issue #2082.
+Only the Sphinx extension supplied the page read records, so the `public-docs-reads` check is removed.
+The `public-docs` check now accepts only the output of the native builder.
+It refuses built output when the site configuration is absent.
+`governance/docs_native_output_test.go` holds the refusal cases.
+
+### Governed records that keep Python paths
+
+`contracts/concept-authority/behavioral-relations-v1.json` is revision `rev14` of a governed catalog.
+Its evidence references name the Python files that produced the evidence for that revision.
+The published proof and crossing records bind this revision, so this change keeps its bytes.
+The participant crossing profiles in `contracts/profiles/behavioral-relation/` have the same disposition.
+
+### Scientific completeness assessment
+
+The published 2026-07-12 and 2026-10-31 assessments keep their bytes and their Python paths.
+The 2026-12-25 assessment is the governed successor, and the package loader selects it.
+It binds each evidence claim to the Go code and the Go test that establish the claim.
+The delivery statuses and the profile outcomes do not change.
+
+The corpus recorded the 2026-10-31 assessment in its MCP results.
+The comparison first checks the recorded result against that published assessment.
+It then checks the Go result against the successor.
+The two results must agree in all other content.
+
+The taxonomy stays at revision `rev1`, because its concerns and profiles keep their meaning.
+Its evidence references name the current Go sources.
+
+### Python functions without a Go operation of the same name
+
+| Python function | Disposition |
+| --- | --- |
+| `validate_evidence_output_contract`, `reverse_delete_order`, `analyze_objective_window_step_refs`, `name_indicates_secret` | No Python code called them. |
+| `find_scenarios`, `load_scenario`, `project_typed_runtime_concern`, `validate_raes_semantic_invariant_annotations` | Only Python tests called them. |
+| `canonicalize_portable_contract` | `conformance/transformations.go` owns the conformance operation. |
+| `generate_factorial_conditions` | `processor/trial` owns the factorial selection. |
+| `refresh_impacted_nodes` | `processor/planning/ordering.go` owns the refresh order. |
+| `inject_occurrence_effect` | `contract/admission/inject.go` owns the effect rule. |
+| `selected_consumer_rows` | `internal/sdl/authoring/semantic_variation_structure.go` owns the consumer selection. |
+
 ## Comparison boundary
 
 The [rehearsal](issue-1897-sdl-cutover-rehearsal.md) predates synchronization.
 The current corpus has 28,394 cases and 23,042 inputs.
 The manifest binds the interpreter, lock, recorder, Unicode version, commit and tree.
 The final combined comparison checks every input, case, runner and result.
-It sets `RAES_PARITY_REQUIRE_COMPLETE`, because `TestCorpus` otherwise skips a key that has no runner.
+`TestCorpus` fails when a recorded key has no runner.
 
 The second comparison checks compiled package identities and the staged server against that same candidate.
 A case count alone cannot show equivalence.
@@ -195,6 +342,10 @@ The policy result distinguishes an unavailable service from a successful evaluat
 The process owner reports a bounded diagnostic and a nonzero exit for either refusal or operational failure.
 No new network client, persistent service or retry loop is necessary.
 
+The private package `internal/formalmodel` holds bounded models of the participant specifications.
+It has test files only, so no command or release can use a model.
+A model gives falsification evidence for its finite domain. It is not a proof.
+
 ## Local checks
 
 The hook reads the tree from the Git index. It checks only the staged bytes.
@@ -236,8 +387,8 @@ The following table describes the final producers and the remaining differences.
 | `go-regression`, `go-architecture`, `fuzz` | Base verifier, isolated regression replay, model checks and bounded fuzz targets. The required fuzz result depends on actual fuzz execution. Mutation remains in CI. |
 | `distribution`, free-threaded preview | Native clean build, race checks, supported platform installation and consumer execution. The preview alone never supplied a required result. |
 | `supply-chain` | Locked scanner reports for product and tooling plus retained npm dependencies. Scanner failure prevents success. |
-| CodeQL | Go extraction covers all modeled modules. The current read-only job saves SARIF with `upload: never`. A separate trusted upload must preserve code scanning enforcement. |
-| Title, body and closing audit | Trusted Go policy binary, event data and limited issue lookup. The current native body job can return early. It cannot replace the guard in that state. |
+| CodeQL | Go extraction covers all modeled modules. The read-only job saves SARIF with `upload: never` and fails when the output has a finding. |
+| Title, body and closing audit | Trusted Go policy binary, event data and limited issue lookup. The body guard runs from the reviewed base revision and has no early return. |
 | Bootstrap platforms and development image | Native host, container, local tool and proof qualification. Each supported platform needs real installation and refusal results. |
 | Documentation, classification and Scorecard | Native setup, current path filters and unchanged trust restrictions. The GitGuardian and maintainer applications retain their own checks. |
 | Release Please, build, attest, admit, publish and synchronization | The active SDL dry run ends at admission. Only delivery 3 can install draft, tag, publication and synchronization authority. |
@@ -276,9 +427,9 @@ A new implementation cannot enlarge the theorem claim.
 The [Go architecture](../develop/go-architecture.md) and [runtime view](../explain/sdl/runtime-architecture.md) need current ownership labels at activation.
 The published evidence diagrams still describe their recorded systems.
 
-ADR-125 and ADR-126 are accepted. ADR-127 is proposed and supersedes ADR-014 at activation.
-ADR-103 concerns Python coverage. Its applicable protection continues in the native coverage decision.
-The structural rules of ADR-117 and ADR-121 continue through the model and analyzers.
+ADR-127 is accepted and supersedes ADR-014.
+ADR-125 supersedes ADR-103 and keeps the 90 percent coverage floor.
+ADR-126 supersedes ADR-117 and ADR-121. The model and analyzers keep their structural rules.
 
 An amendment and the ADR index preserve decision history.
 The activation changes no language rule or formal claim. The tooling decision has classification FM0.
@@ -309,8 +460,7 @@ flowchart TB
   Store -->|subject digests| Sign[Attestation job]
   Sign -->|signed provenance| Admit
   Store -->|archives and reports| Admit
-  Store -->|Go SARIF| Scan[Trusted scan upload]
-  Scan -->|analysis identity| Reduce
+  Run -->|Go SARIF without findings| Reduce
   Admit -->|verified inventory| Reduce
   Reduce -->|commit bound results| GH[Branch protection]
   Store -->|isolated installation| Consumer[Clean consumer]
@@ -320,13 +470,13 @@ flowchart TB
 | Boundary and asset | Threat and control | Verification |
 | --- | --- | --- |
 | Candidate to trusted tools | A candidate selects its own verifier. A protected revision fixes the verifier, flags and policy. | `TestSDLReleaseUsesSeparateCandidateAndProtectedHistory`, `TestSDLStageRefusesFlagInjection` |
-| Supplier to installation | A substituted tool or linked file changes the build. Locked hashes, bounded extraction and private roots protect the tool tree. | `TestBootstrapIdentity`, `TestSDLPolicyRefusals` |
-| Index to hook | Unstaged changes alter the check. The reviewed binary reads the immutable index and approved scanner settings. | `TestActivationIndex` |
-| Build to privileged job | Candidate code can read credentials. The build has no write token. Signing and upload jobs execute no candidate code. | `TestActivationCredentials` and hosted permission evidence |
-| Git to verifier | A missing object or changed record produces a false claim. Exact blob and replay checks protect provenance. | `TestSDLFixtureRecordRefusals`, `TestActivationHistory` |
-| Artifacts to consumer | A foreign subject, license gap or partial output reaches a consumer. Exact inventory and new private output prevent reuse. | `TestActivationGrants`, `TestSDLStageInterruptionPermitsRetry`, `TestSDLReleaseInventory` |
-| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestActivationResults` and live check readback |
-| Installed server to client | A stale module or unavailable process passes a build. An external consumer checks resolution and real MCP results. | `TestActivationConsumer` and the installed server exchange |
+| Supplier to installation | A substituted tool or linked file changes the build. Locked hashes, bounded extraction and private roots protect the tool tree. | `TestFetchPublishesOnlyVerifiedPayloads`, `TestInstallRefusesUnsafeArchives`, `TestSDLPolicyRefusals` |
+| Index to hook | Unstaged changes alter the check. The reviewed binary reads the immutable index and approved scanner settings. | `TestNativeHookScansIndexAndPreservesUnstagedBytes`, `TestNativeHookRequiresReviewedExternalScanner` |
+| Build to privileged job | Candidate code can read credentials. The build has no write token. Signing jobs execute no candidate code. | The `tooling-action-permissions` policy check and hosted permission evidence |
+| Git to verifier | A missing object or changed record produces a false claim. Exact blob and replay checks protect provenance. | `TestSDLFixtureRecordRefusals`, `TestRetiredSourceRecordMatchesHistory` |
+| Artifacts to consumer | A foreign subject, license gap or partial output reaches a consumer. Exact inventory and new private output prevent reuse. | `TestLicenseCheckOfShippedModules`, `TestSDLStageInterruptionPermitsRetry`, `TestSDLReleaseInventory` |
+| Results to protection | A missing shard, scan or skipped producer appears successful. The aggregate requires all expected results for the same SHA. | `TestSDLGateOwnership`, `TestCanonicalGateRequiresEachJobSuccess` and live check readback |
+| Installed server to client | A stale module or unavailable process passes a build. An external consumer checks resolution and real MCP results. | `implementations/tooling/release/sdl/distribution.sh` |
 
 The [release design](issue-1802-go-release-design.md) retains input limits, process deadlines, atomic output and refusal codes.
 The dry run has no contents write permission.
@@ -338,3 +488,29 @@ The [Go module reference](https://go.dev/ref/mod) defines version tags for a mod
 The [Go command reference](https://go.dev/cmd/go/#hdr-Internal_Directories) defines access to internal packages.
 GitHub can bind a check to its [source application](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
 The [merge group event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#merge_group) has its own commit identity.
+
+## Typed API commitments
+
+These records bind the reviewed interface of each changed package.
+
+<!-- go-api implementations/go/contract/concept 56e094beede49812b188f4ad4534027a0bec98cdb94add4e1b0971310964f2bd -->
+
+<!-- go-api implementations/tooling/go/internal/formalmodel aced27286a149412088cd1202ecd95c4669dc457ce616804760e2839359a8d0f -->
+
+<!-- go-api implementations/go/internal/base/value 6bd0b44effb8e454d34053b85412eb0a8eed58085754da3a8937f815670d43c9 -->
+
+<!-- go-api implementations/go/contract/admission 1e894d9edceb0824c3d7ce0caa55aa51c48e2d33fe7549e9eab9ab79e8108912 -->
+
+<!-- go-api implementations/go/internal/sdl/authoring 4a5e14335641c2f1da34d274f2a5a04eac85cedb0789d2ef1c7588dc6f0071cd -->
+
+<!-- go-api implementations/go/processor a76905596badff65961312a1d887832efad76add1ef55a46aa4faf318769b5a2 -->
+
+<!-- go-api implementations/go/internal/sdl/language 0b7adf1c191006f9b36062bee7863663792c78c06c03e7abe19b119d6652f6d7 -->
+
+<!-- go-api implementations/go/internal/app/pipeline 4c06663995db8e792d32870dfe3b9e5bee38ad240e94612bb9535761915ed550 -->
+
+<!-- go-api implementations/go/sdl 363187cf0a2256eedf8ec08fbbea764752ba12abed9f711e87592bcc30c0f714 -->
+
+<!-- go-api implementations/tooling/go/governance 688e102bcb331ef4d825c2406fad11080020aee72d209314399343e7d3801448 -->
+
+<!-- go-api implementations/go/contract/profile e8e0bbcac1b3ede891bcc44ee5d137480d93288150edaf361bed298404217444 -->

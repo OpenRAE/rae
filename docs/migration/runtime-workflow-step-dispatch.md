@@ -23,7 +23,7 @@ The runtime does not fall back to autonomous backend graph execution.
 
 ## Execute and report one step
 
-Accept a `WorkflowStepDispatch` from `raes_contracts.contracts.workflow_dispatch`.
+Accept a `WorkflowStepDispatch` from `implementations/go/contract/admission`.
 It names the root operation and workflow invocation.
 It binds the branch, step, and attempt.
 It also binds the program digest and prior revision.

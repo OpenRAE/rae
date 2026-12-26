@@ -96,7 +96,7 @@ func observedDecisionCut(t *testing.T, participant string, rows []json.RawMessag
 	t.Helper()
 	refs := make([]string, 0, len(rows))
 	for _, row := range rows {
-		ref, err := decisionEventReference("behavior", row)
+		ref, err := participantEventReference("behavior", row)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -6,10 +6,6 @@ Use the [quickstart](../quickstart.md) for the composed command instead.
 
 ## Installation and ownership
 
-The current `go-cutover` checkout holds the source of both owners until #1804.
-The prepared documentation uses the implementation and examples in that checkout.
-The published Python site remains active until #1804.
-
 | Owner | Module and artifacts |
 | --- | --- |
 | `OpenRAE/sdl` | `github.com/OpenRAE/rae/implementations/go`; SDL, processor, contracts, portable backend APIs, and `raes-mcp`. |
@@ -17,27 +13,25 @@ The published Python site remains active until #1804.
 
 The runtime repository supplies the reference implementation, and it imports the public SDL module.
 Any conformant runtime can use the same public packages.
-The operational examples use the staged import paths in this checkout.
-The reference runtime has its own module path for those packages.
+The operational guides import the packages of the reference runtime.
 The SDL libraries and `raes-mcp` do not need a runtime.
 Concrete backend distributions retain their own setup, credentials, native effects, and cleanup.
 
-Use the checked-out module for these preparation exercises.
-Do not install another `raes` from the SDL release after extraction.
+Use a checkout of `OpenRAE/sdl` for these exercises.
+The SDL release does not contain the `raes` executable.
 The repositories have independent versions; matching version numbers do not establish compatibility.
 
 The release rehearsal records the SDL candidate, contract identities, checksums, and installation results.
 The [cutover reference](https://github.com/OpenRAE/sdl/blob/go-cutover/docs/migration/go-cutover.md) links to that record.
-No Go release exists before #1804.
-Do not select `latest` or treat this checkout as a release.
+Select an exact published version. Do not select `latest` or treat a checkout as a release.
 
 For deployment migration, read the same cutover reference.
 Go does not read Python-written control-plane stores.
-The cutover assumes no in-flight Python Temporal histories and reconfirms that premise before activation.
+The Go workers do not resume Temporal histories of the Python workers.
 
 ## Before you start
 
-Use Go 1.27.5 and the checkout from the quickstart.
+Use Go 1.27.5 and a checkout of `OpenRAE/sdl`.
 Save its [first scenario](../_static/examples/first-scenario.sdl.yaml) in your working directory.
 You need read access to that file and its source directory.
 

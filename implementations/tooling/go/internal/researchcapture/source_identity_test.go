@@ -69,7 +69,7 @@ func checkRecordedGoRepositoryIdentity(t *testing.T, store evidenceStore, reposi
 	if RecordedSourceValid(raw) != recorded {
 		t.Fatal("wrong recorded repository identity")
 	}
-	if store.matchesSource(t.Context(), state, goProfile, "", true) != (repository == "OpenRAE/sdl") {
+	if store.matchesSource(t.Context(), state, goProfile, true) != (repository == "OpenRAE/sdl") {
 		t.Fatal("wrong current repository identity")
 	}
 	inventory := document{versionField: json.Number("1"), producerSHAField: digest(nil), "source_state_sha256": digest(raw),

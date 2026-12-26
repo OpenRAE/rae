@@ -25,23 +25,42 @@ the supported migration and its limits.
 Review the source before creating its adoption context. This example uses a
 small closed model with no ambiguous sentinel leaves:
 
-```python
-from raes import render_sdl_source
-from raes.semantic_migration import migrate_sdl_semantics
-from raes.semantic_migration_context import SDLSemanticMigrationContext
-from raes.semantic_revisions import source_byte_digest
+```go
+package example
 
-source = "name: example\nnodes: {host: {type: compute}}\n"
-context = SDLSemanticMigrationContext(
-    source_digest=source_byte_digest(source),
-    adopt_recursive_constraints=True,
-    admission_contract="backend-realization-preparation-v1",
-    observation_contract="observation-demand-v1",
-    rationale="Author adopts explicit current admission and observation policy.",
+import (
+    "context"
+    "encoding/json"
+    "errors"
+
+    "github.com/OpenRAE/rae/implementations/go/base/digest"
+    "github.com/OpenRAE/rae/implementations/go/sdl"
 )
-result = migrate_sdl_semantics(source, context=context)
-assert result.succeeded
-current_source = render_sdl_source(result.output).content
+
+func adopt(ctx context.Context) ([]byte, error) {
+    source := []byte("name: example\nnodes: {host: {type: compute}}\n")
+    request, err := json.Marshal(map[string]any{
+        "source_digest":               digest.SHA256(source),
+        "source_revision":             "raes-legacy-semantics/384e8b19",
+        "target_revision":             "raes-progressive-semantics/v2",
+        "adopt_recursive_constraints": true,
+        "admission_contract":          "backend-realization-preparation-v1",
+        "observation_contract":        "observation-demand-v1",
+        "rationale":                   "Author adopts explicit current admission and observation policy.",
+        "sentinel_decisions":          []any{},
+    })
+    if err != nil {
+        return nil, err
+    }
+    result, err := sdl.Migrate(source, request, sdl.DefaultParseOptions())
+    if err != nil {
+        return nil, err
+    }
+    if result.Scenario == nil {
+        return nil, errors.New("the migration report refuses the source")
+    }
+    return sdl.RenderSource(ctx, result.Scenario)
+}
 ```
 
 The result carries `semantic_revision: raes-progressive-semantics/v2`.

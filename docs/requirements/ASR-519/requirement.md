@@ -22,10 +22,10 @@ Current state: identified gap. Honest portability needs executable checks agains
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `1237` (Exact observation-source conformance repair)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/_realization_validation.py` (Canonical exact-source honesty checks)
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/realization/realization.go`
 
 - DOCUMENTS → GITHUB_ISSUE `490` (Issue #490 contributes the first ASR-519 conformance artifact (planner realization-support gate))
-- TESTS → TEST `implementations/python/tests/test_sem_218_runtime_realization.py` (SEM-218 runtime gate + provenance tests)
+- TESTS → TEST `implementations/go/processor/realization/os_evidence_binding_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `491` (SEM-218 realization enforcement 3/3 (issue #491))
 - DOCUMENTS → GITHUB_ISSUE `715` (03: Add guest-observed libvirt realization probes (ASR-519))
 - DOCUMENTS → GITHUB_ISSUE `717` (05: Certify the libvirt reference scenario with honest evidence (ASR-519))
@@ -36,20 +36,23 @@ Current state: identified gap. Honest portability needs executable checks agains
 - IMPLEMENTS → CONFIG `contracts/realization-envelopes/libvirt-qemu/techvault-appliance-v1.json` (TechVault appliance realization envelope)
 - IMPLEMENTS → SPEC `specs/formal/realization/envelope-semantics.md` (Formal realization-envelope semantics)
 - IMPLEMENTS → SPEC `specs/authority/authority-boundary.yaml` (Realization-envelope normative authority registration)
-- TESTS → TEST `implementations/python/tests/test_realization_envelope_contract.py` (Realization-envelope schema and semantic invariant tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Runtime conformance envelope preservation tests)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Backend envelope contract validation tests)
-- TESTS → TEST `implementations/python/tests/test_authority_boundary.py` (Realization-envelope authority-boundary tests)
+- TESTS → TEST `implementations/go/processor/planning/prepared_selection_test.go`
+- TESTS → TEST `implementations/go/processor/realization/observation_support_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/authority_boundary_test.go`
 - IMPLEMENTS → CODE_FILE `examples/scenarios/techvault-bounded-native.sdl.yaml` (ASR-519 implementation artifact)
 - IMPLEMENTS → GITHUB_ISSUE `714` (02: Enforce honest TechVault appliance realization disclosure (ASR-519))
 - IMPLEMENTS → SPEC `contracts/realization-envelopes/libvirt-qemu/guest-certified-appliance-v1.json` (Guest-certified realization envelope (guest-observed disclosures))
-- TESTS → TEST `implementations/python/tests/test_authored_domain_topology.py` (Planner rejection of unrealized domain topology and SPN requests)
 - IMPLEMENTS → GITHUB_ISSUE `776` (Issue #776: correct unrealized domain and SPN capability claims)
 - IMPLEMENTS → GITHUB_ISSUE `716` (04: Add ASR-519 realization honesty conformance (ASR-519))
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-716-asr-519-realization-honesty-conformance-preflight.md` (ASR-519 realization honesty conformance design)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/backend-conformance.md` (ASR-519 backend conformance contract)
-- TESTS → TEST `implementations/python/tests/test_realization_honesty_conformance.py` (ASR-519 dishonest-backend conformance tests)
-- TESTS → TEST `implementations/python/tests/test_realization_envelope_relation.py` (ASR-519 envelope probe relation tests)
+- TESTS → TEST `implementations/go/conformance/realization/vectors_test.go`
+- TESTS → TEST `implementations/go/contract/admission/envelope_relation_test.go`
+- TESTS → TEST `implementations/go/contract/admission/envelope_witness_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1116` (Root-run libvirt init-script interface validation)
 - IMPLEMENTS → GITHUB_ISSUE `1094` (Deterministic, preflighted, content-identified boot artifacts)
 - IMPLEMENTS → GITHUB_ISSUE `1095` (Fresh operation-bound guest facts and exact memory evidence)

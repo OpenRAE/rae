@@ -134,6 +134,9 @@ func (b *relatedWorkBundle) artifactExists(name string) bool {
 	if slices.Contains(strings.Split(current, "/"), "..") {
 		return false
 	}
+	if _, retired := retiredFile(current); retired || retiredDirectory(current) {
+		return true
+	}
 	resolved, err := researchPath(b.repo, current)
 	if err != nil {
 		return false

@@ -28,11 +28,13 @@ review on its own:
 | [behavior-model-and-runtime.md](semantic-coverage/behavior-model-and-runtime.md) | 16 | PBM-01 to PBM-13, PRT-07, PRT-09, PRT-10 |
 | [family-rows.md](semantic-coverage/family-rows.md) | 14 | SEM-214.F to DSL-437.F |
 
-`implementations/python/tests/test_issue_219_participant_semantic_coverage.py`
+`implementations/tooling/go/governance/participant_coverage_test.go`
 reads every part. It checks the matrix against the tree in both directions.
 Every clause has a row, and every row resolves to a clause.
+
 Every cited path,
-test function, requirement, and relation exists. It also checks that this
+test function, requirement, and relation exists. A reference to the runtime
+repository names a package and not a test, because that repository owns its tests. It also checks that this
 file lists each part with its row count, and that the open-row table below
 matches the parts. Whether a cited test exercises the whole clause is a review
 judgment.
@@ -64,7 +66,7 @@ Requirement cells use only these existing sources:
 
 - The README heading's own UIDs.
 - Each focused specification's own requirement line or requirement headings.
-- The invariant oracle's slice references for I-rows.
+- The requirement references of the progression model for I-rows.
 - The "Primary clauses" cell for PBM rows.
 - The runtime design's scope list for PRT rows.
 
@@ -73,11 +75,10 @@ Requirement cells use only these existing sources:
 Facet is one of `behavior`, `interaction`, `visibility`, `timing`,
 `causality`, or `outcomes` (the ASR-506 and #219 facets). Excerpts are verbatim
 prefixes of the clause text with Markdown code marks removed. Normative
-location and contract paths are repository-relative. Implementation paths are
-relative to `implementations/python/packages/`. Test references are
-`<file>::<function>` (or `<file>::<Class>::<function>`) relative to
-`implementations/python/tests/`, grouped by evidence class; a `proof` entry is a
-repository-relative path. A dash means none.
+location, contract, implementation, and `proof` paths are repository-relative.
+Test references are `<file>::<function>`, grouped by evidence class.
+A path that starts with `OpenRAE/runtime/` names a package of the
+[runtime repository](https://github.com/OpenRAE/runtime). A dash means none.
 
 ## Evidence classes
 
@@ -86,8 +87,8 @@ derived from a catalog status, and no class promotes another (ADR-081
 Decision 4).
 
 - `executable-invariant`: a predicate executed over a test-local or abstract
-  model, including named finite cases that do not drive shipped package code
-  (for example the I1-I18 oracle).
+  model, including named finite cases that do not drive shipped package code.
+  An example is the I1-I18 model in `implementations/tooling/go/internal/formalmodel`.
 - `bounded-model-check`: a pinned finite model exhaustively explored within
   declared bounds. This is the ADR-081 model-check axis only; named finite cases
   never get this class.
@@ -148,22 +149,22 @@ Its [support table](../../../docs/explain/reference/revised-control-semantics.md
 Acceptance of a decision does not establish backend installation, native qualification, or universal equivalence.
 
 ADR file and normative paths below are repository-relative.
-Evidence names resolve to functions under `implementations/python/tests/`.
+An evidence name is a test function, a test file, or a package.
 The evidence classes remain those defined above; a crosswalk reference adds no stronger assurance claim.
 
 | Decision | ADR file | Status | Normative surface | Evidence |
 | --- | --- | --- | --- | --- |
-| `ADR-067` | `docs/decisions/adrs/adr-067-participant-behavior-model.md` | proposed | `specs/formal/participant-behavior-model/README.md`: ACT-606 aggregate, ACT-609/610 external classifications; current closed authoring fields | `test_sem_208_participant_behavior.py::test_behavior_classifications_require_external_binding_migration` |
-| `ADR-083` | `docs/decisions/adrs/adr-083-participant-tool-decision-surface-and-exposure-semantics.md` | proposed | `specs/formal/participant-semantics/README.md`: SEM-219/220/226 design and joint clause matrix | `test_sem_220_participant_decision_surface.py::test_selection_must_be_a_candidate_member` |
-| `ADR-095` | `docs/decisions/adrs/adr-095-participant-decision-epoch-state-cut-and-delivery-semantics.md` | accepted | `specs/formal/participant-semantics/README.md`: SEM-220 historical v1 versus actionable v2; distinct epoch, cut, digest and delivery facts | `test_sem_220_participant_decision_surface_v2_runtime.py::test_initial_epoch_projects_delivers_and_admits_only_the_exact_view` |
-| `ADR-108` | `docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md` | accepted | `specs/formal/participant-semantics/modular-participant-control.md`: SEM-235 declared-world boundary, typed mechanisms and independent effect owners | `test_issue_1071_effect_conformance.py::test_missing_or_contradictory_owner_readback_fails` |
-| `ADR-109` | `docs/decisions/adrs/adr-109-participant-identity-and-objective-assignment.md` | accepted | `specs/sdl/participant-identity.md`: PI-01–PI-09; participant identity, affiliation, effective role, owner and assignment remain separate | `test_issue_1338_participant_identity.py::test_shared_affiliation_does_not_merge_identity_or_assign_objectives` |
-| `ADR-110` | `docs/decisions/adrs/adr-110-reusable-mixed-control-policies-and-occurrences.md` | accepted | `specs/formal/participant-semantics/reusable-mixed-control.md`: MC-01–MC-09; reusable permission versus immutable API-409 v2 occurrences, original-policy replay | `test_issue_1364_reusable_runtime.py::test_four_handoffs_reuse_two_edges_in_one_running_episode` |
-| `ADR-111` | `docs/decisions/adrs/adr-111-control-applicability-and-effect-decisions.md` | accepted | `specs/formal/participant-semantics/control-applicability-and-evaluation.md`: CA-01–CA-09; complete coverage, required dependency closure, optional advice and commit before dispatch | `test_issue_1352_control_applicability.py::test_missing_and_unresolved_coverage_never_become_empty_success`, `test_issue_1071_modular_conformance.py::test_optional_failure_has_no_veto` |
-| `ADR-112` | `docs/decisions/adrs/adr-112-external-inject-triggering-and-execution.md` | accepted | `specs/sdl/external-injects.md`: EI-01–EI-06; participant-free world effects, independent occurrence/result and optional delivery/observation | `test_issue_1353_external_inject_design.py::test_researcher_claim_needs_no_participant_or_control_occurrence`, `test_issue_1368_inject_delivery.py::test_public_delivery_requires_an_installed_owner_and_does_not_refire_world` |
-| `ADR-113` | `docs/decisions/adrs/adr-113-reusable-execution-machinery.md` | accepted | `specs/sdl/execution-recovery.md`: reused machinery retains RAE admission, identity, effect ownership, recovery and time authority | `test_issue_1369_effect_recovery.py::test_owner_applied_before_outcome_commit_is_observed_without_redispatch` |
-| `ADR-114` | `docs/decisions/adrs/adr-114-ifc-profile-variability-and-publication.md` | accepted | `specs/formal/participant-semantics/ifc-profile-variability.md`: IFC-01–IFC-07; authored guarantees, finite profile expressibility and evidenced realization | `test_issue_1354_ifc_profile_variability.py::test_finite_owner_encoding_admits_only_evidenced_coverage`, `test_issue_1370_ifc_runtime.py::test_live_owner_sink_allows_selective_sharing_and_blocks_other_owner_release` |
-| `ADR-115` | `docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md` | accepted | `specs/formal/participant-semantics/participant-crossing-runtime-mapping.md`: portable runtime mapping with explicit producer/profile limits; concrete backend ownership remains external | `test_issue_1017_mixed_backend_conformance.py::test_a_backend_that_only_claims_the_capability_fails` |
+| `ADR-067` | `docs/decisions/adrs/adr-067-participant-behavior-model.md` | proposed | `specs/formal/participant-behavior-model/README.md`: ACT-606 aggregate, ACT-609/610 external classifications; current closed authoring fields | `implementations/go/internal/sdl/authoring/instantiate_test.go` |
+| `ADR-083` | `docs/decisions/adrs/adr-083-participant-tool-decision-surface-and-exposure-semantics.md` | proposed | `specs/formal/participant-semantics/README.md`: SEM-219/220/226 design and joint clause matrix | `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-095` | `docs/decisions/adrs/adr-095-participant-decision-epoch-state-cut-and-delivery-semantics.md` | accepted | `specs/formal/participant-semantics/README.md`: SEM-220 historical v1 versus actionable v2; distinct epoch, cut, digest and delivery facts | `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-108` | `docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md` | accepted | `specs/formal/participant-semantics/modular-participant-control.md`: SEM-235 declared-world boundary, typed mechanisms and independent effect owners | `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-109` | `docs/decisions/adrs/adr-109-participant-identity-and-objective-assignment.md` | accepted | `specs/sdl/participant-identity.md`: PI-01–PI-09; participant identity, affiliation, effective role, owner and assignment remain separate | `implementations/go/processor/participant_relation_bounds_test.go` |
+| `ADR-110` | `docs/decisions/adrs/adr-110-reusable-mixed-control-policies-and-occurrences.md` | accepted | `specs/formal/participant-semantics/reusable-mixed-control.md`: MC-01–MC-09; reusable permission versus immutable API-409 v2 occurrences, original-policy replay | `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-111` | `docs/decisions/adrs/adr-111-control-applicability-and-effect-decisions.md` | accepted | `specs/formal/participant-semantics/control-applicability-and-evaluation.md`: CA-01–CA-09; complete coverage, required dependency closure, optional advice and commit before dispatch | `implementations/tooling/go/internal/formalmodel/applicability_test.go::TestMissingCoverageIsNotSuccess`, `implementations/go/conformance/live_report_test.go` |
+| `ADR-112` | `docs/decisions/adrs/adr-112-external-inject-triggering-and-execution.md` | accepted | `specs/sdl/external-injects.md`: EI-01–EI-06; participant-free world effects, independent occurrence/result and optional delivery/observation | `implementations/tooling/go/internal/formalmodel/inject_test.go`, `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-113` | `docs/decisions/adrs/adr-113-reusable-execution-machinery.md` | accepted | `specs/sdl/execution-recovery.md`: reused machinery retains RAE admission, identity, effect ownership, recovery and time authority | `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-114` | `docs/decisions/adrs/adr-114-ifc-profile-variability-and-publication.md` | accepted | `specs/formal/participant-semantics/ifc-profile-variability.md`: IFC-01–IFC-07; authored guarantees, finite profile expressibility and evidenced realization | `implementations/tooling/go/internal/formalmodel/variability_test.go`, `implementations/go/contract/admission/flow_resolution_test.go`, `OpenRAE/runtime/implementations/go/runtime/control` |
+| `ADR-115` | `docs/decisions/adrs/adr-115-concrete-backends-owned-outside-raes.md` | accepted | `specs/formal/participant-semantics/participant-crossing-runtime-mapping.md`: portable runtime mapping with explicit producer/profile limits; concrete backend ownership remains external | `OpenRAE/runtime/implementations/go/runtime/conformance` |
 
 API-409 occurrence v2, API-424 evaluation v2, and decision-surface v2 have independent reader and semantic lineages.
 Historical records retain their original policy, identity, consumed budgets, provenance, and outcome.
@@ -176,7 +177,7 @@ Author-facing identity and migration guidance remains #1342's responsibility; th
 
 ## Open rows
 
-Of the 90 rows, 67 are `covered` and 23 are `partial`; none is `uncovered`.
+Of the 91 rows, 68 are `covered` and 23 are `partial`; none is `uncovered`.
 This table lists the owners of the 23 open rows. Each part records evidence and a concrete acceptance test.
 
 | Clause | Part | Owner(s) |

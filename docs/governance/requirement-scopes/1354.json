@@ -43,17 +43,9 @@
     "docs/research/ifc-profile-variability/cases.md": [
       "SEM-235"
     ],
-    "implementations/python/tests/ifc_profile_variability_model.py": [
-      "SEM-235",
-      "SEM-233"
-    ],
-    "implementations/python/tests/test_issue_1354_governance.py": [
-      "SEM-235",
-      "SEM-233"
-    ],
-    "implementations/python/tests/test_issue_1354_ifc_profile_variability.py": [
-      "SEM-235",
-      "SEM-233"
+    "implementations/tooling/go/governance/requirement_record_test.go": [
+      "SEM-233",
+      "SEM-235"
     ],
     "specs/formal/participant-semantics/README.md": [
       "SEM-235"

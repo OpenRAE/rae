@@ -24,5 +24,5 @@ Current state: implemented. A compiled representation is required so processing 
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/runtime-architecture.md` (SDL Runtime Architecture)
 - CONSTRAINS → ADR `ADR-008` (Processor Layer And Execution Artifact Boundaries)
 - CONSTRAINS → SPEC `specs/formal/composition-readiness.md` (Composition Readiness)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Model Compilation Tests)
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (FM2 Semantic Tests)
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

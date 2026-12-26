@@ -11,8 +11,6 @@ import (
 	"github.com/OpenRAE/rae/implementations/tooling/go/arch"
 )
 
-const crossingObserver = "implementations/go/internal/runtime/crossingobserve"
-
 type reductionOptions struct {
 	module, evidence, revision string
 	groups                     int
@@ -42,10 +40,8 @@ func (r runner) reduceCoverage(ctx context.Context) stageResult {
 	if (tooling || product) && !objectID(opts.revision) {
 		return refusal(statusError, "coverage reduction requires the exact source identity", 1)
 	}
-	// The crossing observer moves with the runtime. Its coverage is necessary only here.
-	product = product && slices.ContainsFunc(r.model.Packages, func(pkg arch.Package) bool { return pkg.Dir == crossingObserver })
 	cmd := command(ctx, dir, "bash", filepath.Join(r.dir, "implementations/tooling/go-coverage-reduce.sh"))
 	cmd.Env = append(cmd.Env, "RUNNER_TEMP="+evidence, "EXPECTED_GROUPS="+strconv.Itoa(opts.groups),
-		"TOOLING_COVERAGE="+strconv.FormatBool(tooling), "PRODUCT_COVERAGE="+strconv.FormatBool(product), "COVERAGE_REF="+opts.revision)
+		"TOOLING_COVERAGE="+strconv.FormatBool(tooling), "COVERAGE_REF="+opts.revision)
 	return runCommand(cmd)
 }

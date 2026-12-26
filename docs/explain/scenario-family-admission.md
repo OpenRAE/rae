@@ -2,7 +2,7 @@
 
 An experiment needs an admitted `ExpandedScenario` family.
 SDL without imports normally parses as a `Scenario`.
-`admit_scenario_family(scenario)` connects these phases.
+`sdl.AdmitFamily(scenario)` connects these phases.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ The four experiment APIs accept a successful result.
 These APIs validate selections, resolve targets, select scenarios, and compile trials.
 Admission binds no parameters and grants no right to execute.
 The parser return types stay unchanged.
-Imports still use `parse_sdl_file` and its trust controls.
+Imports still use `sdl.ParseFile` and its trust controls.
 
 ## Data flows and trust
 
@@ -65,8 +65,7 @@ A separate deployment diagram is unnecessary.
 The protected assets are scenario meaning, phase identity, and derivation evidence.
 The caller controls the input and can edit it after parsing.
 The result is independent of that input.
-Python callers can still use unsafe model construction or edit the result.
-They must admit the input again after edits.
+A caller that edits a detached document must admit it again.
 ADR-078 states the limits of these dynamic phase checks.
 
 The fresh model checks nested input shapes and local names.
@@ -111,11 +110,7 @@ The standard `Future` result carries worker failures back to the test.
 
 ## References
 
-- [Pydantic models](https://docs.pydantic.dev/2.12/concepts/models/), version 2.12: validating data and model copies.
-  Fresh validation checks mutable input instead of trusting old flags.
 - [OWASP Input Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), current guidance: syntax and semantic validation.
   The boundary checks both shape and meaning before use.
 - [ASD-STE100](https://www.asd-ste100.org/), Issue 9: writing rules, sections 1, 5, and 6.
   The document uses consistent technical nouns and short sentences.
-- [Python futures](https://docs.python.org/3.14/library/concurrent.futures.html), Python 3.14: executor objects and future results.
-  The ownership regression waits for completion instead of assuming a startup speed.

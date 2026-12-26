@@ -1,0 +1,6 @@
+{
+  "contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json": "contracts/profiles/scientific-completeness/delivery-assessment-2026-12-25.json",
+  "implementations/python/packages/raes/language_service.py": "implementations/go/internal/sdl/authoring/editor.go",
+  "implementations/python/packages/raes_mcp/tools/operation_support.py": "implementations/go/internal/app/authoring/assessment.go",
+  "implementations/python/packages/raes_mcp/tools/operations.py": "implementations/go/internal/app/authoring/operations.go"
+}

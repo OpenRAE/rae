@@ -231,92 +231,7 @@
     "xpp",
     "zlib-acknowledgement"
   ],
-  "aliases": [
-    {
-      "from": "PSFL",
-      "to": "PSF-2.0",
-      "evidence": "implementations/tooling/licenses/notices/defusedxml/LICENSE",
-      "evidence_sha256": "b80ce9da8c42a1f91079627fbbe2bf27210ae108a0ffe5f077d5b08e076c24c8"
-    },
-    {
-      "from": "License :: OSI Approved :: MIT License",
-      "to": "MIT",
-      "evidence": "implementations/tooling/licenses/notices/annotated-types/licenses/LICENSE",
-      "evidence_sha256": "fe1049884b1a0d9342901e88e07f32925d24b3121d9972b6a6805fb9824b095d"
-    },
-    {
-      "from": "MIT",
-      "to": "MIT",
-      "evidence": "implementations/tooling/licenses/notices/asn1crypto/LICENSE",
-      "evidence_sha256": "29c3425e5da53ab842273e5f2f2f068ce2e35df4260f7fa156aa1ac6bed02433"
-    },
-    {
-      "from": "CC0-1.0 OR Apache-2.0",
-      "to": "CC0-1.0 OR Apache-2.0",
-      "evidence": "implementations/tooling/licenses/notices/blake3/licenses/LICENSE",
-      "evidence_sha256": "f1d7009e06288836c56e3b5d421b3b17f83572b780d49d70ded7b7945198a5e5"
-    },
-    {
-      "from": "License :: OSI Approved :: BSD License",
-      "to": "BSD-3-Clause",
-      "evidence": "implementations/tooling/licenses/notices/colorama/licenses/LICENSE.txt",
-      "evidence_sha256": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318"
-    },
-    {
-      "from": "BSD 3-Clause License",
-      "to": "BSD-3-Clause",
-      "evidence": "implementations/tooling/licenses/notices/pg8000/licenses/LICENSE",
-      "evidence_sha256": "f63e001d98a1bff7a5ed37d87e3ecee239979b00b9176acc8cea8338f3bd0523"
-    },
-    {
-      "from": "3-Clause BSD License",
-      "to": "BSD-3-Clause",
-      "evidence": "implementations/tooling/licenses/notices/protobuf/LICENSE",
-      "evidence_sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d"
-    },
-    {
-      "from": "BSD-3-Clause",
-      "to": "BSD-3-Clause",
-      "evidence": "implementations/tooling/licenses/notices/python-dotenv/licenses/LICENSE",
-      "evidence_sha256": "80619b7049f08c81683ad0e01f08f257a840652dd71ee83146d36658c7d2c2b9"
-    },
-    {
-      "from": "License :: OSI Approved :: Apache Software License",
-      "to": "Apache-2.0",
-      "evidence": "implementations/tooling/licenses/notices/rfc8785/LICENSE",
-      "evidence_sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
-    },
-    {
-      "from": "BSD",
-      "to": "BSD-3-Clause",
-      "evidence": "implementations/tooling/licenses/notices/semantic-version/LICENSE",
-      "evidence_sha256": "a85e7ef2fbc670d26781ed6844cd31a7e8ada65d21328f75a0b02402faae37ea"
-    },
-    {
-      "from": "ISC License",
-      "to": "ISC",
-      "evidence": "implementations/tooling/licenses/notices/shellingham/LICENSE",
-      "evidence_sha256": "f388fd38cad13112c1dc0f669bbe80e7f84541edbafb72f3030d2ca7642c3c9d"
-    },
-    {
-      "from": "Apache-2.0",
-      "to": "Apache-2.0",
-      "evidence": "implementations/tooling/licenses/notices/tzdata/licenses/LICENSE",
-      "evidence_sha256": "df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46"
-    },
-    {
-      "from": "Apache-2.0 AND BSD-3-Clause AND MIT",
-      "to": "Apache-2.0 AND BSD-3-Clause AND MIT",
-      "evidence": "implementations/tooling/licenses/notices/univers/licenses/NOTICE",
-      "evidence_sha256": "1dc95fcfa9a8dc77461a25680d140d6cf5b325a0257c4fe8ff924decbe74eec8"
-    },
-    {
-      "from": "MIT License",
-      "to": "MIT",
-      "evidence": "implementations/tooling/licenses/notices/uvloop/licenses/LICENSE-APACHE",
-      "evidence_sha256": "377025287798f9dcd819e1f826fa5fc5e2f382528691ab0528c5cf8c8c282c27"
-    }
-  ],
+  "aliases": [],
   "allowed_with": [],
   "prohibited_families": [
     "LGPL-*",
@@ -334,37 +249,5 @@
     "Sleepycat-*",
     "SSPL",
     "Sleepycat"
-  ],
-  "authorized_exceptions": [
-    {
-      "component_id": "native:temporalio:option-ext",
-      "name": "option-ext",
-      "version": "0.2.0",
-      "parent_component_id": "temporalio",
-      "allowed_configurations": [
-        "distributed"
-      ],
-      "expression": "MPL-2.0",
-      "unmodified_required": true,
-      "expected_upstream_sha256": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d",
-      "source_url": "https://github.com/soc/option-ext",
-      "notice_required": true,
-      "authorization_ref": "issue-2180-user-authorized-mpl-2.0-option-ext"
-    },
-    {
-      "component_id": "native:temporalio:webpki-root-certs",
-      "name": "webpki-root-certs",
-      "version": "1.0.12",
-      "parent_component_id": "temporalio",
-      "allowed_configurations": [
-        "distributed"
-      ],
-      "expression": "CDLA-Permissive-2.0",
-      "unmodified_required": true,
-      "expected_upstream_sha256": "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585",
-      "source_url": "https://github.com/rustls/webpki-roots",
-      "notice_required": true,
-      "authorization_ref": "issue-2180-user-authorized-cdla-permissive-2.0-webpki-root-certs"
-    }
   ]
 }

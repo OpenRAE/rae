@@ -22,4 +22,5 @@ Requirement inventory expansion. Apparatus context must remain separate from tas
 ## Traceability
 
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-apparatus-context-v1.json` (Published experiment apparatus context schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract schema and fixture tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`

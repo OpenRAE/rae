@@ -1,12 +1,10 @@
 # Development container
 
-The repository ships an optional connected development container with locked
-Python/uv and Go, frozen project and tooling environments, CLI tools and git hooks.
-The bootstrap workflow exercises an x86_64 Docker build and repeated lifecycle
-setup. Each start route below is labelled verified or unverified. The verified
-entry points section records the host, client versions and results behind those
-labels. A route is never labelled verified because a client can read
-`devcontainer.json`.
+The repository ships an optional connected development container.
+It has the locked Go toolchain, the verified CLI tools, and the Git hook.
+The bootstrap workflow exercises an x86_64 Docker build and repeated lifecycle setup.
+Each start route below is labelled verified or unverified.
+The verified entry points section records the host, the client versions, and the results.
 
 The container is optional. Native setup, described in
 [Contribute to OpenRAE](../../CONTRIBUTING.md), stays fully supported.
@@ -19,12 +17,11 @@ The optional development-image job runs only through `workflow_dispatch`.
 It is not a pull-request gate.
 
 The image check builds a clean image and repeats setup to check safe reuse.
-It checks tools, hooks, project imports, and the targeted development-container tests.
+It checks tools, hooks, both Go modules, and the targeted development-container tests.
 The canonical CI workflow owns repository-wide policy, lint, tests, and security checks.
 The image job does not repeat that full suite.
 Pinned artifacts, non-root execution, and credential restrictions still apply.
 
-The existing Nox workflow remains the verification owner under ADR-014.
 GitHub path filters and the job event condition select when this work runs.
 Their syntax is defined in the [GitHub workflow reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
 
@@ -32,7 +29,7 @@ Their syntax is defined in the [GitHub workflow reference](https://docs.github.c
 
 Pick one:
 
-- **Dev Containers CLI (verified):** `devcontainer up --workspace-folder .`,
+- **Dev Containers CLI (verified with the earlier image):** `devcontainer up --workspace-folder .`,
   then `devcontainer exec --workspace-folder . bash`.
 - **Docker without a dev-container client (verified):** see the section on
   running Docker or Podman directly.
@@ -44,15 +41,14 @@ Pick one:
   then **Codespaces**, then **Create codespace**. The configuration asks for a
   4-core, 16 GB machine.
 
-The first open builds the image and runs the repository setup. Setup prints each
-step and finishes with `Ready.`:
+The first open builds the image and runs the repository setup.
+Setup gets the locked Go toolchain first. It then prints each step and finishes with `Ready.`:
 
-1. confirms the reviewed container profile for the platform;
-2. downloads and verifies the locked uv, CPython, and Go against the artifact lock;
-3. syncs `implementations/python` and `implementations/tooling/python` from
-   their `uv.lock` files;
+1. resolves the reviewed container profile for the platform;
+2. verifies the locked Go toolchain against the artifact lock;
+3. verifies the locked Go modules;
 4. downloads, verifies, and runs Conftest, Gitleaks, OSV-Scanner, and Vale;
-5. installs the repository's file-hygiene and secrets pre-commit hook.
+5. installs the file-hygiene and secrets commit hook.
 
 Reopening the container runs nothing again. Rebuilding it reruns setup against
 the cache volume; duration depends on the host and available inputs. If setup fails, the message names the step
@@ -60,17 +56,16 @@ and the reason, and the container stays usable for investigation.
 
 ## Start working
 
-Every terminal already has `uv`, `python`, `go`, `nox`, `pre-commit`, and `ruff` on
-its path, alongside `git`, `gh`, `ssh`, `gpg`, `make`, `jq`, `less`, and `nano`.
+Every terminal has `go`, `goverify` and `gitleaks` on its path.
+It also has `git`, `gh`, `ssh`, `gpg`, `make`, `jq`, `less`, and `nano`.
 
 ```shell
-nox -l                      # list every check
-nox -s verify-changed       # optional change-aware local gate
-uv run --project implementations/python --frozen pytest implementations/python/tests/test_runtime_models.py -q
+make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout
+go -C implementations/go test ./sdl -run Example -count=1
 ```
 
-Select the module or case that covers your change.
-Full test, integration, fuzz, and completion suites run in CI/CD.
+Select the package or test that covers your change.
+Full test, fuzz, and completion suites run in CI/CD.
 Historical verification results below describe their recorded revision only.
 
 Committing runs file-scoped hygiene and secrets checks, as on a native setup.
@@ -82,7 +77,7 @@ suites before merge.
 Ordinary Git use works in the verified routes. Reading history, staging files
 and committing all run against the mounted checkout.
 
-- **Dev Containers CLI and plain Docker (verified):** the container carries no
+- **Dev Containers CLI and plain Docker (plain Docker verified):** the container carries no
   Git identity of its own. Set `user.name` and `user.email` in the checkout
   before you commit, or let your client supply them.
 - **VS Code (unverified):** the extension is documented to copy your Git
@@ -110,8 +105,28 @@ Codespaces and rootless Podman stay unverified until a run is recorded.
 
 ## Verified entry points
 
-These results come from a single host on one day. They record what ran. They
-are not a support matrix, and they do not qualify another client or platform.
+This section records what ran on one host on the stated day.
+It is not a support matrix, and it does not qualify another client or platform.
+
+- Source revision `e97d8770e2`, on 2026-12-25.
+- Host: Ubuntu 26.04.1 LTS, `x86_64`, kernel 7.0.0-48.
+- Container runtime: Docker 29.1.3. Client: none. The run used `docker build` and `docker run`.
+
+| Check | Result |
+| --- | --- |
+| Setup, run two times | Each run finished and installed the Git hooks. |
+| Tools | Go 1.27.5, Gitleaks 8.30.1, Git 2.43.0 and GitHub CLI 2.45.0 are present. |
+| Product build | Both product binaries were built. |
+| Hooks | A clean commit was accepted. A commit with trailing whitespace was refused. |
+| `make go-verify-changed` | Passed for a small text change. |
+| `go test ./sdl` | Passed. |
+| Proof preflight | Refused. Bubblewrap, Fontconfig, fonts and Isabelle are absent. |
+| Dev Containers CLI, VS Code, Codespaces, rootless Podman | Not exercised with this image. |
+
+### Earlier Python environment
+
+These results record the container before the Go cutover.
+They do not describe the current tools.
 
 - Source revision `803257b2`.
 - Host: Ubuntu 24.04.4 LTS, `x86_64`, kernel 6.8.0-117.
@@ -144,18 +159,13 @@ no setup steps again, as this page describes.
 
 - Ubuntu 24.04, pinned by its `linux/amd64` manifest digest.
 - Native packages from the base image's signed Ubuntu repositories, authenticated
-  by the Ubuntu archive keyring: the bootstrap prerequisites (`git`, `curl`, `gh`,
-  `python3` with `jsonschema`, `packaging`, and `yaml`, CA certificates) and
-  maintainer tools (`openssh-client`, `gnupg`, `less`, `nano`, `make`, `jq`,
-  `procps`, `bash-completion`).
+  by the Ubuntu archive keyring: `bash-completion`, `ca-certificates`, `coreutils`, `curl`, `gh`,
+  `git`, `gnupg`, `jq`, `less`, `make`, `nano`, `openssh-client`, and `procps`.
 - A non-root `raes` account with no `sudo`.
 
-The image contains no checkout, credentials, tokens, SSH material, virtual
-environment, or payload cache. The verified installers of the repository
-download uv, CPython, Go, and the CLI tools into the cache volume. The uv
-configuration forbids the download of any interpreter that the lock did not
-admit. `GOTOOLCHAIN=local` stops Go from downloading a toolchain that the lock
-did not admit.
+The image contains no checkout, credentials, tokens, SSH material, or payload cache.
+The verified installers of the repository download Go and the CLI tools into the cache volume.
+`GOTOOLCHAIN=local` stops Go from downloading a toolchain that the lock did not admit.
 
 The artifact lock owns the base digest and verified bootstrap payloads.
 `.devcontainer/Dockerfile` owns native packages, account setup and environment;
@@ -166,7 +176,7 @@ repositories mean image rebuilds are not byte-reproducible.
 
 ## Caches and rebuilds
 
-The cache volume at `/home/raes/.cache` holds the uv cache and the verified
+The cache volume at `/home/raes/.cache` holds the Go toolchain, the Go caches, and the verified
 clients. It survives container rebuilds. The cache is never trusted.
 Every setup re-verifies each cached archive against the lock.
 It downloads missing or altered inputs.
@@ -175,16 +185,8 @@ It installs replacement clients only when every step succeeds.
 To repeat setup at any time, run:
 
 ```shell
-/usr/bin/python3 -m tools.devcontainer_setup
+bash .devcontainer/setup.sh
 ```
-
-The project virtual environments live in the checkout, as they do natively.
-Their console scripts record absolute paths, so a checkout mounted at a second
-path carries scripts that cannot start. Setup detects a relocated environment
-and rebuilds it, because `uv sync` alone reports it as already locked. Even so,
-do not share one checkout between the container and a native setup: each would
-rebuild the other's environment for its own platform. Use a separate clone for
-each.
 
 <a id="use-docker-or-podman-without-a-dev-container-client"></a>
 
@@ -198,12 +200,10 @@ docker run --rm -it --volume "$PWD:/workspaces/rae" --workdir /workspaces/rae \
   --volume raes-development-cache:/home/raes/.cache raes-development
 ```
 
-Then, inside the container, run setup once and put the tool environment on the
-path of each new shell:
+Then, inside the container, run setup once:
 
 ```shell
-/usr/bin/python3 -m tools.devcontainer_setup
-export PATH="$PWD/implementations/tooling/python/.venv/bin:$PATH"
+bash .devcontainer/setup.sh
 ```
 
 Plain Docker does not remap user IDs, so the checkout must be owned by uid 1000.
@@ -219,12 +219,9 @@ instead.
 
 **No proof support.** The container profiles declare
 `proof_support: unsupported`. Bubblewrap needs namespace privileges that an unprivileged container does not grant.
-Thus `nox -s participant-opacity-proof` stops with `bubblewrap is required to enforce offline proof replay`.
+Thus the proof preflight reports that `bubblewrap` is missing and stops.
 It never skips the proof or relaxes its isolation.
-
-The full `nox -s verify` gate includes that lane and fails in the container.
-Use `verify-changed` while working.
-CI runs the full gate on its configured host.
+CI runs the proof lanes on their configured host.
 
 **No container daemon.** The image supplies development tools, not a Docker or
 Podman daemon, and mounts no daemon socket. Release verification uses a container daemon on its configured CI runner.

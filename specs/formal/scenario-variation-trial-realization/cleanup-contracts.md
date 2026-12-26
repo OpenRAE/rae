@@ -117,7 +117,7 @@ timed-out -> timeout      aborted -> abort
 retry-only obligation.
 
 A valid receipt reports cleanup truthfully. It does not assert that cleanup
-succeeded. `validate_trial_cleanup_receipt()` applies these rules:
+succeeded. `admission.CleanupContext` applies these rules:
 
 | Condition | Rule |
 | --- | --- |
@@ -149,7 +149,8 @@ that cannot disclose residual state cannot claim reusable-state support.
 Backend-private cleanup mechanics remain implementation details and cannot
 satisfy admission without the portable declaration and receipt.
 
-`require_cleanup_plan_capability()` is the fail-closed admission helper. It rejects a plan
+`admission.CleanupContext` binds the plan to the backend capability during contract
+admission. Admission fails closed. It rejects a plan
 when the backend omits cleanup capability, or lacks a required action or
 verification method. It also rejects a plan when the backend cannot support
 declared reusable state, or cannot disclose residual state for required cleanup.
@@ -216,7 +217,7 @@ is the backend's responsibility.
 
 ## Security and disclosure
 
-Both roots are closed `ContractModel` shapes. They carry ids, safe
+Both roots are closed contract shapes. They carry ids, safe
 resource references, bounded profile terms, and evidence references only. Raw
 credentials, secret values, environment dumps, process arguments, backend
 handles, daemon output, and tracebacks are not contract fields and are rejected
@@ -225,7 +226,7 @@ as additional properties.
 ## Verification
 
 Executable coverage is in
-`implementations/python/tests/test_sce_006_cleanup_contracts.py` and the fixture
+`implementations/go/contract/admission/cleanup_test.go` and the fixture
 corpora under `contracts/fixtures/plans/` and `contracts/fixtures/control-plane/`.
 Published schemas carry
 `x-raes-invariants` for cross-reference, retry, required-obligation, and receipt

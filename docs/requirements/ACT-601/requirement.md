@@ -21,16 +21,12 @@ Requirement inventory expansion. Participant framing must describe who acts, und
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/agents.py` (Declaration identity, optional affiliation, and effective role)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantics/participant_behavior/_affiliations.py` (Normalized affiliation validation)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/references.go`
 - IMPLEMENTS → SPEC `specs/sdl/participant-identity.md` (Participant identity and role boundary)
-- TESTS → TEST `implementations/python/tests/test_issue_1338_participant_identity.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1338_identity_stages.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1338_identity_authority.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1338_identity_evidence.py`
+- TESTS → TEST `implementations/go/processor/participant_relation_bounds_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/adr_test.go`
 
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-020-declarative-participant-framing-boundaries.md` (ADR-020 Declarative Participant Framing Boundaries)
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (Structural tests for Agent participant-framing fields)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Semantic-validator tests for the three new framing fields (TestAgentParticipantFraming))
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Module-composition import tests covering both bare and qualified framing refs)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `70` (Declarative participant framing (ACT-601))

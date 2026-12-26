@@ -21,8 +21,9 @@ RAES needs experiment and runtime concepts that go beyond classic cyber ontology
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_concept_authority.py` (Native extension discipline model and fixture validation tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Concept family schema extension discipline shape tests)
+- TESTS → TEST `implementations/tooling/go/governance/concept_authority_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → DOCUMENTATION `specs/concept-authority/concept-authority.md` (Concept authority extension discipline specification)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-concept-model.md` (GOV-919 shared concept model guidance)
 - DOCUMENTS → DOCUMENTATION `contracts/schemas/README.md` (Schema README concept authority catalog extension discipline documentation)

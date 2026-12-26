@@ -1,0 +1,780 @@
+{
+ "nodes": {
+  "alpha": {
+   "runtime": {
+    "service_listeners": [
+     {
+      "service_listener_id": "x"
+     },
+     {
+      "service_listener_id": ""
+     }
+    ],
+    "applications": [
+     {
+      "application_id": "x"
+     },
+     {
+      "application_id": ""
+     }
+    ],
+    "database_services": [
+     {
+      "database_service_id": "x",
+      "databases": [
+       {
+        "database_id": "x-c0"
+       },
+       {
+        "database_id": ""
+       }
+      ]
+     },
+     {
+      "database_service_id": ""
+     }
+    ],
+    "dns_services": [
+     {
+      "dns_service_id": "x",
+      "zones": [
+       {
+        "zone_id": "x-c0",
+        "rrsets": [
+         {
+          "rrset_id": "x-c0-c0"
+         },
+         {
+          "rrset_id": ""
+         }
+        ]
+       },
+       {
+        "zone_id": ""
+       }
+      ]
+     },
+     {
+      "dns_service_id": ""
+     }
+    ],
+    "identity_authorities": [
+     {
+      "identity_authority_id": "x",
+      "services": [
+       {
+        "service_id": "x-c0"
+       },
+       {
+        "service_id": ""
+       }
+      ],
+      "subjects": [
+       {
+        "subject_id": "x-c1"
+       },
+       {
+        "subject_id": ""
+       }
+      ],
+      "policies": [
+       {
+        "policy_id": "x-c2"
+       },
+       {
+        "policy_id": ""
+       }
+      ],
+      "relationships": [
+       {
+        "relationship_id": "x-c3"
+       },
+       {
+        "relationship_id": ""
+       }
+      ],
+      "resource_scopes": [
+       {
+        "scope_id": "x-c4",
+        "audit_logs": [
+         {
+          "audit_log_id": "x-c4-c0"
+         },
+         {
+          "audit_log_id": ""
+         }
+        ]
+       },
+       {
+        "scope_id": ""
+       }
+      ],
+      "identity_uses": [
+       {
+        "use_id": "x-c5"
+       },
+       {
+        "use_id": ""
+       }
+      ],
+      "access_observations": [
+       {
+        "observation_id": "x-c6"
+       },
+       {
+        "observation_id": ""
+       }
+      ]
+     },
+     {
+      "identity_authority_id": ""
+     }
+    ],
+    "file_services": [
+     {
+      "file_service_id": "x",
+      "shares": [
+       {
+        "share_id": "x-c0"
+       },
+       {
+        "share_id": ""
+       }
+      ],
+      "principals": [
+       {
+        "principal_id": "x-c1"
+       },
+       {
+        "principal_id": ""
+       }
+      ],
+      "access_rules": [
+       {
+        "rule_id": "x-c2"
+       },
+       {
+        "rule_id": ""
+       }
+      ],
+      "access_observations": [
+       {
+        "observation_id": "x-c3"
+       },
+       {
+        "observation_id": ""
+       }
+      ]
+     },
+     {
+      "file_service_id": ""
+     }
+    ],
+    "mail_services": [
+     {
+      "mail_service_id": "x",
+      "components": [
+       {
+        "component_id": "x-c0"
+       },
+       {
+        "component_id": ""
+       }
+      ],
+      "listeners": [
+       {
+        "listener_id": "x-c1"
+       },
+       {
+        "listener_id": ""
+       }
+      ],
+      "domains": [
+       {
+        "domain_id": "x-c2"
+       },
+       {
+        "domain_id": ""
+       }
+      ],
+      "mailbox_stores": [
+       {
+        "store_id": "x-c3"
+       },
+       {
+        "store_id": ""
+       }
+      ],
+      "mailboxes": [
+       {
+        "mailbox_id": "x-c4"
+       },
+       {
+        "mailbox_id": ""
+       }
+      ],
+      "aliases": [
+       {
+        "alias_id": "x-c5"
+       },
+       {
+        "alias_id": ""
+       }
+      ],
+      "routing_rules": [
+       {
+        "rule_id": "x-c6"
+       },
+       {
+        "rule_id": ""
+       }
+      ],
+      "queues": [
+       {
+        "queue_id": "x-c7"
+       },
+       {
+        "queue_id": ""
+       }
+      ],
+      "settings": [
+       {
+        "setting_id": "x-c8"
+       },
+       {
+        "setting_id": ""
+       }
+      ]
+     },
+     {
+      "mail_service_id": ""
+     }
+    ],
+    "network_sensors": [
+     {
+      "network_sensor_id": "x"
+     },
+     {
+      "network_sensor_id": ""
+     }
+    ],
+    "network_detection_engines": [
+     {
+      "network_detection_engine_id": "x",
+      "rule_sources": [
+       {
+        "source_id": "x-c0"
+       },
+       {
+        "source_id": ""
+       }
+      ],
+      "network_sets": [
+       {
+        "set_id": "x-c1"
+       },
+       {
+        "set_id": ""
+       }
+      ],
+      "output_streams": [
+       {
+        "stream_id": "x-c2"
+       },
+       {
+        "stream_id": ""
+       }
+      ],
+      "control_channels": [
+       {
+        "channel_id": "x-c3"
+       },
+       {
+        "channel_id": ""
+       }
+      ]
+     },
+     {
+      "network_detection_engine_id": ""
+     }
+    ],
+    "security_monitoring_managers": [
+     {
+      "security_monitoring_manager_id": "x",
+      "listeners": [
+       {
+        "listener_id": "x-c0"
+       },
+       {
+        "listener_id": ""
+       }
+      ],
+      "components": [
+       {
+        "component_id": "x-c1"
+       },
+       {
+        "component_id": ""
+       }
+      ],
+      "agents": [
+       {
+        "agent_id": "x-c2"
+       },
+       {
+        "agent_id": ""
+       }
+      ],
+      "agent_groups": [
+       {
+        "group_id": "x-c3"
+       },
+       {
+        "group_id": ""
+       }
+      ],
+      "content_sets": [
+       {
+        "content_id": "x-c4"
+       },
+       {
+        "content_id": ""
+       }
+      ],
+      "detection_definitions": [
+       {
+        "definition_id": "x-c5"
+       },
+       {
+        "definition_id": ""
+       }
+      ],
+      "settings": [
+       {
+        "setting_id": "x-c6"
+       },
+       {
+        "setting_id": ""
+       }
+      ]
+     },
+     {
+      "security_monitoring_manager_id": ""
+     }
+    ],
+    "ssh_servers": [
+     {
+      "ssh_server_id": "x",
+      "match_rules": [
+       {
+        "match_id": "x-c0"
+       },
+       {
+        "match_id": ""
+       }
+      ]
+     },
+     {
+      "ssh_server_id": ""
+     }
+    ],
+    "app_authorizations": [
+     {
+      "app_authorization_id": "x",
+      "principals": [
+       {
+        "principal_id": "x-c0"
+       },
+       {
+        "principal_id": ""
+       }
+      ],
+      "roles": [
+       {
+        "role_id": "x-c1"
+       },
+       {
+        "role_id": ""
+       }
+      ],
+      "permission_grants": [
+       {
+        "grant_id": "x-c2"
+       },
+       {
+        "grant_id": ""
+       }
+      ],
+      "role_mappings": [
+       {
+        "mapping_id": "x-c3"
+       },
+       {
+        "mapping_id": ""
+       }
+      ],
+      "tenants": [
+       {
+        "tenant_id": "x-c4"
+       },
+       {
+        "tenant_id": ""
+       }
+      ]
+     },
+     {
+      "app_authorization_id": ""
+     }
+    ],
+    "scheduled_jobs": [
+     {
+      "scheduled_job_id": "x"
+     },
+     {
+      "scheduled_job_id": ""
+     }
+    ],
+    "datastore_services": [
+     {
+      "datastore_service_id": "x",
+      "nodes": [
+       {
+        "node_id": "x-c0",
+        "plugins": [
+         {
+          "plugin_id": "x-c0-c0"
+         },
+         {
+          "plugin_id": ""
+         }
+        ],
+        "endpoints": [
+         {
+          "endpoint_id": "x-c0-c1"
+         },
+         {
+          "endpoint_id": ""
+         }
+        ]
+       },
+       {
+        "node_id": ""
+       }
+      ],
+      "partitions": [
+       {
+        "partition_id": "x-c1"
+       },
+       {
+        "partition_id": ""
+       }
+      ],
+      "templates": [
+       {
+        "template_id": "x-c2"
+       },
+       {
+        "template_id": ""
+       }
+      ],
+      "mappings": [
+       {
+        "mapping_id": "x-c3"
+       },
+       {
+        "mapping_id": ""
+       }
+      ],
+      "settings": [
+       {
+        "setting_id": "x-c4"
+       },
+       {
+        "setting_id": ""
+       }
+      ]
+     },
+     {
+      "datastore_service_id": ""
+     }
+    ],
+    "platform_applications": [
+     {
+      "platform_application_id": "x",
+      "secrets": [
+       {
+        "secret_id": "x-c0",
+        "versions": [
+         {
+          "version_id": "x-c0-c0"
+         },
+         {
+          "version_id": ""
+         }
+        ],
+        "consumers": [
+         {
+          "selection_id": "x-c0-c1"
+         },
+         {
+          "selection_id": ""
+         }
+        ]
+       },
+       {
+        "secret_id": ""
+       }
+      ],
+      "cloud_limits": [
+       {
+        "limit_id": "x-c1"
+       },
+       {
+        "limit_id": ""
+       }
+      ],
+      "capabilities": [
+       {
+        "capability_id": "x-c2"
+       },
+       {
+        "capability_id": ""
+       }
+      ],
+      "organizations": [
+       {
+        "organization_id": "x-c3"
+       },
+       {
+        "organization_id": ""
+       }
+      ],
+      "tenants": [
+       {
+        "tenant_id": "x-c4"
+       },
+       {
+        "tenant_id": ""
+       }
+      ],
+      "content_objects": [
+       {
+        "content_object_id": "x-c5"
+       },
+       {
+        "content_object_id": ""
+       }
+      ],
+      "markings": [
+       {
+        "marking_id": "x-c6"
+       },
+       {
+        "marking_id": ""
+       }
+      ],
+      "upstream_bindings": [
+       {
+        "binding_id": "x-c7"
+       },
+       {
+        "binding_id": ""
+       }
+      ],
+      "connectors": [
+       {
+        "connector_id": "x-c8"
+       },
+       {
+        "connector_id": ""
+       }
+      ],
+      "settings": [
+       {
+        "setting_id": "x-c9"
+       },
+       {
+        "setting_id": ""
+       }
+      ]
+     },
+     {
+      "platform_application_id": ""
+     }
+    ],
+    "forwarding_agents": [
+     {
+      "forwarding_agent_id": "x",
+      "sources": [
+       {
+        "source_id": "x-c0"
+       },
+       {
+        "source_id": ""
+       }
+      ],
+      "transforms": [
+       {
+        "transform_id": "x-c1"
+       },
+       {
+        "transform_id": ""
+       }
+      ],
+      "ship_targets": [
+       {
+        "target_id": "x-c2"
+       },
+       {
+        "target_id": ""
+       }
+      ],
+      "reload_channels": [
+       {
+        "reload_channel_id": "x-c3"
+       },
+       {
+        "reload_channel_id": ""
+       }
+      ],
+      "settings": [
+       {
+        "setting_id": "x-c4"
+       },
+       {
+        "setting_id": ""
+       }
+      ]
+     },
+     {
+      "forwarding_agent_id": ""
+     }
+    ],
+    "orchestration_authorities": [
+     {
+      "orchestration_authority_id": "x",
+      "spawn_templates": [
+       {
+        "template_id": "x-c0"
+       },
+       {
+        "template_id": ""
+       }
+      ],
+      "realized_children": [
+       {
+        "workload_id": "x-c1"
+       },
+       {
+        "workload_id": ""
+       }
+      ]
+     },
+     {
+      "orchestration_authority_id": ""
+     }
+    ]
+   }
+  },
+  "beta": {
+   "runtime": {
+    "service_listeners": [
+     {
+      "service_listener_id": "y"
+     }
+    ]
+   }
+  },
+  "bare": {}
+ },
+ "refs": [
+  "nodes.alpha.runtime.datastore_services.x",
+  "nodes.alpha.runtime.datastore_services.x.mappings.x-c3",
+  "nodes.alpha.runtime.datastore_services.x.nodes.x-c0",
+  "nodes.alpha.runtime.datastore_services.x.nodes.x-c0.endpoints.x-c0-c1",
+  "nodes.alpha.runtime.datastore_services.x.nodes.x-c0.plugins.x-c0-c0",
+  "nodes.alpha.runtime.datastore_services.x.partitions.x-c1",
+  "nodes.alpha.runtime.datastore_services.x.settings.x-c4",
+  "nodes.alpha.runtime.datastore_services.x.templates.x-c2",
+  "nodes.alpha.runtime.forwarding_agents.x",
+  "nodes.alpha.runtime.forwarding_agents.x.reload_channels.x-c3",
+  "nodes.alpha.runtime.forwarding_agents.x.settings.x-c4",
+  "nodes.alpha.runtime.forwarding_agents.x.ship_targets.x-c2",
+  "nodes.alpha.runtime.forwarding_agents.x.sources.x-c0",
+  "nodes.alpha.runtime.forwarding_agents.x.transforms.x-c1",
+  "nodes.alpha.runtime.network_detection_engines.x",
+  "nodes.alpha.runtime.network_detection_engines.x.control_channels.x-c3",
+  "nodes.alpha.runtime.network_detection_engines.x.network_sets.x-c1",
+  "nodes.alpha.runtime.network_detection_engines.x.output_streams.x-c2",
+  "nodes.alpha.runtime.network_detection_engines.x.rule_sources.x-c0",
+  "nodes.alpha.runtime.network_sensors.x",
+  "nodes.alpha.runtime.platform_applications.x",
+  "nodes.alpha.runtime.platform_applications.x.capabilities.x-c2",
+  "nodes.alpha.runtime.platform_applications.x.cloud_limits.x-c1",
+  "nodes.alpha.runtime.platform_applications.x.connectors.x-c8",
+  "nodes.alpha.runtime.platform_applications.x.content_objects.x-c5",
+  "nodes.alpha.runtime.platform_applications.x.markings.x-c6",
+  "nodes.alpha.runtime.platform_applications.x.organizations.x-c3",
+  "nodes.alpha.runtime.platform_applications.x.secrets.x-c0",
+  "nodes.alpha.runtime.platform_applications.x.secrets.x-c0.consumers.x-c0-c1",
+  "nodes.alpha.runtime.platform_applications.x.secrets.x-c0.versions.x-c0-c0",
+  "nodes.alpha.runtime.platform_applications.x.settings.x-c9",
+  "nodes.alpha.runtime.platform_applications.x.tenants.x-c4",
+  "nodes.alpha.runtime.platform_applications.x.upstream_bindings.x-c7",
+  "nodes.alpha.runtime.security_monitoring_managers.x",
+  "nodes.alpha.runtime.security_monitoring_managers.x.agent_groups.x-c3",
+  "nodes.alpha.runtime.security_monitoring_managers.x.agents.x-c2",
+  "nodes.alpha.runtime.security_monitoring_managers.x.components.x-c1",
+  "nodes.alpha.runtime.security_monitoring_managers.x.content_sets.x-c4",
+  "nodes.alpha.runtime.security_monitoring_managers.x.detection_definitions.x-c5",
+  "nodes.alpha.runtime.security_monitoring_managers.x.listeners.x-c0",
+  "nodes.alpha.runtime.security_monitoring_managers.x.settings.x-c6",
+  "nodes.alpha.runtime.service_listeners.x",
+  "nodes.beta.runtime.service_listeners.y"
+ ],
+ "families": {
+  "service_listeners": "scenario_native_observability",
+  "applications": "",
+  "database_services": "",
+  "dns_services": "",
+  "identity_authorities": "",
+  "file_services": "",
+  "mail_services": "",
+  "network_sensors": "scenario_native_observability",
+  "network_detection_engines": "scenario_native_observability",
+  "security_monitoring_managers": "scenario_native_observability",
+  "ssh_servers": "",
+  "app_authorizations": "",
+  "scheduled_jobs": "",
+  "datastore_services": "scenario_native_observability",
+  "platform_applications": "scenario_native_observability",
+  "forwarding_agents": "scenario_native_observability",
+  "orchestration_authorities": ""
+ },
+ "contracts": {
+  "participant-control-selection-v1": "processor_backend_operational_observability",
+  "participant-control-evaluation-v1": "processor_backend_operational_observability",
+  "participant-control-selection-v2": "processor_backend_operational_observability",
+  "participant-control-evaluation-v2": "processor_backend_operational_observability",
+  "experiment-capture-spec-v1": "authored_evidence_requirement",
+  "experiment-evidence-record-v1": "captured_evidence",
+  "experiment-derived-measure-v1": "derived_analysis",
+  "backend-manifest-v2": "processor_backend_operational_observability",
+  "processor-manifest-v2": "processor_backend_operational_observability",
+  "experiment-apparatus-context-v1": "processor_backend_operational_observability"
+ },
+ "ambiguous": [
+  "evidence",
+  "log",
+  "logs",
+  "metric",
+  "metrics",
+  "monitor",
+  "monitoring",
+  "observation",
+  "observations",
+  "telemetry",
+  "trace",
+  "traces"
+ ]
+}

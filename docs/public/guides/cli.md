@@ -6,7 +6,7 @@ The semantic commands do not call a backend or change the input file.
 ## Before you start
 
 Use the Go `raes` command from the [quickstart](../quickstart.md).
-These instructions use local files and the existing composed command tree.
+These instructions use local files and the composed command tree of the reference runtime.
 
 Save the [first scenario](../_static/examples/first-scenario.sdl.yaml) as `scenario.sdl.yaml`.
 For the portable-record check, save the
@@ -120,21 +120,20 @@ Read [command results and exit codes](../semantic-cli-results.md) for automation
 Read the [Go command composition](https://github.com/OpenRAE/runtime/tree/1aee4a442f94bc8db707bec835aed1789d673452/implementations/go/runtime/command) for implementation details
 and [artifact concepts](../concepts.md) for validation limits.
 
-## Check the Go port in a checkout
+## Build the command from a checkout
 
-The checkout stages the Go `raes` executable until extraction and the combined cutover.
-The runtime release supplies this executable after #1804.
-Build it from the repository root:
+[OpenRAE/runtime](https://github.com/OpenRAE/runtime) owns the Go `raes` executable.
+Build it from the root of a runtime checkout:
 
 ```console
-go -C implementations/go build -o ../../.cache/raes ./cmd/raes
-./.cache/raes --version
-./.cache/raes runtime store --help
+go -C implementations/go build -o ../../.tools/bin/raes ./cmd/raes
+./.tools/bin/raes --version
+./.tools/bin/raes runtime store --help
 ```
 
 Run the built executable from the directory that holds your input files.
 Its root version comes from executable build metadata.
 An unversioned build reports `0.0.0+unknown`.
-Use `./.cache/raes --show-completion` to print completion setup for your shell.
-Use `./.cache/raes --install-completion` to install it in your shell configuration.
+Use `./.tools/bin/raes --show-completion` to print completion setup for your shell.
+Use `./.tools/bin/raes --install-completion` to install it in your shell configuration.
 The authoring command registry remains owned by `rae`; the runtime owns the composed executable.

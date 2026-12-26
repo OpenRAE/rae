@@ -21,4 +21,4 @@ Requirement inventory expansion. Agents need a first-class usable surface rather
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (Agent-facing MCP operation tests)
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`

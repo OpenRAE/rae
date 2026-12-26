@@ -10,10 +10,12 @@ import (
 const codeCompletenessJoinMismatch = "completeness-join-mismatch"
 
 // CurrentAssessmentRevision is the reviewed current delivery assessment.
-const CurrentAssessmentRevision = "2026-10-31"
+const CurrentAssessmentRevision = "2026-12-25"
 
 // retainedAssessments returns the immutable assessment revisions.
-func retainedAssessments() []string { return []string{"2026-07-12", CurrentAssessmentRevision} }
+func retainedAssessments() []string {
+	return []string{"2026-07-12", "2026-10-31", CurrentAssessmentRevision}
+}
 
 const requiredDisposition = "required"
 

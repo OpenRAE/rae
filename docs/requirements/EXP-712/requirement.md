@@ -28,4 +28,5 @@ Requirement inventory expansion. Reproducibility claims need preserved context a
 - IMPLEMENTS → SPEC `specs/formal/experiment-core/README.md` (Experiment Core Formal Specification)
 - IMPLEMENTS → DOCUMENTATION `docs/research/experiment-core/traceability-matrix-exp-706-712.md` (EXP-706/EXP-712 Clause Matrix)
 - IMPLEMENTS → DOCUMENTATION `docs/research/experiment-core/issue-105-exp-706-712-reproducibility-replay-preflight-guardrails.md` (Issue #105 Experiment Reproducibility and Replay Preflight Guardrails)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract tests for experiment study allocation, run provenance, and derived measures)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`

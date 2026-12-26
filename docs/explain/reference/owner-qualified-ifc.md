@@ -51,7 +51,7 @@ observation removes writer provenance. No operation or observation changes the
 other coordinate. New result identities and immutable lineage stay mandatory.
 
 The current release-authority coordinate is necessary. Trusted
-`ParticipantFlowObligationAuthorityCoordinate` entries must also authorize
+`admission.FlowOwnerReleaseAuthority` entries must also authorize
 **each** discharged owner and clause. They must also authorize the digest of
 the complete release record. This binds these items:
 
@@ -65,7 +65,7 @@ the complete release record. This binds these items:
 A grant for A never releases B. You cannot use a grant again at a different
 source, result, cut, profile, or destination.
 
-`ParticipantOwnerFlowSinkResolution` finds each reader principal in the exact
+`control.FlowSinkResolution` finds each reader principal in the exact
 sink audience on its own. It also finds the integrity posture of the sink.
 Empty, unknown, or missing bindings fail closed. Each reader must satisfy each
 clause that remains. The validator calculates both coordinates again.

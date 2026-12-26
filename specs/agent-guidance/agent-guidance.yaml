@@ -49,7 +49,7 @@ guidance:
         dry-run SDL scenarios. They do not execute participant cyber actions or
         start a live range.
       source_refs:
-        - implementations/python/packages/raes_mcp/tools/operations.py
+        - implementations/go/internal/app/authoring/operations.go
         - docs/public/quickstart.md
         - docs/explain/sdl/language-service.md
 
@@ -73,7 +73,7 @@ guidance:
         planning claims. It is not evidence that a live range ran or that a
         participant demonstrated skill.
       source_refs:
-        - implementations/python/packages/raes_mcp/tools/operations.py
+        - implementations/go/internal/app/authoring/operations.go
         - docs/decisions/adrs/adr-021-falsification-first-claim-evidence-gate.md
 
     - id: valid-sdl-not-scientific-completeness
@@ -88,7 +88,7 @@ guidance:
       source_refs:
         - specs/sdl/scientific-scenario-completeness.md
         - contracts/profiles/scientific-completeness/scientific-scenario-completeness-rev1.json
-        - contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json
+        - contracts/profiles/scientific-completeness/delivery-assessment-2026-12-25.json
 
   invariants:
     - id: validate-before-return
@@ -126,7 +126,7 @@ guidance:
         alone is not enough.
       source_refs:
         - docs/decisions/adrs/adr-021-falsification-first-claim-evidence-gate.md
-        - implementations/python/packages/raes_mcp/tools/operation_support.py
+        - implementations/go/internal/app/authoring/assessment.go
 
     - id: requirement-traceability-aligned
       audience: [contributor]
@@ -192,7 +192,7 @@ guidance:
         diagnostics over broad YAML rewrites when modifying SDL.
       source_refs:
         - docs/explain/sdl/language-service.md
-        - implementations/python/packages/raes/language_service.py
+        - implementations/go/internal/sdl/authoring/editor.go
 
     - id: no-participant-actions-through-guidance
       audience: [operator]
@@ -202,7 +202,7 @@ guidance:
         exploit, SSH, execute commands, reveal hidden state, or bypass backend
         controls.
       source_refs:
-        - implementations/python/packages/raes_mcp/tools/operations.py
+        - implementations/go/internal/app/authoring/operations.go
         - docs/public/quickstart.md
 
     - id: do-not-carry-secrets
@@ -224,5 +224,5 @@ guidance:
         presenting an SDL scenario as ready, portable, executed, or evidence
         backed.
       source_refs:
-        - implementations/python/packages/raes_mcp/tools/operations.py
+        - implementations/go/internal/app/authoring/operations.go
         - docs/public/quickstart.md

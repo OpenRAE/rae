@@ -25,5 +25,5 @@ Requirement inventory expansion. Participant behavior requires observable runtim
 - DOCUMENTS → PULL_REQUEST `414` (PR #414: docs: add participant runtime design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-054-participant-runtime-observable-lifecycle.md` (ADR-054: Participant Runtime Observable Lifecycle)
 - DOCUMENTS → SPEC `specs/formal/participant-runtime/README.md` (Participant Runtime Formal Design)
-- TESTS → TEST `implementations/python/tests/test_run_305_participant_runtime_state_history.py` (RUN-305 participant runtime state/history regression tests)
+- TESTS → TEST `implementations/go/backend/stub/state_boundaries_test.go`
 - DOCUMENTS → PULL_REQUEST `467` (PR #467: Implement RUN-305 participant runtime history)

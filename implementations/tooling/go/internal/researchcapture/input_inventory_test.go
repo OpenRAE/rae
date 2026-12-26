@@ -74,17 +74,16 @@ func TestReplayInputPreparationRejectsLinkedAndEscapingRoots(t *testing.T) {
 	}
 }
 
-func TestReplayInputDefaultsPreserveArchivedImplementationSurfaces(t *testing.T) {
+func TestReplayInputDefaultsContainOnlyData(t *testing.T) {
 	root := t.TempDir()
 	store := openRetainedStore(t, root, testCoverageFamily)
-	for _, directory := range []string{store.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence", "implementations/python/tests", "implementations/python/packages"} {
+	for _, directory := range []string{store.family.folder(), "contracts", "examples", "specs", "docs/explain", "docs/decisions", "docs/research/primary", "docs/research/inject-readback-first-sync-evidence"} {
 		if err := store.ensureDir(directory); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// The specification archive checks these inert source files for existence.
-	const surface = "implementations/python/packages/raes_contracts/__init__.py"
-	writeCaptureFile(t, root, surface, []byte("# Historical contract source\n"))
+	const surface = "contracts/fixture.json"
+	writeCaptureFile(t, root, surface, []byte("{}\n"))
 	writeCaptureFile(t, root, "implementations/go/outside.go", []byte("package outside\n"))
 	result, err := store.prepareReplayInputs(t.Context(), captureOptions{inputOutput: "prepared/surfaces.json"})
 	if err != nil {
@@ -99,6 +98,6 @@ func TestReplayInputDefaultsPreserveArchivedImplementationSurfaces(t *testing.T)
 		t.Fatal(err)
 	}
 	if len(pins) != 1 || pins[surface] == "" {
-		t.Fatalf("archived implementation surface missing or code added to data closure: %v", pins)
+		t.Fatalf("data is missing or code is in the data closure: %v", pins)
 	}
 }

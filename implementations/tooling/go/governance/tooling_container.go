@@ -12,8 +12,7 @@ const (
 	containerDockerfilePath = ".devcontainer/Dockerfile"
 	devcontainerConfigPath  = ".devcontainer/devcontainer.json"
 	devcontainerConfigLimit = 64 * 1024
-	devcontainerSetup       = "/usr/bin/python3 -m tools.devcontainer_setup"
-	devcontainerRemotePath  = "${containerWorkspaceFolder}/implementations/tooling/python/.venv/bin:${containerEnv:PATH}"
+	devcontainerSetup       = "bash .devcontainer/setup.sh"
 	ruleContainerShape      = "tooling-container-config-shape"
 	ruleContainerUser       = "tooling-container-user"
 	ruleContainerRuntime    = "tooling-container-unsafe-runtime"
@@ -28,9 +27,9 @@ var (
 	extensionIDPattern    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*\.[A-Za-z0-9][A-Za-z0-9-]*$`)
 	// Python's $ also matches before a final newline; \n?\z keeps that.
 	unsafeSettingPattern = regexp.MustCompile(`(?i)^terminal\.integrated\.|(?:^|\.)env(?:File)?(?:\.|\n?\z)|command|shell|args\n?\z|automationProfile`)
-	devcontainerKeys     = []string{"name", devcontainerBuildKey, "remoteUser", "containerUser", "updateRemoteUserUID", "mounts", "updateContentCommand", "remoteEnv", "hostRequirements", "customizations"} //nolint:gochecknoglobals // Fixed reference key vocabulary.
-	devcontainerRequired = []string{devcontainerBuildKey, "remoteUser", "containerUser", "updateContentCommand", "remoteEnv"}                                                                                //nolint:gochecknoglobals // Fixed reference key vocabulary.
-	devcontainerUnsafe   = []string{"initializeCommand", "privileged", "runArgs", "capAdd", "securityOpt", "init", "overrideCommand", "workspaceMount"}                                                      //nolint:gochecknoglobals // Fixed reference key vocabulary.
+	devcontainerKeys     = []string{"name", devcontainerBuildKey, "remoteUser", "containerUser", "updateRemoteUserUID", "mounts", "updateContentCommand", "hostRequirements", "customizations"} //nolint:gochecknoglobals // Fixed reference key vocabulary.
+	devcontainerRequired = []string{devcontainerBuildKey, "remoteUser", "containerUser", "updateContentCommand"}                                                                                //nolint:gochecknoglobals // Fixed reference key vocabulary.
+	devcontainerUnsafe   = []string{"remoteEnv", "containerEnv", "initializeCommand", "privileged", "runArgs", "capAdd", "securityOpt", "init", "overrideCommand", "workspaceMount"}            //nolint:gochecknoglobals // Fixed reference key vocabulary.
 )
 
 // toolingText reads one bounded regular file as Python text, without
@@ -199,8 +198,8 @@ func containerUserFindings(r *repository, dockerfile string) []Finding {
 	if !userText || slices.Contains([]string{"", rootUser, "0"}, user) || len(users) == 0 || !slices.Equal(users[len(users)-1][1:], []string{user}) {
 		findings = append(findings, finding(ruleContainerUser, "the final image must run as the non-root development user", containerDockerfilePath))
 	}
-	if !strings.Contains(dockerfile, "UV_PYTHON_DOWNLOADS=never") {
-		findings = append(findings, finding("tooling-container-unsafe-build", "uv must use the verified interpreter", containerDockerfilePath))
+	if !strings.Contains(dockerfile, "GOTOOLCHAIN=local") {
+		findings = append(findings, finding("tooling-container-unsafe-build", "Go must use the verified toolchain", containerDockerfilePath))
 	}
 	return append(findings, devcontainerFindings(document, pythonStr(userValue))...)
 }
@@ -234,17 +233,14 @@ func devcontainerFindings(document *mapping, user string) []Finding {
 		mountsAdmitted = mountsAdmitted && mountAdmitted(mount, "/home/"+user+"/.cache")
 	}
 	updateUID := lookup(document, "updateRemoteUserUID", true)
-	remote := newMapping()
-	remote.set("PATH", devcontainerRemotePath)
 	checks := []struct {
 		admitted      bool
 		rule, message string
 	}{
-		{!intersects(keys, devcontainerUnsafe), ruleContainerRuntime, "dev-container requests host execution, extra capabilities, or a host mount"},
+		{!intersects(keys, devcontainerUnsafe), ruleContainerRuntime, "dev-container requests host execution, extra capabilities, an environment, or a host mount"},
 		{subsetOf(keys, devcontainerKeys) && subsetOf(devcontainerRequired, keys), ruleContainerShape, "dev-container configuration departs from its reviewed key set"},
 		{buildAdmitted(document.get("build")), ruleContainerShape, "dev-container build must select the reviewed image definition without extra inputs"},
 		{document.get("updateContentCommand") == devcontainerSetup, ruleContainerShape, "dev-container setup must run only the reviewed repository setup command"},
-		{publicationEqual(document.get("remoteEnv"), remote), ruleContainerShape, "dev-container environment may only put the locked tool environment on PATH"},
 		{updateUID == true, ruleContainerShape, "dev-container must keep the development user aligned with the checkout owner"},
 		{!document.has("customizations") || customizationsAdmitted(document.get("customizations")), ruleContainerShape, "dev-container editor customizations may not configure commands, shells, or environment"},
 		{mountList, ruleContainerShape, "dev-container mounts must be a list"},

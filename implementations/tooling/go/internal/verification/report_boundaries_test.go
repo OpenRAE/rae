@@ -3,7 +3,6 @@ package verification
 import (
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -88,55 +87,6 @@ func checkNativeCaptureReport(t *testing.T, action, status string) {
 	data, err := os.ReadFile(result.Artifacts[0]) // #nosec G304 G703 -- The path identifies this test's private synthetic report.
 	if err != nil || string(data) != `{"capture":"fixture"}` {
 		t.Fatal("capture report bytes changed", err)
-	}
-}
-
-func TestNativeIntegrationCommandBoundary(t *testing.T) {
-	root := fixture(t)
-	write(t, root, productDir+"/go.mod", "module example.com/runtime\n")
-	handle, err := os.OpenRoot(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = handle.Close() }()
-	bin := t.TempDir()
-	// This unit test records arguments; it runs no integration tests or services.
-	write(t, bin, "go", "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$0.commands\"\nif [ -f \"$0.fail\" ] && [ \"$2\" = ./runtime/control ]; then exit 19; fi\n")
-	if err := os.Chmod(filepath.Join(bin, "go"), 0o700); err != nil { // #nosec G302 -- The isolated argument recorder must be owner-executable.
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("RAES_GO_TEMPORAL_INTEGRATION", "1")
-	t.Setenv("RAES_TEST_PG_HOST", "fixture")
-	t.Setenv("RAES_TEST_TEMPORAL_ADDRESS", "fixture")
-	for _, tc := range []struct {
-		fail string
-		rows int
-	}{{"0", 3}, {"1", 2}} {
-		t.Run("failure="+tc.fail, func(t *testing.T) {
-			checkNativeIntegrationCommands(t, runner{root: handle, dir: root}, bin, tc.fail, tc.rows)
-		})
-	}
-}
-
-func checkNativeIntegrationCommands(t *testing.T, r runner, bin, fail string, rows int) {
-	t.Helper()
-	record := filepath.Join(bin, "go.commands")
-	write(t, bin, "go.commands", "")
-	if fail == "1" {
-		write(t, bin, "go.fail", "")
-	}
-	result := r.integration(t.Context())
-	if (result.ExitCode == 0) != (fail == "0") {
-		t.Fatalf("integration ignored command failure: %+v", result)
-	}
-	data, err := os.ReadFile(record) // #nosec G304 G703 -- This is the private argument record requested by the test.
-	if err != nil {
-		t.Fatal(err)
-	}
-	commands := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if len(commands) != rows || strings.Contains(string(data), "./...") || !strings.Contains(string(data), "-run ^TestTemporalReplay$ -count=1 -timeout=90s") {
-		t.Fatalf("integration selection or short-circuit changed: %s", data)
 	}
 }
 

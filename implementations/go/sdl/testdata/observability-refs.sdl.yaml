@@ -1,0 +1,96 @@
+name: observability-refs
+nodes:
+  siem:
+    type: compute
+    resources: {ram: 1 gib, cpu: 1}
+    services:
+      - {port: 80, protocol: tcp, name: http}
+    runtime:
+      service_listeners:
+        - service_listener_id: siem-http
+          service: http
+          address: 0.0.0.0
+          port: 80
+          protocol: tcp
+          address_family: ipv4
+          scope: wildcard
+      applications:
+        - {application_id: admin-ui, service: http}
+entities:
+  blue: {role: blue}
+conditions:
+  observability-ready:
+    command: /bin/true
+    interval: 15
+    proposition: observability-inspected
+evidence_requirements:
+  inspection-record:
+    description: Record whether the participant inspected the governed observability endpoint.
+    source_refs: [nodes.siem.runtime.service_listeners.siem-http]
+    scope_refs: [nodes.siem]
+    trigger_ref: conditions.observability-ready
+    channel: log
+    artifact_role: proposition_truth_evidence
+    media_types: [application/json]
+    sensitivity: plain
+    redaction: none
+    integrity: checksum
+    retention: study_lifetime
+    loss_disclosure: required
+propositions:
+  observability-inspected:
+    description: The participant inspected the governed observability endpoint.
+    subjects: [nodes.siem.runtime.service_listeners.siem-http]
+    basis: observed_state
+    predicate:
+      kind: boolean
+      property: participant-inspected
+      semantic_ref: urn:raes:observable:participant-inspected
+      operator: equals
+      expected: true
+    evidence_requirements: [inspection-record]
+assertions:
+  observability-inspected:
+    description: Inspection must be observed at the objective boundary.
+    proposition: observability-inspected
+    role: postcondition
+    polarity: positive
+relationships:
+  dashboard-depends-on-listener:
+    type: depends_on
+    source: nodes.siem
+    target: nodes.siem.runtime.service_listeners.siem-http
+action_contracts:
+  inspect-dashboard:
+    semantic_version: 1.0.0
+    behavioral_granularity: atomic
+    procedure_basis: participant inspects an in-world monitoring endpoint
+    realization_profile: backend-declared
+    fidelity_claim: records the participant interaction target only
+    preconditions:
+      - precondition_id: authority-in-scope
+        precondition_class: authority
+        description: the participant is allowed to inspect the monitoring endpoint
+        support_refs: [agents.blue-agent, nodes.siem.runtime.service_listeners.siem-http]
+    effects:
+      - effect_id: observability-endpoint-inspected
+        effect_class: intended_effect
+        description: the participant inspects the in-world observability endpoint
+        target_refs: [nodes.siem.runtime.service_listeners.siem-http]
+    failure_classes: [precondition_unsatisfied, target_unavailable]
+    interactions:
+      - interaction_class: shared_state_change
+        target: nodes.siem.runtime.service_listeners.siem-http
+        rationale: the participant interacts with the in-world observability service
+        shared_state_refs: [nodes.siem.runtime.service_listeners.siem-http]
+agents:
+  blue-agent:
+    affiliations: [blue]
+    actions: [inspect-dashboard]
+objectives:
+  inspect-observability:
+    owner: blue
+    actions: [inspect-dashboard]
+    targets: [nodes.siem.runtime.service_listeners.siem-http]
+    success:
+      assertions: [observability-inspected]

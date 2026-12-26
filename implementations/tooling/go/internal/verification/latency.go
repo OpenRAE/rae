@@ -240,7 +240,7 @@ type timestamp struct {
 }
 
 func parseTimestamp(raw json.RawMessage) *timestamp {
-	// Python accepts a single Unicode character between the date and time.
+	// ISO 8601 readers accept a single Unicode character between the date and time.
 	text := calendarWeekDate(strings.ReplaceAll(stringValue(raw), "Z", "+00:00"))
 	date, clock, hasTime := strings.Cut(isoDateTimeSeparator.ReplaceAllString(text, "${1}T"), "T")
 	zone := strings.IndexAny(clock, "+-")

@@ -28,18 +28,17 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-009-normative-artifact-authority-and-repository-structure.md` (ADR-009: authoritative artifact authority)
 - CONSTRAINS → SPEC `contracts/schemas/README.md` (Authoritative machine-readable schema artifacts)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (Versioned authoritative SDL authoring schema)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Parser tests for normalization, shorthands, and SDL-only format rejection)
-- TESTS → TEST `implementations/python/tests/test_sdl_fuzz.py` (Fuzz tests for clean parser rejection behavior)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/source/fuzz_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `429` (SDL cannot express scenario-native network-sensor (NSM/IDS) monitoring posture)
 - IMPLEMENTS → PULL_REQUEST `435` (added: runtime network sensor posture)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema network_sensors contract)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated scenario schema network_sensors contract)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-042-network-sensor-runtime-monitoring.md` (ADR-042 Network Sensor Runtime Monitoring)
-- TESTS → TEST `implementations/python/tests/test_runtime_network_sensor.py` (Runtime network sensor SDL tests)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/validation.md` (SDL validation documentation for runtime network sensors)
 - IMPLEMENTS → GITHUB_ISSUE `720` (Reject duplicate YAML keys and normalized-key collisions before SDL construction)
-- TESTS → TEST `implementations/python/tests/test_yaml_mapping_keys.py` (Mapping-key injectivity and ambiguity rejection tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
 - DOCUMENTS → SPEC `specs/sdl/document-model.md` (Normative SDL mapping identity and construction semantics)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (MCP authoring-boundary diagnostic propagation tests)
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - IMPLEMENTS → PULL_REQUEST `731` (Reject ambiguous SDL mapping keys)
 - DOCUMENTS → SPEC `specs/sdl/diagnostics.md` (Normative SDL parse diagnostic contract)

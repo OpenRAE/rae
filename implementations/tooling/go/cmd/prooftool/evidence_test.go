@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"golang.org/x/mod/modfile"
+
+	"github.com/OpenRAE/rae/implementations/tooling/go/governance"
 )
 
 func TestProofBuildSourceIdentities(t *testing.T) {
@@ -73,9 +75,10 @@ func TestProofMaterialIncludesBoundToolSources(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range legacyProofSources() {
+		origin, digest, retired := governance.RetiredSource(name)
 		if !slices.ContainsFunc(pins, func(pin materialPin) bool {
-			return pin.Path == name && pin.Repository == "OpenRAE/sdl" &&
-				pin.Revision == revision && digestPattern.MatchString(pin.SHA256)
+			return pin.Path == name && pin.Repository == "OpenRAE/sdl" && digestPattern.MatchString(pin.SHA256) &&
+				(retired && pin.Revision == origin && pin.SHA256 == digest || !retired && pin.Revision == revision)
 		}) {
 			t.Errorf("missing bound tool source %q", name)
 		}
@@ -120,7 +123,7 @@ func TestProofInputsRejectBytesChangedAfterCommit(t *testing.T) {
 		t.Fatal(err)
 	}
 	pin := materialPin{Repository: proofRepository, Revision: revision, Path: source, SHA256: bytesDigest([]byte("package original\n"))}
-	if err := verifyGitInputs(t.Context(), root, revision, []materialPin{pin}); err != nil {
+	if err := verifyGitInputs(t.Context(), root, []materialPin{pin}); err != nil {
 		t.Fatal(err)
 	}
 	modified := []byte("package changed\n")
@@ -132,7 +135,7 @@ func TestProofInputsRejectBytesChangedAfterCommit(t *testing.T) {
 	}
 	git("update-index", "--assume-unchanged", source)
 	pin.SHA256 = bytesDigest(modified)
-	if err := verifyGitInputs(t.Context(), root, revision, []materialPin{pin}); err == nil {
+	if err := verifyGitInputs(t.Context(), root, []materialPin{pin}); err == nil {
 		t.Fatal("post-build bytes were attributed to the committed revision")
 	}
 }

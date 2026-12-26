@@ -228,12 +228,12 @@ The join still requires both branch identities to arrive.
 
 ## Implementation mapping
 
-- authored step kinds and fields: `implementations/python/packages/raes/orchestration/_steps.py`
-- semantic contract definitions: `implementations/python/packages/raes_contracts/workflow/semantics.py`
-- join convergence and guaranteed state: `workflow_join_states()` in the semantic contract definitions
-- dependency ordering and cycle checks: `implementations/python/packages/raes_contracts/graphs.py`, using Python `graphlib`
-- validation and visibility checks: `implementations/python/packages/raes/validator/`
-- compiled step contracts: `implementations/python/packages/raes_processor/compiler/`
+- authored step kinds and fields: `implementations/go/contract/admission/workflow_model.go`
+- semantic contract definitions: `implementations/go/internal/contract/runtimestate/workflow_contract.go`
+- join convergence and guaranteed state: the join rules in the same file
+- dependency ordering and cycle checks: `implementations/go/internal/base/graph`
+- validation and visibility checks: `implementations/go/internal/sdl/authoring`
+- compiled step contracts: `implementations/go/processor`
 - typed runtime envelopes and result validation:
-  - `implementations/python/packages/raes_processor/models/`
-  - `implementations/python/packages/raes_runtime/manager.py`
+  - `implementations/go/processor`
+  - `OpenRAE/runtime/implementations/go/runtime/control`

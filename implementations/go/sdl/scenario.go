@@ -1,4 +1,9 @@
 // Package sdl exposes admitted scenario handles through the native SDL owner.
+//
+// OpenRAE SDL has pinned syntax and adapted model ancestry in Open Cyber Range
+// SDL, plus its own extensions. contracts/provenance/sdl-lineage-ledger-v2.json
+// records the derivation boundary. The package does not claim drop-in
+// compatibility.
 package sdl
 
 import (

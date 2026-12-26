@@ -201,7 +201,8 @@ func (state *compilerState) participantInvocationToolAction(source participantEx
 	}
 	pairs := []participantEvidencePair{}
 	for _, boundary := range tool.ObservationBoundaryAddresses {
-		pairs = append(pairs, participantEvidencePair{boundary, nonNilStrings(state.boundaries[boundary].EvidenceRefs)})
+		authored := fieldValue(state.input.model.ObservationBoundaries)[state.boundaries[boundary].Name]
+		pairs = append(pairs, participantEvidencePair{boundary, nonNilStrings(fieldValue(authored.EvidenceRefs))})
 	}
 	return &participantInvocationTool{ToolAffordanceAddress: address, ToolAddress: tool.ToolAddress, ActionContractAddress: action, ObservationBoundaryAddresses: tool.ObservationBoundaryAddresses, ParticipantAddresses: participants, TargetAddresses: targets, SharedTimeBound: len(state.participantTemporalBindings([]string{ref})) > 0, ObservationBoundaryEvidenceRefs: pairs, Interaction: &bindings[0]}
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -25,11 +24,10 @@ type referenceCatalog struct {
 }
 
 func TestFileLocalPolicyStageReference(t *testing.T) {
-	python := os.Getenv("GOVERNANCE_REFERENCE_TOOLING_PYTHON")
 	catalog := loadPolicyCatalog(t)
-	const name = "pkg/a/check.py"
+	const name = "pkg/a/check.go"
 	for _, tc := range catalog.Cases {
-		if tc.Name != "baseline" && tc.Name != "layer-size-import" {
+		if tc.Name != "baseline" && tc.Name != "size" {
 			continue
 		}
 		t.Run(tc.Name, func(t *testing.T) {
@@ -40,14 +38,10 @@ func TestFileLocalPolicyStageReference(t *testing.T) {
 			commit(t, root, "policy data")
 			contents := tc.Changes[name]
 			if tc.Name == "baseline" {
-				contents = catalog.Base[name] + "\n# A selected comment.\n"
+				contents = catalog.Base[name] + "\n// A selected comment.\n"
 			}
 			write(t, root, name, contents)
-			want := tc.Findings
-			if python != "" {
-				checkFindings(t, want, pythonPolicy(t, python, root, name))
-			}
-			checkPolicyFindings(t, root, want)
+			checkPolicyFindings(t, root, tc.Findings)
 		})
 	}
 }
@@ -77,34 +71,6 @@ func loadPolicyCatalog(t *testing.T) referenceCatalog {
 		t.Fatal(err)
 	}
 	return catalog
-}
-
-func pythonPolicy(t *testing.T, python, root, path string) []governance.Finding {
-	t.Helper()
-	if !filepath.IsAbs(python) {
-		t.Fatal("the reference interpreter path must be absolute")
-	}
-	args := map[string]any{"Request": map[string]any{
-		"Tool": policyRepo, "Root": root, "Paths": []string{path}, "CheckSet": "file-local",
-	}}
-	input, err := json.Marshal(args)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cmd := exec.CommandContext(t.Context(), python, filepath.Join(referenceDir, "reference_driver.py")) // #nosec G204 G702 -- The verified tooling environment supplies the absolute interpreter; the driver path is fixed.
-	cmd.Stdin = bytes.NewReader(input)
-	output, err := cmd.Output()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var result struct {
-		Findings []governance.Finding `json:"findings"`
-		Error    string               `json:"error"`
-	}
-	if err := json.Unmarshal(output, &result); err != nil || result.Error != "" {
-		t.Fatalf("reference policy failed: %v %s", err, result.Error)
-	}
-	return result.Findings
 }
 
 func checkFindings(t *testing.T, want, got []governance.Finding) {
@@ -158,9 +124,9 @@ func TestCIPolicyUsesResolvedBase(t *testing.T) {
 	}
 	commit(t, root, "canonical policy data")
 	git(t, root, "update-ref", "refs/remotes/origin/go-cutover", "HEAD")
-	const name = "pkg/a/check.py"
+	const name = "pkg/a/check.go"
 	for _, tc := range catalog.Cases {
-		if tc.Name == "layer-size-import" {
+		if tc.Name == "size" {
 			write(t, root, name, tc.Changes[name])
 		}
 	}

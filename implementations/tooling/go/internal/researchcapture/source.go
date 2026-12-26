@@ -3,7 +3,6 @@ package researchcapture
 import (
 	"bytes"
 	"context"
-	"io/fs"
 	"path"
 	"regexp"
 	"slices"
@@ -17,92 +16,32 @@ const (
 	goProfile      = "go-reference-source/v1"
 	referenceRepo  = "OpenRAE/sdl"
 	historicalRepo = "OpenRAE/rae"
-	pythonPackages = "implementations/python/packages"
-	pythonRelease  = pythonPackages + "/raes/_version.py"
 	goRelease      = "implementations/go/internal/base/release/release.go"
 	sourceLimit    = 128 << 20
 	sourceCount    = 10000
 )
 
-var (
-	pythonVersion = regexp.MustCompile(`(?m)^(__version__ = ")[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?("  # x-release-please-version)$`)
-	goVersion     = regexp.MustCompile(`(?m)^(const version = ")[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?(" // x-release-please-version)$`)
-)
+var goVersion = regexp.MustCompile(`(?m)^(const version = ")[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?(" // x-release-please-version)$`)
 
-// ReleaseSourceDigest returns the digest of source bytes. For a version file of
+// ReleaseSourceDigest returns the digest of source bytes. For the version file of
 // Release Please, it does not include the version literal.
 func ReleaseSourceDigest(name string, data []byte) (string, error) {
-	pattern := pythonVersion
-	switch name {
-	case pythonRelease:
-	case goRelease:
-		pattern = goVersion
-	default:
+	if name != goRelease {
 		return digest(data), nil
 	}
-	if !utf8.Valid(data) || bytes.Count(data, []byte("x-release-please-version")) != 1 || !pattern.Match(data) {
+	if !utf8.Valid(data) || bytes.Count(data, []byte("x-release-please-version")) != 1 || !goVersion.Match(data) {
 		return "", refusal("release-managed version source must carry exactly one marked version literal")
 	}
-	return digest(pattern.ReplaceAll(data, []byte("${1}release-managed${2}"))), nil
-}
-
-func (s evidenceStore) pythonSourceDigest() (string, error) {
-	info, err := s.repo.Lstat(pythonPackages)
-	if err != nil || !info.IsDir() {
-		return "", refusal("missing or unsafe reference implementation")
-	}
-	names := make([]string, 0)
-	err = fs.WalkDir(s.repo.FS(), pythonPackages, func(name string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if !entry.IsDir() && strings.HasSuffix(name, ".py") {
-			if len(names) >= sourceCount {
-				return refusal("reference implementation file count is invalid")
-			}
-			names = append(names, name)
-		}
-		return nil
-	})
-	if err != nil || len(names) == 0 {
-		return "", refusal("reference implementation file count is invalid")
-	}
-	names = append(names, "implementations/python/pyproject.toml", "implementations/python/uv.lock")
-	slices.Sort(names)
-	return s.computePythonDigest(names)
-}
-
-func (s evidenceStore) computePythonDigest(names []string) (string, error) {
-	pins := make([][2]string, 0, len(names))
-	total := 0
-	for _, name := range names {
-		data, err := s.file(name, documentLimit, true)
-		if err != nil {
-			return "", refusal("unsafe reference implementation source")
-		}
-		total += len(data)
-		if total > sourceLimit {
-			return "", refusal("implementation source budget exceeded")
-		}
-		hash, err := ReleaseSourceDigest(name, data)
-		if err != nil {
-			return "", err
-		}
-		pins = append(pins, [2]string{name, hash})
-	}
-	encoded, err := canonical(pins, false)
-	if err != nil {
-		return "", err
-	}
-	return digest(encoded), nil
+	return digest(goVersion.ReplaceAll(data, []byte("${1}release-managed${2}"))), nil
 }
 
 func sourceProfile(request string) (string, error) {
 	switch request {
-	case "", pythonProfile:
-		return pythonProfile, nil
-	case goProfile:
+	case "", goProfile:
 		return goProfile, nil
+	case pythonProfile:
+		// Only a retained record can have this profile.
+		return pythonProfile, nil
 	default:
 		return "", usageError("unknown source profile")
 	}
@@ -138,14 +77,6 @@ func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInvento
 	if profile == goProfile && !digestPattern.MatchString(inventorySHA) {
 		return captureRecord{}, refusal("Go capture requires the approved source inventory and digest")
 	}
-	var pythonDigest string
-	if current && profile == pythonProfile {
-		var err error
-		pythonDigest, err = s.pythonSourceDigest()
-		if err != nil {
-			return captureRecord{}, err
-		}
-	}
 	var selected []timedRecord
 	for _, record := range candidates(index, profile, inventorySHA) {
 		snapshot, _, err := s.json(text(record.manifest["snapshot_path"]), documentLimit)
@@ -153,7 +84,7 @@ func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInvento
 			return captureRecord{}, err
 		}
 		state := object(snapshot["source_state"])
-		if !s.matchesSource(ctx, state, profile, pythonDigest, current) {
+		if !s.matchesSource(ctx, state, profile, current) {
 			continue
 		}
 		at, err := captureDate(text(snapshot["captured_at"]), s.now())
@@ -165,7 +96,7 @@ func (s evidenceStore) selectCapture(ctx context.Context, index *evidenceInvento
 	return mostRecent(selected, current)
 }
 
-func (s evidenceStore) matchesSource(ctx context.Context, state document, profile, pythonDigest string, current bool) bool {
+func (s evidenceStore) matchesSource(ctx context.Context, state document, profile string, current bool) bool {
 	if profile == goProfile {
 		if !validGoSourceState(state) {
 			return false
@@ -179,10 +110,8 @@ func (s evidenceStore) matchesSource(ctx context.Context, state document, profil
 		_, err := s.goSourcePins(ctx, state, true)
 		return err == nil
 	}
-	if current {
-		return state[profileField] == pythonProfile && state["implementation_digest"] == pythonDigest
-	}
-	return state[profileField] != goProfile
+	// No live source can match a retained reference observation.
+	return !current && state[profileField] != goProfile
 }
 
 func mostRecent(candidates []timedRecord, current bool) (captureRecord, error) {

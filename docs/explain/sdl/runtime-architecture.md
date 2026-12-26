@@ -2,7 +2,6 @@
 
 The [repository split](../../decisions/issue-1891-runtime-repository-boundary.md) assigns the shared engine and live adapters to `OpenRAE/runtime`.
 The [SDL build design](../../decisions/issue-1896-sdl-only-builds.md) separates the release inputs.
-The combined checkout stays active until #1804.
 `OpenRAE/sdl` keeps SDL, the processor and trial compiler.
 It keeps the contracts, portable backend interfaces, stubs and authoring services.
 
@@ -10,7 +9,6 @@ Runtime uses those released public APIs.
 Released SDL libraries and `raes-mcp` do not import runtime.
 Only runtime publishes the combined `raes` executable.
 It imports authoring commands through the #1825 public API.
-The Python path below stays the reference until cutover.
 The split keeps existing HTTP, CLI, MCP, store and security behavior.
 
 It adds no required service or backend.
@@ -34,18 +32,18 @@ Finishing one run must not erase its history.
 Reusing its target needs proof that the target is safe to reuse.
 
 The public controller owns shared execution services and a fixed default run.
-`open_run()` adds a fixed run context with a separate scope-bound store.
+`ControlPlane.OpenRun` adds a fixed run context with a separate scope-bound store.
 Each context uses the same engine capacity and backend ownership.
 The [shared-runtime design](../../decisions/issue-1629-shared-runtime-design.md) contains component, lifecycle, and data flow diagrams.
 
 Its [remediation plan](../../decisions/issue-1629-runtime-remediation-plan.md) records the approved ownership refactor and acceptance tests.
-`admit_experiment()` installs experiment accounting inside this owner.
-`advance_experiment()` drives the selected runs through the shared plan phases.
+`ControlPlane.AdmitExperiment` installs experiment accounting inside this owner.
+`ControlPlane.AdvanceExperiment` drives the selected runs through the shared plan phases.
 
 Temporal is already available for individual remote operations.
 The runtime supplies operation and control workflows, scoped workers, and a PostgreSQL ledger.
 [ADR-113](../../decisions/adrs/adr-113-reusable-execution-machinery.md) places this machinery under RAE's execution rules.
-The `raes.run` and `raes.experiment` workflows drive the same progress functions as local callers.
+The `pipeline.Run` and `implementations/go/internal/sdl/authoring` workflows drive the same progress functions as local callers.
 
 Their activities call the authenticated `/runtime/progress` state endpoint.
 Workflow payloads contain references and status; artifact owners retain plans and evidence.
@@ -169,15 +167,14 @@ Operational budgets remain separate from authored scenario clocks.
 Physical-OT protections apply only when the authored requirements select them.
 
 ```text
-raes                -> parse + instantiate + SDL-language semantics
-raes_processor          -> compile + plan + support/contract semantics
-raes_runtime            -> live control + manager + control-plane APIs
-raes_backend_protocols  -> backend capability/protocol declarations
-raes_backend_stubs      -> non-normative in-memory target implementations
+OpenRAE/sdl      sdl, sdl/language -> parse + instantiate + SDL-language semantics
+OpenRAE/sdl      processor, contract -> compile + plan + support/contract semantics
+OpenRAE/sdl      backend -> backend capability/protocol declarations
+OpenRAE/runtime  runtime/control, runtime/httpapi -> live control + control-plane APIs
 ```
 
-ADR-036 enforces this boundary through `tools/check_repo_policy.py`.
-The full policy gate scans each Python package root.
+ADR-036 sets this boundary. `implementations/architecture.json` and `archcheck` enforce it.
+The full policy gate scans each Go module.
 The pre-commit gate checks the staged files against the same rules.
 
 ## Control and effect evidence flow
@@ -227,7 +224,7 @@ See
 
 ### 1. Instantiate compile
 
-`instantiate_scenario(raw_scenario, parameters=None, profile=None)` is the
+`sdl.Instantiate` is the
 repo-owned concretization pass that runs before compilation.
 
 It:
@@ -241,11 +238,11 @@ It:
 - removes `variables`, `imports`, and `module` from the concrete shape
 - reruns semantic validation after substitution
 
-`compile_runtime_model(scenario)` then lowers the admitted instantiated scenario
+`processor.Compile(scenario)` then lowers the admitted instantiated scenario
 into runtime objects.
 
 A direct or JSON-deserialized `InstantiatedScenario`
-passes `admit_instantiated_scenario()` first; compiler callers cannot disable
+passes `sdl.AdmitInstantiated` first; compiler callers cannot disable
 that semantic gate.
 
 It separates reusable definitions from bound runtime instances:
@@ -289,7 +286,7 @@ If that feature is absent, the compiler emits a diagnostic.
 
 It does not drop the dependency.
 
-Compiled workflows preserve more than successor maps. `WorkflowRuntime`
+Compiled workflows preserve more than successor maps. The runtime model
 preserves:
 
 - `start_step`
@@ -321,10 +318,10 @@ The runtime contract works across backends.
 
 ### 2. Plan
 
-`plan(runtime_model, manifest, snapshot, target_name=None)` is also pure.
+`planning.PlanWithManifest` is also pure.
 
 It validates semantic backend requirements and reconciles desired runtime
-objects against the current `RuntimeSnapshot`.
+objects against the current `binding.RuntimeSnapshotV1`.
 
 `ExecutionPlan` is composite:
 
@@ -340,7 +337,7 @@ Each plan is provenance-bound to:
 
 Direct planner output is unbound by default.
 
-Only `RuntimeManager.plan()` or an
+Only `control.ControlPlane.plan` or an
 explicit `target_name=` bind a plan to a concrete runtime target for apply.
 
 Reconciliation actions are explicit:
@@ -376,23 +373,23 @@ diagnostics and invalidates the plan if a cycle survives into runtime planning.
 
 ### Reference processor
 
-`raes_processor.reference.run_reference_processor(scenario, backend_manifest)`
-(and the `ReferenceProcessor` class) is the repository-owned reference
+`conformance.ReferenceProcessor(version)` in `implementations/go/conformance`
+is the repository-owned reference
 implementation of the processing model.
 
 It combines the stages above in one call.
-Inputs can be SDL text, a file path, or a parsed scenario.
-It returns a `ReferenceProcessorResult` with the compiled model, plan, and diagnostics.
-`is_valid` is false when any diagnostic is an error. `ReferenceProcessor.manifest_payload()`
-exposes the published processor manifest through the canonical renderer.
+`Realize` takes SDL text and a backend manifest.
+It returns a `conformance.Realization` with the compiled model, plan, and diagnostics.
+A parse refusal wraps `conformance.ErrParseRefused`. `Manifest`
+gives the published processor manifest.
 
 
 ADR-008 places the processor between SDL authoring and backend realization.
 The processor's work ends at the `ExecutionPlan`.
 It imports only SDL, processor, and contract layers.
-It never imports `raes_runtime`.
+It never imports the runtime repository.
 
-`tools/policy/adr_policy.yaml` enforces that boundary.
+`implementations/architecture.json` records that boundary.
 The reference runtime executes the plan.
 The live backend probe tests this path.
 RUN-313 tests exercise each contract version declared by the processor manifest.
@@ -400,7 +397,7 @@ RUN-313 tests exercise each contract version declared by the processor manifest.
 
 ## Runtime snapshot
 
-`RuntimeSnapshot` is the typed state model used by the planner and manager.
+`binding.RuntimeSnapshotV1` is the typed state model used by the planner and manager.
 
 Each
 entry records:
@@ -471,7 +468,7 @@ Current checks include:
 - workflow predicate prior-step state refs and state-predicate subfeatures (`outcome-matching`, `attempt-counts`)
 - objective usage
 
-`OrchestratorCapabilities` expose both coarse workflow support and fine-grained workflow semantics:
+`OrchestratorCapabilitiesModel` expose both coarse workflow support and fine-grained workflow semantics:
 
 - `supports_workflows`
 - `supports_assertion_refs`
@@ -508,7 +505,7 @@ Capability validation operates on admitted concrete values.
 
 An authored finite domain can supply `nodes.os` or `infrastructure.count`.
 Portable SDL provenance keeps that domain.
-The compiler emits one typed `CompiledCapabilityConstraint`.
+The compiler emits one typed `processor.CapabilityConstraint`.
 The planner checks the whole domain against backend limits.
 
 It does not reconstruct variable
@@ -517,15 +514,15 @@ definitions or pair private variable-spec/ref maps.
 
 ## Runtime target lifecycle
 
-One `RuntimeControlPlane` instance directs the backend for the interaction.
-`RuntimeManager` is a compatibility name for that same class.
+One `control.ControlPlane` instance directs the backend for the interaction.
 The owner keeps the operation ledger, snapshot, resource claim, and lifecycle.
 Apply, later evaluation, inventory, time control, and teardown use that owner.
 
 
-`runtime.evaluate(execution_plan, idempotency_key="evidence-2")` evaluates later
-evidence without applying provisioning or restarting orchestration.
-It replans the original compiled model with `refresh_evaluation=True`.
+A later evaluation reads new evidence
+without applying provisioning or restarting orchestration.
+Plan the original compiled model again with `planning.Options.RefreshEvaluation`.
+Register that plan and submit its evaluation phase.
 The planner emits evaluation updates even when the declared resources are unchanged.
 The refresh preserves the original run and instantiation scope.
 
@@ -533,7 +530,7 @@ Each fresh evaluation needs a fresh key.
 An exact retry uses its original key and returns the retained receipt.
 
 Select optional target components before construction.
-`scenario_component_options()` derives the existing factory options from the compiled model.
+`ScenarioComponentOptions` derives the existing factory options from the compiled model.
 The stub factory also accepts `scenario=` for this selection.
 Required capability checks and manifest/component agreement remain in force.
 
@@ -553,7 +550,7 @@ inspection from instantiation, and `create()` uses the manifest returned by
 - `registry.manifest(name, **config)`
 - `registry.create(name, **config)`
 
-`RuntimeManager` drives lifecycle in this order:
+`control.ControlPlane` drives lifecycle in this order:
 
 1. compile
 2. plan
@@ -621,7 +618,7 @@ This mirrors the contract style used by mature multi-runtime systems:
 - a portable wire/data contract at the boundary
 - a compiled semantic contract between definition and execution
 - published machine-readable JSON Schemas under `contracts/schemas/`
-- an async-style control-plane surface (`RuntimeControlPlane`) that can be
+- an async-style control-plane surface (`control.ControlPlane`) that can be
   adapted to HTTPS/JSON without changing backend semantics
 - typed in-process adapters behind that boundary
 
@@ -654,7 +651,7 @@ Planner FM2 semantics are explicit rather than incidental:
 - refresh propagation is transitive over the refresh graph
 - cross-domain refresh does not create startup ordering
 
-Those rules are owned by `raes_processor.semantics.planner`, not by local planner
+Those rules are owned by `implementations/go/processor/planning`, not by local planner
 algorithm shape.
 
 This phase is also intentionally composition-ready.
@@ -739,9 +736,9 @@ This prevents old readers from using stale root `index.json` and `blobs/` beside
 Resolution and trust happen before instantiation and semantic validation.
 Planner/runtime semantics see one admitted concrete scenario.
 Typed provenance retains the resolution and binding facts needed for replay.
-Those facts do not enter live imports, variables, or Python-private side channels.
+Those facts do not enter live imports, variables, or private side channels.
 
-`RuntimeManager.apply()` requires the plan provenance to match the manager:
+`control.ControlPlane` requires the provenance of a registered plan to match its owner:
 
 - plan must be target-bound
 - same target name
@@ -751,14 +748,14 @@ Those facts do not enter live imports, variables, or Python-private side channel
 This prevents applying a plan against a different runtime target or a stale
 snapshot than the one it was reconciled against.
 
-`RuntimeTarget` is self-validating at construction time:
+`control.Target` is self-validating at construction time:
 
 - manifest presence and component shape must match
 - required protocol methods must exist
 - those methods must be invokable with the runtime's actual call shapes, not
   exist by name alone
 
-`RuntimeManager` also hardens the execution boundary at call time.
+`control.ControlPlane` also hardens the execution boundary at call time.
 
 Backend
 exceptions and invalid lifecycle return payloads are converted into structured
@@ -768,8 +765,8 @@ The HTTP adapter defaults to a fail-closed security configuration: no trusted
 header identities and no bearer tokens are built in.
 
 Deployments that use
-header identity must pass an explicit `ControlPlaneSecurityConfig`, set
-`trust_proxy_identity_headers=True`, and only trust those headers behind an
+header identity must pass an explicit `httpapi.Security`, set
+`TrustProxyIdentityHeaders`, and only trust those headers behind an
 authenticated proxy that strips caller-supplied identity headers.
 
 The local control-plane store persists snapshots, operations, idempotency
@@ -849,7 +846,7 @@ is not added to portable snapshot bodies, metadata, digests, or schemas.
 Built-in stores use the complete crash-atomic commit capability.
 
 Existing 3.x
-custom `ControlPlaneStore` adapters remain accepted when they implement the
+custom `provider.AtomicStore` adapters remain accepted when they implement the
 revision-aware structural contract, including paired snapshot reads and
 revision-checked snapshot writes.
 
@@ -863,14 +860,14 @@ snapshot revision are rejected instead of synthesizing revision authority.
 The compatibility mode keeps legacy atomicity behavior.
 It has known claim and terminal-write race and crash windows.
 Its removal is scheduled for version 4.
-Before upgrading, custom adapters should implement `claim_record` and both atomic terminal and recovery methods.
+Before upgrading, custom adapters should implement `ClaimRecord` and both atomic terminal and recovery methods.
 
 
 The local runtime is deliberately single-process.
 
 Its logical revision prevents stale writes.
 It does not grant distributed ownership or availability.
-A non-blocking file lease admits one `RuntimeControlPlane` owner.
+A non-blocking file lease admits one `control.ControlPlane` owner.
 It rejects other owners, including inherited post-fork use.
 
 POSIX runtimes also hold a
@@ -881,7 +878,7 @@ Close
 drains admitted composite calls, including their nested guarded work, before it
 releases authority.
 
-Run one ASGI worker with reload disabled.
+Run one server process.
 
 This is a
 single-host reference boundary, not a distributed queue, replication, or
@@ -898,38 +895,31 @@ Reject an identity with no target.
 Also reject a supplied bearer that is unknown, revoked, or bound to another target.
 A rejected bearer must not fall back to proxy headers.
 
-Request admission is bounded before FastAPI parses or dispatches a body.
+Request admission is bounded before the handler parses or dispatches a body.
 
-A public ASGI wrapper checks one digits-only `Content-Length`.
+The handler checks one digits-only `Content-Length`.
 It reads at most the configured byte limit.
-It then replays one combined body message.
+It returns a stable `413` before a route can run.
 
-This boundary does not rely on framework-private
-request caches and returns a stable `413` before a route can run.
-
-The HTTP adapter offloads synchronous backend and store calls to AnyIO's
-bounded worker pool.
-
-An application-scoped async lock serializes target
-mutations without occupying a worker while requests wait; independent reads
-remain responsive while a backend is slow.
+The HTTP adapter has separate bounded lanes for mutations, controls, reads,
+authentication and audits. Thus reads remain responsive while a backend is slow.
 
 The pending mutation count is
-bounded by `ControlPlaneSecurityConfig.max_pending_mutations` and overload
+bounded by `httpapi.Security.MaxPendingMutations` and overload
 returns `503` plus `Retry-After`. This in-process execution boundary neither
 replaces backend I/O timeouts nor claims durable or distributed job queuing.
-Request-size rejection also offloads audit persistence; an audit-store failure
+Request-size rejection also records an audit; an audit-store failure
 cannot admit an invalid body or replace the stable `400`/`413` response.
 
-These audits use a separate one-worker limiter and a bounded queue.
-A flood of rejected requests cannot consume the AnyIO workers needed for authenticated reads.
+These audits use a separate bounded lane that persists one record at a time.
+A flood of rejected requests cannot consume the capacity needed for authenticated reads.
 Excess audit records are dropped with an operational warning.
 
 
 ## Control-plane operating profiles
 
 An embedder selects a profile explicitly through the typed
-`raes_runtime.ControlPlaneProfile` API. `profile_declaration()` returns the
+`OpenRAE/runtime/implementations/go/runtime/control` API. `profile.DeclarationFor` returns the
 canonical immutable declaration for any of P0–P3, including the guarantees,
 nonclaims, required capability identifiers, target/run scope, and actor
 boundary.
@@ -970,16 +960,15 @@ A bare core cannot
 claim P2, and P3 is inspectable but unavailable pending a future coordination
 decision.
 
-For an in-process P0 composition, pass `profile=ControlPlaneProfile.P0` to
-`RuntimeControlPlane`. For a durable local P1 composition, pass a
-`LocalControlPlaneStore` and `profile=ControlPlaneProfile.P1`; construction
-admits its owner lease.
+For an in-process P0 composition, set `control.Options.Profile` to `profile.P0` for
+`control.New`. For a durable local P1 composition, set a
+durable `Store`, its `Lease`, and `profile.P1`. Construction
+admits the owner lease.
 
 To serve that
-core, pass `profile=ControlPlaneProfile.P2` to `create_control_plane_app()`;
-the app exposes the same canonical declaration to its embedder through
-`app.state.control_plane_profile`. Store providers declare facts through
-`ControlPlaneStoreCapabilities`; they do not name or choose a profile.
+core, give the P2 profile to `httpapi.New`.
+Store providers declare facts through
+`profile.StoreCapabilities`; they do not name or choose a profile.
 
 The library owns operation bookkeeping, receipts, snapshots, participant
 transitions, audit, and profile admission.
@@ -1020,8 +1009,7 @@ also covers operation readback, histories, errors, caches and events.
 
 Every served P2 route declares exactly one transport authority: public probe,
 administrative read, administrative mutation or operator resolution.
-`create_control_plane_app()` refuses a route with none or several, and exposes
-the `(method, path)` inventory as `app.state.control_plane_route_authority`.
+The handler authenticates each route except a public probe.
 Participant, audience, controller and operation-actor checks follow in the
 core.
 

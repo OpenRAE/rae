@@ -3,6 +3,7 @@ package authoring
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/base/canonjson"
 	"github.com/OpenRAE/rae/implementations/go/base/digest"
@@ -122,17 +123,8 @@ func (s *semanticControlCheck) report(message string) {
 func (m *semanticModel) checkControlContext(c *semanticCollector) {
 	check := semanticControlCheck{m, c, map[string]bool{}, map[[2]string]bool{}}
 	check.descriptors()
-	behaviors := map[string]semanticBehavior{}
-	for _, row := range m.behaviors {
-		behaviors[row.name] = row
-	}
 	for _, owner := range m.controlOwners {
-		participants := []string{owner.owner.name}
-		if owner.owner.section == behaviorSection {
-			row := behaviors[owner.owner.name]
-			participants = m.selectParticipants(row.participants, row.roles)
-		}
-		for _, name := range participants {
+		for _, name := range m.controlParticipants(owner.owner) {
 			for _, binding := range owner.bindings {
 				check.selection(name, binding)
 			}
@@ -199,4 +191,43 @@ func (s *semanticControlCheck) assetIssue(participant string, binding semanticCo
 		return "control-context.scope-incompatible"
 	}
 	return ""
+}
+
+// ControlContextReferenceAdmitted reports whether a canonical declaration address
+// names the pinned asset, the asset applies to the participant, and no authored
+// selection uses the slot. It resolves no variable role.
+func (d *Document) ControlContextReferenceAdmitted(address, slot, reference, assetID, version, digest string) bool {
+	participant, prefixed := strings.CutPrefix(address, agentsSection+".")
+	if !d.Validated() || !prefixed {
+		return false
+	}
+	binding := semanticControlSelection{slot: slot, Reference: reference, Pin: semanticControlPin{ID: assetID, Version: version, Digest: digest}}
+	check := semanticControlCheck{model: d.semantic}
+	if _, canonical := d.semantic.index.aliases[reference][reference]; !canonical || check.referenceIssue(participant, binding) != "" {
+		return false
+	}
+	return !variable(d.semantic.roles[participant]) && !d.semantic.controlSlotSelected(participant, slot)
+}
+
+func (m *semanticModel) controlSlotSelected(participant, slot string) bool {
+	for _, owner := range m.controlOwners {
+		if slices.ContainsFunc(owner.bindings, func(binding semanticControlSelection) bool { return binding.slot == slot }) &&
+			slices.Contains(m.controlParticipants(owner.owner), participant) {
+			return true
+		}
+	}
+	return false
+}
+
+// controlParticipants uses the direct agent or the behavior's participant and role selection.
+func (m *semanticModel) controlParticipants(owner semanticOwner) []string {
+	if owner.section != behaviorSection {
+		return []string{owner.name}
+	}
+	for _, row := range m.behaviors {
+		if row.name == owner.name {
+			return m.selectParticipants(row.participants, row.roles)
+		}
+	}
+	return nil
 }

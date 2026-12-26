@@ -86,6 +86,7 @@ func portChecks() map[FragmentProfile]fragmentCheck {
 		ParticipantInjectDelivery:       shapeModel(injectDeliveryShape),
 		ParticipantCrossingEvidence:     shapeModel(crossingEvidenceShape),
 		CompiledRealizationRequirement:  shapeModel(compiledRequirementShape, compiledRequirement),
+		DifficultyDecisionRequest:       shapeModel(difficultyRequestShape, difficultyRequestRules),
 		OpacitySupport:                  shapeModel(opacitySupportShape, func(_ *Validator, v any) error { return opacitySupport(v) }),
 	}
 }
@@ -155,8 +156,8 @@ func relationResultShape(*Validator) nativeShape {
 		optional: map[string]nativeCheck{"severity": oneOfTerms("error", "warning", "info")},
 	}
 	return nativeShape{
-		required: map[string]nativeCheck{"status": oneOfTerms("conformant", "nonconformant", "unresolved", "invalid", statusUnsupported, "limit-exceeded")},
-		optional: map[string]nativeCheck{"diagnostics": listOf(0, diagnostic.holds)},
+		required: map[string]nativeCheck{fieldStatus: oneOfTerms("conformant", "nonconformant", "unresolved", "invalid", statusUnsupported, "limit-exceeded")},
+		optional: map[string]nativeCheck{fieldDiagnostics: listOf(0, diagnostic.holds)},
 	}
 }
 

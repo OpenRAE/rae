@@ -87,7 +87,7 @@ authored scope constraints rather than copied definitions.
 ## Exact behavior subject
 
 An ACT-611 assertion targets the exact coordinate returned by
-`external_concept_subjects()` for a behavior declaration:
+`sdl.ConceptSubjects` for a behavior declaration:
 
 ```yaml
 subject:
@@ -133,9 +133,9 @@ boundaries.
 ## Offline admission and extensibility
 
 Each source-specific adapter projects its pinned record to
-`ExternalConceptSchemeSnapshotModel`. It preserves the concept list, including
+`concept.SchemeSnapshot`. It preserves the concept list, including
 candidate multiplicity. Both schemes then use the same structural model,
-exact-subject projection, and `admit_external_concept_bindings()` operation.
+exact-subject projection, and the concept-binding admission in `implementations/go/contract/concept`.
 
 Normal loading and admission perform no network, environment, plugin,
 subprocess, or latest-version lookup. The resolver continues to report
@@ -159,7 +159,7 @@ They target declarations in the focused
 published schema, conformance registration, exact subject adapter, neutral
 snapshot, and offline admission function.
 
-`tools/check_autonomous_behavior_vocabularies.py` enforces pinned metadata and
+`implementations/tooling/go/governance/vocabulary_profiles.go` enforces pinned metadata and
 identifier order offline. Its optional `--verify-remote` maintenance mode is
 limited to the official W3C and FIPA HTTPS hosts; normal conformance never
 invokes it.

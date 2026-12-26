@@ -3,329 +3,271 @@ package governance
 import (
 	"context"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"maps"
+	"path"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
-	"unicode"
-
-	ts "github.com/odvcencio/gotreesitter"
-	"github.com/odvcencio/gotreesitter/grammars"
 )
 
-const semanticPackagesRoot = "implementations/python/packages"
+const goSourceSuffix = ".go"
+const goTestSuffix = "_test.go"
 
-type semanticImport struct {
-	repoPythonImport
-
-	level int
+// semanticGoRoots lists the module directories whose packages a row can name.
+func semanticGoRoots() []string {
+	return []string{"implementations/tooling/go", "implementations/go"}
 }
 
 type semanticStub struct {
 	name string
-	line uint32
+	line int
 }
 
-type semanticPythonFacts struct {
-	imports []semanticImport
-	stubs   []semanticStub
+// semanticTestFacts records what one named test file proves without running it.
+type semanticTestFacts struct {
+	packages map[string]bool // Repository directories of the packages under test.
+	stubs    []semanticStub
 }
 
 type semanticCoverageImports struct {
-	repo      *repository
-	reexports map[string]string
-	tests     map[string]semanticPythonFacts
-	active    map[string]bool
+	repo    *repository
+	modules map[string]string // Module path to repository directory.
+	tests   map[string]semanticTestFacts
+	active  map[string]bool
 }
 
-func newSemanticCoverageImports(ctx context.Context, repo *repository) (*semanticCoverageImports, error) {
+func newSemanticCoverageImports(repo *repository) (*semanticCoverageImports, error) {
 	index := &semanticCoverageImports{
-		repo: repo, reexports: make(map[string]string), tests: make(map[string]semanticPythonFacts), active: make(map[string]bool),
+		repo: repo, modules: map[string]string{}, tests: map[string]semanticTestFacts{}, active: map[string]bool{},
 	}
-	if name, err := repo.resolve(semanticPackagesRoot); err == nil {
-		if info, err := repo.root.Stat(name); err == nil && info.IsDir() {
-			if err := index.walkPackages(ctx, name); err != nil {
-				return nil, err
-			}
+	declaration := regexp.MustCompile(`(?m)^module[ \t]+(\S+)[ \t]*$`)
+	for _, root := range semanticGoRoots() {
+		name := root + "/go.mod"
+		if !repo.file(name) {
+			continue
+		}
+		source, err := researchText(repo, name)
+		if err != nil {
+			return nil, err
+		}
+		if match := declaration.FindStringSubmatch(source); match != nil {
+			index.modules[match[1]] = root
 		}
 	}
 	return index, nil
 }
 
-func (index *semanticCoverageImports) walkPackages(ctx context.Context, root string) error {
-	return fs.WalkDir(index.repo.root.FS(), root, func(path string, entry fs.DirEntry, lookupErr error) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		if lookupErr == nil && entry.Name() == "__init__.py" {
-			suffix := strings.TrimPrefix(path, root)
-			pkg := semanticModule(semanticPackagesRoot + suffix)
-			facts := semanticReadPython(ctx, index.repo, path, false)
-			for _, imported := range facts.imports {
-				index.recordExports(pkg, imported)
-			}
-		}
-		return nil
-	})
+func semanticGoFile(name string) bool {
+	return strings.HasSuffix(name, goSourceSuffix) &&
+		slices.ContainsFunc(semanticGoRoots(), func(root string) bool { return pathPrefix(name, root) })
 }
 
-func (index *semanticCoverageImports) recordExports(pkg string, imported semanticImport) {
-	if !imported.from {
-		return
-	}
-	for _, name := range imported.names {
-		if name == "*" {
-			continue
-		}
-		target := imported.module
-		if imported.relative {
-			tail := imported.module
-			if tail == "" {
-				tail = name
-			}
-			target = semanticRelativeModule(pkg, imported.level, tail)
-		}
-		if target != "" {
-			index.reexports[pkg+"."+name] = target
-		}
-	}
-}
-
-func semanticRelativeModule(pkg string, level int, tail string) string {
-	var parts []string
-	if pkg != "" {
-		parts = strings.Split(pkg, ".")
-	}
-	if level < 1 || level-1 > len(parts) {
-		return ""
-	}
-	parts = parts[:len(parts)-level+1]
-	if tail != "" {
-		parts = append(parts, tail)
-	}
-	return strings.Join(parts, ".")
-}
-
-func semanticModule(path string) string {
-	if name, ok := strings.CutPrefix(path, semanticPackagesRoot+"/"); ok && strings.HasSuffix(name, ".py") {
-		name = strings.TrimSuffix(name, ".py")
-		name = strings.TrimSuffix(name, "/__init__")
-		if name != "__init__" {
-			return strings.ReplaceAll(name, "/", ".")
-		}
-	}
-	return ""
+func semanticTestPath(name string) bool {
+	return semanticGoFile(name) && strings.HasSuffix(name, goTestSuffix)
 }
 
 func (row semanticCoverageRow) tests() []string {
 	var tests []string
-	for _, path := range row.evidence {
-		if semanticFixturePath(path) {
-			tests = append(tests, path)
+	for _, name := range row.evidence {
+		if semanticTestPath(name) {
+			tests = append(tests, name)
 		}
 	}
 	return tests
 }
 
-func (row semanticCoverageRow) modules() []string {
-	var modules []string
-	for _, path := range row.evidence {
-		if name := semanticModule(path); name != "" {
-			modules = append(modules, name)
+// packages lists the directories of the Go packages that realize the row.
+func (row semanticCoverageRow) packages() []string {
+	var packages []string
+	for _, name := range row.evidence {
+		if semanticGoFile(name) && !semanticTestPath(name) {
+			packages = append(packages, path.Dir(name))
 		}
 	}
-	return modules
+	return uniqueStrings(packages)
 }
 
-func (index *semanticCoverageImports) connected(ctx context.Context, row semanticCoverageRow, active bool) map[string]bool {
-	reached := make(map[string]bool)
+func (index *semanticCoverageImports) connected(ctx context.Context, row semanticCoverageRow, active bool) (map[string]bool, error) {
+	reached := map[string]bool{}
 	for _, name := range row.tests() {
 		if active {
 			index.active[name] = true
 		}
 		facts, checked := index.tests[name]
 		if !checked {
-			facts = semanticReadPython(ctx, index.repo, name, true)
+			var err error
+			if facts, err = index.readTest(ctx, name); err != nil {
+				return nil, err
+			}
 			index.tests[name] = facts
 		}
-		for _, imported := range facts.imports {
-			index.recordReach(reached, imported)
-		}
+		maps.Copy(reached, facts.packages)
 	}
-	return reached
+	return reached, nil
 }
 
-func (index *semanticCoverageImports) recordReach(reached map[string]bool, imported semanticImport) {
-	switch {
-	case !imported.from:
-		for _, name := range imported.names {
-			reached[name] = true
-		}
-	case !imported.relative && imported.module != "":
-		reached[imported.module] = true
-		for _, name := range imported.names {
-			symbol := imported.module + "." + name
-			if target := index.reexports[symbol]; target != "" {
-				symbol = target
-			}
-			reached[symbol] = true
-		}
+func (index *semanticCoverageImports) integration(ctx context.Context, row semanticCoverageRow) ([]Finding, error) {
+	reached, err := index.connected(ctx, row, true)
+	packages := row.packages()
+	if err != nil || len(packages) == 0 || slices.ContainsFunc(packages, func(name string) bool { return reached[name] }) {
+		return nil, err
 	}
+	message := "status 'active' requires at least one named test to be in or import a realizing package (" +
+		strings.Join(packages, ", ") + "); the named tests reach none of them — existence without integration"
+	return []Finding{row.finding("coverage-test-integration", message)}, nil
 }
 
-func (index *semanticCoverageImports) integration(ctx context.Context, row semanticCoverageRow) []Finding {
-	reached := index.connected(ctx, row, true)
-	modules := row.modules()
-	if len(modules) == 0 || slices.ContainsFunc(modules, func(name string) bool { return reached[name] }) {
-		return nil
+func (index *semanticCoverageImports) inventory(ctx context.Context, row semanticCoverageRow) (string, error) {
+	packages := row.packages()
+	if len(packages) == 0 {
+		return "no Go packages", nil
 	}
-	message := "status 'active' requires at least one named test to import a realizing module (" +
-		strings.Join(modules, ", ") + "); the named tests import none of them — existence without integration"
-	return []Finding{row.finding("coverage-test-integration", message)}
-}
-
-func (index *semanticCoverageImports) inventory(ctx context.Context, row semanticCoverageRow) string {
-	modules := row.modules()
-	if len(modules) == 0 {
-		return "no importable modules"
+	reached, err := index.connected(ctx, row, false)
+	if err != nil {
+		return "", err
 	}
-	reached := index.connected(ctx, row, false)
 	count := 0
-	for _, module := range modules {
-		if reached[module] {
+	for _, name := range packages {
+		if reached[name] {
 			count++
 		}
 	}
-	message := fmt.Sprintf("modules %d/%d imported", count, len(modules))
+	message := fmt.Sprintf("packages %d/%d tested", count, len(packages))
 	if count == 0 {
 		message += "  THIN"
 	}
-	return message
+	return message, nil
 }
 
 func (index *semanticCoverageImports) stubFindings() []Finding {
 	var findings []Finding
 	for _, name := range slices.Sorted(maps.Keys(index.active)) {
 		for _, stub := range index.tests[name].stubs {
-			message := fmt.Sprintf("test function '%s' (line %d) has no assertion (no assert / pytest.raises / assert*); a zero-assertion test is not coverage", stub.name, stub.line)
+			message := fmt.Sprintf("test function '%s' (line %d) cannot report a failure; a zero-assertion test is not coverage", stub.name, stub.line)
 			findings = append(findings, finding("coverage-stub-test", message, name))
 		}
 	}
 	return findings
 }
 
-func semanticReadPython(ctx context.Context, repo *repository, path string, tests bool) semanticPythonFacts {
-	source, err := researchText(repo, path)
+// readTest parses the named test and the other tests of its package, which hold
+// its helpers. A file that does not parse supplies no evidence.
+func (index *semanticCoverageImports) readTest(ctx context.Context, name string) (semanticTestFacts, error) {
+	resolved, err := researchPath(index.repo, name)
 	if err != nil {
-		return semanticPythonFacts{}
+		return semanticTestFacts{}, err
 	}
-	data := []byte(source)
-	tree, err := pythonSyntax(ctx, data)
+	siblings, err := fs.Glob(index.repo.root.FS(), path.Dir(resolved)+"/*"+goTestSuffix)
 	if err != nil {
-		return semanticPythonFacts{}
+		return semanticTestFacts{}, err
 	}
-	defer tree.Release()
-	reader := repoPythonReader{data: data, lang: grammars.PythonLanguage()}
-	root := tree.RootNode()
-	if _, ok := pythonLiteralNames(root, data, reader.lang); !ok || !reader.validSource(root) {
-		return semanticPythonFacts{}
+	helpers := semanticHelpers{functions: map[string][]*ast.FuncDecl{}, state: map[*ast.FuncDecl]bool{}}
+	files := token.NewFileSet()
+	var named *ast.File
+	for _, sibling := range siblings {
+		if err := ctx.Err(); err != nil {
+			return semanticTestFacts{}, err
+		}
+		source, err := researchText(index.repo, sibling)
+		if err != nil {
+			continue
+		}
+		file, err := parser.ParseFile(files, sibling, source, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		helpers.add(file)
+		if sibling == resolved {
+			named = file
+		}
 	}
-	facts := semanticPythonFacts{imports: semanticReadImports(reader, root)}
-	if tests {
-		facts.stubs = semanticReadStubs(reader, root, true)
+	if named == nil {
+		return semanticTestFacts{}, nil
 	}
-	return facts
+	return semanticTestFacts{packages: index.testPackages(name, named), stubs: helpers.stubs(files, named)}, nil
 }
 
-func semanticReadImports(reader repoPythonReader, root *ts.Node) []semanticImport {
-	var found []semanticImport
-	pending := []*ts.Node{root}
-	for len(pending) > 0 {
-		var next []*ts.Node
-		for _, node := range pending {
-			switch node.Type(reader.lang) {
-			case pythonImportStatement, pythonImportFrom:
-				entry := semanticImport{repoPythonImport: reader.importNode(node)}
-				if entry.relative {
-					module := node.ChildByFieldName("module_name", reader.lang)
-					entry.level = semanticImportLevel(module.Text(reader.data))
-				}
-				found = append(found, entry)
+func (index *semanticCoverageImports) testPackages(name string, file *ast.File) map[string]bool {
+	packages := map[string]bool{}
+	if !strings.HasSuffix(file.Name.Name, "_test") {
+		packages[path.Dir(name)] = true
+	}
+	for _, spec := range file.Imports {
+		imported, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			continue
+		}
+		for module, root := range index.modules {
+			if imported == module {
+				packages[root] = true
+			} else if suffix, found := strings.CutPrefix(imported, module+"/"); found {
+				packages[root+"/"+suffix] = true
 			}
-			reader.statements(node, &next)
-		}
-		pending = next
-	}
-	return found
-}
-
-func semanticImportLevel(source string) int {
-	level := 0
-	for _, ch := range source {
-		if ch == '.' {
-			level++
-		} else if !unicode.IsSpace(ch) {
-			break
 		}
 	}
-	return level
+	return packages
 }
 
-func semanticReadStubs(reader repoPythonReader, root *ts.Node, topLevel bool) []semanticStub {
+// semanticHelpers finds the package functions through which a test can fail.
+type semanticHelpers struct {
+	functions map[string][]*ast.FuncDecl
+	state     map[*ast.FuncDecl]bool
+}
+
+func (h semanticHelpers) add(file *ast.File) {
+	for _, declaration := range file.Decls {
+		if function, ok := declaration.(*ast.FuncDecl); ok && function.Body != nil {
+			h.functions[function.Name.Name] = append(h.functions[function.Name.Name], function)
+		}
+	}
+}
+
+func (h semanticHelpers) stubs(files *token.FileSet, file *ast.File) []semanticStub {
 	var found []semanticStub
-	if root == nil {
-		return found
-	}
-	for i := range root.NamedChildCount() {
-		original := root.NamedChild(i)
-		node := reader.undecorate(original)
-		name := reader.identifier(node.ChildByFieldName("name", reader.lang))
-		switch node.Type(reader.lang) {
-		case pythonClassDefinition:
-			if topLevel && strings.HasPrefix(name, "Test") {
-				body := node.ChildByFieldName("body", reader.lang)
-				found = append(found, semanticReadStubs(reader, body, false)...)
-			}
-		case pythonFuncDefinition:
-			if strings.HasPrefix(name, "test") && !semanticHasAssertion(reader, original) {
-				found = append(found, semanticStub{name: name, line: node.StartPoint().Row + 1})
-			}
+	for _, declaration := range file.Decls {
+		function, ok := declaration.(*ast.FuncDecl)
+		if ok && function.Recv == nil && semanticTestName(function.Name.Name) && !h.fails(function) {
+			found = append(found, semanticStub{function.Name.Name, files.Position(function.Pos()).Line})
 		}
 	}
 	return found
 }
 
-func semanticHasAssertion(reader repoPythonReader, root *ts.Node) bool {
-	pending := []*ts.Node{root}
-	for len(pending) != 0 {
-		node := pending[len(pending)-1]
-		pending = pending[:len(pending)-1]
-		switch node.Type(reader.lang) {
-		case "assert_statement":
-			return true
-		case "call":
-			if semanticAssertingCall(reader, node.ChildByFieldName("function", reader.lang)) {
-				return true
-			}
-		}
-		for child := range node.NamedChildCount() {
-			pending = append(pending, node.NamedChild(child))
-		}
-	}
-	return false
+func semanticTestName(name string) bool {
+	return name != "TestMain" && (strings.HasPrefix(name, "Test") || strings.HasPrefix(name, "Fuzz"))
 }
 
-func semanticAssertingCall(reader repoPythonReader, target *ts.Node) bool {
-	if target == nil {
+func (h semanticHelpers) fails(function *ast.FuncDecl) bool {
+	if result, visited := h.state[function]; visited {
+		return result
+	}
+	h.state[function] = false // A cycle supplies no assertion by itself.
+	if function.Body == nil {
 		return false
 	}
-	if target.Type(reader.lang) == "attribute" {
-		target = target.ChildByFieldName("attribute", reader.lang)
-	}
-	if target == nil || target.Type(reader.lang) != pythonIdentifier {
-		return false
-	}
-	name := strings.ToLower(reader.identifier(target))
-	hints := []string{"assert", "raises", "warns", "deprecated_call", researchThresholdFailed, "xfail"}
-	return slices.ContainsFunc(hints, func(hint string) bool { return strings.Contains(name, hint) })
+	found := false
+	ast.Inspect(function.Body, func(node ast.Node) bool {
+		if found {
+			return false
+		}
+		switch node := node.(type) {
+		case *ast.CallExpr:
+			selector, ok := node.Fun.(*ast.SelectorExpr)
+			found = ok && semanticFailureMethod(selector.Sel.Name)
+		case *ast.Ident:
+			found = slices.ContainsFunc(h.functions[node.Name], h.fails)
+		}
+		return !found
+	})
+	h.state[function] = found
+	return found
+}
+
+func semanticFailureMethod(name string) bool {
+	return slices.Contains([]string{"Error", "Errorf", "Fatal", "Fatalf", "Fail", "FailNow"}, name)
 }

@@ -20,5 +20,5 @@ authoring_steps:
   - Bind a condition probe to the proposition when an executable check is needed.
   - Place the objective in a workflow when task order matters.
 validation:
-  - command: parse_sdl_file
+  - command: sdl.ParseFile
     expected: objective actor, target, and success references resolve.

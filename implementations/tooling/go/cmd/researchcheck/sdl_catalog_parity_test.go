@@ -2,13 +2,10 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strings"
+	"encoding/json"
 	"testing"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 const catalogCLITool = "sdl-catalog-parity"
@@ -53,73 +50,6 @@ func TestSDLCatalogParityCLIStreams(t *testing.T) {
 	}
 }
 
-func TestSDLCatalogParityCLILiveReference(t *testing.T) {
-	t.Parallel()
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter == "" {
-		t.Skip("comparison requires the explicit frozen reference interpreter")
-	}
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	repo, err := filepath.Abs("../../../../..")
-	if err != nil {
-		t.Fatal(err)
-	}
-	script := filepath.Join(repo, "tools/check_sdl_catalog_parity.py")
-	observer := filepath.Join(t.TempDir(), "researchobserve")
-	build := exec.CommandContext(t.Context(), "go", "build", "-o", observer, "./cmd/researchobserve") // #nosec G204 G702 -- Fixed product command and private test output path.
-	build.Dir, build.Env = filepath.Join(repo, "implementations/go"), append(os.Environ(), "GOWORK=off")
-	if output, buildErr := build.CombinedOutput(); buildErr != nil {
-		t.Fatalf("build the Go observer: %v\n%s", buildErr, output)
-	}
-	binary, err := os.ReadFile(observer) // #nosec G304 -- This test built the executable at a private path.
-	if err != nil {
-		t.Fatal(err)
-	}
-	options := []string{"--observer-path", observer, "--observer-sha256", fmt.Sprintf("%x", sha256.Sum256(binary))}
-	t.Run("accepted", func(t *testing.T) { catalogCLICompareReference(t, interpreter, script, repo, options, true, 0) })
-	missing := t.TempDir()
-	t.Run("missing-json", func(t *testing.T) { catalogCLICompareReference(t, interpreter, script, missing, options, true, 1) })
-	t.Run("missing-text", func(t *testing.T) { catalogCLICompareReference(t, interpreter, script, missing, options, false, 1) })
-
-	changed := t.TempDir()
-	for _, path := range catalogCLIOtherAuthorities() {
-		semanticCLISeed(t, changed, path, string(claimCLIRead(t, path)))
-	}
-	sections := string(claimCLIRead(t, catalogCLISections))
-	stale := strings.Replace(sections, "sections=42", "sections=40", 1)
-	if stale == sections {
-		t.Fatal("could not produce a stale catalog summary")
-	}
-	semanticCLISeed(t, changed, catalogCLISections, stale)
-	t.Run("stale-summary", func(t *testing.T) { catalogCLICompareReference(t, interpreter, script, changed, options, true, 1) })
-
-	semanticCLISeed(t, changed, catalogCLISections, "\xff\xfe not utf-8")
-	code, stdout, stderr := catalogCLIRun(changed, options...)
-	if code != 1 || stdout != "" || !strings.HasPrefix(stderr, catalogCLITool+": ") || strings.Count(stderr, "\n") != 1 {
-		t.Errorf("unreadable catalog: exit %d, stdout %q, stderr %q", code, stdout, stderr)
-	}
-}
-
-func catalogCLICompareReference(t *testing.T, interpreter, script, root string, observerOptions []string, asJSON bool, expectedCode int) {
-	t.Helper()
-	var args []string
-	if asJSON {
-		args = []string{"--json"}
-	}
-	wantCode, wantOut, wantErr := semanticRunPython(t, interpreter, script, root, args)
-	code, stdout, stderr := catalogCLIRun(root, append(args, observerOptions...)...)
-	if code != wantCode || wantCode != expectedCode || stderr != wantErr {
-		t.Errorf("Go exit %d and stderr %q, Python exit %d and stderr %q, wanted exit %d", code, stderr, wantCode, wantErr, expectedCode)
-	}
-	if asJSON && strings.TrimSpace(wantOut) != "" {
-		semanticCompareJSON(t, stdout, wantOut)
-	} else if stdout != wantOut {
-		t.Errorf("Go stdout %q, Python stdout %q", stdout, wantOut)
-	}
-}
-
 func checkCatalogCLIJSON(t *testing.T, root, wantJSON string, wantCode int) {
 	t.Helper()
 	code, stdout, stderr := catalogCLIRun(root, "--json")
@@ -142,5 +72,19 @@ func checkCatalogCLIText(t *testing.T, root string, wantCode int) {
 	}
 	if code != wantCode || stdout != "" || stderr != wantStderr {
 		t.Errorf("text exit %d, stdout %q and stderr %q, want exit %d, empty stdout and stderr %q", code, stdout, stderr, wantCode, wantStderr)
+	}
+}
+
+func semanticCompareJSON(t *testing.T, stdout, recorded string) {
+	t.Helper()
+	var got, want []map[string]string
+	if err := json.Unmarshal([]byte(recorded), &want); err != nil {
+		t.Fatalf("recorded findings %q: %v", recorded, err)
+	}
+	if err := json.Unmarshal([]byte(stdout), &got); err != nil {
+		t.Fatalf("stdout %q: %v", stdout, err)
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("findings (-want +got):\n%s", diff)
 	}
 }

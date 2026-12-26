@@ -1,146 +1,172 @@
 # Reusable participant control
 
-Issue #1364 adds an explicitly installed RUN-310 control path for
-`mixed-control-policy-occurrence/rev1`. It produces API-409 v2 occurrences;
-legacy policies and v1 occurrence bytes retain their original interpretation.
+Issue #1364 adds a RUN-310 control path for `mixed-control-policy-occurrence/rev1`.
+The host must install it explicitly. It makes API-409 v2 occurrences. Old
+policies and v1 occurrence bytes keep their original meaning.
 The [normative relation](../../../specs/formal/participant-semantics/reusable-mixed-control.md)
 and [ADR-110](../../decisions/adrs/adr-110-reusable-mixed-control-policies-and-occurrences.md)
-remain the semantic authorities.
+stay the semantic authorities.
 
 ## Installation and live authority
 
-Install `MixedControlRuntimeBinding(model=compiled_model, resolver=cut_owner)`
-as the control plane's `mixed_control` option, alongside the same compiled
-`behavior_specifications`. The model must retain its instantiated compiler
-context. The compiler's `occurrence_policy_projection()` resolves canonical
-controller, grant and scope identities; raw policy dictionaries are insufficient.
+Create the binding with `control.NewMixedControlBinding`. Give it the compiled
+model and your cut resolver. Supply the binding as `control.Options.MixedControl`
+with the same compiled model. The model must keep its instantiated compiler
+context. The compiler finds the canonical controller, grant and scope
+identities. A raw policy document is not sufficient.
 
-The installed owner implements `resolve_cut(policy, intent, snapshot)` and
-returns `ParticipantControlLiveCut`: the request identity, independently admitted
-effective order, active authority bases, authorized scopes and resolved evidence
-references. `intent=None` requests initial episode authority. The owner must
-establish those facts from its admitted ordering, grant and evidence authorities;
-echoing caller input establishes no authority. Orders belong to the named
-participant/episode/policy domain. They are not host timestamps or shared-time
-ticks. Equal or ambiguous group coordinates have no winner.
+Your resolver implements `ResolveCut` and returns a `control.LiveCut`. It holds:
 
-Callbacks receive detached inputs through the existing bounded control lane,
-outside the state writer. Callback re-entry cannot mutate the runtime. A changed
-snapshot cut invalidates the evaluation. Source and destination authority, scope,
-inclusive windows and occurrence-specific completion evidence must all hold.
+- the request identity;
+- the effective order, which was admitted separately;
+- the active authority bases;
+- the authorized scopes;
+- the resolved evidence references.
 
-The existing episode lifecycle validates initial authority before invoking the
-episode owner and retains the original policy projection and admission evidence
-with its atomic operation record. Reopening the store reconstructs state using
-those original admissions and the shared API-409 fold. Missing or conflicting
-historical context is an error. Initial authority, state revision zero and
-episode initialization are distinct from a control occurrence.
+A request without an intent asks for the initial authority of an episode. The
+resolver must get these facts from its admitted order, grant and evidence
+authorities. A copy of the caller input gives no authority.
+
+An order belongs to one participant, episode and policy. It is not a host
+timestamp or a shared-time tick. If two orders in a group are equal or unclear,
+neither one wins.
+
+The runtime calls the resolver on its control lane, outside the state writer.
+Each input is a separate copy. A call back into the runtime cannot change its
+state. If the snapshot changes, the evaluation is not valid. The source and
+destination authority, the scope, the time windows and the completion evidence
+must all hold.
+
+The episode lifecycle checks the initial authority before it calls the episode
+owner. It keeps the original policy projection and the evidence with its atomic
+operation record. When the store opens again, it builds the state from those
+records and the shared API-409 rules. Missing or conflicting history is an
+error. The initial authority, state revision zero and the start of the episode
+are not control occurrences.
 
 ## Applications, groups and retries
 
-Each existing kind-specific caller intent carries an `application` object with
-the semantic pin, `policy_ref`, `prior_state_ref`, `expected_history_head`,
-`effective_order` and optional `script_step_ref`. The intent's existing
-`expected_state_revision`, proposal/target coordinates and evidence still apply.
-Counts are exact bounded integers: booleans, floats and numeric strings are
-rejected. HTTP ingress additionally rejects duplicate members, excessive depth,
-non-finite JSON and oversized bodies before conversion loses ambiguity.
+Each caller intent has an `application` object. It holds the semantic pin,
+`policy_ref`, `prior_state_ref`, `expected_history_head`, `effective_order` and
+an optional `script_step_ref`. The `expected_state_revision`, the proposal or
+target coordinates and the evidence of the intent still apply.
 
-`record_participant_control()` appends one application. For a competing group,
-`record_participant_controls(participant, [(intent, retry_key), ...], identity=...)`
-checks distinct coordinates and a common episode before applying the group in
-admitted order. Each contender is evaluated against newly committed state;
-stale input is rejected without rebasing. A group contains at most 256 requests.
+Counts are exact integers with a limit. The runtime refuses booleans, floats and
+numeric strings. HTTP also refuses duplicate members, too much depth, numbers
+that are not finite and bodies that are too large.
 
-Accepted same-state transitions and denials advance state revision once.
-Rejected attempts preserve their attempted coordinates and the observed cut;
-they advance append position, never accepted state, order or script cursor.
-Finite scripts use the same relation and stop at exhaustion. Every handoff
-requires fresh resolved completion evidence. New cycles use fresh proposal,
-decision, occurrence and operation identities.
+`ControlPlane.RecordParticipantControl` adds one application. For a competing
+group, call `control.RecordParticipantControls`. Give it the participant and a
+list of `control.ParticipantControlSubmission` values. Each value has an `Intent`
+and an `IdempotencyKey`. A group has at most 256 requests.
 
-Current transport/subject authorization precedes exact receipt lookup. An
-identical retained retry returns its receipt before evaluating today's episode,
-grants or crossing policy. Changed semantic content or episode under the same
-principal/operation-kind/client key conflicts. A process restart retains the
-episode; reset or restart follows the existing lifecycle and admits a new pin,
-revision zero and script cursor without deleting historical facts.
+The function first checks for different orders and one common episode. It then
+applies the group in the admitted order. Each request meets the state that the
+previous one committed. Old input is refused and is not moved to the new state.
+If an operation cannot complete, the receipts show the part that was committed.
 
-Selections linked to a control proposal recheck its current lifecycle and live
-approval before native or governed action dispatch. The installed owner must
-also supply `resolve_action_cut(policy, request, snapshot)` for such actions,
-resolving the exact payload binding, current grants, scopes and order. Missing
-support fails closed. An unrelated proposal reference does not gain approval
-from a matching action contract or the most recent event.
-References to controlled proposals from an ended episode are rejected before
-any current-episode lookup; restarting requires a fresh proposal and approval.
+An accepted change to the same state and a denial each advance the state
+revision once. A rejected attempt keeps its coordinates and the observed cut. It
+advances the append position only. It does not advance the state, the order or
+the script.
+
+A finite script uses the same relation and stops at its end. Each handoff needs
+new completion evidence. A new cycle uses new proposal, decision, occurrence and
+operation identities.
+
+The runtime checks the current access before it looks for a receipt. An
+identical retry gets its receipt. The runtime does not evaluate the current
+episode, grants or crossing policy again for it. A changed request with the same
+principal, operation kind and client key is a conflict.
+
+A process restart keeps the episode. An episode reset or restart follows the
+normal lifecycle. It admits a new pin, revision zero and script position, and it
+deletes no old fact.
+
+A selection can be linked to a control proposal. Such an action needs a check of
+the live approval. This runtime installs no live proposal authorizer. When a
+mixed-control binding is installed, it therefore refuses each action that has a
+validated selection.
+
+A reusable policy or a control history gives no permission
+for the action. An action contract that matches gives none either. A proposal
+from an ended episode is always refused.
 
 ## Cancellation acceptance and work outcome
 
-A successful control operation records an accepted cancellation fact. It carries
-no cancellation-effect claim inside the v2 occurrence. Its atomic operation
-record retains the exact target, invocation binding and deterministic backend
-control identity. An admitted-action or attempt target must join its actual
-participant execution owner; generic operation-provider availability cannot
-substitute for that join.
+A successful control operation records an accepted cancellation. The v2
+occurrence makes no claim about its effect. The atomic operation record keeps the
+exact target, the invocation binding and a fixed backend control identity. A
+target that is an admitted action or an attempt must join its real execution
+owner. The presence of some operation provider is not sufficient.
 
-After recording, call
-`dispatch_participant_cancellation(control_operation_id, identity=...)` or
-`POST /operations/{id}/participant-cancellation/dispatch`. Delivery uses the
-originating principal's recorded authority and independently authorizes the
-supervised parent. The drain caller lends no authority. Inspect
-`participant_cancellation_status()` or
-`GET /operations/{id}/participant-cancellation` for separate control disposition,
-backend disposition and evidenced effect. Readback requires current operation
-and participant-subject access; HTTP responses are uncacheable.
+Then call `POST /operations/{id}/participant-cancellation/dispatch`. Delivery
+uses the recorded authority of the original principal. It authorizes the
+supervised parent separately. The caller that starts delivery adds no authority.
 
-| Effect | Required retained owner evidence |
+`GET /operations/{id}/participant-cancellation` gives the control result, the
+backend result and the evidenced effect as separate facts. This read needs
+current access to the operation and the participant. HTTP responses are not
+cached.
+
+| Effect | Necessary evidence from the owner |
 | --- | --- |
-| `prevented` | Durable invalidation before linked admission with no escaped/in-flight work, an unconsumed invocation durably cancelled before dispatch, or validated absent effects and cessation. |
-| `partial-limitation` | Validated residual scope and native residual state, with established cessation/limitation and the target's release commitment. |
-| `too-late` | Validated completion or complete effects at the exact target's terminal settlement. |
-| No established effect | Missing/refused/unsupported acknowledgements, uncertain native interruption, unvalidated effects, or unproved cessation. |
+| `prevented` | A durable refusal before admission, with no work in progress. Or an unused invocation, cancelled before dispatch. Or checked proof of no effects and of a full stop. |
+| `partial-limitation` | A checked residual scope and native state, a proven stop or limit, and the release commitment of the target. |
+| `too-late` | Checked completion, or complete effects, when the exact target settled. |
+| No established effect | A missing, refused or unsupported acknowledgement, an unclear native interrupt, unchecked effects, or no proof of a stop. |
 
-Proposal/decision prevention is retained atomically at the cancellation cut,
-bound to the exact target and occurrence. Later unrelated work cannot erase
-that evidence. Missing proof at the original cut remains an unknown outcome.
+The runtime keeps the prevention of a proposal or decision with the cancellation
+in one atomic record. It binds the exact target and occurrence. Later work cannot
+remove that evidence. If the proof is missing at that cut, the outcome stays
+unknown.
 
-A backend acknowledgement undertakes cancellation; it does not prove cessation.
-One-use delivery claims and native terminal commits remain authoritative. A
-retained control whose delivery was never claimed can resume within its original
-remaining allowance. A consumed delivery identity is never resent to discover
-its outcome. Expired or unverifiable clock continuity does not acquire a new
-budget; subsequent observation/reconciliation uses its own authorized control.
+A backend acknowledgement accepts the cancellation. It does not prove that the
+work stopped. The one-use delivery claims and the native terminal records stay
+the authority.
 
-Cancellation facts use the existing bounded supervisory writer and HTTP control
-lane, including while effects stall or effect admission is stopped. The durable
-claim exemption is limited to effect-free cancellation records without an
-invocation grant. New effects remain excluded. A late native result cannot erase
-an intervening control fact: stale effect knowledge becomes indeterminate and
-requires resolution. A native participant batch without an exact supervised
-invocation supplies no interruption guarantee.
+If no one claimed a delivery, it can continue in its remaining
+time. A used delivery identity is never sent again to find its outcome. If the
+clock is expired or cannot be checked, no new time is given. A later check uses
+its own authorized control.
+
+Cancellation facts use the supervisory writer and the HTTP control lane. They
+are recorded while effects stall or while the admission of effects is stopped.
+This exception covers only cancellation records that have no effect and no
+invocation grant. New effects stay excluded.
+
+A late native result cannot remove a control fact. Old knowledge of an effect
+becomes indeterminate and must be resolved. A native participant batch without an
+exact supervised invocation gives no guarantee of an interrupt.
 
 ## Adoption boundary
 
-This installation enables the configured control owner, not a blanket backend
-capability. Ordinary planner/manager, unsupported directed-delivery joins,
-API-423/424 consumer versions and capability lists retain their refusals until
-their complete selected path supports the semantic pin. API-409 occurrence v2
-and API-424 evaluation v2 remain independent lineages. The snapshot envelope
-preserves both occurrence versions; full reconstruction still requires each
-episode's original context. Explicit legacy declarations can be supplied as
-`MixedControlRuntimeBinding.legacy_declarations` for a mixed archive.
+This installation enables the configured control owner. It is not a general
+backend capability. These parts still refuse until their full path supports the
+semantic pin:
 
-Construction admits reusable directed delivery only with a matching compiled
-`ParticipantInjectRuntimeBinding`, crossing-policy owner, and `resolve_delivery_cut`.
+- the ordinary planner and manager;
+- directed-delivery joins without support;
+- the consumer versions of API-423 and API-424;
+- the capability lists.
+
+API-409 occurrence v2 and API-424 evaluation v2 are separate version lines. The
+snapshot keeps both occurrence versions. A full rebuild still needs the original
+context of each episode. For an archive with old and new records, supply the old
+declarations as the `legacy` argument of `control.NewMixedControlBinding`.
+
+Reusable directed delivery needs three items: a matching compiled
+`control.InjectDeliveryBinding`, a crossing-policy owner and `ResolveDeliveryCut`.
 The [inject guide](../../public/guides/external-injects.md#compose-an-explicit-participant-delivery)
-describes the exact control/result join and its local delivery boundary.
-Missing bindings or resolvers still refuse construction.
-A combined reusable-control and mixed-runtime binding remains unsupported.
-The [support table](revised-control-semantics.md#supported-arrangements) keeps these arrangements separate.
+describes the exact join of control and result, and its local delivery boundary.
+If an item is missing, the runtime refuses to start.
 
-The implementation claims bounded, tested control/cancellation behavior. It
-does not imply universal rollback, remote cessation from local fencing, or
-exactly-once external effects. See the
-[backend supervision reference](backend-operation-supervision.md) for operation
-evidence, indeterminate exclusion and reconciliation.
+You cannot install reusable control and a mixed runtime together. The
+[support table](revised-control-semantics.md#supported-arrangements) keeps these
+arrangements separate.
+
+The tests show control and cancellation behavior within these limits. They do not
+show a general rollback, a remote stop from a local fence, or external effects
+that occur exactly once. The
+[backend supervision reference](backend-operation-supervision.md) describes
+operation evidence, exclusion of indeterminate work and reconciliation.

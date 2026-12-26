@@ -139,6 +139,42 @@ func runGoCaptureFixture(t *testing.T, name, bundle string) {
 	if got := readCaptureObject(t, root, receipt)["capture_path"]; got != target {
 		t.Fatalf("publication selected %q, want %q", got, target)
 	}
+	checkPublicationBoundary(t, root, publish, receipt, func() {
+		recordFixtureValidation(t, root, files, record, "2026-03-03T00:00:00Z", "failed")
+	})
+}
+
+// checkPublicationBoundary requires publication from a clean dev checkout that
+// still has the observed source, and one latest observation.
+func checkPublicationBoundary(t *testing.T, root string, publish []string, receipt string, recordSameInstant func()) {
+	t.Helper()
+	refuse := func(want string) {
+		t.Helper()
+		if message := captureRefused(t, root, publish...); message != want {
+			t.Fatalf("publication was refused for the wrong reason: %q; want %q", message, want)
+		}
+	}
+	refuse("publication requires a clean integrated checkout")
+	captureGit(t, root, "add", ".")
+	captureGit(t, root, "commit", "--quiet", "-m", "Retain the fixture receipt")
+	const branchRefusal = "numbered evidence publication is allowed only on the dev integration branch"
+	captureGit(t, root, "checkout", "--quiet", "-b", "feature")
+	refuse(branchRefusal)
+	captureGit(t, root, "checkout", "--quiet", "--detach")
+	refuse(branchRefusal)
+	captureGit(t, root, "checkout", "--quiet", "dev")
+	before := readCaptureFile(t, root, receipt)
+	if got := captureSuccess(t, root, publish...); got != receipt || !bytes.Equal(before, readCaptureFile(t, root, receipt)) {
+		t.Fatalf("a retry published %q; want the unchanged %q", got, receipt)
+	}
+	source := readCaptureFile(t, root, fixtureSource)
+	writeCaptureFile(t, root, fixtureSource, []byte("changed\n"))
+	captureGit(t, root, "commit", "--quiet", "--all", "-m", "Change the observed source")
+	refuse("no current research capture binds the live implementation source")
+	writeCaptureFile(t, root, fixtureSource, source)
+	captureGit(t, root, "commit", "--quiet", "--all", "-m", "Restore the observed source")
+	recordSameInstant()
+	refuse("current research capture is ambiguous")
 }
 
 func checkRecordedSourceReplay(t *testing.T, root, name string, replay []string, original document) {

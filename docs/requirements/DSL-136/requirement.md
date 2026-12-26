@@ -21,12 +21,12 @@ APTL SCN-010 wazuh-sidecar-db (#343), wazuh-sidecar-suricata (#344), and misp-su
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_forwarding_agent.py` (test_runtime_forwarding_agent.py)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-050-forwarding-agent-runtime-inventory.md` (ADR-050 Forwarding Agent Runtime Inventory)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_forwarding_agent.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_relationships.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_forwarding.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
 - IMPLEMENTS → SPEC `specs/sdl/runtime-inventory.md` (Partial description and selected-operation boundary)
 - IMPLEMENTS → GITHUB_ISSUE `1207` (Correct specimen-shaped completeness guards)
-- TESTS → TEST `implementations/python/tests/test_issue_1207_partial_descriptions.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_profile_admission.py`
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`

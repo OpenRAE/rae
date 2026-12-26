@@ -56,7 +56,7 @@ func temporalAssessmentOf(context any, evidence []any, boundary string, clock an
 	} else {
 		status, reason = temporalDwell(context, proofs, clock)
 	}
-	return map[string]any{"context": context, "status": status, "native_execution": native, "evaluation_sequence": at(clock, "sequence"), "reason": reason, termEvidence: proofs}
+	return map[string]any{"context": context, fieldStatus: status, "native_execution": native, "evaluation_sequence": at(clock, "sequence"), "reason": reason, termEvidence: proofs}
 }
 
 func temporalLimits() ingress.Limits { return ingress.Limits{MaxBytes: 8 << 20, MaxDepth: 64} }

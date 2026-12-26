@@ -5,22 +5,21 @@ The result is `validate: success`.
 This exercise uses public example data and local files.
 It needs no account, deployment backend, or runtime credentials.
 
-These are prepared Go instructions for the combined launch.
-The published Python release remains supported until issue #1804 performs the cutover.
+The [reference runtime](https://github.com/OpenRAE/runtime) supplies the `raes` command.
 Read [installation and ownership](guides/go.md#installation-and-ownership) before selecting release artifacts.
 
 ## Install OpenRAE
 
 Use Go 1.27.5, Git, and Bash on Linux x86_64.
-The [product module](https://github.com/OpenRAE/sdl/blob/go-cutover/implementations/go/go.mod) records the required toolchain.
+The [runtime module](https://github.com/OpenRAE/runtime/blob/dev/implementations/go/go.mod) records the required toolchain.
 The build needs access to the repository's locked Go dependencies.
 The validation exercise then runs locally.
 
-From a new working directory, build the prepared command:
+From a new working directory, build the command:
 
 ```console
-git clone --branch go-cutover https://github.com/OpenRAE/sdl.git
-cd rae
+git clone --branch dev https://github.com/OpenRAE/runtime.git
+cd runtime
 export GOENV=off GOWORK=off GOTOOLCHAIN=local
 go version
 git rev-parse HEAD
@@ -34,9 +33,8 @@ cd first-raes
 Continue only if each command exits with code `0`.
 If the toolchain differs, install the repository's admitted Go version before building.
 Do not change the module version or disable dependency checks to bypass a failure.
-The extraction imports the completed runtime into its repository.
-The staged executable remains here until #1804 removes that source copy.
-After cutover, `OpenRAE/runtime` supplies `raes`; `OpenRAE/sdl` supplies `raes-mcp`.
+The runtime module pins the SDL version that validates your scenario.
+`OpenRAE/sdl` supplies the [`raes-mcp` server](guides/mcp.md) and the [Go libraries](guides/go.md).
 
 Keep this shell and directory open for both lessons.
 An unversioned checkout build reports `raes 0.0.0+unknown` with `raes --version`.

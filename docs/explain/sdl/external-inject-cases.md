@@ -1,20 +1,22 @@
 # External inject worked cases and evidence
 
-These are semantic cases for [EI-01–EI-06](../../../specs/sdl/external-injects.md),
-not proposed SDL or JSON syntax. Each accepted row assumes independently
-resolved authority, binding, clock, payload and evidence inputs at its cut.
+These cases explain the meaning of [EI-01–EI-06](../../../specs/sdl/external-injects.md).
+They do not propose SDL or JSON syntax. Each accepted row assumes that its
+authority, binding, clock, payload and evidence were resolved separately.
 
 ## Environment and researcher input
 
 An environment declares a compute node and service endpoint, an inject
-`release`, and an event `gate` naming it. It declares no agents, behaviors,
-scripts or stories. The existing parser/compiler accepts this shape. A
-researcher may request one occurrence of `release` against an admitted concrete
-binding after `gate`'s assertions hold. The caller is an authenticated operator,
-not a synthesized participant or controller. If the realization changes an
-authored approval condition, this is a world change; it is not API-409 approval
-of a participant proposal. Without an executable realization, triggering is
-unsupported even though the declaration is valid.
+`release`, and an event `gate` that names it. It declares no agents, behaviors,
+scripts or stories. The parser and the compiler accept this shape. When the
+assertions of `gate` hold, a researcher can request one occurrence of `release`.
+The request names an admitted concrete binding.
+
+The caller is an authenticated operator. It is not an invented participant or
+controller. The realization can change an authored approval condition. That is
+a change to the world. It is not an API-409 approval of a participant proposal.
+A valid declaration is not sufficient: without an executable realization, no
+trigger is possible.
 
 ## Identity, ordering and outcomes
 
@@ -36,50 +38,45 @@ unsupported even though the declaration is valid.
 | Effect happens; terminal commit fails or response is lost | Reconcile original attempt under retained claims; never blindly invoke again. |
 | Late result names another generation, input or target | Cannot settle the current operation. Preserve uncertainty and investigate through the existing evidence owner. |
 
-Order 10 is not clock tick 10. A temporal window is evaluated in its admitted
-domain/clock/segment; script duration normalization retains its existing
-whole-second rounding. Neither compiler dependency order nor a queue position
-is an execution clock or proof of an effect.
+Order 10 is not clock tick 10. A time window uses its own admitted domain,
+clock and segment. Script durations are still rounded to whole seconds. The
+dependency order of the compiler is not an execution clock. A queue position is
+not one either, and neither shows an effect.
 
 ## Participant composition
 
-After `o1` produces result `r1`, an explicit participant binding may disclose
-`r1` at its own authorized delivery cut. It must preserve the exact occurrence,
-participant/episode, audience, policy, markings and evidence. Ordinary
-disclosure of an existing item does not invent a world effect. An API-424
-inject effect has its separately required fresh occurrence and produced result.
+After `o1` produces result `r1`, a participant binding can disclose `r1` at its
+own authorized delivery cut. The binding must keep the exact occurrence,
+participant, episode, audience, policy, markings and evidence. The disclosure
+of an existing item is not a world effect. An API-424 inject effect needs its
+own fresh occurrence and result.
 
-A direction under reusable edge `direct` binds accepted control application
-`c1@1` and its typed target/source-controller authority. A later application
-`c2@2` of that edge is different; choosing the latest matching edge is invalid.
-The disclosure policy can be `d@7` while the control policy is `p@2`: their
-constraints must both hold, not their revision strings match. A different
-audience needs its own admitted binding.
+A direction under the reusable edge `direct` binds one accepted control
+application, `c1@1`, and its typed authority. A later application `c2@2` of that
+edge is different. Do not select the latest edge that matches. The disclosure
+policy can be `d@7` while the control policy is `p@2`. Both sets of constraints
+must hold, but the revisions do not have to be equal. A different audience needs
+its own admitted binding.
 
-Reserve `(c1@1, binding)` before emission. A lost acknowledgement keeps that
-reservation; changing the client key cannot emit again. Retrying delivery
-cannot re-execute `o1`. A delivery denial leaves `o1` applied. If delivery is
-required, composed success and dependent progress remain withheld. A sink
-acknowledgement establishes only its admitted delivery fact; participant
-observation requires separate evidence. No failed world outcome can be disguised
-as a successful result by returning a participant status view.
+Reserve `(c1@1, binding)` before you send. If the acknowledgement is lost, the
+reservation stays. A changed client key cannot send again. A second delivery
+attempt cannot run `o1` again. If delivery is refused, `o1` stays applied. If
+delivery is necessary, the total result and the dependent progress wait.
 
-## What the executable witnesses establish
+An acknowledgement from a sink shows only the admitted delivery. To show that
+the participant observed the item, you need other evidence. A participant status
+view cannot turn a failed world result into a success.
 
-[`test_issue_1353_external_inject_design.py`](../../../implementations/python/tests/test_issue_1353_external_inject_design.py)
-models a single target/run store, fixed resolved inject/source, at most three
-claims, two concrete bindings, one attempt per occurrence and a bounded action
-alphabet. It exercises claim conflicts, stale order, atomic-write failure,
-withdrawal, partial/unknown settlement, immutable terminal results and delivery
-reservations. Exhaustive four-action traces check append-only history, immutable
-claims and at most one invocation in that projection. It also calls the actual
-parser/compiler for the no-participant, no-schedule compatibility witness.
+## What the executable checks show
 
-The model receives trusted authorization/clock/resolver/evidence facts. It
-does not implement or prove raw ingress, authentication, arbitrary reference
-resolution, target interference analysis, distributed scheduling, store crash
-durability, backend execution, physical cessation, delivery transport or
-observation. The existing DSL-142 and #1351 tests retain their own legacy and
-bounded-control evidence. The
-[adoption contract](external-inject-compatibility.md) names the required real
-consumer tests. Acceptance of this design does not certify those consumers.
+`TestCompileInjectsWithoutParticipantsOrSchedule` in
+[`orchestration_events_test.go`](../../../implementations/go/processor/orchestration_events_test.go)
+compiles the first case with no participant and no schedule.
+
+The #1353 design study also used a small finite model of the claim and delivery
+rules. The model supported the design decision and tested no product code. Its
+source stays in the repository history with the Python implementation.
+
+The runtime owns admission, scheduling, settlement and delivery. The
+[adoption contract](external-inject-compatibility.md) names the tests that a
+real consumer must have. This design does not certify a consumer.

@@ -19,8 +19,8 @@ The value is `participant.episode-policy.<name>`, or empty when the specificatio
 
 ## Install the binding
 
-Create a `ParticipantEpisodeRuntimeBinding` from the compiled model.
-Give it one `ParticipantEpisodeImplementationBinding` for each governed participant.
+Create a `control.ParticipantEpisodeBinding` from the compiled model.
+Give it one `control.ParticipantEpisodeImplementation` for each governed participant.
 Each selection must agree with its manifest identity, manifest digest, and decision mode.
 It must also declare the episode state and history contracts.
 A missing, duplicate, or unsupported selection fails before any backend call.
@@ -52,7 +52,7 @@ Those responsibilities stay with their existing owners.
 
 ## Read the conformance result
 
-`run_target_conformance` reports a `participant-episode-structure` case.
+`Runner.CheckTarget` reports a `participant-episode-structure` case.
 It uses `participant_episode_model` when you supply it.
 Otherwise it uses the binding model, or the model that the probe scenario compiled to.
 Supply recorded history as `participant_episode_snapshot`.
@@ -65,6 +65,6 @@ Supply recorded history as `participant_episode_snapshot`.
 | `not-applicable` | The target has no episode capability, or the model has no policy. |
 
 A `not-applicable` case does not count as a pass.
-`participant_episode_structure_conformance_diagnostics` is also exported from `raes_conformance`.
+`implementations/go/conformance` owns this case.
 The case inspects recorded history only.
 It does not show native execution or condition evaluation.

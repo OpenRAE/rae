@@ -15,7 +15,7 @@ OpenRAE, use the [citation guide](public/citation.md).
 - [`specs/`](../specs/) for normative specifications;
 - [`contracts/`](../contracts/) for published schemas and fixtures;
 - [`examples/`](../examples/) for authored scenarios and reusable patterns;
-- [`implementations/go/`](../implementations/go/) for the prepared Go implementation;
+- [`implementations/go/`](../implementations/go/) for the Go implementation;
 - [`implementations/tooling/go/`](../implementations/tooling/go/) for native verification tools.
 
 [CONTRIBUTING.md](../CONTRIBUTING.md) covers checkout setup, local checks, and

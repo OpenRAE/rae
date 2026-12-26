@@ -9,26 +9,37 @@ import (
 
 func factDeclarations(declarations map[string]any) error {
 	for _, declaration := range declarations {
-		if !fieldsUnique(declaration, "authority_refs") || !fieldsUnique(at(declaration, "visibility"), "participant_addresses", "workflow_addresses") {
-			return invalid()
-		}
-		if (stringAt(declaration, "source_kind") == "secret_reference") != (stringAt(declaration, "sensitivity") == sensitivitySecret) {
-			return invalid()
+		if err := factDeclaration(declaration); err != nil {
+			return err
 		}
 	}
 	return nil
 }
+
+func factDeclaration(v any) error {
+	if !fieldsUnique(v, "authority_refs") || !fieldsUnique(at(v, "visibility"), "participant_addresses", "workflow_addresses") {
+		return invalid()
+	}
+	return require((stringAt(v, "source_kind") == "secret_reference") == (stringAt(v, "sensitivity") == sensitivitySecret))
+}
+
 func factSinks(sinks map[string]any) error {
 	for _, sink := range sinks {
-		if !strings.HasPrefix(stringAt(sink, "action_contract_address"), "participant.action-contract.") || !strings.HasPrefix(stringAt(sink, "target_field"), "input.") || len(stringAt(sink, "target_field")) <= len("input.") {
-			return invalid()
-		}
-		if !fieldsUnique(sink, "allowed_source_kinds", "allowed_scope_kinds", "allowed_sensitivities", "authority_refs") {
-			return invalid()
+		if err := factSink(sink); err != nil {
+			return err
 		}
 	}
 	return nil
 }
+
+func factSink(v any) error {
+	target := stringAt(v, "target_field")
+	if !strings.HasPrefix(stringAt(v, "action_contract_address"), "participant.action-contract.") || !strings.HasPrefix(target, "input.") || target == "input." {
+		return invalid()
+	}
+	return require(fieldsUnique(v, "allowed_source_kinds", "allowed_scope_kinds", "allowed_sensitivities", "authority_refs"))
+}
+
 func factScope(v any) error {
 	expected := map[string]map[string]bool{kindRun: {}, termParticipant: {fieldParticipantAddress: true}, termEpisode: {fieldParticipantAddress: true, fieldEpisodeID: true}, termWorkflow: {fieldWorkflowAddress: true}}[stringAt(v, termKind)]
 	if expected == nil {
@@ -57,7 +68,7 @@ func scalarMatches(v any, kind string) bool {
 	switch kind {
 	case termNull:
 		return v == nil
-	case "string", "reference":
+	case typeString, "reference":
 		_, ok := v.(string)
 		return ok
 	case typeBoolean:
@@ -66,7 +77,7 @@ func scalarMatches(v any, kind string) bool {
 	case termInteger:
 		n, ok := number(v)
 		return ok && n.IsInt()
-	case "number":
+	case typeNumber:
 		_, ok := v.(json.Number)
 		return ok
 	default:

@@ -103,7 +103,7 @@ profile artifact.
 
 The engine builds a closed authoring value and renders deterministic YAML through the shared SDL formatting seam.
 It reparses the emitted bytes with production
-`parse_sdl()` and semantic validation. It does not use
+`sdl.Parse` and semantic validation. It does not use
 `skip_semantic_validation` and does not add generated-content syntax or a
 validated bypass flag.
 
@@ -120,7 +120,7 @@ reported as separate axes.
 A generated candidate can create an exact OpenRAE subject for an external concept.
 Then integrations may emit the ordinary `external-concept-bindings/v1` document after that subject exists.
 They must use
-`admit_external_concept_bindings()` with pinned local snapshots. The synthesis
+the concept-binding admission in `implementations/go/contract/concept` with pinned local snapshots. The synthesis
 record does not duplicate or weaken that binding contract.
 
 ## Information and failure handling

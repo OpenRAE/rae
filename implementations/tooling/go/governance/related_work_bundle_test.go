@@ -2,11 +2,8 @@ package governance
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -23,7 +20,6 @@ type relatedWorkTestCase struct {
 
 func TestRelatedWorkFrozenBundleReference(t *testing.T) {
 	checkRelatedWorkTestReport(t, relatedWorkTestRepository)
-	compareRelatedWorkTestPython(t, relatedWorkTestRepository, nil)
 }
 
 func TestRelatedWorkProtocolAndSnapshotReference(t *testing.T) {
@@ -200,7 +196,6 @@ func TestRelatedWorkPublicationReference(t *testing.T) {
 	root := seedRelatedWorkTestRepo(t)
 	testWrite(t, root, relatedWorkTestProse, []byte("# Stale publication\n"))
 	want := relatedWorkTestFinding(relatedWorkTestProse, "publication-drift", "reader-facing matrix and conclusions do not match the frozen bundle")
-	compareRelatedWorkTestPython(t, root, []Finding{want})
 	checkRelatedWorkTestReport(t, root, want)
 
 	testWrite(t, root, relatedWorkTestProse, []byte{0xff})
@@ -246,7 +241,6 @@ func runRelatedWorkTestCases(t *testing.T, cases []relatedWorkTestCase) {
 				t.Fatal(err)
 			}
 			testWrite(t, root, tc.path, data)
-			compareRelatedWorkTestPython(t, root, tc.want)
 			checkRelatedWorkTestReport(t, root, tc.want...)
 		})
 	}
@@ -298,53 +292,6 @@ func relatedWorkTestObject(t *testing.T, data []byte) map[string]any {
 
 func relatedWorkTestRow(document map[string]any, key string, index int) map[string]any {
 	return document[key].([]any)[index].(map[string]any) //nolint:errcheck,forcetypeassert // The seeded test fixture has this declared shape.
-}
-
-const relatedWorkTestPython = `import json
-import sys
-from pathlib import Path
-from tools import check_related_work_comparison as reference
-findings = reference.evaluate(Path(sys.argv[1]))
-print(json.dumps([finding.__dict__ for finding in findings]))
-raise SystemExit(bool(findings))
-`
-
-func compareRelatedWorkTestPython(t *testing.T, root string, want []Finding) {
-	t.Helper()
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter == "" {
-		return
-	}
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	absoluteRoot, err := filepath.Abs(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	command := exec.CommandContext(t.Context(), interpreter, "-B", "-c", relatedWorkTestPython, absoluteRoot) // #nosec G204 G702 -- Explicit reference interpreter, fixed script and test fixture root.
-	command.Dir = relatedWorkTestRepository
-	output, runErr := command.Output()
-	var exit *exec.ExitError
-	if runErr != nil && (!errors.As(runErr, &exit) || exit.ExitCode() != 1 || len(exit.Stderr) != 0 || len(want) == 0) {
-		t.Fatalf("reference execution failed: %v", runErr)
-	}
-	if runErr == nil && len(want) != 0 {
-		t.Error("reference exited successfully on rejected input")
-	}
-	var got []Finding
-	if err := json.Unmarshal(output, &got); err != nil {
-		t.Fatalf("reference output %q: %v", output, err)
-	}
-	if len(got) == 0 {
-		got = nil
-	}
-	if len(want) == 0 {
-		want = nil
-	}
-	if diff := cmp.Diff(want, got); diff != "" {
-		t.Errorf("recorded reference findings differ from Python (-want +Python):\n%s", diff)
-	}
 }
 
 // These identities belong to immutable pre-rename research records.
@@ -399,5 +346,4 @@ func checkRelatedWorkRecordLimit(t *testing.T, tc relatedWorkRecordLimitCase, co
 	if matches != expected || expected == 1 && report.ExitCode != 1 {
 		t.Errorf("exit %d and %d matching limit findings, want %d matches", report.ExitCode, matches, expected)
 	}
-	compareRelatedWorkTestPython(t, root, report.Findings)
 }

@@ -22,7 +22,7 @@ func (r *controlResolution) incumbents(cut any) error {
 			return err
 		}
 		switch stringAt(ref, termKind) {
-		case "evidence":
+		case termEvidence:
 			context.evidence = append(context.evidence, stringAt(ref, "ref"))
 		case termAuthority:
 			context.authority = append(context.authority, stringAt(ref, "ref"))

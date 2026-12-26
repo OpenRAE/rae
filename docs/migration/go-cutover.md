@@ -3,13 +3,13 @@
 ## Before you start
 
 Source: the `raes` Python distribution, OpenRAE 11.0.2 or a later Python release.
-Target: the Go release that issue #1804 delivers.
+Target: the first Go release of OpenRAE.
 
-Milestone 74 replaces the Python implementation of OpenRAE with a Go
-implementation in one cutover. The cutover removes the `raes` Python
-distribution. The same cutover moves the runtime to the `OpenRAE/runtime`
+Milestone 74 replaced the Python implementation of OpenRAE with a Go
+implementation in one cutover. The cutover removed the `openrae-sdl` Python
+distribution with its `raes` packages. The same cutover moved the runtime to the `OpenRAE/runtime`
 repository. The `python-distribution-go-cutover` record in
-`specs/evolution/deprecation-records.yaml` is the deprecation notice.
+`specs/evolution/deprecation-records.yaml` is the deprecation and removal record.
 
 ## Preparation and launch order
 
@@ -23,7 +23,7 @@ repository. The `python-distribution-go-cutover` record in
 The SDL release needs no runtime release.
 The reference runtime publishes its own module and commands on its own schedule.
 
-Use the tested `go-cutover` checkout until #1804 publishes the SDL release.
+Select an exact published version. Before the first Go release, use a checkout.
 Do not use `@latest` in its place.
 
 Start with [Go setup](../../CONTRIBUTING.md#set-up-the-repository), the [quickstart](../public/quickstart.md), and [Go libraries](../public/guides/go.md).
@@ -31,7 +31,8 @@ Use the [CLI guide](../public/guides/cli.md), [MCP guide](../public/guides/mcp.m
 
 ## SDL activation runbook
 
-Issue #1804 does these steps.
+Issue #1804 does these steps in two changes.
+The first change activates the source. The second change installs the publisher.
 The [rehearsal record](../decisions/issue-1897-sdl-cutover-rehearsal.md) gives the checked source, digests, results, and unavailable evidence.
 The [change inventory](../decisions/issue-1897-sdl-change-inventory.json) lists the SDL changes since the extraction.
 The [release reference](../explain/reference/go-release.md) stays the authority for admission, publication, and recovery.
@@ -70,6 +71,17 @@ Do these steps in one change on `go-cutover`. Keep the active dry-run workflow.
 | `sdl-candidate` | The complete job, because the activated checks replace it |
 
 The [SDL build design](../decisions/issue-1896-sdl-only-builds.md) gives the reasons.
+
+### Change the required checks
+
+An administrator changes the required checks of each branch when the activation change reaches that branch.
+The branches are `go-cutover`, then `dev`, then `main`. A branch that still contains Python keeps its present checks.
+
+1. Replace `Analyze (python)` with `Analyze (go)`.
+2. Replace `CPython 3.14 compatibility` with `Go distribution compatibility`.
+3. Compare the required checks of `dev` and `main` with `implementations/tooling/branch-merge-policy.json`.
+
+Keep all other required checks.
 
 ### Run the protected dry run
 
@@ -174,6 +186,6 @@ the HTTP API. Go code can use the [public Go modules](../public/guides/go.md) th
 
 ## Control-plane stores
 
-The Go runtime does not read the control-plane stores that the Python runtime
+The Go runtime in `OpenRAE/runtime` does not read the control-plane stores that the Python runtime
 wrote. A run in a store of the Python runtime does not continue under the Go
 runtime.

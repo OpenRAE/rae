@@ -30,7 +30,7 @@ func (c *checker) projectPositioning(ctx context.Context, r *repository) (Report
 		}
 	}
 	positioningFraming(surfaces, &findings)
-	positioningMetadata(ctx, r, &findings)
+	positioningMetadata(r, &findings)
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
@@ -102,21 +102,10 @@ func positioningFraming(surfaces map[string]string, findings *[]Finding) {
 	}
 }
 
-func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding) {
-	const projectPath = "implementations/python/pyproject.toml"
-	if source := positioningText(r, projectPath, findings); source != "" {
-		description, valid := positioningTOMLDescription([]byte(source))
-		if !valid || !strings.Contains(cases.Fold().String(description), "reproducible agentic environments") {
-			*findings = append(*findings, finding(positioningMetadataRule, "package description must identify reproducible agentic environments", projectPath))
-		}
-	}
-	configPath, project, title := positioningDocsIdentity(ctx, r, findings)
+func positioningMetadata(r *repository, findings *[]Finding) {
+	configPath, project, title := positioningDocsIdentity(r, findings)
 	if project != "Open Reproducible Agentic Environments" || title != "OpenRAE Documentation" {
-		renderer := "Sphinx"
-		if configPath == nativeDocsConfig {
-			renderer = "Hugo"
-		}
-		*findings = append(*findings, finding(positioningMetadataRule, renderer+" metadata must identify the OpenRAE system and documentation surface", configPath))
+		*findings = append(*findings, finding(positioningMetadataRule, "Hugo metadata must identify the OpenRAE system and documentation surface", configPath))
 	}
 	const catalogPath = "examples/library/catalog.yaml"
 	source := positioningText(r, catalogPath, findings)
@@ -126,22 +115,14 @@ func positioningMetadata(ctx context.Context, r *repository, findings *[]Finding
 	if err != nil || !positioningTerms(description, "domain-neutral", agenticEnvironment) {
 		*findings = append(*findings, finding(positioningMetadataRule, "example catalog description must identify its domain-neutral agentic-environment role", catalogPath))
 	}
-	for _, assignment := range [][2]string{{"implementations/python/packages/raes_mcp/server.py", "_INSTRUCTIONS"}, {"implementations/python/packages/raes_mcp/tools/reference.py", "_OVERVIEW_TEXT"}} {
-		source = positioningText(r, assignment[0], findings)
-		value := pythonLiteralAssignments(ctx, source, assignment[1])[assignment[1]]
-		if !positioningTerms(value, agenticEnvironment, "OpenRAE SDL", "authored scenario") {
-			*findings = append(*findings, finding(positioningMetadataRule, "MCP positioning must distinguish OpenRAE agentic environments from authored OpenRAE SDL scenarios", assignment[0]))
+	for _, name := range []string{"implementations/go/internal/adapter/mcp/instructions.txt", "implementations/go/internal/app/authoring/reference_texts.go"} {
+		if !positioningTerms(positioningText(r, name, findings), agenticEnvironment, "OpenRAE SDL", "authored scenario") {
+			*findings = append(*findings, finding(positioningMetadataRule, "MCP positioning must distinguish OpenRAE agentic environments from authored OpenRAE SDL scenarios", name))
 		}
 	}
 }
 
-func positioningDocsIdentity(ctx context.Context, r *repository, findings *[]Finding) (string, string, string) {
-	if r.file(nativeDocsConfig) {
-		project, title := nativeDocumentationIdentity([]byte(positioningText(r, nativeDocsConfig, findings)))
-		return nativeDocsConfig, project, title
-	}
-	const configPath = "docs/public/conf.py"
-	source := positioningText(r, configPath, findings)
-	metadata := pythonLiteralAssignments(ctx, source, "project", "html_title")
-	return configPath, metadata["project"], metadata["html_title"]
+func positioningDocsIdentity(r *repository, findings *[]Finding) (string, string, string) {
+	project, title := nativeDocumentationIdentity([]byte(positioningText(r, nativeDocsConfig, findings)))
+	return nativeDocsConfig, project, title
 }

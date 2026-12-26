@@ -172,12 +172,12 @@ What exists:
   surfaces already provide patterns for shared semantic helpers and contract
   boundaries.
 - Focused SEM-208 and SEM-211 action/observation semantics are exercised by
-  `test_sem_208_participant_behavior.py` and
-  `test_sem_211_participant_action_semantics.py`; the abstract invariant model
+  `implementations/go/internal/sdl/authoring/instantiate_test.go` and
+  `OpenRAE/runtime/implementations/go/runtime/control`; the abstract invariant model
   has bounded oracle coverage in
-  `test_participant_semantics_invariant_oracle.py`.
+  `implementations/tooling/go/internal/formalmodel/progression_test.go`.
 - #1013 publishes bounded `sem-234/rev1` admission and transition witnesses;
-  `test_sem_234_mixed_composition.py` is bounded semantic evidence, not a
+  `implementations/go/contract/admission/mixed_local_test.go` is bounded semantic evidence, not a
   deployed mixed-runtime conformance result.
 
 What is missing:
@@ -192,9 +192,9 @@ What is missing:
 
 The repository therefore remains at `partial` participant-semantics coverage:
 delivered runtime and semantic slices remain incomplete for the full family.
-Issue #487 adds
-`implementations/python/tests/test_participant_semantics_invariant_oracle.py`
-as the executable FM-2 assurance artifact for the abstract model invariants
+The Go test
+`implementations/tooling/go/internal/formalmodel/progression_test.go`
+is the executable FM-2 assurance artifact for the abstract model invariants
 `I1` through `I18`. It checks spec sync and discrimination over a test-local
 model. It is not evidence that shipped code enforces those invariants; the
 coverage matrix records which runtime tests do.
@@ -822,11 +822,11 @@ the participant-semantics obligation.
 
 ## Executable invariant oracle
 
-`implementations/python/tests/test_participant_semantics_invariant_oracle.py`
+`implementations/tooling/go/internal/formalmodel/progression_test.go`
 is the executable oracle for the abstract model above. The oracle defines a
-test-local `ParticipantProgression` model for episode, action, observation,
+test-local `progression` model for episode, action, observation,
 attribution, outcome, realization, provenance, lifecycle, mapping-loss, and
-language-evaluation surfaces. Its `INVARIANTS` catalog maps each spec invariant
+language-evaluation surfaces. Its `invariants` function maps each spec invariant
 to a stable heading in this document and to the predicate that executes it.
 
 The mapping is checked in both directions:
@@ -847,24 +847,24 @@ runtime tests of shipped code for each invariant separately.
 
 | Spec invariant | Oracle predicate |
 | --- | --- |
-| `I1` | `_i1_role_neutral` |
-| `I2` | `_i2_hidden_truth_boundary` |
-| `I3` | `_i3_observation_projection` |
-| `I4` | `_i4_fail_closed_action_applicability` |
-| `I5` | `_i5_explicit_side_effects` |
-| `I6` | `_i6_explicit_interaction_semantics` |
-| `I7` | `_i7_temporal_domain_separation` |
-| `I8` | `_i8_ordering_before_causality` |
-| `I9` | `_i9_evidence_labeled_attribution` |
-| `I10` | `_i10_outcome_layer_separation` |
-| `I11` | `_i11_realization_disclosure` |
-| `I12` | `_i12_fidelity_claim_separation` |
-| `I13` | `_i13_observation_apparatus_disclosure` |
-| `I14` | `_i14_external_mapping_loss_labels` |
-| `I15` | `_i15_run_and_study_provenance` |
-| `I16` | `_i16_content_and_contract_lifecycle` |
-| `I17` | `_i17_benchmark_leakage_and_holdout_discipline` |
-| `I18` | `_i18_language_evaluation_obligation` |
+| `I1` | `roleNeutral` |
+| `I2` | `hiddenTruthBoundary` |
+| `I3` | `observationProjection` |
+| `I4` | `failClosedApplicability` |
+| `I5` | `explicitSideEffects` |
+| `I6` | `explicitInteractions` |
+| `I7` | `temporalSeparation` |
+| `I8` | `orderingBeforeCausality` |
+| `I9` | `evidenceLabeledAttribution` |
+| `I10` | `outcomeLayerSeparation` |
+| `I11` | `realizationDisclosure` |
+| `I12` | `fidelityClaimSeparation` |
+| `I13` | `apparatusDisclosure` |
+| `I14` | `mappingLossLabels` |
+| `I15` | `runAndStudyProvenance` |
+| `I16` | `contentLifecycle` |
+| `I17` | `holdoutDiscipline` |
+| `I18` | `languageEvaluation` |
 
 <!-- vale RAES.HeadingCase = NO -->
 ## SEM-208 - participant behavior semantics
@@ -906,18 +906,17 @@ Minimum future implementation artifacts:
 
 Current implementation artifacts for the `SEM-208` slice:
 
-- `implementations/python/packages/raes/participant_behavior/__init__.py` defines
+- `implementations/go/internal/sdl/authoring` defines
   typed action contracts and observation boundaries;
-- `implementations/python/packages/raes/semantics/participant_behavior/`
-  and `implementations/python/packages/raes/validator/` fail closed on
+- `implementations/go/internal/sdl/authoring` fail closed on
   unbound action-contract and observation-boundary references;
-- `implementations/python/packages/raes_processor/compiler/` maps authored
+- `implementations/go/processor` maps authored
   participants to compiled participant action, observation, and behavior
   addresses;
-- `implementations/python/packages/raes_processor/models/` defines
+- `implementations/go/processor` defines
   participant behavior-history events and validates action/observation/state
   transition totality over compiled addresses;
-- `implementations/python/tests/test_sem_208_participant_behavior.py` covers
+- `implementations/go/internal/sdl/authoring/instantiate_test.go` covers
   the cross-stage SDL-to-runtime behavior-history path.
 
 <!-- vale RAES.HeadingCase = NO -->
@@ -951,20 +950,19 @@ Minimum future implementation artifacts:
 
 Current implementation artifacts for the `SEM-209` slice:
 
-- `implementations/python/packages/raes/participant_behavior/__init__.py` defines
+- `implementations/go/internal/sdl/authoring` defines
   interaction classes, target references, related actions, and shared-state
   references on action contracts;
-- `implementations/python/packages/raes/semantics/participant_behavior/`
-  and `implementations/python/packages/raes/validator/` fail closed on
+- `implementations/go/internal/sdl/authoring` fail closed on
   unbound related actions, interaction targets, and shared-state references;
-- `implementations/python/packages/raes_processor/compiler/` carries declared
+- `implementations/go/processor` carries declared
   interaction classes and shared-state references into compiled participant
   action contracts;
-- `implementations/python/packages/raes_processor/models/` records
+- `implementations/go/processor` records
   `joint_action_set_id`, `realized_order`, interaction class, interaction
   reference, and shared-state references in participant behavior history, and
   rejects duplicate realized orders within one joint action set;
-- `implementations/python/packages/raes_conformance/conformance/snapshot_semantics.py`
+- `implementations/go/processor/participant_history_resources.go`
   applies the joint-action ordering invariant across participant-local
   histories in runtime snapshots.
 
@@ -1023,25 +1021,24 @@ Implemented transition discipline:
 
 Current implementation artifacts for the `SEM-210` slice:
 
-- `implementations/python/packages/raes/participant_behavior/__init__.py` defines
+- `implementations/go/internal/sdl/authoring` defines
   participant information-boundary classes, view dispositions, explicit view
   rules, time-indexed view transitions, realized-view disclosure metadata, and
   observation-boundary hidden, observable, and evidence-only reference
   separation;
-- `implementations/python/packages/raes/semantics/participant_behavior/`
-  and `implementations/python/packages/raes/validator/` continue to
+- `implementations/go/internal/sdl/authoring` continue to
   fail closed on unbound participant observation-boundary references, view-rule
   references, and view-transition evidence references;
-- `implementations/python/packages/raes_processor/compiler/` carries hidden,
+- `implementations/go/processor` carries hidden,
   observable, discovered, inferred, concealed, disclosed, deceptive,
   evidence-only, and realized-view disclosure metadata into compiled
   participant observation boundaries, including an ordered
   `view_relation_timeline` snapshot series for `V_p,t`;
-- `implementations/python/packages/raes_processor/models/` exposes the
+- `implementations/go/processor` exposes the
   compiled visibility metadata for runtime planning, snapshots, and
   conformance consumers, and validates observation detail refs against the
   corresponding timeline snapshot;
-- `implementations/python/tests/test_sem_208_participant_behavior.py` covers leakage fixtures for hidden truth.
+- `implementations/go/internal/sdl/authoring/instantiate_test.go` covers leakage fixtures for hidden truth.
   They prove that hidden truth cannot enter participant observations without an explicit disclosure rule.
   It cannot be used as evidence without an evidence-only rule, or be inferred or disclosed through static metadata.
   It also cannot be justified by a transition whose temporal order or runtime
@@ -1103,23 +1100,23 @@ Failure classes:
 
 Current implementation artifacts for the `SEM-211` slice:
 
-- `implementations/python/packages/raes_contracts/participant_action_semantics.py`
+- `implementations/go/cmd/researchobserve/formal_participants.go`
   defines controlled precondition, effect, and portable failure vocabularies
   plus typed action-contract declarations and backend failure mappings;
-- `implementations/python/packages/raes/participant_behavior/__init__.py` embeds
+- `implementations/go/internal/sdl/authoring` embeds
   those typed declarations in governed participant action contracts;
-- `implementations/python/packages/raes_processor/compiler/` carries the
+- `implementations/go/processor` carries the
   typed precondition classes, effect classes, failure classes, and backend
   failure mappings into compiled participant action contracts;
-- `implementations/python/packages/raes_processor/models/` defines typed action precondition results, action effect results, and action results.
+- `implementations/go/processor` defines typed action precondition results, action effect results, and action results.
   It defines fail-closed validation for unsatisfied or unresolved preconditions, and behavior history action-result embedding.
   It also defines compiled-contract validation for declared
   effects and failure classes, and backend diagnostic mapping to portable
   failure classes;
-- `implementations/python/packages/raes_contracts/contracts/` publishes the
+- `implementations/go/contract/admission` publishes the
   action-result payload shape in the participant behavior-history and runtime
   snapshot schemas;
-- `implementations/python/tests/test_sem_211_participant_action_semantics.py`
+- `OpenRAE/runtime/implementations/go/runtime/control`
   covers positive contract compilation, controlled vocabulary rejection, and fail-closed unresolved preconditions.
   It covers portable failure round-tripping,
   participant-scope mismatch rejection, undeclared effect/failure-class
@@ -1151,18 +1148,18 @@ Design commitments:
 
 Current implementation artifacts for the first `SEM-212` slice:
 
-- `implementations/python/packages/raes_contracts/participant_attribution_semantics.py`
+- `implementations/go/processor/participant_history_types.go`
   defines controlled candidate, ordering-basis, and support-class
   vocabularies;
-- `implementations/python/packages/raes_processor/models/` defines typed
+- `implementations/go/processor` defines typed
   attribution candidates, ordering bases, evidence bases, and attribution
   edges on participant behavior-history observation events;
-- `implementations/python/packages/raes_processor/models/` validates participant/episode/observation scope, explicit ordering and evidence bases, and outcome interpretation-rule refs.
+- `implementations/go/processor` validates participant/episode/observation scope, explicit ordering and evidence bases, and outcome interpretation-rule refs.
   It validates timestamp-adjacency limits for strong causal support, effect grounding in actual observations/action
   results, and participant-boundary authorization for attribution evidence;
-- `implementations/python/packages/raes_contracts/contracts/` publishes the
+- `implementations/go/contract/admission` publishes the
   attribution-edge payload under participant behavior-history event contracts;
-- `implementations/python/tests/test_sem_212_participant_attribution_semantics.py`
+- `implementations/go/processor/participant_decision_surface_test.go`
   covers positive attribution, missing bases, timestamp-only strong-causality
   rejection, cross-participant scope rejection, hidden evidence rejection,
   ungrounded effect candidates, downstream outcome interpretation rules, and
@@ -1200,25 +1197,25 @@ Minimum future implementation artifacts:
 
 Current implementation artifacts for the first `SEM-213` slice:
 
-- `implementations/python/packages/raes/participant_temporal_semantics.py`
+- `implementations/go/processor/participant_temporal_state.go`
   defines typed time domains, temporal event points, schedule/cadence/deadline/
   dwell/latency/time-window contract kinds, backend timing disclosure kinds,
   support modes, and abstract temporal states;
-- `implementations/python/packages/raes/participant_behavior/__init__.py` embeds
+- `implementations/go/internal/sdl/authoring` embeds
   temporal contracts and backend timing disclosures in governed participant action contracts.
   It requires temporal preconditions to resolve to typed
   temporal contracts, and fails closed on unknown backend disclosure refs;
-- `implementations/python/packages/raes_processor/compiler/` carries temporal
+- `implementations/go/processor` carries temporal
   contract ids, kinds, time domains, clock authorities, and backend timing
   disclosures into compiled participant action contracts;
-- `implementations/python/packages/raes_processor/models/` defines runtime
+- `implementations/go/processor` defines runtime
   temporal context on participant behavior-history events, validates it against the compiled action contract.
   It exposes an abstract state-machine
   checker for cadence, deadline, dwell, timeout, reset, and replay interactions;
-- `implementations/python/packages/raes_contracts/contracts/` publishes the
+- `implementations/go/contract/admission` publishes the
   runtime temporal-context payload in participant behavior-history and runtime
   snapshot schemas;
-- `implementations/python/tests/test_sem_213_temporal_participant_semantics.py`
+- `implementations/go/processor/participant_decision_surface_test.go`
   covers positive SDL-to-runtime compilation, missing clock authority, and unknown backend disclosure refs.
   It covers invalid temporal contract shapes, runtime contract
   mismatches, bounded timing disclosures, and invalid cadence / deadline / dwell
@@ -1257,15 +1254,15 @@ Implementation artifacts:
 
 - `participant-context-view-v1` carries the SEM-214 envelope in the existing
   API-408 control-plane carrier;
-- `implementations/python/packages/raes_contracts/contracts/` defines the
-  closed-world Pydantic model and JSON Schema reference output;
+- `implementations/go/contract/admission` defines the
+  closed-world validation of the published JSON Schema and its semantic rules;
 - `contracts/fixtures/control-plane/participant-context-view-v1/` contains
   positive and negative fixtures for source-layer, temporal, audience-scope,
   evidence/provenance, and comparability constraints;
-- `implementations/python/packages/raes_runtime/participant_retrieval.py`
+- `OpenRAE/runtime/implementations/go/runtime/control`
   constructs the SEM-214 envelope for the existing context retrieval path;
-- `implementations/python/tests/test_participant_backend_contracts.py`,
-  `test_runtime_control_plane.py`, and `test_runtime_control_plane_api.py`
+- `implementations/go/contract/admission/capability_models_test.go`,
+  `OpenRAE/runtime/implementations/go/runtime/control`, and `OpenRAE/runtime/implementations/go/runtime/httpapi`
   verify schema/model rejection, runtime construction, and HTTP response
   binding.
 
@@ -1327,7 +1324,7 @@ Cross-boundary movement uses only typed references, source layers, traceability 
 The five strata and their governing carriers:
 
 - **runtime-observable state** is live, mutable control-plane/runtime material:
-  `RuntimeSnapshot`, snapshot entries, workflow/evaluation results and history,
+  `binding.RuntimeSnapshotV1`, snapshot entries, workflow/evaluation results and history,
   participant episode/behavior/shared-state/joint-action records, operation
   status, and audit metadata. It is not archival run provenance by itself.
 - **captured evidence** is the EXP-708 `experiment-evidence-record-v1` surface:
@@ -1394,11 +1391,11 @@ Stratum boundary traceability:
 
 | Stratum | Carrier (contract / model) | Enforcement point | Invariant |
 | ------- | -------------------------- | ----------------- | --------- |
-| runtime-observable state | `RuntimeSnapshotEnvelopeModel` / `RuntimeSnapshot` | runtime snapshot diagnostics in `raes_conformance/conformance/` | I2, I13 |
-| captured evidence | `experiment-evidence-record-v1` / `ExperimentEvidenceRecordModel` | `_validate_evidence_record`, `_validate_raw_content`, closed-world `evidence_kind` (B3, B4) | I3, I13 |
-| derived evaluations | `experiment-derived-measure-v1` / `ExperimentDerivedMeasureModel` | `_validate_derived_measure`, typed `source_evidence_refs` | I10 |
-| analysis outputs | derived measure `measure_kind: analysis-output` + `ExperimentRunTraceabilityModel` | `_validate_run_traceability` claim grounding | I10, I15 |
-| audience-specific views | `participant-context-view-v1` / `ParticipantContextViewModel` | `_validate_sem214_source_binding` + `_validate_sem216_audience_boundary` (B1, B2, B5) | I2, I3, I13 |
+| runtime-observable state | `RuntimeSnapshotEnvelopeModel` / `binding.RuntimeSnapshotV1` | runtime snapshot diagnostics in `OpenRAE/runtime/implementations/go/runtime/conformance` | I2, I13 |
+| captured evidence | `experiment-evidence-record-v1` / `ExperimentEvidenceRecordModel` | `implementations/go/contract/admission/experiment_local.go`, closed-world `evidence_kind` (B3, B4) | I3, I13 |
+| derived evaluations | `experiment-derived-measure-v1` / `ExperimentDerivedMeasureModel` | `implementations/go/contract/admission/experiment_local.go`, typed `source_evidence_refs` | I10 |
+| analysis outputs | derived measure `measure_kind: analysis-output` + `ExperimentRunTraceabilityModel` | `implementations/go/contract/admission/experiment_local.go` claim grounding | I10, I15 |
+| audience-specific views | `participant-context-view-v1` / `ParticipantContextViewModel` | `implementations/go/contract/admission/participant_model_bindings.go` and `participant_local.go` (B1, B2, B5) | I2, I3, I13 |
 
 These obligations project existing abstract invariants:
 
@@ -1412,8 +1409,8 @@ The invariant oracle is unchanged.
 
 Current implementation artifacts for the `SEM-216` slice:
 
-- `implementations/python/packages/raes_contracts/contracts/` adds
-  `ParticipantContextViewModel._validate_sem216_audience_boundary` with its
+- `implementations/go/contract/admission/participant_local.go` enforces the
+  audience boundary of the participant context view with its
   published `allOf` (required view rule + redaction policy) and
   `x-raes-invariants` (archival source mediation, `payload_ref` non-aliasing)
   for the B1/B2/B5 view boundary.
@@ -1428,10 +1425,10 @@ Current implementation artifacts for the `SEM-216` slice:
   `contracts/fixtures/experiment-core/experiment-evidence-record-v1/` add the
   positive mediated-view fixture and the five adversarial negative fixtures
   (B1-B5);
-- `implementations/python/tests/test_sem_216_boundary_semantics.py` proves each
+- `implementations/go/contract/admission/participant_local_test.go` proves each
   boundary obligation is rejected by both schema and model, with the mediated view admitted.
   The existing fixture-walk tests in
-  `test_participant_backend_contracts.py` and `test_runtime_contracts.py` carry
+  `implementations/go/contract/admission/capability_models_test.go` and `implementations/go/contract/admission/fixtures_test.go` carry
   the same fixtures.
 
 <!-- vale RAES.HeadingCase = NO -->
@@ -1473,10 +1470,10 @@ Design commitments:
 
 Current implementation artifacts for the `SEM-217` slice:
 
-- `implementations/python/packages/raes_contracts/semantic_binding_effects.py`
+- `implementations/go/contract/concept/effects.go`
   resolves the four SEM-217 effects over the existing UCO alignment and shared
   semantic-profile records;
-- `implementations/python/tests/test_sem_217_knowledge_bindings.py` proves that adopted UCO bindings annotate and align, and adapted UCO bindings annotate and refine.
+- `implementations/go/contract/concept/effects_test.go` proves that adopted UCO bindings annotate and align, and adapted UCO bindings annotate and refine.
   It proves that profile required bindings constrain governed surfaces.
   It proves that phases without
   governed bindings do not create constraint effects, and the effect vocabulary
@@ -1615,7 +1612,7 @@ The authored interactive-access specialization satisfies:
 Whole-field variables defer IA3-IA5 only until binding. Instantiation and direct
 artifact admission rerun the same predicates over concrete values; unresolved
 values cannot enter an instantiated scenario. The executable oracle is
-`implementations/python/tests/test_participant_interactive_access.py`.
+`implementations/go/internal/sdl/authoring/editor_complete_test.go`.
 
 <!-- vale RAES.HeadingCase = NO -->
 ## SEM-220 - participant decision-surface semantics
@@ -1655,7 +1652,7 @@ V1 remains valid for historical data.
 It is neither relabelled nor admitted through the v2 path.
 `participant-decision-surface-v2` is the actionable contract and has no `observation_order`.
 
-The retained historical entry `ParticipantControlMixin.admit_participant_decision_surface_selection` still admits v1 selections under their historical behavior-index meaning.
+The retained historical entry `control.ParticipantService.AdmitSelection` still admits v1 selections under their historical behavior-index meaning.
 ADR-095 section 3 limits v1's non-actionability to the new runtime-admission path.
 PR #914 Migration rule 1 permits existing v1 consumers to continue.
 A v1 selection binds no decision epoch, state cut, participant-view digest, or delivery reference.
@@ -1827,7 +1824,7 @@ The joint model preserves meaning across stages:
 - **conformance** compares authored, compiled, selected, realized, and evidenced
   facts and reports disagreement through existing diagnostics.
 
-Live state remains in `RuntimeSnapshot` and `ControlPlaneStore`. Archival
+Live state remains in `binding.RuntimeSnapshotV1` and `provider.AtomicStore`. Archival
 claims remain in existing evidence/provenance contracts. The joint design adds
 no decision-surface side store, metadata bag, audit channel, exception
 hierarchy, or backend-specific semantic authority.
@@ -1840,8 +1837,8 @@ must preserve or strengthen its rows.
 
 | Source / clause | Typed carrier or canonical helper | Lifecycle enforcement point | Positive case | Adversarial negative case | Existing invariant / implementation owner |
 | --- | --- | --- | --- | --- | --- |
-| SEM-219 A: tool identity is distinct from affordance meaning | `ParticipantToolAffordance.tool_ref` plus `action_contract_refs` | scenario-content concept/reference validation and `ParticipantToolAffordanceRuntime` canonical addresses | one content identity exposes separately keyed action affordances | raw tool label or cross-family declaration accepted as identity/action meaning | I14, I16 / #294 |
-| SEM-219 B: authored availability is participant-local | `ParticipantBehaviorSpecification.tool_affordances`, `agents.*`, authority/scope refs | `SemanticValidator`, role/participant subset checks, full post-instantiation validation | affordance remains within one behavior spec and every resolved participant | globally declared content or apparatus support synthesizes participant availability | I1, I4 / #294 |
+| SEM-219 A: tool identity is distinct from affordance meaning | `ParticipantToolAffordance.tool_ref` plus `action_contract_refs` | scenario-content concept/reference validation and compiled tool-affordance canonical addresses | one content identity exposes separately keyed action affordances | raw tool label or cross-family declaration accepted as identity/action meaning | I14, I16 / #294 |
+| SEM-219 B: authored availability is participant-local | `ParticipantBehaviorSpecification.tool_affordances`, `agents.*`, authority/scope refs | `sdl.Validate`, role/participant subset checks, full post-instantiation validation | affordance remains within one behavior spec and every resolved participant | globally declared content or apparatus support synthesizes participant availability | I1, I4 / #294 |
 | SEM-219 C: visibility is independent of availability | stable authored affordance ref, `ParticipantViewRule`, transition, observation boundary, `V_p,o` | explicit boundary classification plus compiled view timeline | authored affordance is independently observable or hidden | authored/global affordance appears without participant-local classification | I2, I3 / #294 |
 | SEM-219 D: invocation is independently admitted | compiled affordance action addresses plus `ParticipantActionAdmissionRequest` | authoring locality gate followed by the existing runtime admission path | visible action remains a reference requiring independent admission | binding widens participant actions or visibility is treated as invocation | I4 / #294 |
 | SEM-219 E: constraints fail closed | affordance action refs plus unchanged SEM-211 preconditions/failure classes | semantic validation and existing planner/admission/result gates | complete action constraints remain reachable through the compiled action address | binding copies, drops, or overrides exhausted/unknown constraints | I4, I7 / #294 |
@@ -1849,11 +1846,11 @@ must preserve or strengthen its rows.
 | SEM-219 G: side effects and observations are explicit | affordance observation addresses plus action effects/evidence expectations | boundary classification, compiler IR, existing result/snapshot/conformance gates | tool output remains governed by referenced observation/effect contracts | tool output lacks a view rule or leaks hidden truth | I5, I13 / #294 |
 | SEM-220 A: decision epoch and derivation cut remain distinct | `ParticipantDecisionSurfaceV2Model`, typed readiness/behavior anchor, and sequence/causal state cut | trusted snapshot/history resolution at projection and admission | `episode_running` grounds epoch zero with empty behavior; epoch one carries behavior anchor order two after one three-occurrence action | lifecycle, behavior, policy, delivery, or decision coordinates are collapsed into one scalar | I1, I3, I15 / #295, #909 |
 | SEM-220 B: candidate membership is not eligibility | action-entry contract ref plus explicit SEM-211 eligibility state/reason refs | surface derivation followed by independent admission | visible candidate is marked ineligible with a typed reason | every presented candidate is implicitly executable | I4 / #295 |
-| SEM-220 C: open-ended proposals bind before admission | compiled `ParticipantActionContractRuntime.argument_shape_ref`, `ParticipantValidatedActionSelection`, and SEM-211 admission helper | proposal resolution, concrete argument validation/normalization, immutable carrier binding, then runtime admission | generated proposal resolves and validates before an attempt | free-form generation bypasses applicability or invents backend-local meaning | I4, I11 / #295, #303 |
-| SEM-220 D: constrained forms preserve mapping meaning | `ParticipantActionArgumentDefinition`, canonical compiled shape identity, and explicit default/normalization/omission/loss disclosure | closed authoring validation, compiler mapping, `resolve_participant_action_arguments()`, and conformance comparison | form values map deterministically to validated action arguments | omitted/defaulted field changes meaning without disclosure | I12, I14, I16 / #295, #303 |
+| SEM-220 C: open-ended proposals bind before admission | the compiled action contract argument shape, `control.ParticipantDecisionSelection`, and SEM-211 admission helper | proposal resolution, concrete argument validation/normalization, immutable carrier binding, then runtime admission | generated proposal resolves and validates before an attempt | free-form generation bypasses applicability or invents backend-local meaning | I4, I11 / #295, #303 |
+| SEM-220 D: constrained forms preserve mapping meaning | `ParticipantActionArgumentDefinition`, canonical compiled shape identity, and explicit default/normalization/omission/loss disclosure | closed authoring validation, compiler mapping, `ResolveParticipantActionArguments`, and conformance comparison | form values map deterministically to validated action arguments | omitted/defaulted field changes meaning without disclosure | I12, I14, I16 / #295, #303 |
 | SEM-220 E: delivery, selection, admission, attempt, and outcome are separate | projected/delivered lifecycle, canonical participant-view digest, delivery record, v2 selection, behavior history, action result, outcome interpretation | delivery-time authority, admission-time anchor/delivery re-resolution, then existing execution validators | exact delivered digest is selected and admitted once before attempt/result | projected, stale, reset, replayed, forged, or undelivered surface creates behavior | I10 / #295, #909 |
 | SEM-220 F: implementation kind does not change semantics | participant implementation manifest/selection, explicit `participant-decision-surface-v2` support, and stable surface refs | capability declaration plus exact-cut apparatus validation and cross-run conformance | human proxy and autonomous implementation realize equivalent refs with disclosed differences | implementation type or undeclared v2 consumption silently changes action or selection meaning | I1, I11, I12, I15 / #295, #909 |
-| SEM-226 A: exposure is scoped by `V_p,c` | compiled view relation, observation boundary, exact-cut policy decision, and `ParticipantDecisionSurfaceExposureBindingV2Model` | `project_participant_decision_surface_v2()` resolves policy and item authority at the derivation cut | disclosed item is authorized at the exact cut independently of decision epoch | caller-supplied, stale, future, cross-cut, or incomparable policy state enters a view | I2, I3 / #296, #909 |
+| SEM-226 A: exposure is scoped by `V_p,c` | compiled view relation, observation boundary, exact-cut policy decision, and `ParticipantDecisionSurfaceExposureBindingV2Model` | `ProjectParticipantDecisionSurfaceV2` resolves policy and item authority at the derivation cut | disclosed item is authorized at the exact cut independently of decision epoch | caller-supplied, stale, future, cross-cut, or incomparable policy state enters a view | I2, I3 / #296, #909 |
 | SEM-226 B: source strata remain distinct | `ParticipantContextViewModel.source_layers` plus resolved authorization-record source/result, transformation, marking, and provenance refs | trusted item-authorization resolution followed by the deny-first exposure selector | archival evidence is mediated through an authorized participant-facing transformation with inherited markings and provenance | truth/adjudication/evidence payload or a self-attested transform aliases the visible context payload | I2, I3, I13 / #296 |
 | SEM-226 C: role/audience scope is explicit | context-view audience fields plus resolved authorization participant, episode, audience, order, apparatus, and policy coordinates | exact authorization/surface agreement and separately resolved implementation-selection checks before serialization | role-scoped context reaches only the intended participant audience | private or role-specific context appears through a synthetic selection or another participant's authorization | I2, I17 / #296 |
 | SEM-226 D: augmentation is governed exposure | resolved authorization source layer, transformation, visibility basis, backend-support ref, evidence/provenance, and limitations | authorization resolver, deny-first item exposure selector, and context-view validation | augmentation records source, authorized transformation, disclosure basis, and limits | scaffold guidance or augmentation metadata enters through caller-owned gate booleans | I3, I13, I17 / #296 |
@@ -2004,7 +2001,7 @@ The complete participant surface is `FM3`.
 
 Delivered executable assurance artifact:
 
-- `implementations/python/tests/test_participant_semantics_invariant_oracle.py`
+- `implementations/tooling/go/internal/formalmodel/progression_test.go`
   provides the FM-2 invariant oracle for `I1` through `I18`: spec-heading
   sync, one canonical valid progression as the positive control, and
   invariant-specific rejecting mutations over a test-local model.

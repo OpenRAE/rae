@@ -97,9 +97,9 @@ workflow can be `cancelled` or `timed_out` while compensation is `running` or
 
 ## Implementation mapping
 
-- SDL authoring models: `implementations/python/packages/raes/orchestration/__init__.py`
-- semantic validation: `implementations/python/packages/raes/validator/`
-- compiled contracts: `implementations/python/packages/raes_processor/compiler/`
-- runtime state/history models: `implementations/python/packages/raes_processor/models/`
-- manager validation: `implementations/python/packages/raes_runtime/manager.py`
-- control-plane lifecycle handling: `implementations/python/packages/raes_runtime/control_plane.py`
+- SDL authoring models: `implementations/go/internal/sdl/authoring`
+- semantic validation: `implementations/go/internal/sdl/authoring`
+- compiled contracts: `implementations/go/processor`
+- runtime state/history models: `implementations/go/processor`
+- manager validation: `OpenRAE/runtime/implementations/go/runtime/control`
+- control-plane lifecycle handling: `OpenRAE/runtime/implementations/go/runtime/control`

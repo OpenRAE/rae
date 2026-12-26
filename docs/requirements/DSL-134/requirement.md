@@ -21,15 +21,15 @@ Application-internal RBAC is the single highest-recurrence SCN-010 expressivity 
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_app_authorization.py` (test_runtime_app_authorization.py)
+- TESTS → TEST `implementations/go/internal/contract/sdlrules/runtime_inventory_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-046-app-authorization-runtime-inventory.md` (ADR-046 App Authorization Runtime Inventory)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_app_authorization.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_inventory.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_runtime_concern_profiles.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_specialized_projection.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_runtime.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/compile_recursive.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection.go`
 - IMPLEMENTS → SPEC `specs/sdl/runtime-inventory.md` (Partial description and selected-operation boundary)
 - IMPLEMENTS → GITHUB_ISSUE `1207` (Correct specimen-shaped completeness guards)
-- TESTS → TEST `implementations/python/tests/test_issue_1207_partial_descriptions.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_profile_admission.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_recursive_inventory.py`
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`
+- TESTS → TEST `implementations/go/processor/realization/projection_reference_test.go`

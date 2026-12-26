@@ -1,48 +1,67 @@
 # Participant-local outcome reporting
 
-Local outcomes describe declared participant tasks/effects independently of an
-objective, evaluator or reward producer. Action success alone does not establish
-attainment: declared effect criteria need recorded evidence.
+A local outcome describes a declared task or effect of a participant.
+It does not depend on an objective, an evaluator or a reward producer.
+A successful action alone does not show that the outcome was reached.
+The declared effect criteria need recorded evidence.
 
-Declare `local_outcome` on a SEM-215 rule with `semantic_version: 2.0.0` and local
-`model_version: 1.0.0`. Select `task_completion` or `effect_realization`, explain
-the criterion basis, and bind each criterion to a declared action source/effect.
+## Declare an outcome
+
+1. Add `local_outcome` to a SEM-215 rule.
+2. Set `semantic_version: 2.0.0` on the rule and `model_version: 1.0.0` on the local outcome.
+3. Select `task_completion` or `effect_realization`.
+4. Explain the basis of each criterion.
+5. Bind each criterion to a declared action source or effect.
+
 The policies are `retain_until_explicit_correction`, `exact_observation_cut` and
-`reset_without_transfer`. These opted-in rules support empty downstream targets.
+`reset_without_transfer`. These rules can have empty downstream targets.
 
-Bind the rule through a behavior specification’s
-`outcome_interpretation_rule_refs`, selecting the participant with
-`participant_refs` or its entity role with `participant_role_refs`. Sharing an
-action contract alone does not authorize a rule.
+Bind the rule through `outcome_interpretation_rule_refs` of a behavior specification.
+Select the participant with `participant_refs`, or its entity role with `participant_role_refs`.
+A shared action contract alone does not give permission to use a rule.
 
-Supply the compiled model as
-`RuntimeControlPlane(..., participant_outcome_model=model)`. Submit a typed
-`ParticipantOutcomeUpdateRequest` through `record_participant_outcome`, with an
-authenticated operator identity bound to the target and participant. Requests
-name participant, episode, outcome, report event and rule, plus expected outcome
-and snapshot revisions. The runtime computes attainment from recorded history.
-Supply a `ControlPlaneStore` and read its existing `load_snapshot_state()` result
-to obtain the snapshot and its revision together.
+## Report an outcome
 
-The receipt identifies the durable operation/audit. Exact retries are idempotent;
-changed reuse of an event ID fails. After a revision conflict, refresh the cut
-and use a new event identity. Corrections append a report with explicit excluded
-observation references and a correction basis; retain prior exclusions.
+1. Supply the compiled model as `control.Options.Participants.OutcomeModel`.
+2. Supply a `provider.AtomicStore`.
+3. Read the snapshot and its revision together with `LoadSnapshotState`.
+4. Make a typed `control.ParticipantOutcomeRequest`.
+5. Send it with `ControlPlane.RecordParticipantOutcome`.
 
-`current_participant_outcome(snapshot, participant_address, outcome_id)` returns
-the current episode's report and `current`, `stale` or `absent`. Partial attainment
-can coexist with unknown knowledge. Contradictory evidence does not resolve by
-arrival order. Reset selects no previous-episode report and retains history.
+The caller must be an authenticated operator.
+That identity must be bound to the target and the participant.
+The request names the participant, episode, outcome, report event and rule.
+It also gives the expected revisions of the outcome and the snapshot.
+The runtime computes the result from recorded history.
 
-These are embedded operator surfaces. Participant retrieval views do not
-automatically expose outcome criteria, references or knowledge. The generic
-HTTP snapshot response also omits private outcome history. No new HTTP
-route is introduced, and evidence references grant no evidence access.
+The receipt names the durable operation and its audit record.
+You can repeat an exact request safely.
+A changed request with the same event ID fails.
 
-For historical reports, use `decode_participant_outcome_report` in
-`raes_contracts.contracts.participant_outcomes`. Unsupported versions fail.
-Existing v1 reports retain their original meaning; adoption requires a new v2
-report from grounded history while preserving the original artifact.
+After a revision conflict, read the state again and use a new event ID.
+A correction adds a new report.
+It names each excluded observation and gives a reason. It keeps the earlier exclusions.
+
+## Read an outcome
+
+The read takes a participant address and an outcome ID.
+It returns the report of the current episode, with `current`, `stale` or `absent`.
+A partial result can exist together with unknown knowledge.
+The order of arrival does not settle evidence that conflicts.
+A reset selects no report of an earlier episode, and it keeps the history.
+
+These operations are for an embedding operator.
+Participant views do not show outcome criteria, references or knowledge.
+The generic HTTP snapshot also leaves out the private outcome history.
+There is no HTTP route for outcomes.
+An evidence reference gives no access to the evidence.
+
+## Read historical reports
+
+Use the report readers in `implementations/go/contract/admission`.
+A version that is not supported fails.
+A v1 report keeps its original meaning.
+To adopt v2, make a new report from recorded history and keep the original.
 
 The [normative semantics](../../../specs/formal/participant-semantics/local-outcomes.md)
-define category, evidence, transition, freshness and compatibility rules.
+define the category, evidence, transition, freshness and compatibility rules.

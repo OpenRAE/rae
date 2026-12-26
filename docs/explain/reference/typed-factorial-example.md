@@ -1,9 +1,9 @@
 # Model, prompt, and structural treatments
 
 Use `factorial-treatments-v1` for a crossed experiment with structural choices.
-The [public Python example](../../../implementations/python/examples/factorial_treatments.py) uses acquired trusted inputs.
-It calls the public authoring loader, trial compiler, source-aware readmission, and one-entry realizer.
-It makes no network request and executes no backend.
+Use acquired trusted inputs with `implementations/go/processor/trial`.
+The steps load the design, compile it, admit it again and realize one entry.
+They make no network request and run no backend.
 
 ## Declare the effects
 
@@ -28,14 +28,16 @@ Put each level's effects under `factorial_design.level_effects`.
 Model levels contain scalar `bindings` for the exact selected participant manifest.
 Prompt levels also contain scalar bindings.
 Their values name SDL control-context declarations from the manifest's pinned `control_context` domain.
-Supply `SDLControlContextConfigurationValidator` through the trusted validator map.
-The compiler checks its pins and applicability against each selected concrete scenario.
+
+Supply `sdl.ControlContextOwner` through the trusted validator map.
+The compiler checks its pins and its use against each selected scenario.
 Content stays in consumer-controlled storage.
 Selection does not establish prompt delivery or permission to disclose content.
 
 The `terrain-x` levels contain typed `selections`.
 Each selection carries the composed family digest, canonical target, SDL owner, and typed outcome.
 Use `{kind: member, member_id: offline}` for an absent relay.
+
 Use `{kind: member, member_id: instrumented}` for a present relay with its declared inventory.
 The family owns both alternative definitions.
 An alternative can couple presence with a selected scheduled-job inventory.
@@ -51,7 +53,7 @@ validator_version: '1'
 ```
 
 Use the actual manifest registry owner for participant bindings.
-Set family pins with `canonical_sdl_digest(family).value` after trusted composition.
+Set family pins with `sdl.CanonicalDigest` after trusted composition.
 Do not copy pins from an unrelated example.
 
 ## Fix invariant points
@@ -80,30 +82,32 @@ Arbitrary patches, nested writes, and unsupported configurations fail.
 
 ## Compile and realize
 
-Supply an admitted `TrialCompilationRequest` with the compact design and exact owner artifacts.
-Call `compile_example(request)` from the example.
-The loader regenerates criteria and rejects inconsistent supplied materializations.
-The compiler validates every requested combination before returning a sealed plan.
+Supply an admitted `trial.Request` with the compact design and exact owner artifacts.
+Call `trial.Compile` with that request.
+The loader makes the criteria again and refuses a supplied copy that differs.
+The compiler checks each combination before it returns a sealed plan.
+
 One invalid combination rejects the entire design.
 It never removes or repairs a condition silently.
 An incoming reference to a removed relay therefore rejects the design.
 Absence also conflicts with a separate descendant write.
 
-Call `realize_example(plan, request, plan_entry_id=entry_id, backend_key=backend_key)` for an admitted entry.
+Call `trial.RealizeEntry` for an admitted entry.
 The backend manifest must support that entry's declared realization requirements.
 The result contains the selected scenario, processor plans, and exact sealed participant configurations.
 It does not execute the experiment.
 
-`readmit_admitted_trial_plan(plan, request=request)` reconstructs the complete result from original authority.
+`trial.Readmit` reconstructs the complete result from original authority.
 The caller must trust those inputs and expected pins independently of the candidate plan.
 Plan-only reload checks internal consistency.
-Source-aware readmission also detects valid-looking resealed omissions or substitutions.
-The full realizer checks authoring coordinates, bindings, typed selections, and fixed choices.
-Supply participant manifests in `TrialRealizationInputs` when aliases need canonical resolution.
+
+It also finds a plan that was changed and then sealed again.
+The realizer checks the coordinates, the bindings, the typed selections and the fixed choices.
+Supply participant manifests in `trial.RealizationInputs` when aliases need canonical resolution.
 Dispatch does not rerun participant normalization.
 
 Different labels cannot make equal effects distinct.
-Comparison uses selected scenario content, operative realization constraints, complete defaults, and resolved pinned prompt content.
+The comparison uses the selected scenario, its realization constraints, all defaults and the pinned prompt content.
 Provenance-only descriptor changes do not create a new prompt treatment.
 Exact source labels and pins still remain mandatory in archive matching.
 Runs carry `realized_selections` and `realized_bindings` from admitted records.

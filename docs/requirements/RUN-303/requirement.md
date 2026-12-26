@@ -27,13 +27,12 @@ Current state: implemented. Planning needs normative semantics so lifecycle deci
 - CONSTRAINS → SPEC `contracts/schemas/plans/provisioning-plan-v1.json` (Provisioning Plan Schema)
 - CONSTRAINS → SPEC `contracts/schemas/plans/orchestration-plan-v1.json` (Orchestration Plan Schema)
 - CONSTRAINS → SPEC `contracts/schemas/plans/evaluation-plan-v1.json` (Evaluation Plan Schema)
-- TESTS → TEST `implementations/python/tests/test_semantics_planner.py` (Planner Semantic Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime Planner Tests)
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (FM2 Semantic Tests)
+- TESTS → TEST `implementations/go/processor/planning/planning_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`
 - DOCUMENTS → GITHUB_ISSUE `1103` (Bounded dependency-cycle detection)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1103-bounded-dependency-cycle-detection-preflight.md` (Iterative graph-traversal decision and compatibility boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/planner.py` (Iterative strongly-connected dependency analysis)
-- TESTS → TEST `implementations/python/tests/test_semantics_planner.py` (Cycle-oracle, long-chain, and deterministic-order regressions)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/ordering.go`
 - IMPLEMENTS → SPEC `contracts/schemas/plans/evaluation-plan-v1.json` (evaluation-plan-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/plans/orchestration-plan-v1.json` (orchestration-plan-v1 published schema)
 - IMPLEMENTS → SPEC `contracts/schemas/plans/provisioning-plan-v1.json` (provisioning-plan-v1 published schema)

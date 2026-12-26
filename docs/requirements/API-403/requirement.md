@@ -27,6 +27,5 @@ Current state: implemented. A per-target control-plane contract is required so r
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/operation-receipt-v1.json` (Operation Receipt Schema)
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/operation-status-v1.json` (Operation Status Schema)
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/workflow-cancellation-request-v1.json` (Workflow Cancellation Request Schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime Control Plane Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (Runtime Control Plane API Tests)
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/workflow-cancellation-request-v1.json` (workflow-cancellation-request-v1 published schema)

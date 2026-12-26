@@ -155,7 +155,7 @@ func materializationDomainSubset(sub, sup any) bool {
 		values = []any{at(sub, "value")}
 	case termEnum:
 		values = array(at(sub, "values"))
-	case "boolean":
+	case typeBoolean:
 		if at(sub, "value") == nil {
 			values = []any{true, false}
 		} else {
@@ -181,7 +181,7 @@ func materializationIntervalSubset(sub, sup any) bool {
 	if numericEqual(lower, upper) {
 		return materializationSingletonSubset(sub, sup, lower)
 	}
-	if stringAt(sup, "kind") != termNumericInterval || stringAt(sup, "numeric_type") == termInteger && stringAt(sub, "numeric_type") == "number" {
+	if stringAt(sup, "kind") != termNumericInterval || stringAt(sup, "numeric_type") == termInteger && stringAt(sub, "numeric_type") == typeNumber {
 		return false
 	}
 	lowerOK := numericGreater(lower, at(sup, "lower")) || numericEqual(lower, at(sup, "lower")) && (boolean(defaultMember(sup, "lower_closed", true)) || !boolean(defaultMember(sub, "lower_closed", true)))

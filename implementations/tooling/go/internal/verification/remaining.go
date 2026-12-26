@@ -18,8 +18,6 @@ func canonicalLane(lane string) string {
 		return laneVerifyTests
 	case "verify-static-lane":
 		return laneVerify
-	case "verify-integration-lane":
-		return laneIntegration
 	default:
 		return lane
 	}
@@ -60,8 +58,6 @@ func (r runner) remainingSteps(lane string) []step {
 		return r.proseSteps()
 	case laneOSV:
 		return r.osvSteps(c)
-	case laneIntegration:
-		return r.withModuleInventory([]step{{"runtime-integration", r.integration}})
 	case laneVerifyShard:
 		// Native CI owns package grouping and coverage artifacts. This route
 		// retains complete-module verification when no group selector is given.
@@ -166,32 +162,6 @@ func (r runner) scanModule(ctx context.Context, c *ciRun, moduleDir string) stag
 	}
 	result.Artifacts = []string{report}
 	return result
-}
-
-type integrationTarget struct{ pkg, tests, timeout string }
-
-func integrationTargets() []integrationTarget {
-	return []integrationTarget{
-		{"./runtime/temporal", "^TestTemporalReplay$", "90s"},
-		{"./runtime/control", "^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$", "180s"},
-		{"./runtime/store", "^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$", "90s"},
-	}
-}
-
-func (r runner) integration(ctx context.Context) stageResult {
-	if os.Getenv("RAES_GO_TEMPORAL_INTEGRATION") != "1" || os.Getenv("RAES_TEST_PG_HOST") == "" || os.Getenv("RAES_TEST_TEMPORAL_ADDRESS") == "" {
-		return refusal(statusError, "native integration requires the Temporal and PostgreSQL fixtures", 1)
-	}
-	dir, ok := r.moduleDir(productDir)
-	if !ok {
-		return refusal(statusError, "integration module is unavailable", 1)
-	}
-	for _, target := range integrationTargets() {
-		if result := runCommand(command(ctx, dir, "go", "test", target.pkg, "-run", target.tests, "-count=1", "-timeout="+target.timeout)); result.ExitCode != 0 {
-			return result
-		}
-	}
-	return pass()
 }
 
 func (r runner) qualificationSteps(c *ciRun, lane string) []step {

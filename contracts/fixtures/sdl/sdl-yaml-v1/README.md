@@ -14,7 +14,7 @@ These files test YAML presentation rules that JSON Schema cannot express.
 The separate `contracts/schemas/sdl/sdl-authoring-input-v1.json` schema checks the normalized authoring object.
 That object exists after source decoding and typed normalization.
 
-`test_sdl_source_format.py::test_normative_source_profile_fixture_corpus`
-checks the three corpus outcomes.
+`TestPublishedSDLFixturesKeepTheirResult` and `TestMigrationFixturesNeedAnExplicitPolicy`
+in `implementations/go/sdl` check the three corpus outcomes.
 Use the [local check guide](../../../../docs/develop/check-specification-contracts.md#check-fixture-behavior)
-to repeat that case.
+to repeat these tests.

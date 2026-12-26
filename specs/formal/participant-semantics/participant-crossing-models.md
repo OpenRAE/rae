@@ -50,7 +50,7 @@ result. Intent is absent or `(request-0, input-class, requested-cut, replay)`;
 last is absent or `(request-0, recorded-cut, decision)`. Initial coordinates
 are `(idle, p0, none, none, none, none)`.
 
-The independent abstract authority is `abstract.py`. Its total policy table selects permit for plain, transform for transform, and unsupported for unsupported.
+The independent abstract authority is `abstract.go`. Its total policy table selects permit for plain, transform for transform, and unsupported for unsupported.
 It selects deny for forbidden, and deny/declassify for declassify at p0/p1 respectively.
 
 1. A request enters offered, clears decision/delivery, and preserves last.
@@ -70,7 +70,7 @@ It selects deny for forbidden, and deny/declassify for declassify at p0/p1 respe
 
 ## Concrete rules
 
-The independent concrete authority is `concrete.py`, derived from API-423
+The independent concrete authority is `concrete.go`, derived from API-423
 predecessor ordering and RUN-319 validation, policy/capability resolution,
 deny-first gates, preparation and atomic commit. It imports no abstract
 transition or policy function. State adds gate, capability and history head.
@@ -118,7 +118,7 @@ structural deadlock and is not treated as success. The baseline graphs have no
 dead ends; faults introducing them remain observable in subsequent comparison.
 
 State numbers follow deterministic breadth-first discovery from ordinal zero.
-Successors sort by label and the synthetic dataclass state representation.
+Successors sort by label and the synthetic state representation.
 Edges are unique and sorted by source, label, target. AUT is ASCII with LF and
 a final newline. Counts describe exactly the emitted graph. JSON identity uses
 the incumbent RFC 8785 canonicalizer; byte digests separately bind AUT and sources.
@@ -132,6 +132,6 @@ partial graphs are never published as complete. Live transformed-ingress
 revalidation and every additional runtime gate remain explicit mapping
 obligations, not silently projected internal transitions.
 
-Run export in a fresh interpreter from the source checkout. Copied inputs must
-match the Python source identities captured from that executing checkout;
+Run export from the source checkout. Copied inputs must
+match the source identities captured from that executing checkout;
 rebinding a profile to different source bytes cannot relabel the loaded code.

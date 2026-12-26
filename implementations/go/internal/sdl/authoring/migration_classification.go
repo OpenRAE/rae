@@ -39,6 +39,16 @@ type classificationMigration struct {
 	sourceDigest, contextDigest, policyDigest, canonical string
 }
 
+// LegacyClassificationDigest identifies the legacy source projection that the
+// assertions of a classification migration must reference.
+func (p *Parser) LegacyClassificationDigest(data []byte) (string, error) {
+	source, err := p.legacyClassificationSource(data)
+	if err != nil {
+		return "", err
+	}
+	return source.digest, nil
+}
+
 func (p *Parser) migrateClassifications(data, raw []byte) (*Document, []byte, error) {
 	operation, err := p.classificationContext(raw)
 	if err != nil {

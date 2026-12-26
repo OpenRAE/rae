@@ -386,7 +386,7 @@ func TestVerifyChangedRequiresExplicitCheckoutTrust(t *testing.T) {
 }
 
 // TestSupplierNoticesKeepExactBytes covers checkout bytes and whitespace rules.
-// A notice of a supplier is exempt. An authored notice is not.
+// A notice of a supplier is exempt. Another license file is not.
 func TestSupplierNoticesKeepExactBytes(t *testing.T) {
 	attributes, err := os.ReadFile("../../../../../.gitattributes")
 	if err != nil {
@@ -394,15 +394,17 @@ func TestSupplierNoticesKeepExactBytes(t *testing.T) {
 	}
 	const notices = "implementations/tooling/licenses/notices/"
 	for name, want := range map[string]string{
-		notices + "go/example.com/module/LICENSE": statusPassed,
-		notices + "option-ext/NOTICE":             statusFailed,
-		notices + "webpki-root-certs/NOTICE":      statusFailed,
+		notices + "go/example.com/module/LICENSE":        statusPassed,
+		"implementations/tooling/licenses/other/LICENSE": statusFailed,
 	} {
 		t.Run(name, func(t *testing.T) {
 			root := fixture(t)
 			write(t, root, ".gitattributes", string(attributes))
 			write(t, root, name, "Terms\n\n")
 			expectStage(t, invoke(t, root), "whitespace", want)
+			if want == statusFailed {
+				return
+			}
 			git(t, root, "add", "--", name)
 			command := exec.CommandContext(t.Context(), "git", "-c", "core.autocrlf=true", "cat-file", "--filters", "--path="+name, ":"+name) // #nosec G204 -- Fixed Git arguments and fixture paths never enter a shell.
 			command.Dir = root
@@ -410,23 +412,6 @@ func TestSupplierNoticesKeepExactBytes(t *testing.T) {
 			if err != nil || !bytes.Equal(data, []byte("Terms\n\n")) {
 				t.Fatalf("checkout changed notice bytes: %q, %v", data, err)
 			}
-		})
-	}
-}
-
-// TestAuthoredNoticesPermitIndentedTerms keeps the default whitespace rules for
-// the authored notices, which contain indented license text.
-func TestAuthoredNoticesPermitIndentedTerms(t *testing.T) {
-	attributes, err := os.ReadFile("../../../../../.gitattributes")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, supplier := range []string{"option-ext", "webpki-root-certs"} {
-		t.Run(supplier, func(t *testing.T) {
-			root := fixture(t)
-			write(t, root, ".gitattributes", string(attributes))
-			write(t, root, "implementations/tooling/licenses/notices/"+supplier+"/NOTICE", "Terms\n        indented terms\n")
-			expectStage(t, invoke(t, root), "whitespace", statusPassed)
 		})
 	}
 }

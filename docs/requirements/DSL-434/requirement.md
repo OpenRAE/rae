@@ -20,7 +20,7 @@ Issue 434 identifies that file-level security-monitoring content-set inventory c
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_security_monitoring.py` (Runtime security-monitoring detection definition tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (Generated SDL authoring schema includes detection definitions)
 - IMPLEMENTS → GITHUB_ISSUE `434` (Issue 434 security-monitoring detection definition semantics)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Generated instantiated scenario schema includes detection definitions)

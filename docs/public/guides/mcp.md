@@ -5,7 +5,7 @@ A successful validation reports on the document; it creates no infrastructure.
 
 ## Before you start
 
-Prepare the Go checkout in the [quickstart](../quickstart.md).
+Use Go 1.27.5 and a checkout of [OpenRAE/sdl](https://github.com/OpenRAE/sdl).
 Use a client that supports MCP over standard input and standard output.
 Approve that client's access to scenario data before sending content to it.
 The server does not supply a client or a hosted service.

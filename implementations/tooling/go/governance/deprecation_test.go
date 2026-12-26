@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -68,5 +69,26 @@ func checkDeprecationCatalogLink(t *testing.T, outside bool) {
 		}
 	} else if report.ExitCode != 0 || len(report.Findings) != 0 {
 		t.Fatalf("contained tombstone rejected: %+v", report)
+	}
+}
+
+func TestDeprecationAcceptsTheGoDistributionSurface(t *testing.T) {
+	for surface, exit := range map[string]int{"go-distribution": 0, "python-distribution": 0, "rust-distribution": 1} {
+		t.Run(surface, func(t *testing.T) {
+			dir := deltaFixture(t, "deprecation-reference", "schema-sharded")
+			raw, err := fs.ReadFile(os.DirFS(dir), deprecationPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			changed := strings.Replace(string(raw), "surface_class: python-distribution", "surface_class: "+surface, 1)
+			if !strings.Contains(changed, surface) {
+				t.Fatal("the fixture has no distribution record")
+			}
+			testWrite(t, dir, deprecationPath, []byte(changed))
+			report, err := Check(t.Context(), Request{Tool: "deprecation-lifecycle", Root: dir})
+			if err != nil || report.ExitCode != exit {
+				t.Fatalf("%s: exit %d, %v, %v", surface, report.ExitCode, report.Findings, err)
+			}
+		})
 	}
 }

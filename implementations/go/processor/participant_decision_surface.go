@@ -73,6 +73,11 @@ func projectDecisionSurface[T binding.ParticipantDecisionSurfaceV1 | binding.Par
 	if err != nil || validator.CheckPortable(projection.contract, raw, participantRelationLimits()) != nil {
 		return result, invalidDecisionSurface()
 	}
+	if v2 {
+		if err := checkAuthoredProjection(ctx, authoredJoin{validator, owned, owner.relation, projection.output, raw}, projection.scope, resolver); err != nil {
+			return result, err
+		}
+	}
 	if err := json.Unmarshal(raw, &result); err != nil {
 		var zero T
 		return zero, invalidDecisionSurface()

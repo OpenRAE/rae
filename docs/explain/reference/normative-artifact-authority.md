@@ -6,7 +6,7 @@ canonical authority boundary lives at
 governed by
 [ADR-019](../../decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
 and enforced by
-[`tools/check_authority_boundary.py`](../../../tools/check_authority_boundary.py).
+[`authority_boundary.go`](../../../implementations/tooling/go/governance/authority_boundary.go).
 
 `ADR-009` defines the repository-level authority boundary: normative prose,
 schemas, fixtures, and conformance profiles are authoritative independent of
@@ -22,13 +22,12 @@ contributor-facing reading material.
 - `contracts/` is the home for normative machine-readable artifacts:
   published schemas, fixture corpora, capability profiles, semantic profiles,
   realization envelopes, and concept-authority catalogs.
-- `implementations/` contains reference code only. Python models, CLI output,
+- `implementations/` contains reference code only. Go types, CLI output,
   generated bindings, and conformance runners consume published authority; they
   do not define ecosystem meaning.
 - `contracts/schema-publication-manifest.json` is the stable index for the
   sharded schema publication inventory under `contracts/schema-publication/`.
-  The assembled catalog must stay aligned with `schema_bundle()` and
-  `contracts/schemas/`.
+  The assembled catalog must stay aligned with `contracts/schemas/`.
 - Code generation is support machinery. If a generated schema is published,
   the implementation must still describe it as a checked-in contract artifact,
   not as authority owned by the generator.
@@ -43,20 +42,18 @@ Reuse these existing surfaces before adding anything new:
   `contracts/schemas/README.md`, `contracts/schema-publication-manifest.json`,
   `contracts/fixtures/`, `contracts/profiles/`, and
   `contracts/realization-envelopes/`
-- contract model and schema bundle helpers:
-  `raes_contracts.contracts.ContractModel`, `schema_bundle()`, and the
-  published `*Model` validators
+- contract validators and embedded schemas:
+  `implementations/go/contract/admission` and
+  `implementations/go/contract/validation`
 - manifest and profile authority helpers:
-  `raes_contracts.manifest_authority`,
-  `raes_contracts.backend_profiles`, `raes_contracts.semantic_profiles`,
-  `raes_contracts.controlled_vocabularies`, and
-  `raes_contracts.reference_models`
-- generation and validation gates: `tools/generate_contract_schemas.py`,
-  `tools/check_generated_schemas.py`, `tools/check_schema_publication.py`, and
-  `tools/check_json_artifacts.py`
+  `implementations/go/contract/admission` and
+  `implementations/go/contract/profile`
+- generation and validation gates: `implementations/tooling/go/cmd/contractgen/main.go`,
+  `implementations/tooling/go/governance/publication_catalog.go`, and
+  `implementations/tooling/go/governance/json_routes.go`
 - repo workflow gates: `.ground-control.yaml`, `.gc/plan-rules.md`,
-  `noxfile.py`, `tools/check_repo_policy.py`,
-  `tools/check_requirement_governance.py`, and `tools/verify_all.py`
+  `implementations/tooling/go/internal/verification/policy.go`, and
+  `implementations/tooling/go/governance/requirement_workflow.go`
 
 ## Security and validation gates
 
@@ -68,8 +65,8 @@ but it still passes through these gates:
   fixture content.
 - Contract shape validation: schemas, valid fixtures, concept-authority
   catalogs, and profiles must validate through `check-jsonschema` via
-  `tools/check_json_artifacts.py` and the closed-world `ContractModel`
-  descendants where Python validation exists.
+  `implementations/tooling/go/governance/json_routes.go` and the closed-world
+  contract admission rules.
 - Publication validation: every published schema must have one independent
   record under `contracts/schema-publication/entries/`, and every record must
   point under `contracts/schemas/`.
@@ -77,10 +74,9 @@ but it still passes through these gates:
   `contracts/schemas/` are the hand-governed normative authority. A contract
   change is an edit to the published schema. A new schema also adds its record
   under `contracts/schema-publication/entries/`, and a deletion adds an
-  independent tombstone record. `tools/check_generated_schemas.py` proves that
-  the reference implementation (`schema_bundle()`) still generates an identical
-  bundle. It generates into a throwaway directory and never overwrites the
-  published authority.
+  independent tombstone record. `contractgen -check` proves that the
+  bindings and the embedded corpus of the Go implementation match the published
+  schemas. The generator reads the published authority and never overwrites it.
 - Requirement governance: changed governed paths must carry the `ASR-517`
   context through the branch name or `RAES_REQUIREMENT_UID`, and Ground Control
   traceability must stay aligned.
@@ -94,8 +90,8 @@ but it still passes through these gates:
 
 ## Extensibility seam
 
-The seam is the artifact family plus versioned `contract_id`, not a Python
-class name, generator function, path convention, or profile-local table.
+The seam is the artifact family plus versioned `contract_id`, not a Go
+type name, generator function, path convention, or profile-local table.
 
 Adding an authoritative family should require a clear artifact location and
 schema/profile/fixture registration where applicable. It should also require one
@@ -103,15 +99,15 @@ validation hook in the existing manifest or contract-validation machinery. It sh
 require re-editing unrelated consumers or copying a new authority list across
 the repo.
 
-Keep loader paths parameterized where they already are, such as `fixtures_root`,
-`profiles_root`, and catalog roots used by contract helpers. Keep the defaults
+Keep loader paths parameterized where they already are, such as the fixture and
+profile trees of `conformance.Fixtures`, and catalog roots used by contract helpers. Keep the defaults
 pointed at the checked-in `contracts/` authority.
 
 ## Gotchas and anti-patterns
 
 Avoid:
 
-- treating Python Pydantic models, generated JSON Schema output, or CLI output
+- treating Go models, generated binding output, or CLI output
   as the source of normative meaning
 - creating duplicate schema registries, profile registries, fixture loaders,
   concept catalogs, vocabulary tables, or validation exception hierarchies
@@ -120,7 +116,7 @@ Avoid:
   bucket
 - removing a published schema under `contracts/schemas/` without an
   independent tombstone record under `contracts/schema-publication/`, or
-  treating a generator/Python
+  treating a generator or Go
   edit as authorization for a schema change (the published schema is the
   authority; the generator only proves compatibility)
 - adding new authority-bearing artifacts anywhere other than `specs/` (for
@@ -143,9 +139,8 @@ defined by:
   — canonical machine-readable manifest
 - [ADR-019](../../decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
   — canonical-seam decision
-- [`tools/check_authority_boundary.py`](../../../tools/check_authority_boundary.py)
-  — structural gate wired into `nox -s policy` (and therefore into
-  `verify` and the pre-push hook)
+- [`authority_boundary.go`](../../../implementations/tooling/go/governance/authority_boundary.go)
+  — structural gate in the `policy` stage of the verification graph
 
 This page is **not** itself authoritative. It does not add normative
 artifacts, change schema generation direction, or supersede

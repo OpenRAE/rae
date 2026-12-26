@@ -70,7 +70,7 @@ It is valid only when the complete immutable
 operation context and terminal carrier are identical. `UNRECORDED` is not a
 persisted state and remains governed by the admission rules above.
 
-`OperationReceipt.accepted` is an admission acknowledgement, not a projection
+`binding.OperationReceiptV1.accepted` is an admission acknowledgement, not a projection
 of `OperationState.ACCEPTED`. A false acknowledgement does not imply a
 `FAILED` operation: a denial receipt retained for transport compatibility has
 no persisted operation, claim, or subsequent status resource. A true
@@ -189,7 +189,7 @@ distributed scheduling, partitions, cache coherence, and tenant isolation.
 
 ## Relationship to implementation and tests
 
-CP-1 maps these states into the existing `OperationState`, `OperationStatus`,
+CP-1 maps these states into the existing `OperationState`, `binding.OperationStatusV1`,
 and published control-plane DTO family. CP-2 implements the mutation authority
 and atomic terminal commit. CP-3 implements reconciliation. CP-4 through CP-7
 provide compare-and-swap, leases, transactional storage, scoped idempotency,

@@ -2,12 +2,11 @@
 
 The CodeQL workflow replaces CodeQL default setup.
 Main, dev and Go cutover contain the release helper's JavaScript source.
-Actions, Python and JavaScript scans run on all three branches.
+Actions, Go and JavaScript scans run on all three branches.
 The rulesets of the three branches require each of these scan results.
 
 The workflow also runs on each `dev` merge group, because default setup does not (#2026).
-The current Go compiler, analyzer, Sonar and OSV checks stay required.
-Update this language matrix as part of the hard cutover.
+The Go compiler, analyzer, Sonar and OSV checks stay required.
 
 The workflow uses pinned GitHub actions and the default security query suite.
 Pull request source flows through CodeQL to the existing GitHub scan store.
@@ -50,7 +49,6 @@ Default setup does not scan merge groups and cannot replace these required produ
 
 Promote workflow fixes from dev to main through the existing promotion pull request.
 Keep the Go cutover copy aligned with the reviewed workflow.
-Python scan removal remains part of the hard cutover.
 
 [GitHub workflow configuration](https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options)
 and [advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)

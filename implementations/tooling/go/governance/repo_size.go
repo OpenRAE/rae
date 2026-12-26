@@ -2,7 +2,6 @@ package governance
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"math/big"
 	"slices"
@@ -10,7 +9,6 @@ import (
 	"strings"
 )
 
-type repoLayerRule struct{ id, root, forbidden string }
 type repoSizePolicy struct {
 	cap                         *big.Int
 	capText, allowlist          string
@@ -21,20 +19,14 @@ func repoConfigFinding(message string) Finding {
 	return finding("policy-config-malformed", message, repoPolicyConfig)
 }
 
-func repoLayerAndSize(ctx context.Context, r *repository, policy *mapping, changed []string) ([]Finding, error) {
-	layers, findings := repoLayerConfig(policy.get("layering_rules"))
-	size, problems := repoSizeConfig(policy.get("oversized_source_files"))
-	findings = append(findings, problems...)
+func repoSize(r *repository, policy *mapping, changed []string) []Finding {
+	size, findings := repoSizeConfig(policy.get("oversized_source_files"))
 	if len(findings) > 0 {
-		return findings, nil
-	}
-	findings, err := repoLayering(ctx, r, layers, changed)
-	if err != nil {
-		return nil, err
+		return findings
 	}
 	allowlist, problems := repoSizeAllowlist(r, size.allowlist)
 	if len(problems) > 0 {
-		return append(findings, problems...), nil
+		return append(findings, problems...)
 	}
 	for _, name := range changed {
 		if !repoSizeCandidate(name, size) || slices.Contains(allowlist, name) || !r.file(name) {
@@ -49,59 +41,9 @@ func repoLayerAndSize(ctx context.Context, r *repository, policy *mapping, chang
 			findings = append(findings, finding("oversized-source-file", "file is "+strconv.Itoa(count)+" lines, exceeding the "+size.capText+"-line cap; split it into subdomain modules (do not add it to "+size.allowlist+"; the allowlist only shrinks)", name))
 		}
 	}
-	// ADR-015's initial oversized-file set is empty after its current rebaseline.
-	// Therefore every allowlist entry is an expansion of the locked empty set.
+	// No file is over the ADR-015 cap, so each allowlist entry is an expansion.
 	for _, name := range allowlist {
-		findings = append(findings, finding("oversized-allowlist-locked", "'"+name+"' is in "+size.allowlist+" but is not one of the files that were over the source-file cap when it was adopted (_ADR015_INITIAL_OVERSIZED_FILES in tools/policy/repo_policy.py); the allowlist may only shrink — split the file instead of adding it", size.allowlist))
-	}
-	return findings, nil
-}
-
-func repoLayerConfig(value any) ([]repoLayerRule, []Finding) {
-	if value == nil {
-		return nil, []Finding{repoConfigFinding("layering_rules is required (ADR-015) but is absent")}
-	}
-	entries, ok := value.([]any)
-	if !ok {
-		return nil, []Finding{repoConfigFinding("layering_rules must be a list; got " + pythonType(value))}
-	}
-	if len(entries) == 0 {
-		return nil, []Finding{repoConfigFinding("layering_rules must contain at least one rule (ADR-015)")}
-	}
-	rules := []repoLayerRule{}
-	findings := []Finding{}
-	seen := map[string]bool{}
-	for i, value := range entries {
-		prefix := "layering_rules[" + strconv.Itoa(i) + "]"
-		row := object(value)
-		if row == nil {
-			findings = append(findings, repoConfigFinding(prefix+" must be a mapping; got "+pythonType(value)))
-			continue
-		}
-		problems := repoLayerFields(row, prefix, seen)
-		findings = append(findings, problems...)
-		if len(problems) > 0 {
-			continue
-		}
-		rule := repoLayerRule{pythonStr(row.get("id")), pythonStr(row.get("scope_root")), pythonStr(row.get("forbidden_top_level"))}
-		seen[rule.id] = true
-		rules = append(rules, rule)
-	}
-	if len(findings) > 0 {
-		return nil, findings
-	}
-	return rules, findings
-}
-func repoLayerFields(row *mapping, prefix string, seen map[string]bool) []Finding {
-	findings := []Finding{}
-	for _, field := range []string{"id", "scope_root", "forbidden_top_level"} {
-		value, textual := row.get(field).(string)
-		switch {
-		case !textual || value == "":
-			findings = append(findings, repoConfigFinding(prefix+"."+field+" must be a non-empty string; got "+pythonRepr(row.get(field))))
-		case field == "id" && seen[value]:
-			findings = append(findings, repoConfigFinding(prefix+".id '"+value+"' is duplicated"))
-		}
+		findings = append(findings, finding("oversized-allowlist-locked", "'"+name+"' is in "+size.allowlist+" but the source-file allowlist is empty and may only shrink; split the file instead of adding it", size.allowlist))
 	}
 	return findings
 }

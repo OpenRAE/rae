@@ -21,16 +21,16 @@ APTL SCN-010 shuffle-orborus (#355) and cortex (#357) hold the Docker socket and
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_orchestration.py` (test_runtime_orchestration.py)
+- TESTS → TEST `implementations/go/internal/contract/sdlrules/runtime_inventory_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-051-orchestration-authority-runtime-inventory.md` (ADR-051 Orchestration Authority Runtime Inventory)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_orchestration.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_runtime_orchestration.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_inventory.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_runtime_concern_profiles.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_specialized_projection.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_runtime_keys.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection_runtime.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/compile_recursive.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/projection.go`
 - IMPLEMENTS → SPEC `specs/sdl/runtime-inventory.md` (Partial description and selected-operation boundary)
 - IMPLEMENTS → GITHUB_ISSUE `1207` (Correct specimen-shaped completeness guards)
-- TESTS → TEST `implementations/python/tests/test_issue_1207_partial_descriptions.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_profile_admission.py`
-- TESTS → TEST `implementations/python/tests/test_issue_1207_recursive_inventory.py`
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`
+- TESTS → TEST `implementations/go/processor/realization/projection_reference_test.go`

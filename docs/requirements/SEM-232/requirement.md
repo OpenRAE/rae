@@ -21,36 +21,25 @@ SEM-230 defines participant information-flow labels and projection, API-423 and 
 
 ## Traceability
 
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/runtime_mapping.py` (Issue #972 bounded public-execution mapping; no equivalence or complete runtime-realization result)
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/runtime_mapping_integrity.py` (Independent operation-record preservation, audit-prefix and authorized-outcome checks)
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/runtime_mapping_export.py` (Mapping source, profile, model and observed-case digests with drift rejection)
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/mapping.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/export.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-runtime-mapping.md` (State/transition mapping, data flows, security boundary and reproduction)
-- TESTS → TEST `implementations/python/tests/test_issue_972_runtime_mapping.py` (Public ingress, v2 context, effect dispatch, final egress, refusal, retry, corruption and projection checks)
-- TESTS → TEST `implementations/python/tests/test_issue_972_mapping_export.py` (Reproduction, source and artifact drift, retained model integrity and bounded publication)
-- TESTS → TEST `implementations/python/tests/test_issue_972_mapping_ownership.py` (Formal mapping ownership remains separate from runtime implementation ownership)
-- TESTS → TEST `implementations/python/tests/crossing_runtime_cases.py` (Synthetic policy inputs driving real public entry points)
-- TESTS → TEST `implementations/python/tests/crossing_runtime_observer.py` (Read-only phase and transaction witnesses from unmodified runtime orchestration)
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/mapping_test.go`
+- TESTS → TEST `implementations/go/contract/admission/crossing_context_test.go`
 
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/multi_export.py` (Issue #1395 complete two-operation construction and source drift evidence; equivalence and realization remain unestablished)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-multi-operation-models.md` (Separate finite profile, projection and failure boundary)
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-bisimulation/multi-operation-construction.md` (Independent construction and historical-source preservation)
-- TESTS → TEST `implementations/python/tests/test_issue_1395_crossing_models.py` (Complete closure, independent history/policy, retry and bounded failure cases)
-- TESTS → TEST `implementations/python/tests/test_issue_1395_crossing_export.py` (Deterministic counts, source pins, drift and no partial publication)
-- TESTS → TEST `implementations/python/tests/test_issue_1395_crossing_profile.py` (Closed profile, schema and carrier joins)
+- TESTS → TEST `implementations/go/processor/analysis/opacity_profile_test.go`
 
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#1395` (Model multiple operations and interleaved retries)
 
-- TESTS → TEST `implementations/python/tests/test_issue_971_crossing_profile.py` (Closed carrier and binary profile validation tests)
 
-- TESTS → TEST `implementations/python/tests/test_issue_971_crossing_export.py` (Complete export, drift and safe publication tests)
 
-- DOCUMENTS → CODE_FILE `implementations/python/packages/raes_contracts/_participant_crossing_profile.py` (Closed construction profile; theorem remains unestablished)
+- DOCUMENTS → CODE_FILE `implementations/go/contract/admission/behavioral_profile.go`
 
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-bisimulation/model-construction.md` (Construction boundary and source derivation)
 
-- TESTS → TEST `implementations/python/tests/test_issue_971_crossing_models.py` (Complete single-operation transition, retry and atomicity construction tests)
 
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/export.py` (Issue #971 single-operation formal model construction only; no equivalence or runtime-realization result)
 
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#971` (Implement independent participant-crossing proof models)
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#972` (Map the reference runtime to the participant-crossing proof model)
@@ -64,42 +53,39 @@ SEM-230 defines participant information-flow labels and projection, API-423 and 
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-bisimulation/implementation-program.md` (Participant-Crossing Bisimulation Implementation Program)
 - DOCUMENTS → CONFIG `contracts/concept-authority/behavioral-relations-v1.json` (Behavioral relation catalog revision rev6)
 
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_corpus.py` (Bounded negative evidence; no positive relation or runtime realization)
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_mutations.py` (Bounded negative evidence; no positive relation or runtime realization)
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_witnesses.py` (Bounded negative evidence; no positive relation or runtime realization)
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/machine.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/mutations.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/formula.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-counterexamples.md` (Exact carrier, relation and trust boundaries)
-- TESTS → TEST `implementations/python/tests/test_issue_973_crossing_corpus.py` (Safe mutation and checked evidence regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_crossing_mutations.py` (Safe mutation and checked evidence regressions)
-- TESTS → TEST `implementations/python/tests/test_issue_973_crossing_witnesses.py` (Safe mutation and checked evidence regressions)
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/machine_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/mutations_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/crossingcheck/witness_test.go`
 
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check.py` (Issue 974 exact finite model-check evidence; no runtime-realization claim)
-- DOCUMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check_evidence.py` (Complete carrier, model, projection, source and model-check claim joins)
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/result.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/participant-crossing-machine-check.md` (Finite relation boundary, security and data flows)
-- TESTS → TEST `implementations/python/tests/test_issue_974_machine_check.py` (Incomplete carriers, source drift, mutation false acceptance and claim promotion are refused)
-- DOCUMENTS → CODE_FILE `tools/tooling_policy_gate.py` (Shared validation-source inventory and offline installed-validator boundary)
-- DOCUMENTS → CODE_FILE `tools/mcrl2_tool.py` (Pinned native checker refuses a missing tooling environment without acquisition fallback)
-- TESTS → TEST `implementations/python/tests/test_issue_973_model_check_workflow.py` (Canonical finite-check publication remains mandatory, offline and isolated)
-- TESTS → TEST `implementations/python/tests/test_repo_policy_tools.py` (Public finite-check nox session inventory and helper dependency graph)
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/mcrl2_test.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_selection.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/governance/tooling_bind.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/mcrl2.go`
+- DOCUMENTS → CODE_FILE `implementations/tooling/go/cmd/prooftool/sandbox.go`
+- TESTS → TEST `implementations/tooling/go/internal/verification/remaining_test.go`
 
 
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check.py` (Finite DPBB decision production and admission for participant-crossing-dpbb-finite-v1@rev2)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/machine_check_evidence.py` (Closed result, claim, and subject-source manifest)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/export.py` (Independent model construction and model subject sources)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/counterexample_corpus.py` (Mandatory mutation replay and corpus subject sources)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/machine.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/result.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/export.go`
 - IMPLEMENTS → CONFIG `contracts/concept-authority/behavioral-relations-v1.json` (Catalog rev14 records the finite model-check axis only)
 - IMPLEMENTS → DOCUMENTATION `docs/public/participant-control.md` (Reader-facing finite result, claim binding, publication facts, and nonclaims)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-976-crossing-evidence-identity-design.md` (Subject identity, execution provenance, admission, and publication)
-- TESTS → TEST `implementations/python/tests/test_issue_976_evidence_identity.py` (Apparatus changes keep records admissible; subject changes refuse them)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/behavioral_relations.py` (Retained rev13 catalog registry behind the rev14 finite model-check axis)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/scientific_completeness.py` (Reviewed selection of the 2026-10-31 assessment that cites the reproduced result)
+- IMPLEMENTS → CODE_FILE `implementations/go/cmd/researchobserve/behavioral_claims.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/profile/completeness.go`
 - IMPLEMENTS → SPEC `contracts/profiles/scientific-completeness/delivery-assessment-2026-10-31.json` (Behavioral-relation evidence for the reproduced finite result without profile promotion)
-- TESTS → TEST `implementations/python/tests/test_issue_811_participant_bisimulation_design.py` (Exact relation, bounded claim surface, and program dependencies)
-- TESTS → TEST `implementations/python/tests/test_behavioral_relations.py` (Catalog rev14 and retained revision validation)
-- TESTS → TEST `implementations/python/tests/test_scientific_scenario_completeness.py` (Current assessment selection and profile outcomes)
-- TESTS → TEST `implementations/python/tests/test_sem_230_information_flow_control.py` (Catalog rev14 keeps the policy-noninterference entry unchanged)
-- TESTS → TEST `implementations/python/tests/test_sem_231_participant_predicate_opacity.py` (Catalog rev14 keeps the opacity entry unchanged)
-- TESTS → TEST `implementations/python/tests/test_sem_233_adversarial_boundary_flow.py` (Catalog rev14 keeps the SEM-233 relation evidence unchanged)
-- TESTS → TEST `implementations/python/tests/test_issue_963_participant_opacity_proof.py` (Catalog rev14 keeps the opacity proof axis unchanged)
-- TESTS → TEST `implementations/python/tests/test_issue_964_participant_opacity_runtime.py` (Catalog rev14 keeps the opacity runtime axis unchanged)
+- TESTS → TEST `implementations/tooling/go/governance/behavioral_claims_reference_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/scientific_completeness_reference_test.go`
+- TESTS → TEST `implementations/go/contract/profile/claims_test.go`
+- TESTS → TEST `implementations/go/contract/admission/behavioral_test.go`
+- TESTS → TEST `implementations/go/cmd/researchobserve/behavioral_claims_test.go`
+- TESTS → TEST `implementations/tooling/go/cmd/prooftool/proof_test.go`
+- TESTS → TEST `implementations/go/contract/admission/crossing_opacity_boundary_test.go`
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-100-participant-crossing-bisimulation.md` (ADR-100 amendment records the completed #971-#976 work and the ACTIVE transition)
-- IMPLEMENTS → CODE_FILE `implementations/formal/participant_crossing/runtime_mapping_export.py` (Mapping capture inventory binds the mapping test drivers and stays within the repository file-size limit)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/crossingcheck/mapping.go`

@@ -79,7 +79,6 @@ func TestBehavioralClaimsStructuredReference(t *testing.T) {
 	}
 }
 
-// Matches test_issue_1678_sweep_t.py's undecodable JSON regression.
 func TestBehavioralClaimsJSONLimitsReference(t *testing.T) {
 	const path = "docs/evidence.json"
 	for _, tc := range []struct{ name, document string }{

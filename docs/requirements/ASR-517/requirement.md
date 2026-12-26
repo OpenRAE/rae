@@ -22,12 +22,11 @@ Normative authority must be explicit so ecosystem contracts and semantics are no
 ## Traceability
 
 - IMPLEMENTS → SPEC `specs/authority/authority-boundary.yaml` (Normative Artifact Authority Boundary (canonical manifest))
-- IMPLEMENTS → CODE_FILE `tools/check_authority_boundary.py` (Structural gate enforcing the authority-boundary manifest)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/authority_boundary.go`
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-019-normative-authority-boundary-manifest.md` (ADR-019: Canonical Manifest for the Normative Artifact Authority Boundary)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-009-normative-artifact-authority-and-repository-structure.md` (ADR-009: Normative Artifact Authority and Repository Structure (pre-existing authority decision))
-- TESTS → TEST `implementations/python/tests/test_authority_boundary.py` (Tests for the authority-boundary structural gate)
+- TESTS → TEST `implementations/tooling/go/governance/authority_boundary_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `69` (Normative artifact authority boundary (ASR-517))
-- IMPLEMENTS → CODE_FILE `tools/check_generated_schemas.py` (Schema compatibility-proof checker (ADR-009 §7))
 - IMPLEMENTS → POLICY `tools/policy/conftest/repo_policy.rego` (Legacy top-level root and concept-authority path policy rules)
-- TESTS → TEST `implementations/python/tests/test_repo_policy_tools.py` (Compatibility-proof + schema-authority gate tests)
+- TESTS → TEST `implementations/tooling/go/internal/verification/remaining_test.go`
 - TESTS → TEST `tools/policy/conftest/repo_policy_test.rego` (Legacy top-level root and concept-authority Rego rule tests)

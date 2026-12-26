@@ -1,0 +1,98 @@
+{
+  "issue": 1804,
+  "description": "The research scripts that left the source tree with the Python implementation. Each script stays available in Git at the recorded revision.",
+  "repository": "OpenRAE/sdl",
+  "revision": "456687cb4aee353587a8d81eb16dcd6d6c416e8f",
+  "scripts": [
+    {
+      "path": "docs/research/execution-architecture/experiments/dbos_worker.py",
+      "blob": "e24af032094289bfc9fac9a11579dd5a71df9329",
+      "sha256": "113dbc62df2be37924b124ee2c2abdaea7e0ea35a15d8beb5c928d5e49aaca2c",
+      "bytes": 2738
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_dbos.py",
+      "blob": "be8d25d71b72b1fda13fefcb887ef9352c556228",
+      "sha256": "0533b361058deb1813d8e364b04eef27ab35aa692b0474eae9e98cf814adbc68",
+      "bytes": 1708
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_publication.py",
+      "blob": "fb6296e5f321b3f886b7a2af6883bc9d04c37a7d",
+      "sha256": "d874b4c6ba98e7999ee1cbcfc3379917ac70a3cae9f527f873ef16737acc6b61",
+      "bytes": 2630
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_ray.py",
+      "blob": "31623ef075e5e3714dfea00fc56b62a04acb529b",
+      "sha256": "982ed3fe873176f5a4ba3b0c30d8d9c823fdd593af62e6e643f17fac7d1dee9f",
+      "bytes": 1886
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_ros.py",
+      "blob": "7fd5a3a76521db939855ffc1debd9b2434f6efc9",
+      "sha256": "46f1409a772f007a4dcf788c77821ed870cc80f74e5ee5d75f7c6bee555e2c1b",
+      "bytes": 3408
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_simpy.py",
+      "blob": "6262e33cc855188be0f59a94482b79aa9feb48be",
+      "sha256": "9335ab9b9129ddb6cea683a0e94cc35c3ca7d3a868216fe80c9fac617ba30861",
+      "bytes": 1487
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_temporal.py",
+      "blob": "8e027b8e724be009a36a4a812ec746062d12ed7b",
+      "sha256": "7b12c63f91a0a138553acd7c2f5bad4b0016804581e68eba19caf0604a746517",
+      "bytes": 5367
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/probe_workers.py",
+      "blob": "4152edf6fb762481b728c6525311bec6424f5347",
+      "sha256": "85e03d1d1f43e560e67dc5eba57fb80a016391ebdd4dc83cc9354d78988dc788",
+      "bytes": 3166
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/temporal_worker.py",
+      "blob": "b07d2164ceebbf0aa6fa497374835d34e4ff0973",
+      "sha256": "56529d06d2a23fc4c6d4d20968744e6805a71b45c46b61009277609886f44592",
+      "bytes": 1945
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/test_temporal_verification.py",
+      "blob": "521aee40b40fccd128a6b9c8c7d396f4d01f9505",
+      "sha256": "813620aad181c67b2491e849020ee4f9cc41804386140d29bb4a0e6dc6ef212c",
+      "bytes": 1717
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/test_witness.py",
+      "blob": "8e8d9d4950b7b5e021d000f2840ef901cc808b84",
+      "sha256": "d6613b18a645861fd6b7322e1650a62b237b6be5e64d9a93f00aae02abd7ac69",
+      "bytes": 1524
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/verify_temporal.py",
+      "blob": "552b9e746f1c0329751d0e6f0c50eeb4c37212ef",
+      "sha256": "628ca0bd7ca28930d46ed1475d5ac38e379e0839df2c2727c5e34bdb5938ba14",
+      "bytes": 1587
+    },
+    {
+      "path": "docs/research/execution-architecture/experiments/witness.py",
+      "blob": "ffa2fa0583b263a11eedb6edf72743e34dcf2177",
+      "sha256": "26c63959b52ea4c6f4e77902a9a18acf0ba97304dd91f7a9ff6feac4571ce51f",
+      "bytes": 3676
+    },
+    {
+      "path": "docs/research/language-extensibility/audit.py",
+      "blob": "bc1dc1ecd9773255e4bfe174b9bf3bae489ed352",
+      "sha256": "047e4f9ab1d139b676b935a74ac65eb4869128aee06b9a038bbc74d4eba4103c",
+      "bytes": 13354
+    },
+    {
+      "path": "docs/research/modular-participant-control/check_design.py",
+      "blob": "fdb1e00ee2a28c72ba9e8d5399f8e39f3393ef48",
+      "sha256": "6507f918cdf5da422afa376e8d8ee23d80b5298c74b93652c3287bbe4f542382",
+      "bytes": 9442
+    }
+  ]
+}

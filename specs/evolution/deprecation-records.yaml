@@ -8,7 +8,8 @@
 #
 # This is a CI governance record, not a runtime lifecycle registry or service.
 # It adds no persistence layer or endpoint.
-# tools/check_deprecation_lifecycle.py checks the seven required fields.
+# policycheck -tool deprecation-lifecycle checks the required fields.
+# The evidence of a removed Python surface names the tests at the time of removal.
 # An incomplete record fails closed.
 # Each record refers to its existing authority and does not replace it.
 # Deprecated means the surface remains supported.
@@ -57,7 +58,7 @@ records:
     identifier: "vulnerabilities declarations and node/feature/entity associations; application-route vulnerability_refs; offensive_behavior_refs, ai_offensive_behavior_refs and defensive_behavior_refs; action external_mappings; entity categories"
     status: removed
     first_notice: "Issue #989 classification externalization contract, following external-concept-bindings/v1 in #986"
-    replacement: "Native SDL plus standalone external-concept-bindings/v1 artifacts via migrate_sdl_classifications"
+    replacement: "Native SDL plus standalone external-concept-bindings/v1 artifacts via sdl.Migrate with the externalize-sdl-classifications/v1 profile"
     migration_reference: "docs/migration/external-classifications.md; specs/concept-authority/classification-migration.md"
     notice_window: "Removal eligibility is the availability of the #986 generic contract, explicit deterministic migration with atomic refusals and loss reports, and canonical schema/compiler exclusion tests. The source migration reader remains supported for the pre-989 authoring lineage."
     verification_evidence: "test_classification_migration.py exercises source recognition, context-required refusal, deterministic conversion, native projection equality, binding admission and absence of canonical fields. Legacy source bytes remain available to the explicit migrator; canonical parsing fails with migration guidance."
@@ -71,10 +72,10 @@ records:
     identifier: "the legacy `aces-sdl` PyPI distribution, with 0.23.1 as its latest published release before the EOL pointer"
     status: deprecated
     first_notice: "ADR-093 and issue #907 (RAES rename and environment-pack naming convergence)"
-    replacement: "the `raes` PyPI distribution and direct `raes` / `raes_*` imports"
+    replacement: "the Go release that the `python-distribution-go-cutover` record names; the `raes` PyPI distribution replaced this one before that cutover"
     migration_reference: "docs/migration/raes-rename.md"
     notice_window: "Publish one final metadata-only 0.23.2 pointer release from the immutable 0.23.1 legacy lineage, verify it on PyPI, then archive the `aces-sdl` project. The archive is removal eligibility; no later fixes or releases are planned."
-    verification_evidence: "The current pyproject and release workflow publish only `raes`; version and packaging tests reject the old command/import surface. The final legacy artifact must be verified separately for its exact name, version, unchanged code payload, EOL description, and `raes` replacement link before archival."
+    verification_evidence: "No release workflow of this repository publishes this distribution. The final legacy artifact must be verified separately for its exact name, version, unchanged code payload, EOL description, and replacement link before archival."
 
   # The module-import `path:` field, superseded by `source:` in ADR-053. The
   # parser still accepts it as a backward-compatible alias, normalizing it to
@@ -87,7 +88,7 @@ records:
     replacement: "the `source:` field (path form `local:{path}`)"
     migration_reference: "docs/decisions/adrs/adr-053-sdl-module-composition-for-inventory-backed-scenarios.md; docs/explain/sdl/parser.md"
     notice_window: "Supported indefinitely as a backward-compatible alias; removal eligible only after a complete removal record and a deterministic source rewrite per the migration rules."
-    verification_evidence: "raes.scenario.ImportDecl.normalized_source maps a `path:` value to `local:{path}`, and validate_source_fields keeps deprecated-but-supported use non-fatal; parser tests exercise both the `source:` and `path:` forms."
+    verification_evidence: "The module composition in implementations/go/internal/sdl/authoring maps a `path:` value to `local:{path}`; its import tests exercise both the `source:` and `path:` forms."
 
   # Concrete backend realization moved to backend distributions (ADR-115). This
   # removes installed Python packages, modules, and commands from the `raes`
@@ -109,9 +110,10 @@ records:
   - id: python-distribution-go-cutover
     surface_class: python-distribution
     identifier: "the `raes` PyPI distribution (`implementations/python/pyproject.toml`), including the Python import API of its `raes` and `raes_*` packages and the Python implementation of the `raes` and `raes-mcp` commands"
-    status: deprecated
+    status: removed
     first_notice: "Issue #1777 (milestone 74, Go port and hard cutover); the first `raes` release after 11.0.2 that contains this record carries this notice"
     replacement: "The Go release, with the same machine-readable behavior and published contracts. OpenRAE/runtime publishes the `raes` executable and the control-plane HTTP API. OpenRAE/sdl publishes the `raes-mcp` server and the public Go modules that issue #1825 defines. The Python import API has no Python replacement; Go consumers use those public Go modules."
     migration_reference: "docs/migration/go-cutover.md"
-    notice_window: "Removal is eligible after one `raes` release carries this notice (maintainer decision, 2026-10-31). The issue #1804 cutover removes the distribution."
-    verification_evidence: "Until the cutover, `implementations/python/pyproject.toml` and the release workflow build the `openrae-sdl` distribution and attach it to the GitHub Release with its `raes` and `raes-mcp` entry points. test_corpus_packaging.py builds and installs the wheel and runs the installed `raes` entry point."
+    notice_window: "Removal is eligible after one `raes` release carries this notice (maintainer decision, 2026-10-31). Release 12.0.0 is the first release that carries it."
+    verification_evidence: "The repository contains no Python source and no Python project file. The Go lanes build, test and package the module and the `raes-mcp` server."
+    removal_record: "Issue #1804 removes the Python distribution, its tests and its tooling in the activation change. The published schemas, contract fixtures and SDL are unchanged. The published Python releases stay available."

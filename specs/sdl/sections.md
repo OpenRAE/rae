@@ -378,7 +378,7 @@ The address is empty when the specification has no policy.
 
 The decision epoch orders turns. The episode `sequence_number` orders only episode instances.
 
-Runtime adoption requires an explicit `ParticipantEpisodeRuntimeBinding` on the control plane.
+Runtime adoption requires an explicit `control.ParticipantEpisodeBinding` on the control plane.
 The binding holds the compiled model and one implementation selection for each governed participant.
 Each selection must agree with its manifest identity, digest, decision mode, and episode contract support.
 A plan with episode policies is applied, authorized, or admitted only under a binding that holds the exact compiled model of that plan.

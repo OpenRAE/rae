@@ -46,7 +46,7 @@ func configurationTargetModel(v any) error {
 		return invalid()
 	}
 	control := at(v, "control_context")
-	if control != nil && (stringAt(v, "value_type") != "string" || len(kinds) != 1 || kinds[0] != "literal") {
+	if control != nil && (stringAt(v, "value_type") != typeString || len(kinds) != 1 || kinds[0] != "literal") {
 		return invalid()
 	}
 	secret := stringAt(v, "sensitivity") == sensitivitySecret

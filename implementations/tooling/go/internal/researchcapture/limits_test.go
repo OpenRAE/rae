@@ -77,26 +77,6 @@ const (
 	fixtureSourceBytes = 2 << 20
 )
 
-func TestCapturePythonSourceLimits(t *testing.T) {
-	t.Parallel()
-
-	store := newCaptureLimitStore(t, t.TempDir())
-	names := writeSourceLimitFixture(t, store.root, pythonPackages, ".py")
-	writeCaptureFile(t, store.root, "implementations/python/pyproject.toml", nil)
-	writeCaptureFile(t, store.root, "implementations/python/uv.lock", nil)
-	if _, err := store.pythonSourceDigest(); err != nil {
-		t.Fatalf("Python source at the file-count and byte limits was refused: %v", err)
-	}
-	writeCaptureFile(t, store.root, names[len(names)-1], []byte("x"))
-	if _, err := store.pythonSourceDigest(); !errors.Is(err, refusal("implementation source budget exceeded")) {
-		t.Fatalf("Python source one byte over the limit returned %v", err)
-	}
-	writeCaptureFile(t, store.root, fixtureSourcePath(pythonPackages, ".py", len(names)), nil)
-	if _, err := store.pythonSourceDigest(); !errors.Is(err, refusal("reference implementation file count is invalid")) {
-		t.Fatalf("Python source one file over the limit returned %v", err)
-	}
-}
-
 func TestCaptureGoSourceLimits(t *testing.T) {
 	t.Parallel()
 

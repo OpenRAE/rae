@@ -212,13 +212,13 @@ steps from this section and the machine-readable catalog alone:
 
 1. **Extend the existing runtime surface first.** A new observed node fact should extend `RuntimeConfiguration`.
    It should register through the canonical
-   runtime service-family registry (`raes._runtime_service_families`)
+   runtime service-family registry (`implementations/go/internal/sdl/authoring`)
    instead of introducing a new top-level concept family. The
    `runtime-inventory` family and the `nodes.*.runtime` reference model are the
    shared seam for this surface.
 2. **Pass the cross-family invariant lint.** Every registered runtime service
    family must satisfy the single structural invariant set enforced by
-   `implementations/python/tests/test_runtime_family_invariants.py` (the runtime
+   `implementations/go/internal/sdl/authoring/semantic_corpus_test.go` (the runtime
    SDL cross-family consistency epic
    [#439](https://github.com/OpenRAE/rae/issues/439) and children
    #442 / #443 / #444): a `Runtime<Noun>` model class, a
@@ -226,7 +226,7 @@ steps from this section and the machine-readable catalog alone:
    typed-child container registered in the registry. A new family that violates
    an invariant fails the suite immediately.
 3. **Keep observed values redaction-safe.** Values that can carry secrets must
-   route through the runtime redaction helpers (ADR-056 / ADR-057, `raes_contracts.runtime_values`).
+   route through the runtime redaction helpers (ADR-056 / ADR-057, `implementations/go/contract/admission`).
    Raw credential material is unrepresentable on the
    model surface.
 4. **Add controlled vocabulary, not free strings.** New enumerated terms belong

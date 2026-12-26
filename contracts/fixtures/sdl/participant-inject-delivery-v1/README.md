@@ -8,5 +8,5 @@ Neither fixture represents runtime delivery or a receipt.
 
 The [external-inject reference](../../../../specs/sdl/external-injects.md)
 defines intent, occurrences, and delivery evidence.
-`test_dsl_142_participant_inject_delivery.py::test_published_valid_and_invalid_delivery_fixtures`
+`implementations/go/processor/participant_deliveries_test.go`
 checks this corpus.

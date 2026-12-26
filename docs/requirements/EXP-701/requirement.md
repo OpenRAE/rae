@@ -22,4 +22,5 @@ Requirement inventory expansion. Experiment tasks need to be distinct objects so
 ## Traceability
 
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-task-v1.json` (Published experiment task schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract schema and fixture tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`

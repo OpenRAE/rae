@@ -66,13 +66,14 @@ type semanticIntentVisitor struct {
 	errors     []string
 	references []semanticString
 	sentinels  map[string]bool
+	omitted    map[string]bool
 }
 
 func (m *semanticModel) loadIntent() error {
 	if m.intent != nil {
 		return nil
 	}
-	visitor := &semanticIntentVisitor{model: m, records: map[string]ExplicitnessRecord{}, sentinels: map[string]bool{}}
+	visitor := &semanticIntentVisitor{model: m, records: map[string]ExplicitnessRecord{}, sentinels: map[string]bool{}, omitted: map[string]bool{}}
 	root := semanticIntentFrame{data: m.root, schema: m.parser.schemas[m.document.contract], pointer: "#"}
 	if _, err := visitor.visit(root); err != nil {
 		return err
@@ -113,6 +114,9 @@ func (v *semanticIntentVisitor) mapping(frame semanticIntentFrame, data map[stri
 		if err != nil {
 			return nil, err
 		}
+		if intentOmitted(presentation, field, data[field]) {
+			v.omitted[child.path] = true
+		}
 		record, err := v.visit(child)
 		if err != nil {
 			return nil, err
@@ -136,6 +140,15 @@ func intentSuppliedFields(presentation layout, data map[string]any) []string {
 		}
 	}
 	return keys
+}
+
+// intentOmitted reports whether the constructor drops a supplied empty value.
+// The concrete scenario does not carry that value or its classification.
+func intentOmitted(presentation layout, field string, data any) bool {
+	if members, mapping := data.(map[string]any); mapping && len(members) == 0 {
+		data = ordered{}
+	}
+	return omitted(data, presentation.Omit[field])
 }
 
 func (v *semanticIntentVisitor) childFrame(frame semanticIntentFrame, presentation layout, field string, data any) (semanticIntentFrame, error) {
@@ -178,7 +191,7 @@ func (v *semanticIntentVisitor) container(path string, children []ExplicitnessRe
 	if path == "" {
 		return nil
 	}
-	record := ExplicitnessRecord{Path: path, Classification: exactTerm, Provenance: "author-declared", Reason: "authored empty structure", Variables: []string{}}
+	record := ExplicitnessRecord{Path: path, Classification: exactTerm, Provenance: authorDeclared, Reason: "authored empty structure", Variables: []string{}}
 	if len(children) > 0 {
 		record.Reason = "derived from child declarations"
 	}
@@ -209,7 +222,7 @@ func intentRank(classification string) int {
 	}
 }
 func (v *semanticIntentVisitor) scalar(frame semanticIntentFrame) *ExplicitnessRecord {
-	record := ExplicitnessRecord{Path: frame.path, Classification: exactTerm, Provenance: "author-declared", Reason: "authored concrete value", Variables: []string{}}
+	record := ExplicitnessRecord{Path: frame.path, Classification: exactTerm, Provenance: authorDeclared, Reason: "authored concrete value", Variables: []string{}}
 	if text, ok := frame.data.(string); ok {
 		record.Variables = append(record.Variables, semanticVariableNames(text)...)
 		v.references = append(v.references, semanticString{frame.path, text, frame.variableDefinition})

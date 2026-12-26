@@ -21,31 +21,32 @@ Issue #674: the SDL Node model had no CPU architecture attribute — Resources c
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/architectures.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/nodes.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/runtime_configuration.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_nodes_infra_network.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/phase_contracts.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/instantiate.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/scenario.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantics/realization_concerns.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/resources.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/runtime_model.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/provisioning.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/capability_domains.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/manifest_validation.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/satisfiability/_translation.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/provisioner_capabilities.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/provisioner_manifest.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_stubs/manifest.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/capabilities.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/base.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/realization_envelope.py`
-- TESTS → TEST `implementations/python/tests/test_node_architecture.py`
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py`
-- TESTS → TEST `implementations/python/tests/test_controlled_vocabularies.py`
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py`
-- TESTS → TEST `implementations/python/tests/test_sem_218_realization_designation.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_nodes.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/concerns.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_runtime_sensors.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/source_provenance.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/headers.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiate.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/realization/compile.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_actions.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_history_resources.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/provisioning.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/materialization_capabilities.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/capability_domains.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/capabilities.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/satisfiability_translation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/backend_capability_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/manifest_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/backend_manifest_projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/capability_authority.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/envelope.go`
+- TESTS → TEST `implementations/go/processor/realization/concerns_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `674` (Add target-node CPU architecture semantics to SDL)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/issue-674-target-node-cpu-architecture-preflight.md` (Issue #674 target-node CPU architecture preflight decision note (defines vocabulary, normalization, compatibility rules, absence semantics))
 - IMPLEMENTS → CONFIG `contracts/concept-authority/controlled-vocabularies-v1.json` (Concept-authority controlled vocabularies — provisioner-node-architectures governed vocabulary)

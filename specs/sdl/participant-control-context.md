@@ -164,7 +164,6 @@ The existing binding owner and versioned validator admit future assets without a
 
 ## References and document review
 
-- [Pydantic models](https://raw.githubusercontent.com/pydantic/pydantic/v2.12.5/docs/concepts/models.md), version 2.12.5: closed models and validation.
 - [RFC 8785](https://www.rfc-editor.org/rfc/rfc8785), sections 3.2 and 5: canonical identity and its security limits.
 - [NIST SP 800-162](https://csrc.nist.gov/pubs/sp/800/162/upd2/final), 2019 update: subject, object, operation, and environment authority.
 - [ASD-STE100](https://www.asd-ste100.org/assets/files/ASD-STE100_ISSUE9.pdf), Issue 9: sections 1, 6, and 9.

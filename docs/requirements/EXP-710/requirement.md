@@ -22,8 +22,9 @@ Requirement inventory expansion. Experiment claims require provenance and tracea
 ## Traceability
 
 - IMPLEMENTS → SPEC `contracts/schemas/experiment-core/experiment-run-v1.json` (Experiment run v1 published schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Experiment run provenance runtime contract tests)
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-065-experiment-run-provenance-contract-boundary.md` (ADR-065 Experiment run provenance contract boundary)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/runtime_record_assembly.py` (Join task, snapshot, capture, and attempt facts.)
-- TESTS → TEST `implementations/python/tests/test_issue_1630_run_records.py` (Check content-backed run and study evidence.)
+- TESTS → TEST `implementations/go/contract/admission/accounting_boundaries_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_owner_test.go`

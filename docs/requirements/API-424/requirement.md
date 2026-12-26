@@ -81,40 +81,37 @@ production provider installation or external release effect.
 
 ## Traceability
 - IMPLEMENTS → GITHUB_ISSUE `1365` (Publish applicable-provider and dependency-evaluation contracts)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_applicability.py` (Complete admitted apparatus, profile obligations and exact-cut subset)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_invocation.py` (Typed predecessor and scoped-state inputs with result binding)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_support_v2.py` (Requirement-relative support assessment)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_decisions_v2.py` (Unscheduled parent decisions and typed effect prerequisites)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_composition_v2.py` (Mandatory composition and effect admission)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_evaluation_v2.py` (Scoped state and atomic commit boundary)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_support_v2.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_effect_plan.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_resolution_v2.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_composition_v2.go`
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-selection-v2.json` (Published v2 apparatus selection)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-control-evaluation-v2.json` (Published v2 exact-cut evaluation)
 - IMPLEMENTS → CONFIG `contracts/schema-publication/entries/participant-control-selection-v2.json` (Selection publication ledger)
 - IMPLEMENTS → CONFIG `contracts/schema-publication/entries/participant-control-evaluation-v2.json` (Evaluation publication ledger)
-- TESTS → TEST `implementations/python/tests/test_issue_1365_applicable_contracts.py` (Disjoint sinks, dependency chain, optional failure, support, effects, commit and publication)
+- TESTS → TEST `implementations/go/contract/admission/control_models_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `1352` (Provider-input, applicability and effect contract decision)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/control-applicability-and-evaluation.md` (Required revised contract meaning; not new schema publication)
 - IMPLEMENTS → DOCUMENTATION `docs/migration/control-applicability-and-evaluation.md` (Producer/reader and retained-history contract)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/adrs/adr-111-control-applicability-and-effect-decisions.md` (Accepted-on-merge decision)
 - DOCUMENTS → DOCUMENTATION `docs/research/control-applicability/cases.md` (Worked cases and evidence limits)
-- TESTS → TEST `implementations/python/tests/test_issue_1352_governance.py` (Real ownership and scope consumer)
+- TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/analysis-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/bundles/retest-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/execution-snapshot-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/analysis-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1072-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/execution-snapshot-v37.json` (Public-facade preservation and retained evidence after validator refactoring)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/_candidate_synthesis_facade.py` (Public-facade preservation and retained evidence after validator refactoring)
-- TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py` (Current contract-source capture retains rejection of stale artifact digests)
+- TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/index.md` (Retained evidence replay bound to participant-control contract source; no runtime claims)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/index.md` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- TESTS → TEST `implementations/python/tests/test_formal_semantic_validation.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- TESTS → TEST `implementations/python/tests/test_specification_coverage.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- IMPLEMENTS → CODE_FILE `tools/check_specification_coverage.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_baseline.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_loading.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_releases.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_retest.py` (Retained evidence replay bound to participant-control contract source; no runtime claims)
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_boundary_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_history.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/researchcapture/inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_archive.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/analysis-v36.json` (Retained evidence replay bound to participant-control contract source; no runtime claims)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/bundles/retest-v36.json` (Retained evidence replay bound to participant-control contract source; no runtime claims)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/execution-snapshot-v36.json` (Retained evidence replay bound to participant-control contract source; no runtime claims)
@@ -122,10 +119,8 @@ production provider installation or external release effect.
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1072-v36.json` (Retained evidence replay bound to participant-control contract source; no runtime claims)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/execution-snapshot-v36.json` (Retained evidence replay bound to participant-control contract source; no runtime claims)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py` (Order-independent compatibility and prior logical-claim accounting)
-- TESTS → TEST `implementations/python/tests/test_api_424_review_regressions.py` (Lifecycle ordering, exhausted-budget replay and duplicate-identity permutations)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_effects.go`
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_policy_profiles.py` (Bounded file reads for the consumed incumbent profile)
 
 - IMPLEMENTS → CONFIG `contracts/schema-publication/entries/backend-manifest-v2.json`
 - IMPLEMENTS → CONFIG `contracts/schema-publication/entries/backend-profile-v1.json`
@@ -140,36 +135,20 @@ production provider installation or external release effect.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1072-api-407-feature-support-preflight.md`
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1072-api-409-control-effect-bindings-preflight.md`
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1072-api-424-provider-contracts-preflight.md`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/observability_plane_semantics.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/observability_planes.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/participant_control_admission.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/protocols.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/validators.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/__init__.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/_exports.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/_participant_control_exports.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/bundle_runtime.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_composition.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_effects.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_profiles.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_results.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_selection.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/json_ingress.py`
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/manifest_authority.py`
-- TESTS → TEST `implementations/python/tests/participant_control_contract_fixtures.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_capability_admission.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_composition_boundaries.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_control_effects.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_control_resolution.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_governance.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_participant_control_contracts.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_publication.py`
-- TESTS → TEST `implementations/python/tests/test_api_424_security_profile.py`
-- TESTS → TEST `implementations/python/tests/test_corpus_packaging.py`
-- TESTS → TEST `implementations/python/tests/test_json_ingress.py`
-- IMPLEMENTS → CODE_FILE `tools/generate_contract_schemas.py`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/contract/sdlrules/runtime_inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/source/identifier_paths.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/contract.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/capability_authority.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_composition.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_resolution_security.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/base/ingress/ingress.go`
+- TESTS → TEST `implementations/go/contract/admission/control_resolution_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_anchor_test.go`
+- TESTS → TEST `implementations/go/processor/manifest_test.go`
+- TESTS → TEST `implementations/go/contract/admission/crossing_context_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/base/ingress/ingress_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/contractgen/main.go`
 - IMPLEMENTS → CONFIG `tools/policy/requirement_order.yaml`
 - IMPLEMENTS → CONFIG `docs/governance/requirement-scopes/1072.json`
 - IMPLEMENTS → CONFIG `contracts/concept-authority/controlled-vocabularies-v1.json`
@@ -181,18 +160,10 @@ production provider installation or external release effect.
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-108-modular-participant-control-and-governed-effects.md` (ADR-108)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/composition.md` (PC-01 through PC-03 and PC-07 through PC-15)
 - IMPLEMENTS → GITHUB_ISSUE `1069` (Public composition derivation consumed by the RUN-320 runtime)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_composition.py` (Public derivation of the canonical composition record)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_effect_composition.py` (Effect blockers shared by derivation and validation)
-- TESTS → TEST `implementations/python/tests/test_api_424_composition_derivation.py` (Derived compositions always satisfy the published validator)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_coordinates.py` (Exact-cut subject coordinate expresses a digest-only crossing subject)
 - IMPLEMENTS → CONFIG `contracts/schemas/participant-runtime/participant-control-evaluation-v1.json` (Published evaluation schema for the exact-cut coordinates)
 
 - IMPLEMENTS → GITHUB_ISSUE `1370` (Finite owner IFC contract and admission evidence)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_owner_flow.py` (Finite owner IFC contract and admission evidence)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_owner_flow_admission.py` (Finite owner IFC contract and admission evidence)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control_profile_validation.py` (Finite owner IFC contract and admission evidence)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control_validation.py` (Finite owner IFC contract and admission evidence)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control_context.py` (Finite owner IFC contract and admission evidence)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_support.go`
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/participant-owner-flow-policy-v1.json` (Finite owner IFC contract and admission evidence)
 - IMPLEMENTS → SPEC `contracts/schemas/participant-runtime/participant-flow-control-relation-v1.json` (Finite owner IFC contract and admission evidence)
 - IMPLEMENTS → CONFIG `contracts/profiles/participant-boundary-flow-policy/participant-owner-flow-policy-v1.json` (Finite owner IFC contract and admission evidence)
@@ -200,21 +171,17 @@ production provider installation or external release effect.
 - IMPLEMENTS → CONFIG `docs/governance/requirement-scopes/1370.json` (Finite owner IFC contract and admission evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/owner-qualified-ifc.md` (Finite owner IFC contract and admission evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/migration/ifc-profile-variability.md` (Finite owner IFC contract and admission evidence)
-- TESTS → TEST `implementations/python/tests/test_issue_1370_ifc_profiles.py` (Finite owner IFC contract and admission evidence)
-- TESTS → TEST `implementations/python/tests/test_issue_1370_ifc_admission.py` (Finite owner IFC contract and admission evidence)
-- TESTS → TEST `implementations/python/tests/test_issue_1370_ifc_runtime.py` (Finite owner IFC contract and admission evidence)
+- TESTS → TEST `implementations/go/contract/admission/flow_models_test.go`
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/schema_contributions.py` (Finite IFC contract publication and inherited flow validation)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control.py` (Finite IFC contract publication and inherited flow validation)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/flow_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/flow_bindings.go`
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_flow_control_semantics.py` (Finite IFC contract publication and inherited flow validation)
 
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/captures/capture-67ecf23e1e0070cc5bcedd0c14ff2a5ce55d1490695ccaf51eb6c4edc533ac78/manifest.json` (Fresh bounded corpus replay against the IFC contract source; no production realization claim)
 
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-37102d61ffe88ba5d97f95faee0a4e2efa81b609f30b1a3e00f370bf76c31584/manifest.json` (Fresh bounded corpus replay against the IFC contract source; no production realization claim)
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_security_resolution.py` (Canonical exact security-fact joins shared by both protocol readers)
 
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/captures/capture-0f19062299f2723522ec155fe496249ce721fb1f38593c42079e01801c5d074e/manifest.json` (Current source capture after extracting shared security-fact validation; bounded replay only)
 
@@ -246,8 +213,4 @@ production provider installation or external release effect.
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-146a04a89f0d36b543d66b2532699a6da4bf9478a3be607c4d702b7c47cefefd/analysis.json` (Retained corpus replay after owner-validation refactoring; unchanged claim limits)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-146a04a89f0d36b543d66b2532699a6da4bf9478a3be607c4d702b7c47cefefd/manifest.json` (Retained corpus replay after owner-validation refactoring; unchanged claim limits)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-146a04a89f0d36b543d66b2532699a6da4bf9478a3be607c4d702b7c47cefefd/snapshot.json` (Retained corpus replay after owner-validation refactoring; unchanged claim limits)
-- TESTS → TEST `implementations/python/tests/test_issue_1369_governed_effects.py` (Complete inject input binding and preserved delivery coordinates through the public runtime)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_control_continuation.py` (Exact-source continuation validation without changing fresh evaluation interpretation)
-- TESTS → TEST `implementations/python/tests/test_issue_1369_effect_continuations.py` (Typed continuation and independently validated predecessor application)
-- TESTS → TEST `implementations/python/tests/test_issue_1369_continuation_limits.py` (Incremental continuation admission respects current shared causal consumption)
-- TESTS → TEST `implementations/python/tests/test_issue_1369_deferred_authority.py` (Historical admission cannot replace current effect approval)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/control_continuation.go`

@@ -1,118 +1,120 @@
-# Participant Decision Surface V2 Migration
+# Participant decision surface v2 migration
 
-This note is the implementation-facing migration guide for ADR-095 and issue
-#909. The normative semantics are in ADR-095 and the participant formal
-specification.
+This guide tells you how to move to the v2 decision surface of ADR-095 (issue #909).
+The normative meaning is in ADR-095 and the participant formal specification.
 
-## Compatibility Rule
+## Compatibility rule
 
-`participant-decision-surface-v1` keeps its historical meaning:
-`observation_order` selects an occurrence in a supplied time-indexed behavior
-history. Do not reinterpret it as a participant decision ordinal.
+`participant-decision-surface-v1` keeps its original meaning.
+Its `observation_order` selects one occurrence in a behavior history that is indexed by time.
+Do not read it as the number of a participant decision.
 
-`participant-decision-surface-v2` is the actionable runtime path. The
-retained historical entry
-`ParticipantControlMixin.admit_participant_decision_surface_selection` still
-admits v1 selections under their historical behavior-index meaning (ADR-095
-section 3; PR #914 Migration rule 1). A v1 selection binds no decision epoch,
-state cut, participant-view digest, or delivery ref, requires no surface-level
-delivery occurrence, and is not ADR-095's delivery-bound admission path.
+`participant-decision-surface-v2` is the surface for new actions.
+The Go runtime admits v2 selections only.
+A v1 selection binds no decision epoch, state cut, view digest or delivery reference.
+It also needs no delivery occurrence.
+Thus it is not the delivery-bound path of ADR-095.
 
-Migration is reprojection, not field renaming. A historical v1 record remains valid
-historical evidence under its published schema, but copying
-`observation_order` into `decision_epoch` does not create a valid v2 surface.
+You migrate with a new projection. You do not rename fields.
+A v1 record stays valid historical evidence under its published schema.
+A copy of `observation_order` in `decision_epoch` does not make a valid v2 surface.
 
-## Producer Migration
+## Producer migration
 
-For each participant choice:
+Do these steps for each choice of a participant:
 
-1. Resolve the current authoritative participant episode. It must be running.
-2. Resolve the derivation state cut.
-   - For decision epoch zero, use the current `episode_running` lifecycle head
-     and require empty behavior history for the new episode.
-   - For a later epoch, use the exact current terminal
-     `observation_emitted` occurrence and the complete current-episode behavior
-     prefix.
-   - Use a typed causal frontier when the backend claims partial-order
-     realization; do not substitute a maximum scalar order.
-3. Derive `decision_epoch` independently. Callers do not author it.
-4. Resolve apparatus, projection policy, and every item authorization at the
-   exact state cut. Persist the exact policy-decision and authorization refs.
-5. Construct only participant-available material in `participant_view`.
-6. Construct trusted anchor, policy, exposure, evidence, provenance, canonical
-   view digest, and participant-memory scope in `assurance`.
-7. Emit the surface in `projected` state.
-8. Resolve an authoritative delivery occurrence for that exact view and
-   transition to `delivered`.
-9. Accept a selection only when it binds surface id, decision epoch, canonical
-   participant-view digest, and delivery ref.
-10. At admission, re-resolve the derivation anchor, delivery record, apparatus,
-    and existing participant-action constraints before writing behavior. Pass
-    the authenticated caller identity and, for governed ingress, the caller's
-    crossing evidence to the v2 admission method. The selection and delivery
-    record do not supply either authority or ingress evidence.
+1. Resolve the current episode of the participant. It must be running.
+2. Resolve the state cut:
+   - For epoch zero, use the current `episode_running` head and an empty behavior history.
+   - For a later epoch, use the exact last `observation_emitted` occurrence.
+     Use the complete behavior prefix of the current episode.
+   - Use a typed causal frontier when the backend claims a partial order.
+     Do not use the largest scalar order in its place.
+3. Compute `decision_epoch` yourself. A caller does not write it.
+4. Resolve the apparatus, the projection policy and each item authorization at that cut.
+   Keep the exact references to those decisions.
+5. Put only the material that the participant can have in `participant_view`.
+6. Put the trusted anchor, policy, exposure, evidence and provenance in `assurance`.
+   Add the view digest and the memory scope.
+7. Emit the surface in the `projected` state.
+8. Resolve the delivery occurrence for that exact view. Then change the state to `delivered`.
+9. Accept a selection only when it binds all these items:
+   - the surface ID
+   - the decision epoch
+   - the digest of the participant view
+   - the delivery reference
+10. At admission, resolve the anchor, the delivery record and the apparatus again.
+    Check the action constraints before you write behavior.
+    Give the authenticated identity of the caller to the runtime.
+    Governed ingress also needs the crossing evidence of the caller.
+    The selection and the delivery record supply neither of these.
 
-The reference entry points are:
+The entry points are:
 
-- `resolve_participant_episode_readiness_anchor_v2()`;
-- `resolve_participant_behavior_projection_anchor_v2()`;
-- `project_participant_decision_surface_v2()`;
-- `deliver_participant_decision_surface_v2()`; and
-- `admit_participant_decision_surface_selection_v2()`.
+- `processor.ParticipantDecisionAnchorOrder`
+- `processor.ProjectParticipantDecisionSurfaceV2`
+- `control.ParticipantServiceFor`
+- `AdmitSelection` of the returned `control.ParticipantService`
 
-## Consumer And Apparatus Migration
+## Consumer and apparatus migration
 
-A participant implementation that consumes v2 must declare
-`participant-decision-surface-v2` in both manifest
-`supported_contract_versions` and
-`capabilities.supported_participant_contracts`. The selected apparatus record
-must also include it in `participant_contract_versions`. Admission fails closed
-when that declaration is absent.
+An implementation that consumes v2 must declare `participant-decision-surface-v2` in its manifest.
+The declaration is necessary in both `supported_contract_versions` and
+`capabilities.supported_participant_contracts`.
+The selected apparatus record must list it in `participant_contract_versions`.
+Admission refuses a selection when the declaration is absent.
 
-Serialize `participant_view` to the participant. Do not serialize the
-assurance plane as if it were part of the participant observation. Evidence or
-provenance may enter a participant view only through an independent exposure
-decision.
+Send `participant_view` to the participant.
+Do not send the assurance part as if the participant observed it.
+Evidence or provenance can enter a participant view only through a separate exposure decision.
 
-## Reset, Restart, Replay, And Memory
+## Reset, restart, replay and memory
 
-Reset and restart create a new episode identity and decision epoch zero. A
-surface from the prior episode is stale and cannot be replayed. These lifecycle
-operations do not establish that a human, agent process, external controller,
-or shared memory forgot a prior delivery.
+A reset or restart makes a new episode and starts at epoch zero.
+A surface from the earlier episode is stale. You cannot use it again.
+These operations do not show that anyone forgot an earlier delivery.
+A person, agent, controller or shared memory can still hold it.
 
-Every v2 assurance declares one memory scope:
+Each v2 assurance declares one memory scope:
 
-- `persistent_across_episodes`, with no reset-authority claim; or
-- `episode_local_reset`, with a `memory_reset_authority_ref` that covers every
-  participant-visible memory channel.
+- `persistent_across_episodes`, with no claim of reset authority
+- `episode_local_reset`, with a `memory_reset_authority_ref`
 
-## Evidence Boundary
+The reset authority must cover each memory channel that the participant can see.
 
-The v2 contract, runtime path, fixtures, and finite transition/information-flow
-tests establish executable bounded evidence for the covered cases. They do not
-prove universal trace inclusion, alternating refinement, bisimulation, or
-reactive noninterference. Those claims require their separately declared
-relations, quantifier scopes, and proof evidence.
+## Evidence boundary
+
+The contract, the runtime path, the fixtures and the finite tests give bounded evidence.
+They cover only the cases that they contain.
+They do not prove universal trace inclusion, alternating refinement, bisimulation or
+reactive noninterference.
+Each of those claims needs its own relation, scope and proof evidence.
 
 ## Authored exposure migration
 
-Existing SDL control-context slots now constrain the v2 projector.
-No SDL field rename or schema migration is required.
-Ordinary v2 callers without authored assets retain their existing interface.
-A caller exposing a compiled control-context asset must supply `authored_exposure`.
-Use `AuthoredParticipantExposureV2` with slot-keyed ACT-620 disclosure records and trusted validation context.
-Admitted trial configuration results can supply additional selections through its `configuration` field.
-The concrete runtime model must retain its instantiated scenario for owner validation.
+The control-context slots of SDL now limit the v2 projection.
+You do not need to rename an SDL field or change a schema.
+A v2 caller without authored assets keeps the same interface.
 
-For delivery, use `deliver_authored_participant_decision_surface_v2` with delivered records and current authority.
-Projection permission does not authorize delivery after a policy change.
-The portable delivery helper remains a trusted-record binding primitive.
-It does not independently establish current asset authorization.
+To show a compiled control-context asset, supply a `processor.AuthoredExposureResolver`.
+It returns the ACT-620 disclosure record of each slot and a trusted validation context.
+If the resolver does not have this method, the projection refuses each authored asset.
+An admitted trial configuration can supply more selections through the same resolver.
+The runtime model must keep its instantiated scenario for the owner check.
 
-The executable example is `implementations/python/tests/test_dsl_125_authored_exposure.py`.
-It parses a declaration, compiles direct or reusable intent, and projects initial and later decisions.
-It traces the descriptor digest through the context transformation, exposure binding, delivery digest, and assurance provenance.
-It also consumes a sealed ADR-094 configuration through the same slot join.
-The tests exercise refusal for withholding, unknown assets, scope changes, and revoked authority.
-V1 records retain their historical meaning and require trusted reprojection for v2 use.
+Call `processor.DeliverParticipantDecisionSurfaceV2` for delivery.
+It resolves the delivered records again with current authority.
+Permission to project does not give permission to deliver after a policy change.
+The portable delivery record binds trusted facts.
+It does not show that the asset is authorized now.
+
+`processor.ResolveParticipantDecisionAnchor` gives the anchor of the first or a later decision.
+It fills the default fields of each history event before it computes the event digest.
+A host that computes these digests itself must use this function instead.
+
+The executable example is `implementations/go/processor/participant_authored_exposure_test.go`.
+It parses a declaration and compiles direct or shared intent.
+It then projects the first decision and later decisions.
+The example follows the descriptor digest through the transformation, the exposure and the delivery.
+It also reads a sealed ADR-094 configuration through the same slot.
+The tests check refusals for withheld or unknown assets, changed scope and revoked authority.

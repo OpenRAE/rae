@@ -18,6 +18,7 @@ ADR-104 owns atomic store publication and recovery.
 ADR-108 owns independent effect admission.
 ADR-111 owns applicability and provider state.
 API-409 and API-423 retain their recorded occurrence meanings.
+
 API-424 retains each record's recorded version.
 The public schemas and policy gates stay unchanged.
 The provider-private SQLite and PostgreSQL storage versions advance.
@@ -74,6 +75,7 @@ stateDiagram-v2
 Startup rebuilds the indexes from the recovered store cut.
 A successful local commit applies only its appended records.
 A refused commit adds no projected facts.
+
 A repeated operation adds no second use or dispatch claim.
 An unknown revision, replacement, truncation, or reducer version resets the index.
 Rebuild uses each record's original parser and reducer.
@@ -106,6 +108,7 @@ Conflicting writers, forks, cycles, and disconnected versions remain errors.
 Effect indexes resolve the full intent under its original committed evaluation.
 Claims remain bound to the originating actor, parent operation, and logical key.
 Pending selection excludes settled plans.
+
 Recorded outcomes remain available for repeated drain responses.
 Unsupported, withheld, and indeterminate work remains pending when existing semantics permit later resolution.
 Cancellation retains its separate priority pass.
@@ -137,15 +140,16 @@ External validation context can also grow with retained subjects and evidence.
 Read-only history sequences share validated prefixes across snapshots.
 Only new records require freezing, identity checks, and payload validation.
 A history map exposes a read-only mapping.
+
 Record reads return detached JSON objects.
-Internal records use read-only mapping views and tuples.
+Internal records are read-only.
 No mutable wrapper is treated as a trusted resource value.
-Python base-container methods cannot change a retained prefix through those objects.
 Persistent integer indexes retain exact prefix digests without copying the prefix.
-The implementation reuses the installed `rpds-py` persistent map.
+
 Mutable input still requires isolation.
 Runtime admission still requires complete record validation.
 The store may retain opaque legacy records for its original runtime refusal checks.
+
 Database reconstruction preserves these records after restart and checks their integrity.
 Their JSON stays immutable.
 Only histories whose records pass the existing validators can skip repeated shape checks.
@@ -162,6 +166,7 @@ The sequence advances for operation-only updates as well as snapshot commits.
 Runtime indexes consume changed operation records without loading unrelated records.
 Transaction triggers advance a private history generation on history or header changes.
 A cached snapshot must match that generation, its header digest, and its read-only history roots.
+
 The cache uses the same value-free credential format as the stored header.
 Retry checks compare that format and retain the immutable history prefixes.
 The generation is read in the same transaction as the header.
@@ -171,6 +176,7 @@ Older store implementations retain the exhaustive read path through capability a
 SQLite storage version 11 accepts version 10 and the established older migrations.
 PostgreSQL storage version 4 accepts versions 1 through 3.
 Admission checks target and run scope before migration.
+
 A rejected SQLite scope creates no private history or change-journal schema.
 Migration writes separate history on the first snapshot write.
 Rollback retains the previous source form.
@@ -197,17 +203,15 @@ Admission between rows creates real retained records and operation records.
 The timings are single local observations on 2026-10-27.
 The counts measure store map reads during the complete drain call.
 They do not count unique operation records.
-The fixture uses `governed_effect_runtime_fixtures.effect_plane()` and an in-memory store.
+The fixture uses a governed-effect control plane and an in-memory store.
 The measurement does not report memory, provider-chain size, or durable-store performance.
 It establishes a baseline defect, not an improved scaling result.
 
 ### Measured saving and execution calls
 
-Run the reproducible workload from the repository root:
-
-```sh
-PYTHONPATH=implementations/python/tests uv run --project implementations/python --frozen python implementations/python/tests/issue_1373_workload.py
-```
+The results in this section and the exploratory baseline are history.
+The Python workload of issue #1373 produced them before the [Go cutover](../../migration/go-cutover.md).
+They make no statement about the Go runtime.
 
 The execution rows measure the complete public effect-processing call after one warm-up call.
 Each row has one causal root, one retained claim, no provider state edges, no pending effects, and one returned outcome.
@@ -235,6 +239,7 @@ Each time is one local result from 2026-10-27.
 Other checks ran at the same time.
 Tests assert the record visit counts.
 The times have no pass threshold.
+
 The workload holds active state and output size constant.
 It does not measure arbitrary policy callbacks, growing provider chains, fresh effect execution, or PostgreSQL latency.
 Resident storage still grows with retained JSON, indexed identities, roots, claims, provider state versions, and recorded outcomes.
@@ -243,20 +248,18 @@ No fixed-memory claim is made.
 
 ### Acceptance evidence
 
-- [x] Issue: incremental crossing admission, provider causal state, and pending effect selection use the original contract owners. See `participant_crossing_prefix.py:23`, `participant_control_projection.py:17`, and `test_issue_1373_control_projection.py:11`.
-- [x] Issue: history remains the source of truth; replacement, version changes, commit failure, and recovery reset or rebuild indexes. See `control_plane_durability.py:20`, `control_plane_store_history_rows.py:71`, and `test_issue_1373_durable_history.py:53`.
-- [x] Issue: differential tests cover accepted and refused records, duplicate admission, incomplete records, and rebuild. See `test_issue_1373_control_projection.py`, `test_issue_1373_occurrence_prefix.py`, and the existing effect-recovery tests.
-- [x] Issue: measurements cover actual atomic saves and public execution with fixed active state and disclosed retained state. See `issue_1373_workload.py` and `test_issue_1373_effect_work.py:34`.
+- [x] Issue: incremental crossing admission, provider causal state, and pending effect selection use the original contract owners. See `implementations/go/contract/admission`, `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] Issue: history remains the source of truth; replacement, version changes, commit failure, and recovery reset or rebuild indexes. See `OpenRAE/runtime/implementations/go/runtime/store`, and `OpenRAE/runtime/implementations/go/runtime/control`.
+- [x] Issue: differential tests cover accepted and refused records, duplicate admission, incomplete records, and rebuild. See `OpenRAE/runtime/implementations/go/runtime/control`, `implementations/go/contract/admission/control_fold_test.go`, and the existing effect-recovery tests.
+- [x] Issue: measurements cover actual atomic saves and public execution with fixed active state and disclosed retained state. The recorded workload is history. See `OpenRAE/runtime/implementations/go/runtime/control`.
 
 ## Reference basis
 
-- [Python 3.14 collections](https://docs.python.org/3.14/library/collections.html): standard indexed containers and temporary mapping overlays.
 - [Materialized View pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/materialized-view): derived read indexes and source authority.
 - [Event Sourcing pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing): read-only history, rebuild, and versioned meaning.
 - [ASD-STE100 guidance](https://www.asd-ste100.org/STE_faq.html): Issue 9 terminology, active voice, and one meaning per term.
 - [SQLite transactions](https://www.sqlite.org/lang_transaction.html): atomic history, snapshot, operation, and audit writes.
 - [PostgreSQL transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html): consistent multi-query reads under the existing owner lock.
-- [rpds.py documentation](https://rpds.readthedocs.io/en/latest/): immutable indexed prefixes using the existing 0.30.0 dependency.
 
 The document uses short descriptive sentences and established project technical nouns.
 The review covers terminology, sentence length, and separation of architecture from implementation tasks.

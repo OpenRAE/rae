@@ -21,8 +21,6 @@ Issue 426 identifies a downstream inventory blocker: RAES can capture the surrou
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (DNS runtime model tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (DNS runtime validator tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (DNS runtime parser and module alias tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `426` (Issue 426: DNS service runtime inventory)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-039-dns-service-runtime-inventory.md` (ADR-039: DNS service runtime inventory)

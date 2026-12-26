@@ -22,12 +22,12 @@ Current state: partially implemented. The SDL ecosystem needs a processing model
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `28` (RUN-300: Processing Model And Lifecycle)
-- TESTS → TEST `implementations/python/tests/test_run_300_lifecycle.py` (RUN-300 five-stage lifecycle integrity test (new))
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (FM-2 semantics — instantiation/compilation diagnostics)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime model contract tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime planner reconciliation and provenance tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Runtime manager apply/rollback/provenance tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime control-plane live-observation tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (Runtime control-plane API envelope tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Runtime contract model tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Runtime conformance tests across the stack)
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

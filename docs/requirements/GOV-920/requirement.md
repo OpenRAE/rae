@@ -23,8 +23,9 @@ Interoperability requires more than nominal support for a schema. Shared semanti
 
 - IMPLEMENTS → SPEC `contracts/profiles/semantic/reference-stack-v1.json` (Reference stack shared semantic profile)
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/semantic-profile-v1.json` (Semantic profile JSON Schema)
-- TESTS → TEST `implementations/python/tests/test_semantic_profiles.py` (Semantic profile validation and reference stack compatibility tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Semantic profile schema publication tests)
+- TESTS → TEST `implementations/go/processor/manifest_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - DOCUMENTS → SPEC `specs/concept-authority/semantic-profiles.md` (Shared semantic profiles specification)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-concept-model.md` (Shared semantic profile design guidance)
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/domain-profile-admission-policy-v1.json` (domain-profile-admission-policy-v1 published schema)

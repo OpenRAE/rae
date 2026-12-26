@@ -66,8 +66,8 @@ outputs. They are never in authored SDL. They are in these places:
 
 The runtime contracts for evaluator results and execution stay the portable,
 fail-closed observation boundary for evaluated success. These contracts are
-`EvaluationResultContract`, `EvaluationExecutionContract`, and
-`validate_evaluation_result()`. Score fields stay in evaluator resources that
+the evaluation result and execution rules in
+`implementations/go/internal/contract/runtimestate`. Score fields stay in evaluator resources that
 support scores, and in measures derived from experiments. They are not in SDL
 objectives or participant outcomes.
 

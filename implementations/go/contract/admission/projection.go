@@ -61,18 +61,8 @@ func projectionFrame(v any) error {
 
 func projectionProfile(v any) error {
 	predicate := stringAt(v, "predicate_id")
-	posture := "strict"
-	approximate, lossy := boolean(at(v, "allow_approximate_bindings")), boolean(at(v, "allow_lossy_bindings"))
-	switch {
-	case approximate && lossy:
-		posture = "approximate-lossy"
-	case approximate:
-		posture = "approximate"
-	case lossy:
-		posture = "lossy"
-	}
-	producer := map[string]string{assuranceDeclared: termSdlAuthoringInputV1, "admitted": "validation-basis-disclosure-v1", basisObserved: termPropositionTruthResultV1, statusVerified: "artifact-transformation-report-v1"}[predicate]
-	if stringAt(v, termProfileID) != "semantic-projection-"+predicate+"-"+posture+"/v1" || stringAt(v, "profile_version") != "1" || stringAt(v, "adapter_id") != predicate+"-owner-adapter" || stringAt(v, "adapter_version") != "1" || stringAt(v, "producer_contract_id") != producer {
+	profileID := projectionProfileID(predicate, boolean(at(v, "allow_approximate_bindings")), boolean(at(v, "allow_lossy_bindings")))
+	if stringAt(v, termProfileID) != profileID || stringAt(v, "profile_version") != "1" || stringAt(v, "adapter_id") != predicate+"-owner-adapter" || stringAt(v, "adapter_version") != "1" || stringAt(v, "producer_contract_id") != projectionProducers()[predicate] {
 		return invalid()
 	}
 	adapter, err := projectionAdapterDigest(v)
@@ -82,14 +72,7 @@ func projectionProfile(v any) error {
 	if adapter != stringAt(v, "adapter_digest") {
 		return invalid()
 	}
-	for axis, applicable := range map[string]bool{termConfiguration: predicate == assuranceDeclared, termState: predicate == basisObserved, "transformations": predicate == statusVerified} {
-		expected := notApplicable
-		if axis == "transformations" {
-			expected = termForbidden
-		}
-		if applicable {
-			expected = "applicable"
-		}
+	for axis, expected := range projectionAxes(predicate) {
 		if stringAt(v, axis+"_axis") != expected {
 			return invalid()
 		}
@@ -99,6 +82,33 @@ func projectionProfile(v any) error {
 		return err
 	}
 	return require(digest == stringAt(v, "profile_digest"))
+}
+
+func projectionProfileID(predicate string, approximate, lossy bool) string {
+	posture := "strict"
+	switch {
+	case approximate && lossy:
+		posture = "approximate-lossy"
+	case approximate:
+		posture = "approximate"
+	case lossy:
+		posture = "lossy"
+	}
+	return "semantic-projection-" + predicate + "-" + posture + "/v1"
+}
+
+// projectionProducers names the trusted owner contract of each predicate.
+func projectionProducers() map[string]string {
+	return map[string]string{assuranceDeclared: termSdlAuthoringInputV1, predicateAdmitted: disclosureContract, basisObserved: termPropositionTruthResultV1, statusVerified: transformationReport}
+}
+
+// projectionAxes gives the governed posture of each view axis.
+func projectionAxes(predicate string) map[string]string {
+	axes := map[string]string{termConfiguration: notApplicable, termState: notApplicable, fieldTransformations: termForbidden}
+	if axis, applies := map[string]string{assuranceDeclared: termConfiguration, basisObserved: termState, statusVerified: fieldTransformations}[predicate]; applies {
+		axes[axis] = postureApplicable
+	}
+	return axes
 }
 
 // projectionAdapterDigest identifies the fixed trusted adapter of a profile.
@@ -151,7 +161,7 @@ func projectionRowWitnesses(frame, rows any) error {
 			return invalid()
 		}
 		previous = key
-		for _, field := range []string{"subject_kind", "owning_contract_id", "lifecycle_phase"} {
+		for _, field := range []string{fieldSubjectKind, "owning_contract_id", "lifecycle_phase"} {
 			if !equal(at(subject, field), at(frame, "subject_scope", field)) {
 				return invalid()
 			}

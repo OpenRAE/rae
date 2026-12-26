@@ -1,10 +1,10 @@
 # Native artifact tooling
 
 The Go release command prepares the SDL module and its `raes-mcp` executable.
-The Python release remains active until issue #1804.
+Release Please and the publisher are not installed until the dry run passes.
 [ADR-107](../../decisions/adrs/adr-107-artifact-promotion-and-release-admission.md) defines admission and publication authority.
 The [design](../../decisions/issue-1802-go-release-design.md) defines the artifact and evidence contracts.
-The [case inventory](go-release-case-inventory.md) records reference coverage and Python-specific exclusions.
+The [case inventory](go-release-case-inventory.md) records the coverage of the earlier Python release cases.
 
 ## Commands and inputs
 
@@ -14,7 +14,7 @@ Build the tooling command from the protected workflow revision:
 go -C implementations/tooling/go build -trimpath -o /tmp/releaseevidence ./cmd/releaseevidence
 ```
 
-`releaseevidence build` accepts these flags:
+`releaseevidence build-sdl` accepts these flags:
 
 | Flag | Meaning |
 | --- | --- |
@@ -47,7 +47,7 @@ The smoke runs in a Bubblewrap sandbox with private filesystem and process names
 Only the executable is mounted from the host, read-only.
 Missing or unavailable isolation causes refusal; there is no direct-execution fallback.
 
-`releaseevidence verify` accepts the same source, tag, Release ID and output-directory selectors.
+`releaseevidence verify-sdl` accepts the same source, tag, Release ID and output-directory selectors.
 It uses `/usr/bin/gh attestation verify` from the hosted runner.
 It requires authenticated provenance for all six files, including the index.
 The expected candidate SHA, workflow revision and current run remain separate values.
@@ -80,22 +80,21 @@ The candidate never executes with signing or publication authority.
 The dry run has no publication job.
 Its Actions artifacts expire after seven days.
 
-The existing locked Python bootstrap installs Go for this preparation workflow.
+The `install-go.sh` script installs the locked Go toolchain from the protected revision.
 The build job installs the existing distribution-provided Bubblewrap capability and verifies that its namespaces work.
-Issue #1804 replaces that first-start dependency when it activates the Go path.
 Local fixtures test verifier behavior; they do not prove a real signature or grant admission authority.
 The protected hosted dry run supplies that observation after the workflow is available on its protected branch.
 
 ## Prepared production files
 
-`implementations/tooling/release/` contains the production workflow and Release Please settings for #1804.
-They are preparation files, not active workflows.
+`implementations/tooling/release/` contains the production workflow and Release Please settings.
+They are prepared files, not active workflows.
 Activation installs the reusable Go build and publisher workflows and replaces the root release workflow and settings together.
 The parent invokes the existing Release Please adapter with `--native`.
 
 The initial manifest is empty.
-The coordinated launch must select its first independent Go version and configure the reviewed `bootstrap-sha` before the adapter can create its first release PR.
-The Python `v12` history does not allocate that version.
+The activation must select the first independent Go version and configure the reviewed `bootstrap-sha` before the adapter can create its first release PR.
+The Python release history does not allocate that version.
 Subdirectory tags publish `github.com/OpenRAE/rae/implementations/go`; major versions above 1 require a separate module-path decision.
 
 Release Please creates a draft bound to its exact source SHA and numeric Release ID.
@@ -118,9 +117,3 @@ After artifact expiry, stop and resolve the release identity and retention condi
 The runtime repository owns its composed `raes` executable and module.
 Issue #1895 supplies that publisher and its exact SDL dependency.
 This SDL workflow publishes no runtime artifact and transfers no files to that repository.
-
-The active Python wheel and sdist conformance and version checks also use OS isolation.
-A sparse protected checkout supplies their shared shell helper.
-The workflow captures the admitted interpreter prefix before installing a candidate.
-The sandbox mounts that prefix and the installed environment read-only.
-Report output returns through the parent's stdout file; the next check reads that report read-only.

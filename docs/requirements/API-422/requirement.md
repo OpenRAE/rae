@@ -17,4 +17,4 @@ The ecosystem shall define portable export contracts for processor-produced arti
 
 ## Rationale
 
-Evidence gate #161 tests whether processor artifacts are consumable from published contracts without Python internals. Existing processor conformance work covers fixtures and implementation behavior, but the gap analysis found no explicit requirement for a stable exported artifact contract set covering compiled/runtime processor outputs as external integration artifacts.
+Evidence gate #161 tests whether processor artifacts are consumable from published contracts without implementation internals. Existing processor conformance work covers fixtures and implementation behavior, but the gap analysis found no explicit requirement for a stable exported artifact contract set covering compiled/runtime processor outputs as external integration artifacts.

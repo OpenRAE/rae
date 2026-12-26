@@ -34,10 +34,9 @@ type ownershipWorkflow struct {
 type ownershipRecord struct {
 	Schema string `json:"schema_version"`
 	Checks []struct {
-		Workflow   string `json:"workflow"`
-		Check      string `json:"check"`
-		Owner      string `json:"owner"`
-		ReplacedBy string `json:"replaced_by"`
+		Workflow string `json:"workflow"`
+		Check    string `json:"check"`
+		Owner    string `json:"owner"`
 	} `json:"checks"`
 	Producers []struct {
 		Job      string `json:"job"`
@@ -61,17 +60,6 @@ type testGroup struct {
 func selects(pattern, name string) bool {
 	prefix, recursive := strings.CutSuffix(pattern, "/...")
 	return name == pattern || recursive && (name == prefix || strings.HasPrefix(name, prefix+"/"))
-}
-
-// modelOwner derives the owner of one product package from its layer and path.
-func modelOwner(pkg arch.Package) string {
-	switch {
-	case pkg.Layer == "parity":
-		return "migration"
-	case pkg.Layer == "runtime", selects(productDir+"/runtime/...", pkg.Dir), pkg.Dir == productDir+"/cmd/raes":
-		return "runtime"
-	}
-	return "sdl"
 }
 
 // groupProblems compares the reviewed owner of each Go test group with the active matrix and the model.
@@ -125,20 +113,15 @@ func (w ownershipWorkflow) reaches(join, job string) bool {
 func ownershipProblems(workflows map[string]ownershipWorkflow, record ownershipRecord) []string {
 	problems := []string{}
 	report := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
-	owners := []string{"sdl", "runtime", "migration"}
+	owners := []string{"sdl", "migration"}
 	recorded := map[string]int{}
-	successors := map[string]bool{}
 	for _, item := range record.Checks {
 		recorded[item.Workflow+"/"+item.Check]++
-		successors[item.Check] = item.ReplacedBy == ""
 		if !slices.Contains(owners, item.Owner) {
 			report("check %s has no owner", item.Check)
 		}
 	}
 	for _, item := range record.Checks {
-		if item.ReplacedBy != "" && !successors[item.ReplacedBy] {
-			report("check %s has no active successor", item.Check)
-		}
 		if _, ok := workflows[item.Workflow].Jobs[item.Check]; !ok {
 			report("check %s is absent", item.Check)
 		}
@@ -150,7 +133,6 @@ func ownershipProblems(workflows map[string]ownershipWorkflow, record ownershipR
 			report("producer %s has no owner", item.Artifact)
 		}
 	}
-	problems = append(problems, supervisionProblems(workflows["ci"])...)
 	active := activeOwnership(workflows, recorded, produced, report)
 	for key := range produced {
 		if !active[key] {
@@ -197,9 +179,6 @@ func TestSDLGateOwnership(t *testing.T) {
 		"lost record":     func(_ map[string]ownershipWorkflow, r *ownershipRecord) { r.Checks = r.Checks[1:] },
 		"duplicate owner": func(_ map[string]ownershipWorkflow, r *ownershipRecord) { r.Checks = append(r.Checks, r.Checks[0]) },
 		"unknown owner":   func(_ map[string]ownershipWorkflow, r *ownershipRecord) { r.Checks[0].Owner = "" },
-		"lost successor": func(_ map[string]ownershipWorkflow, r *ownershipRecord) {
-			r.Checks[0].ReplacedBy = "absent"
-		},
 		"lost parity check": func(w map[string]ownershipWorkflow, _ *ownershipRecord) {
 			delete(w["canonical-verification"].Jobs, "parity-corpus")
 		},
@@ -208,9 +187,9 @@ func TestSDLGateOwnership(t *testing.T) {
 			r.Producers = append(r.Producers, r.Producers[0])
 		},
 		"unrequired check": func(w map[string]ownershipWorkflow, _ *ownershipRecord) {
-			job := w["ci"].Jobs["verify"]
-			job.Needs = yaml.Node{Kind: yaml.ScalarNode, Value: "canonical"}
-			w["ci"].Jobs["verify"] = job
+			job := w["canonical-verification"].Jobs["gate"]
+			job.Needs = yaml.Node{Kind: yaml.ScalarNode, Value: "go"}
+			w["canonical-verification"].Jobs["gate"] = job
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -243,15 +222,15 @@ func TestSDLTestGroupOwnership(t *testing.T) {
 	if problems := groupProblems(model, groups, record); len(problems) != 0 {
 		t.Fatal(strings.Join(problems, "\n"))
 	}
-	runtime := slices.IndexFunc(groups, func(g testGroup) bool { return g.Group == "runtime" })
+	processor := slices.IndexFunc(groups, func(g testGroup) bool { return g.Group == "processor" })
 	for name, change := range map[string]func([]testGroup, *ownershipRecord) []testGroup{
-		"lost runtime group": func(g []testGroup, _ *ownershipRecord) []testGroup { return slices.Delete(g, runtime, runtime+1) },
-		"lost runtime package": func(g []testGroup, _ *ownershipRecord) []testGroup {
-			g[runtime].Packages = strings.Replace(g[runtime].Packages, "./runtime/store/...", "", 1)
+		"lost processor group": func(g []testGroup, _ *ownershipRecord) []testGroup { return slices.Delete(g, processor, processor+1) },
+		"lost processor package": func(g []testGroup, _ *ownershipRecord) []testGroup {
+			g[processor].Packages = strings.Replace(g[processor].Packages, "./processor/planning/...", "", 1)
 			return g
 		},
 		"added package without an owner": func(g []testGroup, _ *ownershipRecord) []testGroup {
-			g[runtime].Packages += " ./runtime/added/..."
+			g[processor].Packages += " ./processor/added/..."
 			return g
 		},
 		"lost owner": func(g []testGroup, r *ownershipRecord) []testGroup {
@@ -259,7 +238,7 @@ func TestSDLTestGroupOwnership(t *testing.T) {
 			return g
 		},
 		"wrong owner": func(g []testGroup, r *ownershipRecord) []testGroup {
-			r.Groups[0].Owner = "runtime"
+			r.Groups[0].Owner = "migration"
 			return g
 		},
 		"second owner": func(g []testGroup, r *ownershipRecord) []testGroup {
@@ -317,8 +296,8 @@ func packageOwnerProblems(model *arch.Model, products map[string]bool, assigned 
 				owners = append(owners, a.owner)
 			}
 		}
-		if want := modelOwner(pkg); !slices.Equal(owners, []string{want}) {
-			problems = append(problems, fmt.Sprintf("package %s has test owners %v, want %s", name, owners, want))
+		if !slices.Equal(owners, []string{"sdl"}) {
+			problems = append(problems, fmt.Sprintf("package %s has test owners %v", name, owners))
 		}
 	}
 	return problems
@@ -354,98 +333,6 @@ func (w ownershipWorkflow) checkOwnership(name string, joins []string, recorded,
 					report("producer %s has %d ownership records", key, produced[key])
 				}
 			}
-		}
-	}
-}
-
-const supervisionJob = "runtime-supervision"
-
-func supervisionCommand(target integrationTarget) string {
-	return fmt.Sprintf("go -C %s test %s -run '%s' -count=1 -timeout=%s", productDir, target.pkg, target.tests, target.timeout)
-}
-
-func supervisionProblems(workflow ownershipWorkflow) []string {
-	lines := []string{}
-	for _, step := range workflow.Jobs[supervisionJob].Steps {
-		for line := range strings.SplitSeq(step.Run, "\n") {
-			lines = append(lines, strings.TrimSpace(line))
-		}
-	}
-	problems := []string{}
-	for _, target := range integrationTargets() {
-		if !slices.Contains(lines, supervisionCommand(target)) {
-			problems = append(problems, "supervision lost integration selection: "+target.pkg)
-		}
-	}
-	return problems
-}
-
-func TestSDLSupervisionSelections(t *testing.T) {
-	for _, target := range integrationTargets() {
-		for _, change := range []string{"remove", "narrow", "timeout"} {
-			t.Run(target.pkg+"/"+change, func(t *testing.T) {
-				checkChangedSupervision(t, target, change)
-			})
-		}
-	}
-}
-
-func checkChangedSupervision(t *testing.T, target integrationTarget, change string) {
-	t.Helper()
-	workflows, record := readOwnership(t)
-	workflow := workflows["ci"]
-	job := workflow.Jobs[supervisionJob]
-	original := supervisionCommand(target)
-	replacement := ""
-	if change == "narrow" {
-		replacement = strings.Replace(original, target.tests, "^TestOneCase$", 1)
-	}
-	if change == "timeout" {
-		replacement = strings.Replace(original, "-timeout="+target.timeout, "-timeout=1s", 1)
-	}
-	for i := range job.Steps {
-		job.Steps[i].Run = strings.ReplaceAll(job.Steps[i].Run, original, replacement)
-	}
-	workflow.Jobs[supervisionJob] = job
-	if len(ownershipProblems(workflows, record)) == 0 {
-		t.Fatal("incomplete supervision was admitted")
-	}
-}
-
-// The SDL candidate result uses no other verification job and no runtime input.
-func TestSDLCandidateResultNeedsNoRuntime(t *testing.T) {
-	workflows, _ := readOwnership(t)
-	job, ok := workflows["canonical-verification"].Jobs["sdl-candidate"]
-	if !ok {
-		t.Fatal("the SDL candidate has no result")
-	}
-	var needs []string
-	if err := job.Needs.Decode(&needs); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(needs, []string{"trust-ref"}) {
-		t.Errorf("the SDL candidate waits for %v", needs)
-	}
-	var steps strings.Builder
-	for _, step := range job.Steps {
-		if strings.Contains(step.Uses, "download-artifact") {
-			t.Error("the SDL candidate reads the result of another job")
-		}
-		steps.WriteString(step.Run)
-	}
-	script, err := os.ReadFile("../../../release/sdl/candidate.sh")
-	if err != nil {
-		t.Fatal(err)
-	}
-	steps.Write(script)
-	for _, required := range []string{"stage-sdl", "go clean -modcache", "candidate.sh", "/runtime\"", "/internal/parity\"", "mod verify", "call sdl_compile", "call sdl_plan", "test -count=1 -timeout 20m ./..."} {
-		if !strings.Contains(steps.String(), required) {
-			t.Errorf("the SDL candidate check lost %q", required)
-		}
-	}
-	for _, runtime := range []string{"docker", "postgres", "crossingobserve", "cmd/raes ", "RAES_TEMPORAL"} {
-		if strings.Contains(steps.String(), runtime) {
-			t.Errorf("the SDL candidate check uses %q", runtime)
 		}
 	}
 }

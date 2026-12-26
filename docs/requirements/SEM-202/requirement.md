@@ -28,8 +28,7 @@ Current state: implemented. Objective windows are a semantic surface whose meani
 - CONSTRAINS → POLICY `docs/explain/reference/coding-standards.md` (Coding Standards for Semantic Systems)
 - CONSTRAINS → SPEC `specs/formal/objectives/window-consistency.md` (Objective Window Consistency)
 - CONSTRAINS → SPEC `specs/formal/objectives/README.md` (Objective Semantics Overview)
-- TESTS → TEST `implementations/python/tests/test_semantics_objectives.py` (Shared Objective Window Semantic Tests)
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (Cross-Stage FM2 Objective Window Agreement Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (Objective Window Validator Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Objective Window Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Objective Window Planner Refresh Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`

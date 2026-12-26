@@ -63,8 +63,8 @@ Rationale:
   and
   `docs/decisions/adrs/adr-074-experiment-authoring-input-contract-boundary.md`.
 - Machine-readable schemas: `contracts/schemas/experiment-core/`.
-- Contract source: `implementations/python/packages/raes_contracts/contracts/`.
-- Schema generation: `tools/generate_contract_schemas.py`.
+- Contract source: `implementations/go/contract/admission`.
+- Schema generation: `implementations/tooling/go/cmd/contractgen/main.go`.
 - Fixture corpus: `contracts/fixtures/experiment-core/`.
 
 Published JSON Schemas are the portable structural contract.
@@ -239,7 +239,7 @@ Legacy records without typed accounting retain their non-empty parameter and con
 
 A missing or withheld result MAY have no evidence reference.
 A reported result MUST carry evidence references and pass the existing evidence checks.
-Partial records MUST NOT mint `ValidatedRunEvidence`.
+Partial records MUST NOT become validated run evidence.
 
 Evidence history above the scientific proof limit MUST remain retained through exact versioned references and protected source records.
 History retention MUST NOT enlarge the scientific proof limit.
@@ -325,13 +325,13 @@ The portable chain has three distinct parts:
   Operational-only augmentation remains disclosed even when its purpose and
   classifications do not require supporting captured evidence.
 
-`validate_experiment_run_against_task()` uses content-backed evidence inputs to
+`admission.ValidateExperimentRun` uses content-backed evidence inputs to
 check these execution and apparatus joins, together with the existing content
 proof. Run/apparatus and augmentation-producer references may omit a version;
 when supplied it must match. Digest/path qualifiers on those references cannot
 be verified from the supplied in-memory identities and are rejected. The
 separate content references retain checksums and locators for byte validation.
-Consumers also run `observability_evidence_conformance_diagnostics()` for
+Consumers also run the observability evidence rules in `implementations/go/conformance` for
 portable affected-carrier and purpose-dependent evidence requirements.
 
 These checks preserve and validate the declared provenance chain.
@@ -641,7 +641,7 @@ Sort factor and level identities by code point and generate their complete
 Cartesian product. A condition identity is `condition-` followed by the first
 48 lowercase hexadecimal characters of the JCS/SHA-256 digest of its
 factor-to-level map. A binding identity is `binding-` followed by the full
-JCS/SHA-256 hexadecimal digest of `[condition_id, factor_id, target.canonical_key()]`.
+JCS/SHA-256 hexadecimal digest of `[condition_id, factor_id, canonical target key]`.
 Any identity collision fails the design.
 
 Emit the existing allocation and
@@ -696,7 +696,7 @@ Generated `required_selections` retain each selection template and add
 `selection_id`, `source_factor_id`, `source_factor_level_id`, and `source_condition_id`.
 All source joins MUST match the enclosing assignment and declared factors.
 The selection id is `selection-` followed by the full JCS/SHA-256 hexadecimal digest of
-`[condition_id, factor_id, target.canonical_key()]`.
+`[condition_id, factor_id, canonical target key]`.
 
 The condition and scalar binding identity formulas remain unchanged.
 Selection-only conditions retain `explicit-required` without dummy descriptors or parameters.
@@ -859,13 +859,13 @@ sealed record, replay rules, and dispatch/receipt joins are specified in
 
 ### Closed-world contracts
 
-1. Published contracts MUST be closed-world Pydantic `ContractModel` shapes.
-2. JSON Schemas MUST be generated through `schema_bundle()` and
-   `tools/generate_contract_schemas.py`.
+1. Published contracts MUST be closed-world contract shapes.
+2. Go bindings MUST be generated from the published JSON Schemas through
+   `implementations/tooling/go/cmd/contractgen/main.go`.
 3. `contracts/schemas/` MUST NOT be edited by hand.
 4. Valid fixtures MUST validate against their published schemas. Invalid
    fixtures for schema-expressible invariants MUST fail both the published JSON
-   Schema and the Python contract model.
+   Schema and the Go contract rules.
 5. A consumer that uses only generic JSON Schema can validate the portable
    structure. It MUST NOT claim full OpenRAE experiment-core conformance until it
    applies the OpenRAE semantic validation of each invariant in

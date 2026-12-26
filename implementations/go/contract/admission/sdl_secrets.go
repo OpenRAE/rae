@@ -36,7 +36,7 @@ func sdlAccessObservation(v any) error {
 		return invalid()
 	}
 	outcome := stringAt(v, "outcome")
-	return require(outcome != "allowed" && outcome != "denied" || len(array(at(v, "evidence_refs"))) > 0)
+	return require(outcome != "allowed" && outcome != dispositionDenied || len(array(at(v, "evidence_refs"))) > 0)
 }
 func sdlPermissionBinding(v any) error {
 	return require(fieldsUnique(v, "principal_refs", "resource_refs", "actions") && (len(array(at(v, "actions"))) > 0 || stringAt(v, "role_ref") != ""))

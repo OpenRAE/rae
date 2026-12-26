@@ -5,22 +5,22 @@ A backend reports acceptance, progress and refusal.
 It also reports effects and cancellation evidence.
 RAE retains scenario execution and terminal publication.
 
-Install the profile through `RuntimeTarget.operation_provider`.
+Install the profile through `control.Target.operation_provider`.
 The runtime P0–P3 profile matrix remains unchanged.
 
 The [normative contract](../../../specs/formal/runtime-contracts/backend-operation-supervision.md)
 defines field meaning, guarantees, identity, budgets and validation.
-Import models and validation helpers from `raes_contracts.contracts`.
-Import `BackendOperationProvider` and `require_operation_provider` from `raes_backend_protocols.operation_supervision`.
-This interface does not depend on `raes_runtime`.
+The package `implementations/go/contract/admission` validates the records.
+Implement `backend.OperationProvider` and check it with `backend.RequireOperationProvider`.
+This interface does not depend on `OpenRAE/runtime/implementations/go/runtime`.
 Schemas, profile and examples ship in the existing packaged contract corpus.
-Use `raes_contracts.corpus` to locate them in an installed wheel.
+The package `implementations/go/contract` embeds them.
 
 ## Provider responsibilities
 
 Native phase commands can carry authored execution requirements.
 Resolve the exact native artifact.
-Use `require_backend_execution_policy_admission` to check its policy commitment, support and willingness bound to the request.
+Use `admission.BackendAdmissionContext` to check its policy commitment, support and willingness bound to the request.
 See [execution requirement migration](execution-recovery-migration.md).
 Support for a capability grants no authority to repeat effects.
 This optional protocol adds no general continuation or trial allocator.
@@ -37,13 +37,13 @@ Request/control commitments and native snapshot digests keep their existing cano
 1. Declare all four `backend-operation-*-v1` contracts in the existing backend manifest.
    Implement the six protocol methods.
    Return the current capability declaration.
-   Use `require_operation_provider` to check the declaration and call shapes without making an effect call.
-2. Implement `check_operation` against the exact resolved native requirements,
+   Use `backend.RequireOperationProvider` to check the declaration and call shapes without making an effect call.
+2. Implement `CheckOperation` against the exact resolved native requirements,
    command and execution context.
    Return explicit refusal if any required guarantee is unsupported or currently unavailable.
    Match the request and capability digests.
    Do not claim that a supported protocol proves readiness.
-3. Accept `start_operation` only through the trusted RAE invocation path after
+3. Accept `StartOperation` only through the trusted RAE invocation path after
    it confirms the one-use claim and current authority.
    Deduplicate the exact binding/commitment.
    Retain reservations against conflicting effects.
@@ -68,12 +68,12 @@ Request/control commitments and native snapshot digests keep their existing cano
 
 Each method returns one `BackendOperationResponseModel`.
 Its `message.kind` identifies the payload.
-`check_operation` returns `admission`.
-`start_operation` returns `acknowledgement`.
-`cancel_operation` returns `control`.
+`CheckOperation` returns `admission`.
+`StartOperation` returns `acknowledgement`.
+`CancelOperation` returns `control`.
 
-`observe_operation` returns a retained progress/outcome record, a correlated
-reconciliation observation, or a control refusal. `reconcile_operation` returns
+`ObserveOperation` returns a retained progress/outcome record, a correlated
+reconciliation observation, or a control refusal. `ReconcileOperation` returns
 `reconciliation` or a control refusal.
 All exceptions and lost replies leave the caller uncertain.
 Callers never infer no effects from a failed call.
@@ -81,19 +81,19 @@ Callers never infer no effects from a failed call.
 The shape checker does not authenticate callers, grant claims, exercise the
 backend or certify liveness.
 Independent integrations must meet those normative duties before they claim support.
-With a provider installed, `RuntimeControlPlane` uses this path for native provisioning, orchestration and evaluation plans.
-Configure a trusted `OperationEvidenceResolver`.
+With a provider installed, `control.ControlPlane` uses this path for native provisioning, orchestration and evaluation plans.
+Configure a trusted `result.EvidenceResolver`.
 Use it to validate scoped effect/cessation witnesses and resolve committed native results.
 A backend assertion with the right shape alone cannot establish success.
 
-The local adapter bounds extension calls with AnyIO.
+The local adapter bounds extension calls with contexts and slots.
 It reserves independent effect, control and store capacity.
 A timeout abandons the wait.
 The physical slot stays held until the callback exits.
 Native synchronous backends also use this bounded phase path.
 An unsuccessful native call that was dispatched becomes indeterminate.
 
-`ApplyResult.success=False` supplies no cessation proof.
+A false `ApplyResult.Success` supplies no cessation proof.
 See [supervised execution](../../public/guides/supervised-execution.md) for
 configuration, shutdown and the optional distributed composition.
 
@@ -104,7 +104,7 @@ configuration, shutdown and the optional distributed composition.
 | `operation-receipt-v1`, `operation-status-v1` | Preserve their shared `runtime-operation/v1` discriminator, six states and existing readers. New backend records are separate evidence for the runtime authority. Do not inject unknown fields into old closed readers. |
 | `ApplyResult` | Preserve native result admission. A false success flag or predecessor snapshot cannot become proof of no effects, known failure or cessation. Without new evidence validated independently, the new outcome is indeterminate. |
 | `RecoveryObservationResult` | Its absent/applied/indeterminate vocabulary has no general cessation or partial-effect witness. Conversion cannot invent one. Keep legacy reports on the old observer. Or obtain fresh evidence before you construct a new report. |
-| P1/P2 stored operation records | SQLite schema 7 added a strict versioned invocation ledger and linked reconciliation evidence. Historical records retain `invocation=None`. Migration invents no grant, generation or cessation witness. Preserve the schema-7 database and its retained reservations. |
+| P1/P2 stored operation records | SQLite schema 7 added a strict versioned invocation ledger and linked reconciliation evidence. Historical records retain an absent invocation. Migration invents no grant, generation or cessation witness. Preserve the schema-7 database and its retained reservations. |
 | Backend manifests/profiles | New draft schemas expand the backend contract-ID allowlist. Old manifests and profiles remain valid under the new reader. Old closed readers can reject new IDs. Negotiate support before you send new messages. Never strip IDs or fields to hide a lack of compatibility. |
 | P0–P3 runtime profiles | These keep their guarantees. This backend profile is a separate axis. The presence of schemas cannot activate distributed operation, interruption, recovery, or P3. |
 
@@ -142,7 +142,7 @@ The packaged `fixtures/control-plane/` corpus groups exchanges by filename:
 | `duplicate` | Identical sequence and acknowledgement may be read twice without a second invocation. |
 | `uncertain` | Unknown effects remain indeterminate. Later reconciliation evidence cannot rewrite that parent. |
 
-`test_issue_1360_backend_operations.py` validates these messages and their
+`implementations/go/contract/admission/backend_history_test.go` validates these messages and their
 relationships.
 Fixture evidence references are synthetic.
 A real implementation must resolve and validate actual evidence.

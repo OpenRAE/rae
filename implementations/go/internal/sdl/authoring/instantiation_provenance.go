@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/OpenRAE/rae/implementations/go/internal/base/domain"
+	"github.com/OpenRAE/rae/implementations/go/internal/base/value"
 )
 
 type concreteBinding struct {
@@ -55,10 +56,8 @@ func (p *Parser) checkInstantiationProvenance(payload map[string]any) error {
 	if err != nil {
 		return err
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
 	var provenance concreteProvenance
-	if decoder.Decode(&provenance) != nil {
+	if value.DecodeExact(raw, &provenance) != nil {
 		return invalid()
 	}
 	bindings, err := provenance.bindingEnvironment()

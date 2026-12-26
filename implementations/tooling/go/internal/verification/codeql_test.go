@@ -2,6 +2,7 @@ package verification
 
 import (
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -94,5 +95,36 @@ func checkGoCodeQLExtraction(t *testing.T, build string, database any, confirm s
 	if database != "$"+"{{ runner.temp }}"+databases ||
 		!strings.Contains(confirm, "${RUNNER_TEMP}"+databases+"/go/src.zip") {
 		t.Fatal("extraction must be confirmed from the database initialized by this job")
+	}
+}
+
+// TestGoCodeQLJobRefusesFindings runs the result step on synthetic reports.
+func TestGoCodeQLJobRefusesFindings(t *testing.T) {
+	steps := workflowSteps(t, "codeql.yml", "analyze-go")
+	last := steps[len(steps)-1]
+	if last.Name != "Refuse each Go finding" {
+		t.Fatalf("the last step does not refuse findings: %q", last.Name)
+	}
+	finding := `{"ruleId":"go/x","message":{"text":"m"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go"},"region":{"startLine":1}}}]}`
+	for name, tc := range map[string]struct {
+		report string
+		passes bool
+	}{
+		"no finding":     {`{"runs":[{"results":[]}]}`, true},
+		"finding":        {`{"runs":[{"results":[` + finding + `]}]}`, false},
+		"second run":     {`{"runs":[{"results":[]},{"results":[` + finding + `]}]}`, false},
+		"no run":         {`{"runs":[]}`, false},
+		"absent results": {`{"runs":[{}]}`, false},
+		"invalid report": {`{`, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			write(t, dir, "go-codeql-results/go.sarif", tc.report)
+			cmd := exec.CommandContext(t.Context(), "bash", "-c", last.Run) // #nosec G204 G702 -- Execute the repository-owned step on a synthetic report without credentials.
+			cmd.Env = append(commandEnvironment(), "RUNNER_TEMP="+dir)
+			if output, err := cmd.CombinedOutput(); (err == nil) != tc.passes {
+				t.Fatalf("result step = %v, %s", err, output)
+			}
+		})
 	}
 }

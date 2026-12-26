@@ -333,7 +333,7 @@ or environment effect automatically.
 Resolve authored refs to canonical compiled addresses with existing compiler
 indexes before joining; a field called `participant_address` performs no such
 normalization. Reuse the trusted non-wire
-`ParticipantControlValidationContext.inject_deliveries` seam, authored-binding
+`admission.ControlOccurrenceContext.inject_deliveries` seam, authored-binding
 digest, owner input/cut/projection and ordinary final-sink validation. Effective
 disclosure, audience, markings, transformations and capability support are
 revalidated at the delivery/observation cut under SEM-226/230/233 and ADR-095.
@@ -364,8 +364,8 @@ The clauses preserve these distinct properties:
 - MC-09: exact delivery joins and independent disclosure authority.
 
 The bounded reference relation in
-[`test_issue_1351_mixed_control_design.py`](../../../implementations/python/tests/test_issue_1351_mixed_control_design.py)
-uses the existing pytest workflow. It checks finite state/order/retry/target
+[`implementations/go/contract/admission`](../../../implementations/go/contract/admission)
+uses the existing Go test workflow. It checks finite state/order/retry/target
 and delivery-join projections with trusted resolution and atomic commit as
 assumptions. Its replay check validates state continuity only, not the entire
 historical authorization proof. It does not implement DTOs, a sequencer, a

@@ -247,10 +247,12 @@ func TestNativeDocumentationExternalLinksRefuseLocalConnections(t *testing.T) {
 
 func nativeDocumentationFixture(t *testing.T) map[string]string {
 	t.Helper()
-	fixture := readReference[struct{ Base map[string]string }](t, "docs-output-reference")
+	fixture := readReference[struct{ Base map[string]string }](t, "public-docs-reference")
 	files := fixture.Base
+	for _, redirect := range publicRedirects() {
+		files["site/"+redirect[0]+".html"] = `<meta http-equiv="refresh" content="0; url=` + redirect[1] + `">`
+	}
 	files["docs/site/hugo.toml"] = "baseURL = \"https://openrae.github.io/rae/\"\n"
-	delete(files, "site/searchindex.js")
 
 	routes := []string{}
 	for name := range files {
@@ -300,4 +302,19 @@ func requireNativeDocumentationFinding(t *testing.T, report Report, relativePath
 		return
 	}
 	t.Fatalf("expected a refusal for %s, got exit %d: %v", relativePath, report.ExitCode, report.Findings)
+}
+
+func TestDocumentationOutputNeedsSiteConfiguration(t *testing.T) {
+	for _, request := range []Request{{Tool: "public-docs", OutputRoot: "site"}, {Tool: publicDocsLinksCheck}} {
+		files := nativeDocumentationFixture(t)
+		delete(files, nativeDocsConfig)
+		request.Root = seedRepositoryReference(t, repositoryReference{Files: files})
+		report, err := Check(t.Context(), request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Findings) != 1 || report.Findings[0].RuleID != "public-docs-output-root" {
+			t.Errorf("%s findings = %+v", request.Tool, report.Findings)
+		}
+	}
 }

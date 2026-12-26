@@ -149,7 +149,7 @@ another ATT&CK release, a change must update all of the following together:
 - the controlled-vocabulary valid fixture
 - generated schemas and the schema publication manifest when the source schema
   changes
-- `tools/check_attack_tactic_vocabulary.py` evidence or test expectations for
+- `implementations/tooling/go/governance/vocabulary_profiles.go` evidence or test expectations for
   the new pinned release
 
 <!-- vale RAES.HeadingCase = NO -->
@@ -170,7 +170,7 @@ release, a change must update all of the following together:
 - the controlled-vocabulary valid fixture
 - generated schemas and the schema publication manifest when the source schema
   changes
-- `tools/check_atlas_tactic_vocabulary.py` evidence or test expectations for
+- `implementations/tooling/go/governance/vocabulary_profiles.go` evidence or test expectations for
   the new pinned release
 - affected authoring and behavior-model documentation
 
@@ -181,12 +181,12 @@ coordinates; no catalog governs a privileged SDL classification field.
 Extensions require their own explicit source context, not an implicit adopted
 authority.
 
-`tools/check_attack_tactic_vocabulary.py` is part of the contract verification
+`implementations/tooling/go/governance/vocabulary_profiles.go` is part of the contract verification
 stage. Its default offline mode compares the catalog to the pinned source
 artifact. Its `--verify-remote` mode fetches the pinned upstream STIX bundle and verifies the recorded SHA-256 digest.
 It extracts Enterprise tactics in matrix order and compares them to the checked-in source artifact.
 
-`tools/check_atlas_tactic_vocabulary.py` is part of the same contract
+`implementations/tooling/go/governance/vocabulary_profiles.go` is part of the same contract
 verification stage. Its default offline mode compares the catalog to the pinned
 ATLAS source artifact. Its `--verify-remote` mode fetches the pinned upstream YAML release asset and verifies the recorded SHA-256 digest.
 It extracts ATLAS tactics in matrix order and compares them to the checked-in source artifact.
@@ -197,7 +197,7 @@ It extracts ATLAS tactics in matrix order and compares them to the checked-in so
 The ACT-610 base terms are adapted classifications, not claims that a NIST CSF
 outcome was achieved. A source update must change the pinned category snapshot,
 catalog, valid fixture, generated schemas and publication ledger when needed,
-documentation, and `tools/check_nist_csf_defensive_vocabulary.py` together.
+documentation, and `implementations/tooling/go/governance/vocabulary_nist.go` together.
 The checker's normal mode is offline. Its explicit `--verify-remote` mode downloads the official NIST Core export and extracts the eight active categories.
 It compares their canonical semantic digest and content with the checked-in
 snapshot.
@@ -236,7 +236,7 @@ Core aliases continue to normalize to their existing enum members. An unknown
 unqualified string, malformed extension or trailing control character is invalid.
 Whole-field variables remain subject to instantiation validation. Closed runtime
 operators and protection classes have no extension policy and reject new tokens
-in both Python and JSON Schema.
+in both Go and JSON Schema.
 
 Catalog membership is not proof of external ownership or semantic support. A
 private token needs no new catalog entry; typed operational meaning uses the

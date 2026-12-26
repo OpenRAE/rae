@@ -26,7 +26,6 @@ func expectOracleCapture(t *testing.T, got, want oracleCaptureResult, err error)
 	}
 }
 
-// Regression cases in implementations/python/tests/test_issue_1201_description_lifecycle.py.
 func TestDescriptionLifecycleReferenceVersion(t *testing.T) {
 	// test_version_relations_are_named_and_do_not_use_lexicographic_order
 	versions := []string{"7.9.0", "7.10.0", "7.11.0"}
@@ -382,8 +381,7 @@ func TestDescriptionLifecycleReferenceSchedule(t *testing.T) {
 
 func TestDescriptionLifecycleReferenceChoiceCases(t *testing.T) {
 	open := oracleChoiceOptions{policy: "closed", scopes: []oracleScope{{posture: "open"}}}
-	// test_five_linux_boxes_are_exactly_five_with_one_open_scope in
-	// implementations/python/tests/test_issue_1201_partial_description.py.
+	// test_five_linux_boxes_are_exactly_five_with_one_open_scope
 	t.Run("five-boxes", func(t *testing.T) {
 		box := oracleRecordOf(oracleRequired("family", oracleAtom{"Linux"}))
 		fields := make([]oracleField, 0, 5)
@@ -412,8 +410,7 @@ func TestDescriptionLifecycleReferenceChoiceCases(t *testing.T) {
 		}
 	})
 
-	// test_kali_ladder_software_presence_and_private_acquisition in
-	// implementations/python/tests/test_issue_1201_partial_description.py.
+	// test_kali_ladder_software_presence_and_private_acquisition
 	t.Run("software-ladder-and-private-acquisition", func(t *testing.T) {
 		install := oracleRecordOf(oracleRequired("os", oracleAtom{"Kali"}))
 		nmap := oracleRecordOf(oracleRequired("name", oracleAtom{"nmap"}), oracleRequired("version", oracleAtom{"7.95"}))
@@ -470,7 +467,6 @@ func TestDescriptionLifecycleReferenceChoiceCases(t *testing.T) {
 }
 
 func TestDescriptionLifecycleReferenceMixedComposition(t *testing.T) {
-	// implementations/python/tests/test_sem_234_mixed_composition.py:
 	// test_delegated_abstract_completion_and_reporting_use_existing_description_owners
 	request := oracleRecordOf(oracleRequired("action", oracleAtom{"inspect"}))
 	rules := []any{request}

@@ -147,46 +147,45 @@ new participant stack. The canonical incumbents are:
 
 - SDL authored semantics: `agents.*`, `action_contracts`,
   `observation_boundaries`, and `outcome_interpretation_rules` in
-  `implementations/python/packages/raes/`.
-- SDL shape and reference validation: `SDLModel`, `parse_sdl`,
-  `SemanticValidator`, `analyze_participant_behavior`, and
-  `analyze_participant_outcome_interpretations`.
+  `implementations/go/internal/sdl/authoring`.
+- SDL shape and reference validation: `sdl.Parse`, `sdl.Validate`, and
+  the participant rules in `implementations/go/internal/sdl/rules`.
 - Compiled runtime addresses: `participant.action-contract.*`,
   `participant.observation-boundary.*`,
   `participant.outcome-interpretation-rule.*`, and
-  `participant.behavior.*` from `raes_processor.compiler`.
+  `participant.behavior.*` from `implementations/go/processor`.
 - Runtime interaction evidence: `ParticipantActionResult`,
   precondition/effect/result records, outcome interpretation records, and
-  `iter_participant_behavior_history_violations` in
-  `raes_processor.models`.
-- Published contract authority: `ContractModel`, `schema_bundle()`,
+  `processor.ParticipantBehaviorHistoryViolations` in
+  `implementations/go/processor`.
+- Published contract authority: `implementations/go/contract/admission`,
   `contracts/schemas/`, `contracts/schema-publication-manifest.json`, and the
   `contracts/fixtures/` positive/negative fixture pattern.
 - Governed terms: `controlled-vocabularies-v1`, especially participant
   decision-surface modes, runtime behavior features, runtime interaction
   features, and participant runtime feature support levels.
-- Runtime/control-plane boundaries: `RuntimeSnapshot`, participant result
-  contract diagnostics, participant retrieval views, `OperationReceipt`,
-  `OperationStatus`, control-plane audit records, and conformance semantic
+- Runtime/control-plane boundaries: `binding.RuntimeSnapshotV1`, participant result
+  contract diagnostics, participant retrieval views, `binding.OperationReceiptV1`,
+  `binding.OperationStatusV1`, control-plane audit records, and conformance semantic
   diagnostics.
 
 Security and boundary gates that any ACT-603 implementation touches must remain
 in force:
 
-- SDL authoring is closed by `SDLModel(extra="forbid")`.
+- SDL authoring is closed: `sdl.Parse` refuses unknown fields.
   Instantiated scenarios reject unresolved `${name}` tokens.
-  `SemanticValidator` resolves participant refs.
+  `sdl.Validate` resolves participant refs.
   It fails closed on unknown action contracts, observation boundaries,
   targetable refs, authority anchors, operating scope, and outcome-rule refs.
-- Published exchange payloads are closed `ContractModel` payloads.
+- Published exchange payloads are closed contract payloads.
   They must validate through JSON Schema plus semantic validators.
   A schema change must
-  update the publication manifest ledger and fixtures, not only Python models.
+  update the publication manifest ledger and fixtures, not only Go types.
 - Runtime behavior history must pass participant episode/state/history,
   shared-state, concurrency, visibility, temporal, precondition/effect,
   failure-class, attribution, and outcome-grounding checks.
   These checks use the existing participant runtime validators.
-- Control-plane exposure must use the existing FastAPI security model: strict
+- Control-plane exposure must use the existing HTTP adapter security model: strict
   auth defaults, read vs mutating role dependencies, request-size guard,
   idempotency fingerprinting, redacted internal-error envelopes, and audit
   records. Participant authority is not control-plane authorization.
@@ -322,7 +321,7 @@ Rules:
 - Extension fields follow the governed `x-<owner>:<term>` discipline.
 
 Implementation issue #206 adds executable SDL authoring and validation for this aggregate.
-The Python reference implementation parses `behavior_specifications`.
+The Go reference implementation parses `behavior_specifications`.
 It validates participant, role, action, observation, outcome, authority, extension, and governed-mode refs.
 The surface appears in the generated SDL schemas.
 Compilation produces stable `participant.behavior-specification.<name>` runtime records.
@@ -377,25 +376,23 @@ behavior surfaces. The canonical incumbents are:
 - Action and observation semantics: typed participant action preconditions,
   governed failure classes such as `authority_denied`, observation boundaries,
   view rules, and view transitions.
-- Parser and model gates: `parse_sdl`, `SDLModel(extra="forbid")`,
-  variable-key rejection, `Scenario`, and `InstantiatedScenario`.
-- Semantic validation: `SemanticValidator`, `_validate_named_ref`,
-  `_validate_operating_scope_ref`, `_verify_agent`,
-  `_verify_behavior_specification_authority_refs`, and
-  `analyze_participant_behavior`.
+- Parser and model gates: `sdl.Parse`, unknown-field
+  and variable-key rejection, `Scenario`, and `InstantiatedScenario`.
+- Semantic validation: `sdl.Validate` with the reference, operating-scope,
+  agent and behavior-specification rules in `implementations/go/internal/sdl/authoring`.
 - Runtime compilation: stable participant behavior, action-contract,
   observation-boundary, outcome-rule, and behavior-specification addresses from
-  `raes_processor.compiler`.
-- Published contract authority: closed `ContractModel` payloads,
-  `schema_bundle()`, generated schemas, the schema-publication manifest, and
+  `implementations/go/processor`.
+- Published contract authority: closed contract payloads,
+  published schemas, the schema-publication manifest, and
   valid/invalid fixtures.
 - Runtime evidence and conformance: participant action precondition/result
   records, behavior history, observation envelopes, shared-state records,
   runtime snapshots, diagnostics, and existing participant-runtime validators.
-- Control-plane and persistence boundaries: `ControlPlaneSecurityConfig`,
+- Control-plane and persistence boundaries: `httpapi.Security`,
   read/mutating identity dependencies, request-size guards, idempotency
   fingerprints, audit records, redacted 500 envelopes, and
-  `ControlPlaneStore`.
+  `provider.AtomicStore`.
 
 Security and boundary gates remain in force:
 

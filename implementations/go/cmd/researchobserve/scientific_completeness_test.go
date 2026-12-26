@@ -45,12 +45,12 @@ func TestScientificCompletenessObserverPackagedAssessment(t *testing.T) {
 		t.Fatalf("packaged completeness refused: %+v", response.Refusal)
 	}
 	result := *response.Result
-	if len(result) != 4 || result["assessment_revision"] != "2026-10-31" {
+	if len(result) != 4 || result["assessment_revision"] != "2026-12-25" {
 		t.Fatalf("unexpected packaged assessment result shape or revision: %v", result["assessment_revision"])
 	}
 	for member, name := range map[string]string{
 		"taxonomy":   "scientific-scenario-completeness-rev1.json",
-		"assessment": "delivery-assessment-2026-10-31.json",
+		"assessment": "delivery-assessment-2026-12-25.json",
 	} {
 		var expected map[string]any
 		if err := json.Unmarshal(claimObserverFixture(t, "contracts/profiles/scientific-completeness/"+name), &expected); err != nil {

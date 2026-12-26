@@ -141,7 +141,7 @@ func augmentationPlanProjection(plan any, contract string) any {
 	if len(array(projected["safe_states"])) == 0 {
 		delete(projected, "safe_states")
 	}
-	factoryFields(projected, []string{"operations", "diagnostics", "observation_demands"}, nil)
+	factoryFields(projected, []string{"operations", fieldDiagnostics, "observation_demands"}, nil)
 	if contract == termProvisioningPlanV1 {
 		factoryFields(projected, []string{"realization_authority", "realization_constraints"}, nil)
 	} else {
@@ -314,7 +314,7 @@ func (a *augmentationAdmission) requirement(reference string) error {
 		return nil
 	}
 	tokens := jsonpointer.Tokens(reference)
-	if len(tokens) != 2 || !set([]any{"evidence_requirements", "objectives", "assertions", "propositions"})[tokens[0]] {
+	if len(tokens) != 2 || !set([]any{termEvidenceRequirements, "objectives", "assertions", "propositions"})[tokens[0]] {
 		return invalid()
 	}
 	_, err := a.original.resolve(reference)

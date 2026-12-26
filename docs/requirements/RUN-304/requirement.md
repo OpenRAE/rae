@@ -29,6 +29,5 @@ Current state: implemented. Portable live state is required so execution behavio
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/workflow-result-envelope-v1.json` (Workflow Result Envelope Schema)
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/evaluation-result-envelope-v1.json` (Evaluation Result Envelope Schema)
 - CONSTRAINS → SPEC `contracts/schemas/control-plane/operation-status-v1.json` (Operation Status Schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Runtime Manager Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime Control Plane Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (Runtime Control Plane API Tests)
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`

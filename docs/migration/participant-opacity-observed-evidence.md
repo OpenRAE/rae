@@ -15,7 +15,7 @@ These probe calls can invoke runtime and backend effects.
 Use a disposable target with an established cleanup procedure.
 
 Issue #1374 changes the participant-opacity probe harness in
-`raes_conformance.conformance.participant_opacity_probes`.
+`OpenRAE/runtime/implementations/go/runtime/conformance`.
 The runner now derives the observation transcript from runtime execution and backend readback.
 The [design](../decisions/issue-1374-observed-opacity-evidence-design.md) defines the evidence boundary.
 

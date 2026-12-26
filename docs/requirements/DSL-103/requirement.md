@@ -29,6 +29,5 @@ Current state: implemented. Large scenarios and reusable assets require composit
 - CONSTRAINS → SPEC `specs/formal/composition-readiness.md` (Formal composition-readiness invariants)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL authoring schema with ImportDecl and ModuleDescriptor)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated SDL schema carrying import and module metadata)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Parser tests for namespaced imports and version/collision handling)
-- TESTS → TEST `implementations/python/tests/test_sdl_module_registry.py` (Registry and packaging tests for lockfiles, signed OCI imports, and fail-closed behavior)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-053-sdl-module-composition-for-inventory-backed-scenarios.md` (ADR-053: SDL Module Composition for Inventory-Backed Scenarios)

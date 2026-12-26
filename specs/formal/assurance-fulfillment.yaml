@@ -11,7 +11,7 @@
 #   docs/decisions/adrs/adr-018-classification-based-assurance-policy.md
 #   specs/formal/assurance-policy.yaml
 #
-# tools/check_assurance_policy.py derives required artifacts from the policy.
+# The assurance-policy check derives required artifacts from the policy.
 # Do not duplicate those requirements here.
 # docs/explain/reference/fm-classification-ledger.yaml separately records
 # the ADR classification for each change.
@@ -108,9 +108,9 @@ entries:
       - kind: abstract_state_machine_model
         path: specs/formal/runtime-control-plane/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_1182_operation_lifecycle_contract.py
+        path: implementations/go/contract/runtime/recovery_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_contracts/operation_lifecycle.py
+        path: implementations/go/contract/runtime/recovery.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         date: 2026-09-03
@@ -126,11 +126,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/artifact-transformations/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_artifact_transformations.py
+        path: implementations/go/conformance/transformations_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/artifact-transformations/artifact-transformation-report-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_artifact_transformations.py
+        path: implementations/go/conformance/transformations_test.go
     waived_artifacts: []
 
   - subsystem: time-model
@@ -138,11 +138,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/time-model/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_227_shared_time_model.py
+        path: implementations/go/contract/admission/time_declaration_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_processor/models/time_model.py
+        path: implementations/go/processor/time.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_227_shared_time_model.py
+        path: implementations/go/contract/admission/time_declaration_test.go
       - kind: abstract_state_machine_model
         path: specs/formal/time-model/README.md
     waived_artifacts: []
@@ -154,11 +154,11 @@ entries:
       - kind: abstract_state_machine_model
         path: specs/formal/workflows/state-machine.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_models.py
+        path: implementations/go/contract/admission/decision_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/control-plane/workflow-result-envelope-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_workflow_semantics_properties.py
+        path: implementations/go/internal/contract/runtimestate/workflow_contract_test.go
     waived_artifacts: []
 
   - subsystem: planner
@@ -166,11 +166,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/planner/dependency-ordering.md
       - kind: unit_tests
-        path: implementations/python/tests/test_semantics_planner.py
+        path: implementations/go/processor/planning/planning_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/plans/orchestration-plan-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_semantics_planner.py
+        path: implementations/go/processor/planning/planning_test.go
     waived_artifacts: []
 
   - subsystem: assessment
@@ -178,11 +178,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/assessment/pipeline-consistency.md
       - kind: unit_tests
-        path: implementations/python/tests/test_semantics_assessment.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/control-plane/evaluation-result-envelope-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_fm2_semantics.py
+        path: implementations/go/processor/planning/objective_agreement_test.go
     waived_artifacts: []
 
   - subsystem: objectives
@@ -190,25 +190,25 @@ entries:
       - kind: invariant_list
         path: specs/formal/objectives/window-consistency.md
       - kind: unit_tests
-        path: implementations/python/tests/test_semantics_objectives.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/objectives.py
+        path: implementations/go/internal/sdl/authoring/semantic_objectives.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_semantics_objectives.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
     waived_artifacts: []
 
   - subsystem: experiment-core
     delivered_artifacts:
       - kind: unit_tests
-        path: implementations/python/tests/test_exp_719_factorial_allocation.py
+        path: implementations/go/contract/admission/trial_join_boundaries_test.go
       - kind: invariant_list
         path: specs/formal/experiment-core/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/experiment-core/experiment-task-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_experiment_core_properties.py
+        path: implementations/go/contract/admission/experiment_integrity_boundaries_test.go
     waived_artifacts: []
 
   - subsystem: scenario-variation-trial-realization
@@ -220,21 +220,21 @@ entries:
     # Runtime provenance/fact-binding remains sequenced.
     delivered_artifacts:
       - kind: unit_tests
-        path: implementations/python/tests/test_exp_719_factorial_allocation.py
+        path: implementations/go/contract/admission/trial_join_boundaries_test.go
       - kind: invariant_list
         path: specs/formal/scenario-variation-trial-realization/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_variation_points.py
+        path: implementations/go/sdl/snapshot_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_experiment_selection.py
+        path: implementations/go/contract/admission/selection_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sce_002_selected_scenario.py
+        path: implementations/go/internal/sdl/authoring/semantic_corpus_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sce_002_trial_compiler.py
+        path: implementations/go/processor/trial/compiler_reference_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sce_006_batch_scheduler.py
+        path: implementations/go/processor/trial/schedule_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sce_002_trial_compiler.py
+        path: implementations/go/processor/trial/compiler_reference_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/sdl/sdl-authoring-input-v1.json
       - kind: typed_ir_or_contract_coverage
@@ -284,11 +284,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/scenario-satisfiability/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_scenario_satisfiability.py
+        path: implementations/go/processor/analysis/solver_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/satisfiability/scenario-satisfiability-evidence-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_scenario_satisfiability.py
+        path: implementations/go/processor/analysis/solver_test.go
     waived_artifacts: []
 
   - subsystem: exploit-path-analysis
@@ -296,11 +296,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/exploit-path-analysis/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_exploit_path_analysis.py
+        path: implementations/go/processor/analysis/analysis_input_boundaries_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/exploit-path-analysis/exploit-path-analysis-evidence-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_exploit_path_analysis.py
+        path: implementations/go/processor/analysis/analysis_input_boundaries_test.go
     waived_artifacts: []
 
   - subsystem: runtime-contracts
@@ -308,31 +308,31 @@ entries:
       - kind: invariant_list
         path: specs/formal/runtime-contracts/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_contracts.py
+        path: implementations/go/contract/admission/fixtures_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/control-plane/workflow-result-envelope-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_runtime_result_envelope_properties.py
+        path: implementations/go/internal/contract/runtimestate/workflow_contract_test.go
     waived_artifacts: []
 
   - subsystem: participant-runtime
     # RUN-305-308: the waivers tracked by #486, #194 and #195 were delivered
     # (issue #219 audit). The RUN-305-308 runtime tests drive shipped runtime,
     # contract and conformance code; the participant-runtime contracts are typed
-    # schemas; the trace-predicate oracle is a Hypothesis-based executable
-    # encoding of the README's abstract trace predicates over a test-local
-    # model, not evidence that production code enforces them.
+    # schemas; the trace-predicate oracle checks the README's trace predicates
+    # on a finite test-local model. It is not evidence that production code
+    # enforces them.
     delivered_artifacts:
       - kind: invariant_list
         path: specs/formal/participant-runtime/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_run_305_participant_runtime_state_history.py
+        path: implementations/go/backend/stub/state_boundaries_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_run_306_participant_decision_lifecycle.py
+        path: implementations/go/processor/participant_decision_exposure_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_run_307_shared_operational_state.py
+        path: implementations/go/processor/participant_history_replay_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_run_308_concurrent_participant_execution.py
+        path: implementations/go/processor/participant_history_replay_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/participant-runtime/participant-shared-state-record-v1.json
       - kind: typed_ir_or_contract_coverage
@@ -340,9 +340,9 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/participant-runtime/participant-lifecycle-event-v1.json
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_participant_runtime_invariants.py
+        path: implementations/tooling/go/internal/formalmodel/trace_test.go
       - kind: abstract_state_machine_model
-        path: implementations/python/tests/test_participant_runtime_invariants.py
+        path: implementations/tooling/go/internal/formalmodel/trace_model_test.go
     waived_artifacts: []
 
   - subsystem: participant-semantics
@@ -362,39 +362,37 @@ entries:
       - kind: abstract_state_machine_model
         path: specs/formal/participant-semantics/participant-crossing-models.md
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_974_machine_check.py
-      - kind: unit_tests
-        path: implementations/python/tests/test_issue_1008_evaluation_backed_claims.py
+        path: implementations/tooling/go/cmd/prooftool/mcrl2_test.go
       - kind: invariant_list
         path: specs/formal/participant-semantics/modular-participant-control.md
       - kind: abstract_state_machine_model
-        path: implementations/python/tests/sem235_modular_control_model.py
+        path: implementations/tooling/go/internal/formalmodel/control_model_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_235_modular_control.py
+        path: implementations/tooling/go/internal/formalmodel/control_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_235_modular_control.py
+        path: implementations/tooling/go/internal/formalmodel/control_test.go
       - kind: invariant_list
         path: specs/formal/participant-semantics/cross-backend-participant-control.md
       - kind: abstract_state_machine_model
-        path: implementations/python/tests/sem234_mixed_composition_model.py
+        path: implementations/tooling/go/internal/formalmodel/composition_model_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_234_mixed_composition.py
+        path: implementations/tooling/go/internal/formalmodel/composition_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_234_mixed_composition.py
+        path: implementations/tooling/go/internal/formalmodel/composition_test.go
       - kind: invariant_list
         path: specs/formal/participant-semantics/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_230_information_flow_control.py
+        path: implementations/tooling/go/internal/formalmodel/crossing_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_asr_535_participant_flow_assurance.py
+        path: implementations/tooling/go/internal/formalmodel/boundary_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_233_adversarial_boundary_flow.py
+        path: implementations/go/cmd/researchobserve/behavioral_claims_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_230_information_flow_control.py
+        path: implementations/tooling/go/internal/formalmodel/crossing_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_asr_535_participant_flow_assurance.py
+        path: implementations/tooling/go/internal/formalmodel/boundary_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_233_adversarial_boundary_flow.py
+        path: implementations/go/cmd/researchobserve/behavioral_claims_test.go
       - kind: abstract_state_machine_model
         path: specs/formal/participant-semantics/information-flow-control.md
       - kind: abstract_state_machine_model
@@ -404,7 +402,7 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/participant-runtime/participant-flow-control-relation-v1.json
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_233_flow_control_contracts.py
+        path: implementations/go/contract/admission/crossing_context_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/control-plane/participant-behavior-history-event-stream-v1.json
       - kind: typed_ir_or_contract_coverage
@@ -412,11 +410,11 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/profiles/participant-owner-flow-policy-v1.json
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_1370_ifc_profiles.py
+        path: implementations/go/contract/admission/flow_models_test.go
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/participant-runtime/participant-control-occurrence-v2.json
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_1363_occurrence_v2_contract.py
+        path: implementations/go/contract/admission/control_fold_test.go
     waived_artifacts:
       - kind: typed_ir_or_contract_coverage
         date: 2026-10-25
@@ -442,15 +440,15 @@ entries:
       - kind: invariant_list
         path: specs/formal/participant-behavior-model/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_runtime_conformance.py
+        path: implementations/go/conformance/fixtures_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_208_participant_behavior.py
+        path: implementations/go/internal/sdl/authoring/instantiate_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_act_617_mixed_control.py
+        path: implementations/go/internal/sdl/authoring/instantiate_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_processor/models/history_event.py
+        path: implementations/go/contract/runtime/participant_model.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/participant_behavior_specification.py
+        path: implementations/go/contract/admission/sdl_propositions.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         date: 2026-10-13
@@ -514,9 +512,9 @@ entries:
       - kind: typed_ir_or_contract_coverage
         path: contracts/schemas/profiles/validation-basis-disclosure-v1.json
       - kind: unit_tests
-        path: implementations/python/tests/test_validation_profiles.py
+        path: implementations/go/contract/admission/profiles_test.go
       - kind: unit_tests
-        path: implementations/python/tests/test_validation_disclosure.py
+        path: implementations/go/contract/admission/profiles_test.go
     waived_artifacts:
       - kind: property_based_or_differential_tests
         date: 2026-07-24
@@ -534,11 +532,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/sdl-phases/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_sdl_phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sdl_phase_contracts.py
+        path: implementations/go/contract/admission/source_provenance_test.go
     waived_artifacts: []
 
   - subsystem: behavioral-relations
@@ -546,11 +544,11 @@ entries:
       - kind: invariant_list
         path: specs/formal/behavioral-relations/README.md
       - kind: unit_tests
-        path: implementations/python/tests/test_behavioral_relations.py
+        path: implementations/tooling/go/governance/behavioral_claims_reference_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_contracts/behavioral_relations.py
+        path: implementations/go/cmd/researchobserve/behavioral_claims.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_behavioral_relations.py
+        path: implementations/tooling/go/governance/behavioral_claims_reference_test.go
     waived_artifacts: []
 
   - subsystem: participant-episode-model
@@ -567,21 +565,21 @@ entries:
       # Delivered by #305 (SEM-222): episode/termination semantic gates, the RL
       # termination/truncation closure record, and the invariant oracle.
       - kind: unit_tests
-        path: implementations/python/tests/test_sem_222_episode_termination_semantics.py
+        path: implementations/go/processor/participant_history_replay_test.go
       - kind: property_based_or_differential_tests
-        path: implementations/python/tests/test_sem_222_episode_termination_oracle.py
+        path: implementations/go/processor/participant_history_replay_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes_contracts/participant_episode_closure.py
+        path: implementations/go/internal/contract/runtimestate/closure.go
       # Delivered by #307 (DSL-120): the authored episode-structure SDL contract,
       # its generated schemas, and its authoring/validation/compilation tests.
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_307_dsl_120_participant_episode_policy.py
+        path: implementations/go/internal/sdl/authoring/episode_closure_test.go
       - kind: typed_ir_or_contract_coverage
-        path: implementations/python/packages/raes/participant_episode_policy.py
+        path: implementations/go/internal/sdl/authoring/episode_intent.go
       # Delivered by #309 (ACT-623): the first-class episode-structure member,
       # cross-kind attachment, and recorded-history conformance tests.
       - kind: unit_tests
-        path: implementations/python/tests/test_issue_309_act_623_participant_episode_structure.py
+        path: implementations/go/internal/sdl/authoring/episode_closure_test.go
     waived_artifacts:
       - kind: unit_tests
         date: 2026-08-02

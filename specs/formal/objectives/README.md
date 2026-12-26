@@ -31,38 +31,35 @@ The [truth algebra](proposition-and-assertion-semantics.md) defines assertion ou
 - dependency roles: success and `depends_on` edges both order and refresh; window edges only refresh.
   Actor and target references are normalized for fail-closed validation but carry no runtime dependency role today.
   The compiler does not propagate ordering or refresh through actor/target identity.
-  Thus the analyzer assigns them an empty role tuple.
-  A future change that compiles them into runtime addresses lifts the role constants in lockstep
+  Thus they carry no role.
+  A future change that compiles them into runtime addresses must add the applicable role
 - fail-closed behavior for invalid, dangling, ambiguous, or out-of-window
   references
 - composition-ready invariants for later namespace/module expansion
 
 ## Implementation mapping
 
-- shared name-level source of truth for whole-objective semantics:
-  `implementations/python/packages/raes/semantics/objective_semantics/`
-  (`analyze_objective_semantics`, `partition_objective_dependencies`,
-  `OBJECTIVE_*_DEPENDENCY_ROLES`)
-- shared objective-window helper:
-  `implementations/python/packages/raes/semantics/objectives.py`
-  (`analyze_objective_window`)
-- authoring models: `implementations/python/packages/raes/objectives.py`
-- semantic validation: `implementations/python/packages/raes/validator/`
-  (`_verify_objectives`)
+- name-level reference rules:
+  `implementations/go/internal/sdl/authoring/semantic_objectives.go`
+- objective-window rules:
+  `implementations/go/internal/sdl/authoring/semantic_objective_window.go`
+- dependency roles and compiled window references:
+  `implementations/go/processor/objectives.go`
+- authoring models: `implementations/go/internal/sdl/authoring/semantic_objectives.go`
+- semantic validation: `sdl.Validate`
 - compiled runtime objective resource, addresses, diagnostics, and
   ordering/refresh derivation:
-  - `implementations/python/packages/raes_processor/compiler/`
-  - `implementations/python/packages/raes_processor/models/`
+  - `implementations/go/processor/objectives.go`
 - planner ordering/refresh reconciliation:
-  - `implementations/python/packages/raes_processor/planner/`
-  - `implementations/python/packages/raes_processor/semantics/planner.py`
+  - `implementations/go/processor/planning`
+  - `implementations/go/processor/planning/ordering.go`
 
 ## Tests
 
-- `implementations/python/tests/test_semantics_objectives.py`
-- `implementations/python/tests/test_fm2_semantics.py`
-- `implementations/python/tests/test_sdl_validator.py`
-- `implementations/python/tests/test_runtime_models.py`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- `implementations/go/processor/planning/objective_agreement_test.go`
+- `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- `implementations/go/contract/admission/decision_test.go`
 
 ## Notes
 

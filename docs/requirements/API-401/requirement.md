@@ -27,9 +27,11 @@ Current state: implemented. Backends now publish a shared-apparatus manifest v2 
 - CONSTRAINS → ADR `ADR-008` (Processor Layer And Execution Artifact Boundaries)
 - CONSTRAINS → SPEC `contracts/schemas/backend-manifest/backend-manifest-v1.json` (Backend Manifest Schema)
 - CONSTRAINS → SPEC `contracts/profiles/backend/full-remote-control-plane.json` (Backend Full Remote Control Plane Profile)
-- TESTS → TEST `implementations/python/tests/test_runtime_registry.py` (Runtime Registry Manifest Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Backend Manifest Conformance Tests)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - DOCUMENTS → DOCUMENTATION `contracts/schemas/README.md` (Published Contract Schemas Overview)
 - CONSTRAINS → SPEC `contracts/schemas/backend-manifest/backend-manifest-v2.json` (Backend Manifest Schema v2)
-- TESTS → TEST `implementations/python/tests/test_backend_manifest.py` (Backend Manifest Contract Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Shared Contract Schema Tests)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`

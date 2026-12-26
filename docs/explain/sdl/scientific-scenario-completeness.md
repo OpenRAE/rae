@@ -62,6 +62,10 @@ strong or weak bisimulation, model checking, or proof. The documentation
 explains the assessed status. It does not change the canonical profile or the
 assessment.
 
+Issue #1804 publishes the 2026-12-25 assessment.
+It binds each evidence claim to Go code and tests.
+It does not change a delivery status or a profile outcome.
+
 Issue #976 publishes the 2026-10-31 assessment.
 It adds the reproduced finite model check of participant crossing to the
 evidence for behavioral relations.

@@ -41,7 +41,6 @@ Architectural confidence and reference-code self-consistency do not.
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v45.json` (Prior source-bound formal replay with retained bounded claims)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1358-v46.json` (Current source-bound coverage replay with retained classifications)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v46.json` (Current source-bound formal replay with retained bounded claims)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_release_revisions.py` (Explicit supported historical and current retest revisions)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v25.json` (Fresh source-bound replay after participant relationships and merged augmentation scope, retaining outcomes and claim limits)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-214-v25.json` (Fresh source-bound replay retaining coverage classifications and denominator)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v20.json` (Fresh source-bound release 21.0.0 with unchanged bounded replay outcomes)
@@ -50,22 +49,20 @@ Architectural confidence and reference-code self-consistency do not.
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v9.json` (Atomic release 10.0.0 retaining exact baseline deviations)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1205-v8.json` (Atomic release 8.0.0 retaining the original coverage protocol)
 - IMPLEMENTS → GITHUB_ISSUE `1204` (Current-source replay after recursive realization changes)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_loading.py`
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_baseline.py`
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_retest.py`
-- IMPLEMENTS → CODE_FILE `tools/specification_coverage/_keys.py`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/internal/researchcapture/inventory.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_history.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/formal_validation_archive.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/specification_coverage_protocol.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/specification_coverage_analysis.go`
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v6.json` (Atomic release 7.0.0 with the immutable 6.0.0 baseline)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1137-v5.json` (Atomic coverage release 5.0.0 retaining the original protocol)
 - IMPLEMENTS → GITHUB_ISSUE `989` (Versioned current replay and immutable historical evidence)
-- IMPLEMENTS → CODE_FILE `tools/research_evidence.py` (Exact source-state provenance and coherent release selection)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_releases.py` (Version-specific historical and current validation)
-- IMPLEMENTS → CODE_FILE `tools/formal_semantic_validation/_production.py` (Strict stored, direct, CLI, and replay joins)
-- IMPLEMENTS → CODE_FILE `tools/check_specification_coverage.py` (Current coverage replay and historical integrity dispatch)
-- IMPLEMENTS → CODE_FILE `tools/specification_coverage/_artifacts.py` (Exact current source pins and bounded historical archives)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/specification_coverage_archive.go`
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/specification_coverage_replay.go`
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v3.json` (Atomic current retest release 4.0.0)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-989-v2.json` (Atomic current coverage release 2.0.0)
-- TESTS → TEST `implementations/python/tests/test_issue_989_versioned_evidence.py` (Replay bypass, provenance, selection, and archive-integrity regressions)
-- TESTS → TEST `implementations/python/tests/test_specification_coverage.py` (Current coverage and frozen historical evidence checks)
+- TESTS → TEST `implementations/go/processor/analysis/exploit_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/specification_coverage_semantics_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (SDL lineage and prior work)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/precedents.md` (SDL design precedents for participant semantics and language adequacy)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-021-falsification-first-claim-evidence-gate.md` (ADR-021: Falsification-First Claim Evidence Gate)
@@ -75,34 +72,32 @@ Architectural confidence and reference-code self-consistency do not.
 - DOCUMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/execution-snapshot-v1.json` (DSL language-evaluation execution snapshot)
 - DOCUMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/protocol-v1.json` (DSL language-evaluation falsification protocol)
 - DOCUMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/index.md` (DSL language-evaluation protocol documentation)
-- IMPLEMENTS → CODE_FILE `tools/check_dsl_language_evaluation.py` (Offline DSL language-evaluation evidence integrity gate)
-- TESTS → TEST `implementations/python/tests/test_dsl_language_evaluation.py` (DSL language-evaluation evidence gate regression tests)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/governance/dsl_evaluation.go`
+- TESTS → TEST `implementations/tooling/go/governance/dsl_language_evaluation_execution_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/dsl_language_evaluation_strata_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `346` (Test protocol: DSL language-evaluation and adequacy evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/protocol-v2.json` (Researcher accessibility falsification protocol)
 - IMPLEMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/analysis-accessibility-v1.json` (Researcher accessibility claim analysis and evidence status)
 - IMPLEMENTS → GITHUB_ISSUE `178` (Test protocol: accessibility for non-infrastructure-expert researchers)
 - IMPLEMENTS → CONFIG `docs/research/dsl-language-evaluation/bundle-manifest.json` (DSL evaluation evidence bundle manifest)
 - IMPLEMENTS → DOCUMENTATION `docs/research/dsl-language-evaluation/execution-snapshot-accessibility-v1.json` (Researcher accessibility execution evidence snapshot)
-- IMPLEMENTS → CODE_FILE `tools/check_formal_semantic_validation.py` (Formal semantic validation evidence gate)
-- IMPLEMENTS → CONFIG `noxfile.py` (Formal semantic validation nox session)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/analysis-v1.json` (Formal semantic validation recorded evidence status v1)
 - IMPLEMENTS → SPEC `docs/research/formal-semantic-validation/protocol-v1.json` (Formal semantic validation falsification protocol v1)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/execution-snapshot-v1.json` (Formal semantic validation execution snapshot v1)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundle-manifest.json` (Formal semantic validation evidence bundle manifest)
 - IMPLEMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/index.md` (Formal semantic validation evidence bundle documentation)
-- TESTS → TEST `implementations/python/tests/test_formal_semantic_validation.py` (Formal semantic validation automated tests)
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_boundary_test.go`
+- TESTS → TEST `implementations/tooling/go/governance/formal_validation_semantics_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `168` (Issue #168: Formal semantic validation gate)
 - IMPLEMENTS → SPEC `specs/formal/scenario-satisfiability/README.md` (Governed whole-scenario satisfiability specification)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/satisfiability-analysis-v1.json` (Whole-scenario satisfiability recorded evidence status)
-- TESTS → TEST `implementations/python/tests/test_scenario_satisfiability.py` (Scenario satisfiability analysis and evidence tests)
-- TESTS → TEST `implementations/python/tests/test_satisfiability_cli.py` (Governed satisfiability CLI tests)
+- TESTS → TEST `implementations/go/processor/analysis/solver_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `826` (Governed whole-scenario constraint satisfiability and solver evidence)
 - IMPLEMENTS → GITHUB_ISSUE `1114` (Fail-closed incomplete solver checks and defensive solver-boundary validation)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1114-solver-operational-safety-remediation.md` (Incomplete-check operational-safety remediation)
 - DOCUMENTS → GITHUB_ISSUE `1108` (Complete-operation satisfiability deadline)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1108-asr-530-operation-bounded-solver.md` (Incremental solver and monotonic deadline decision)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/satisfiability/_solver.py` (Single-session solver and operation-wide deadline)
-- TESTS → TEST `implementations/python/tests/test_scenario_satisfiability.py` (Differential, timeout, and construction-count regressions)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/solver.go`
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v2.json` (Formal semantic validation atomic retest evidence release v2)
 - IMPLEMENTS → GITHUB_ISSUE `828` (Re-test formal semantic validation, satisfiability, and exploit-path claims)
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v10.json` (Atomic formal replay release 11.0.0 for typed selections)
@@ -110,10 +105,9 @@ Architectural confidence and reference-code self-consistency do not.
 - IMPLEMENTS → PROOF `docs/research/formal-semantic-validation/bundles/retest-v15.json` (Current formal replay with historical revisions retained)
 - IMPLEMENTS → PROOF `docs/research/specification-coverage/bundles/raes-standardized-specification-coverage-issue-1210-v14.json` (Current source-bound coverage replay)
 - IMPLEMENTS → SPEC `contracts/schemas/exploit-path-analysis/exploit-path-analysis-evidence-v1.json` (exploit-path-analysis-evidence-v1 published schema)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/canonical.py` (Snapshot v3 and old bytes)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/satisfiability.py` (Evidence v2 and exact hashes)
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/snapshot.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/instantiate.go`
 - IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/satisfiability.go` (Go solver and evidence v2)
 - IMPLEMENTS → SPEC `contracts/schemas/satisfiability/scenario-satisfiability-evidence-v2.json` (New schema for correct JSON names)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/instantiated-scenario-snapshot-v2.json` (Versioned satisfiability witness snapshot with public JSON names)
-- TESTS → TEST `implementations/python/tests/test_issue_1789_serialization.py` (JSON names, versions, hashes, old bytes and CLI)
 - TESTS → TEST `implementations/go/processor/analysis/replay_test.go` (Replay and refusal of changed input)

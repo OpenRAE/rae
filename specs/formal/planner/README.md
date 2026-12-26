@@ -16,14 +16,14 @@ reconciliation semantics.
 
 ## Implementation mapping
 
-- shared graph helpers: `implementations/python/packages/raes_processor/semantics/planner.py`
+- shared graph helpers: `implementations/go/processor/planning/ordering.go`
 - planner use sites:
-  - `implementations/python/packages/raes_processor/planner/`
-  - `implementations/python/packages/raes_runtime/manager.py`
+  - `implementations/go/processor/planning`
+  - `OpenRAE/runtime/implementations/go/runtime/control`
 
 ## Tests
 
-- `implementations/python/tests/test_semantics_planner.py`
-- `implementations/python/tests/test_fm2_semantics.py`
-- `implementations/python/tests/test_runtime_planner.py`
-- `implementations/python/tests/test_runtime_manager.py`
+- `implementations/go/processor/planning/planning_test.go`
+- `implementations/go/processor/planning/objective_agreement_test.go`
+- `implementations/go/processor/planning/capability_refusals_test.go`
+- `OpenRAE/runtime/implementations/go/runtime/control`

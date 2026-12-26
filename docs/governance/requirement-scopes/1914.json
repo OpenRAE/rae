@@ -18,16 +18,10 @@
     "docs/requirements/ASR-532/requirement.md": [
       "ASR-532"
     ],
-    "implementations/python/packages/raes/materialization.py": [
+    "implementations/go/contract/admission/materialization_execution.go": [
       "ASR-532"
     ],
-    "implementations/python/packages/raes_contracts/materialization.py": [
-      "ASR-532"
-    ],
-    "implementations/python/packages/raes_contracts/runtime_value_limits.py": [
-      "ASR-532"
-    ],
-    "implementations/python/tests/test_issue_1914_materialization_source_budget.py": [
+    "implementations/go/contract/admission/materialization_models_test.go": [
       "ASR-532"
     ]
   }

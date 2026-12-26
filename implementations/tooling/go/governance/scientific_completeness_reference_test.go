@@ -16,7 +16,7 @@ const (
 	completenessTestTool     = "scientific-scenario-completeness"
 	completenessTestSpec     = "specs/sdl/scientific-scenario-completeness.md"
 	completenessTestManifest = "contracts/schema-publication-manifest.json"
-	completenessTestEvidence = "implementations/python/tests/test_sdl_parser.py"
+	completenessTestEvidence = "implementations/example/parser_test.go"
 	completenessTestExample  = "examples/completeness/rev1/valid-sdl-fragment/minimal.sdl.yaml"
 	completenessTestContract = "realization-envelope-v1"
 	completenessTestSchema   = "contracts/schemas/realization-envelope/realization-envelope-v1.json"
@@ -72,7 +72,7 @@ func TestScientificCompletenessPolicyReference(t *testing.T) {
 			{RuleID: "scientific-completeness-manifest-invalid", Message: "cannot validate contract evidence against publication manifest: " +
 				"schema publication manifest is missing: " + completenessTestManifest},
 		}},
-		// test_issue_1678_sweep_t.py checks that decoder failures omit the overflowing literal.
+		// Decoder failures omit the overflowing literal.
 		{name: "manifest-integer-too-long", mutate: completenessWrite(completenessTestManifest, completenessLargeInteger()), want: []Finding{
 			{RuleID: "scientific-completeness-manifest-invalid", Message: "cannot validate contract evidence against publication manifest: " +
 				"schema publication manifest is not valid JSON: schema publication JSON contains an integer beyond the digit limit"},

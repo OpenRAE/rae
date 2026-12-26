@@ -9,10 +9,6 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 PROJECT_DIR=$(pwd -P)
-PYTHON=$PWD/implementations/tooling/python/.venv/bin/python
-if [[ ! -x "$PYTHON" ]]; then
-  PYTHON=$PWD/implementations/python/.venv/bin/python
-fi
 # Claude Code sends an absolute file_path, but the checker accepts only paths
 # relative to the root of the checkout that holds the file. That checkout can be
 # a Claude Code worktree under .claude/worktrees/ or another checkout nested in
@@ -20,17 +16,14 @@ fi
 # nearest directory on the path with a .git entry as the checkout, while keeping
 # an enclosing symlink's owning checkout as the boundary. Check the file at its
 # canonical location relative to that checkout's canonical root, so
-# a symlink inside the checkout is checked where it resolves to. A worktree has
-# no virtual environment, so every checker runs with one from this checkout: the
-# tooling one if present, since a new checkout's first check installs Conftest,
-# which needs its filelock, else the package one.
+# a symlink inside the checkout is checked where it resolves to.
 if [[ "$FILE_PATH" == /* ]]; then
   ABSOLUTE_PATH=$FILE_PATH
 else
   ABSOLUTE_PATH=$PWD/$FILE_PATH
 fi
 CHECKOUT=
-# A path with a ".." segment is not resolved, so the checker still refuses it.
+# A path with a ".." segment is not resolved, so the policy command refuses it.
 if [[ "/$ABSOLUTE_PATH/" != */../* ]]; then
   DIR=$ABSOLUTE_PATH
   while DIR=${DIR%/*}; [[ -n "$DIR" ]]; do
@@ -55,10 +48,18 @@ case "$CHECKOUT" in
   "$PROJECT_DIR" | "$PROJECT_DIR"/*)
     # Resolving the path reads no file. A new file's directory may not exist
     # yet, so ask git from the nearest existing directory of the resolved path.
-    REAL_PATH=$("$PYTHON" -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$ABSOLUTE_PATH")
-    DIR=$REAL_PATH
-    while DIR=${DIR%/*}; [[ -n "$DIR" && ! -d "$DIR" ]]; do :; done
-    if [[ "$(git -C "${DIR:-/}" rev-parse --show-toplevel 2>/dev/null)" == "$CHECKOUT" ]]; then
+    if [[ -e "$ABSOLUTE_PATH" ]]; then
+      REAL_PATH=$(realpath "$ABSOLUTE_PATH")
+      DIR=${REAL_PATH%/*}
+    else
+      DIR=$ABSOLUTE_PATH
+      while DIR=${DIR%/*}; [[ -n "$DIR" && ! -d "$DIR" ]]; do :; done
+      REST=${ABSOLUTE_PATH#"$DIR"/}
+      DIR=$(cd "${DIR:-/}" && pwd -P)
+      REAL_PATH=${DIR%/}/$REST
+    fi
+    # A link without a target has no canonical location, so it stays absolute.
+    if [[ ! -L "$REAL_PATH" && "$(git -C "${DIR:-/}" rev-parse --show-toplevel 2>/dev/null)" == "$CHECKOUT" ]]; then
       FILE_PATH=${REAL_PATH#"$CHECKOUT"/}
       cd "$CHECKOUT"
     else
@@ -74,10 +75,15 @@ case "$CHECKOUT" in
     FILE_PATH=${FILE_PATH#"$PWD"/}
     ;;
 esac
-# A checkout of another repository, or of a commit before the checker existed,
-# has no policy to check.
-if [[ ! -f tools/check_repo_policy.py ]]; then
+# A checkout of another repository, or of a commit before the policy command
+# existed, has no policy to check.
+TOOL_MODULE=$PWD/implementations/tooling/go
+if [[ ! -f "$TOOL_MODULE/cmd/policycheck/main.go" ]]; then
   exit 0
 fi
-# "--" makes the checker read a file named like an option, such as -h, as a path.
-"$PYTHON" tools/check_repo_policy.py --check-set file-local -- "$FILE_PATH"
+# "--" makes the command read a file named like an option, such as -h, as a path.
+if ! OUTPUT=$(GOENV=off GOWORK=off GOTOOLCHAIN=local GOFLAGS=-mod=readonly \
+  go -C "$TOOL_MODULE" run ./cmd/policycheck -tool repo-policy -check-set file-local -repo-root "$PWD" -- "$FILE_PATH" 2>&1); then
+  printf '%s\n' "$OUTPUT" >&2
+  exit 1
+fi

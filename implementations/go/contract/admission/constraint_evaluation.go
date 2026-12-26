@@ -181,10 +181,10 @@ func constraintSuccess() constraintResult {
 }
 func constraintFailure(status, address, message string) constraintResult {
 	return constraintResult{Status: status, Diagnostics: []constraintFinding{{Code: "realization." + status,
-		Domain: "realization", Address: address, Message: message, Severity: termError}}}
+		Domain: domainRealization, Address: address, Message: message, Severity: termError}}}
 }
 func constraintCombine(results []constraintResult, maximum int) constraintResult {
-	for _, status := range []string{termLimitExceeded, "invalid", statusUnsupported, "nonconformant", "unresolved"} {
+	for _, status := range []string{termLimitExceeded, "invalid", statusUnsupported, statusNonconformant, "unresolved"} {
 		combined := constraintResult{Status: status, Diagnostics: []constraintFinding{}}
 		matched := false
 		for _, result := range results {
@@ -293,7 +293,7 @@ func (e *constraintEvaluation) evaluate(rule *constraintNode, actual any, pointe
 }
 
 func (e *constraintEvaluation) domain(rule *constraintNode, actual any, pointer string) constraintResult {
-	if stringAt(rule.Domain, termKind) == "null" {
+	if stringAt(rule.Domain, termKind) == termNull {
 		if actual == nil {
 			return constraintSuccess()
 		}

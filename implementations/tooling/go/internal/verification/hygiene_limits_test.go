@@ -80,7 +80,7 @@ func TestNativeHygieneWithLockedGitleaks(t *testing.T) {
 	installer := ensureDevelopmentTool
 	t.Cleanup(func() { ensureDevelopmentTool = installer })
 	ensureDevelopmentTool = func(context.Context, string, string, string) (string, error) { return binary, nil }
-	name := "implementations/python/tests/synthetic.txt"
+	name := "implementations/go/testdata/synthetic.txt"
 	write(t, root, name, "public fixture\n")
 	clean := invokeArgs(t, []string{laneHygiene, "-repo-root", root, name})
 	expectStage(t, clean, "gitleaks", statusPassed)
@@ -122,7 +122,7 @@ func checkHookScannerAuthority(t *testing.T, binary string, staged bool) {
 		t.Fatal("commit hook consulted candidate tool acquisition authorities")
 		return "", os.ErrPermission
 	}
-	name := "implementations/python/tests/synthetic.txt"
+	name := "implementations/go/testdata/synthetic.txt"
 	write(t, root, name, "token = \"ghp_"+strings.Repeat("0123456789abcdef", 3)[:36]+"\"\n")
 	git(t, root, "add", "--", name)
 	for _, authority := range []string{"artifacts.lock.json", "admission-policy.json", "selector-bindings.json", "profiles/development-profiles.json", "schemas/artifact-lock.schema.json", "schemas/admission-policy.schema.json", "schemas/profiles.schema.json", "schemas/selector-bindings.schema.json"} {

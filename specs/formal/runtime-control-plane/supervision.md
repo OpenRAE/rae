@@ -70,7 +70,7 @@ An execution generation fences stale **state publication**. It does not fence
 a remote effect. Release the conflicting-effect reservation only when the
 admitted backend guarantee establishes cessation and a known reconciled effect
 boundary. Otherwise retain quarantine, even after a terminal `INDETERMINATE`
-record. A direct `RuntimeManager` or new control-plane instance targeting the
+record. A direct `control.ControlPlane` or new control-plane instance targeting the
 same resources cannot be used to bypass this exclusion.
 
 ## S3 — Supervision is orthogonal to operation state
@@ -268,11 +268,11 @@ Neither replay nor successful workflow completion establishes a physical outcome
 
 ## Bounded verification and implementation boundary
 
-`implementations/python/tests/operation_supervision_model.py` is a finite
-abstract oracle. `test_issue_1348_operation_supervision.py` checks S1–S6 through
-admission refusal, cancellation/completion order, 64 effect-evidence
-combinations, late/stale completion, atomic publication uncertainty, monotonic
-expiry and continuation counterexamples. Evidence booleans are assumptions
+`implementations/tooling/go/internal/formalmodel/supervision_model_test.go` is a finite
+abstract oracle. `supervision_test.go` in the same package checks S1–S6. It
+covers admission refusal, cancellation/completion order, 64 effect-evidence
+combinations and late/stale completion. It also covers atomic publication
+uncertainty, monotonic expiry and continuation counterexamples. Evidence booleans are assumptions
 supplied by the modeled boundary; they do not implement or prove those witnesses.
 
 The model covers one operation and one conflicting-effect scope. It is not a
@@ -280,9 +280,9 @@ thread scheduler, storage implementation, wire codec, unbounded proof or runtime
 refinement. Existing lifecycle/profile and cleanup contract tests retain their
 separate claims. No new profile capability is claimable from these model tests.
 
-S7 has a separate finite two-context model in
-`implementations/python/tests/runtime_engine_model.py`.
-`test_issue_1629_engine_model.py` explores both context orders and all eight
+S7 has a separate finite two-context model in the same package.
+`TestContextsNeverRetargetAnOperation` and
+`TestOnlyVerifiedCleanupReleasesTheResources` explore both context orders and all eight
 combinations of unknown effects, active callbacks, and verified cleanup.
 The runtime tests exercise delayed callbacks, scope-bound stores, retained
 reservations, authored retries, replacement, and authenticated progress.

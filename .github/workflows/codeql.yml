@@ -1,9 +1,8 @@
 name: CodeQL
 
 # Code scanning default setup is off. This workflow reports the CodeQL contexts
-# that the main, dev and go-cutover rulesets require. Each branch contains the
-# release helper's CJS source, so each branch publishes scans for three languages.
-# The Go build uses a separate read-only analysis job.
+# that the main, dev and go-cutover rulesets require. The Go build runs candidate
+# code, so its job has no permission to publish. That job refuses each finding.
 on:
   push:
     branches: [main, dev, go-cutover]
@@ -30,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [actions, python, javascript-typescript]
+        language: [actions, javascript-typescript]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -60,24 +59,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # This revision owns the admitted Go archive and bootstrap code.
-          ref: 6eedbcd965b56c43cfd5f4bb37203d3da693188e
+          ref: 456687cb4aee353587a8d81eb16dcd6d6c416e8f
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
       - name: Install the locked Go toolchain
         run: |
+          set -euo pipefail
           kit="${RUNNER_TEMP}/codeql-go-kit"
-          mkdir "${kit}"
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile fetch-inputs public-ubuntu-24.04-x86_64 "${kit}" --artifact-id go
-          uv run --project implementations/tooling/python --frozen --no-default-groups python \
-            -m tools.bootstrap_profile install-go public-ubuntu-24.04-x86_64 "${kit}" --go-artifact-id go > "${kit}/go.json"
-          echo "${kit}/$(jq -er .path "${kit}/go.json")/bin" >> "${GITHUB_PATH}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Checkout the source to analyze
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -135,3 +124,12 @@ jobs:
           path: ${{ runner.temp }}/go-codeql-results/*.sarif
           if-no-files-found: error
           retention-days: 7
+      - name: Refuse each Go finding
+        # The job has no permission to publish results, so it is the gate itself.
+        run: |
+          set -euo pipefail
+          jq -r '.runs[].results[] | [.ruleId, .locations[0].physicalLocation.artifactLocation.uri,
+            .locations[0].physicalLocation.region.startLine, .message.text] | @tsv' \
+            "${RUNNER_TEMP}/go-codeql-results/go.sarif"
+          jq -e '(.runs | length) > 0 and all(.runs[]; (.results | type) == "array" and (.results | length) == 0)' \
+            "${RUNNER_TEMP}/go-codeql-results/go.sarif" > /dev/null

@@ -24,6 +24,7 @@ Requirement inventory expansion. Participant behavior must be modeled portably r
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-067-participant-behavior-model.md` (ADR-067 Participant Behavior Model)
 - IMPLEMENTS → SPEC `specs/formal/participant-behavior-model/README.md` (Formal participant behavior model specification)
 - IMPLEMENTS → GITHUB_ISSUE `77` (Issue #77 - Participant behavior model)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Runtime conformance regression for participant behavior binding)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - DOCUMENTS → SPEC `specs/formal/assurance-fulfillment.yaml` (ACT-602 assurance fulfillment evidence)
 - IMPLEMENTS → GITHUB_ISSUE `204` (Issue #204 - Executable Participant Behavior Model)

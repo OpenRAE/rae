@@ -32,7 +32,7 @@ func outcomeSourceBinding(v any) error {
 }
 
 func outcomeTargetBinding(v any) error {
-	for _, field := range []string{"target_id", "ref", "relation"} {
+	for _, field := range []string{fieldTargetID, "ref", "relation"} {
 		if sdlBlank(stringAt(v, field)) {
 			return invalid()
 		}

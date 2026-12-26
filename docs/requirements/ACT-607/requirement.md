@@ -25,4 +25,4 @@ Requirement inventory expansion. Participant behavior depends on declared author
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-067-participant-behavior-model.md` (ADR-067 Participant Behavior Model)
 - IMPLEMENTS → SPEC `specs/formal/participant-behavior-model/README.md` (Formal participant behavior model specification)
 - IMPLEMENTS → GITHUB_ISSUE `77` (Issue #77 - Participant behavior model)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (ACT-607 participant authority and scope runtime regression tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`

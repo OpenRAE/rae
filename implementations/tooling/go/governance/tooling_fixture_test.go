@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -27,6 +28,7 @@ func baseToolingPaths(t *testing.T) []string {
 	}
 	paths = append(paths, checkoutWorkflowPaths(t)...)
 	paths = append(paths, selectorConsumerPaths(t)...)
+	paths = append(paths, licenseEvidencePaths(t)...)
 	return append(paths, sourceSnapshotPaths(t)...)
 }
 
@@ -64,6 +66,22 @@ func selectorConsumerPaths(t *testing.T) []string {
 		}
 	}
 	return paths
+}
+
+// licenseEvidencePaths returns the module files and each recorded notice and
+// provenance file of the license inventory.
+func licenseEvidencePaths(t *testing.T) []string {
+	t.Helper()
+	var inventory licenseInventory
+	readCheckoutJSON(t, licenseInventoryPath, &inventory)
+	paths := []string{licenseModulePath, licenseModuleSumPath}
+	for _, record := range inventory.Components {
+		for _, evidence := range slices.Concat(record.Notices, record.Provenance) {
+			paths = append(paths, evidence.Path)
+		}
+	}
+	slices.Sort(paths)
+	return slices.Compact(paths)
 }
 
 // sourceSnapshotPaths returns the installed files of each source snapshot.
@@ -212,7 +230,8 @@ func hostProfile(document map[string]any, id string) map[string]any {
 	panic("missing fixture host " + id)
 }
 
-func profileEntry(document map[string]any, id string) map[string]any {
+func linuxProfileEntry(document map[string]any) map[string]any {
+	const id = "public-linux-x86_64"
 	for _, value := range fixtureList(document["profiles"]) {
 		if profile := fixtureMap(value); profile["profile_id"] == id {
 			return profile

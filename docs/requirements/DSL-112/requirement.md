@@ -28,9 +28,6 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - CONSTRAINS → DOCUMENTATION `docs/explain/sdl/validation.md` (SDL Validation Guide)
 - CONSTRAINS → SPEC `specs/formal/objectives/README.md` (Formal Objective Semantics Overview)
 - CONSTRAINS → SPEC `specs/formal/objectives/window-consistency.md` (Objective Window Consistency Spec)
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (SDL Objective Model Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (SDL Parser Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (SDL Objective Validation Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Objective Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime Objective Planner Tests)
-- TESTS → TEST `implementations/python/tests/test_semantics_objectives.py` (Objective Semantics Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`

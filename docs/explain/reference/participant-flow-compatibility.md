@@ -34,7 +34,7 @@ Source: a legacy `runtime-snapshot-v1` writer.
 Consumer: the current snapshot reader.
 The claim is backward structural acceptance.
 `participant_crossing_history` may be absent.
-Before defaults apply, `participant_crossing_history_presence()` distinguishes absent, explicitly empty, and populated source payloads.
+Before defaults apply, the snapshot admission in `implementations/go/contract/admission` distinguishes absent, explicitly empty, and populated source payloads.
 Empty history is not evidence of historical enforcement.
 
 ### Decision surfaces
@@ -82,7 +82,7 @@ Without a resolver, the legacy projection stays available.
 
 With a resolver, the HTTP adapter passes the authenticated identity.
 Before lookup, it requires a candidate participant/audience binding.
-It obtains evidence from `resolve_participant_view_evidence()`.
+It obtains evidence from `ResolveParticipantViewEvidence`.
 
 It commits the crossing before serialization.
 Headers and query values cannot author policy, audience, state-cut, or crossing evidence.
@@ -134,7 +134,7 @@ The operation and claim carriers are:
 - `operation-receipt-v1`.
 - `operation-status-v1`.
 - `behavioral-relations-v1`.
-- The non-schema `BackendConformanceReport`.
+- The non-schema `conformance.Report`.
 
 Other carriers are transitively gated.
 These include execution binding/control/service state, shared state, joint action, time, outcome, evidence, and provenance.

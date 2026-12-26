@@ -9,7 +9,7 @@ Target: `mixed-control-policy-occurrence/rev1 with form: finite-script`.
 
 ## Before you start
 
-Use OpenRAE 11.0.2. Keep unchanged legacy YAML text in `source` and retain its original artifact identity.
+Use the Go package `github.com/OpenRAE/rae/implementations/go/sdl`. Keep unchanged legacy YAML text in `source` and retain its original artifact identity.
 The input must pass legacy semantic validation.
 The helper returns a separate result without writing files or changing an episode.
 It cannot authorize conversion to a reusable policy.
@@ -34,16 +34,20 @@ boundary, and nothing here changes it.
 Converting to a `reusable-policy` always changes the permitted trace set. It
 needs an explicit author decision, so no converter offers it.
 
-## Python entry point
+## Entry point
 
-```python
-from raes.mixed_control_migration import migrate_mixed_control_to_finite_script
+```go
+package example
 
-result = migrate_mixed_control_to_finite_script(source)  # unchanged legacy YAML text
-if result.succeeded:
-    converted = result.output  # validated rev1 scenario; publish it as a new artifact
-else:
-    diagnostics = result.report.diagnostics  # every refusal code with its JSON pointer
+import "github.com/OpenRAE/rae/implementations/go/sdl"
+
+// convert takes the unchanged legacy YAML text.
+func convert(source []byte) (sdl.Transformation, error) {
+    request := []byte(`{"operation_profile": "convert-mixed-control-finite-script/v1"}`)
+    // Scenario is the validated rev1 scenario; publish it as a new artifact.
+    // It is nil after a refusal. Report then has each refusal code with its pointer.
+    return sdl.Migrate(source, request, sdl.DefaultParseOptions())
+}
 ```
 
 The function accepts only source that passes legacy semantic validation. It
@@ -68,7 +72,7 @@ revision, order strategy, dispositions, and the initial state are copied.
 Legacy validation makes a linked transition the next accepted application
 after its proposal. So each converted link resolves a live, unresolved
 proposal, and the script admits exactly the legacy trace. The
-[bounded differential test](../../implementations/python/tests/test_issue_1363_mixed_control_migration.py)
+[bounded differential test](../../implementations/go/contract/admission/control_fold_test.go)
 checks this for every attempt sequence up to one step past each fixture's
 script.
 

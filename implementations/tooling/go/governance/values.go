@@ -133,11 +133,8 @@ func sortFindings(findings []Finding) {
 	})
 }
 
-const pythonIdentifier = "identifier"
-const pythonStringNode = "string"
 const nullLiteral = "null"
 const numberKind = "number"
 const repoFullCheck = "full"
 
-const pythonParentheses = "parenthesized_expression"
 const deprecatedStatus = "deprecated"

@@ -61,6 +61,9 @@ func (e *Validator) localModels(id string, root any) error {
 	case termBackendManifestV2:
 		return e.backendManifestModel(root)
 	case termExperimentRunV1:
+		if err := realizedBindingSet(at(root, "realized_bindings")); err != nil {
+			return err
+		}
 		return selectionDescriptorSet(array(at(root, "realized_selections")))
 	}
 	return e.localModelDetails(id, root)
@@ -126,6 +129,12 @@ func (e *Validator) instanceModel(instance validation.SchemaInstance) error {
 		return err
 	}
 	if known, err := flowModel(strings.TrimPrefix(instance.SchemaPointer, schemaDefinitionsPrefix), instance.Value); known {
+		return err
+	}
+	if known, err := e.difficultyModel(strings.TrimPrefix(instance.SchemaPointer, schemaDefinitionsPrefix), instance.Value); known {
+		return err
+	}
+	if err := e.embeddedModel(strings.TrimPrefix(instance.SchemaPointer, schemaDefinitionsPrefix), instance.Value); err != nil {
 		return err
 	}
 	switch strings.TrimPrefix(instance.SchemaPointer, schemaDefinitionsPrefix) {
@@ -242,6 +251,10 @@ func (e *Validator) localModelDetails(id string, root any) error {
 		return require(fieldsUnique(root, "target_addresses", "constraint_refs", fieldEvidenceRefs, "temporal_contract_digests"))
 	case termParticipantExecutionControlV1:
 		return require((stringAt(root, "action") == "drain") == (at(root, "timeout_seconds") != nil))
+	case termOperationStatusV1:
+		return operationStatus(root)
+	case "participant-history-view-v1":
+		return historyViewScope(root)
 	case termParticipantExecutionServiceStateV1:
 		return executionState(root)
 	case termTrialCleanupReceiptV1:

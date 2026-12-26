@@ -2,7 +2,7 @@
 
 ## Processor and backend report views
 
-ASR-526 uses the existing `BackendConformanceReport` family for both subjects.
+ASR-526 uses the existing `conformance.Report` family for both subjects.
 The legacy class name remains available.
 `subject_kind` identifies a processor or backend.
 Missing legacy identity or provenance fields remain unknown.
@@ -61,37 +61,37 @@ Only error, warning or info severity is retained. Private extension fields do no
 Go provisioning-only probes retain the compiled source and native provisioning plan.
 They exclude orchestration and evaluation through the planning owner.
 
-## Python processor adapter
+## Processor adapter
 
-The installed Python API accepts another explicit processor implementation.
-That implementation supplies `manifest_payload()` and `realize()`.
-`realize()` returns the existing portable `ReferenceProcessorResult`.
+`implementations/go/conformance` accepts another explicit processor implementation.
+That implementation supplies `Manifest` and `Realize`.
+`Realize` returns the portable `conformance.Realization`.
 
-```python
-from raes_conformance.conformance import (
-    ProcessorConformanceProbe,
-    backend_conformance_report_payload,
-    backend_conformance_report_text,
-    run_processor_conformance,
-)
-
-def check_processor(processor, planning_backend_manifest):
-    report = run_processor_conformance(
-        processor,
-        backend_manifest=planning_backend_manifest,
-    )
-    return backend_conformance_report_payload(report), backend_conformance_report_text(report)
+```go
+func checkProcessor(ctx context.Context, version string, target conformance.Processor, backend binding.BackendManifestV2) ([]byte, error) {
+	checker, err := conformance.NewChecker(version)
+	if err != nil {
+		return nil, err
+	}
+	report, err := checker.CheckProcessor(ctx, target, conformance.ProcessorRequest{Backend: backend})
+	if err != nil {
+		return nil, err
+	}
+	return checker.EncodeReport(report)
+}
 ```
 
-`probes` selects explicit `ProcessorConformanceProbe` inputs.
-`requested_features` selects the requested feature subset.
+`Checker.EncodeText` gives the human view of the same report.
+
+`Probes` selects explicit `conformance.Probe` inputs.
+`Features` selects the requested feature subset.
 The current suite checks compilation and planning.
 Other requested features remain unverified, even when declared.
 
 A negative probe with no error codes requires a parser refusal.
 A semantic negative names its required error codes.
-An unrelated exception never satisfies a negative check.
-`expected_plan_addresses` binds a positive probe to expected operations.
+An unrelated error never satisfies a negative check.
+`ExpectedPlanAddresses` binds a positive probe to expected operations.
 
 The runner consumes the processing declarations in `reference-stack-v1`.
 Passing the finite suite does not qualify that full semantic profile.
@@ -129,7 +129,7 @@ Unknown fixture producer origin remains unknown.
 Schema content pins use the existing schema-publication JSON encoding.
 Profiles and selected probe sets retain their exact content pins.
 
-Reports retain safe references rather than source plans, credentials, or raw exceptions.
+Reports retain safe references rather than source plans, credentials, or raw errors.
 A digest identifies content; it authenticates no producer.
 Producer authenticity remains the caller's trust boundary.
 Native qualification also requires retained probe pins, bound observations, and checked cleanup.
@@ -156,7 +156,7 @@ schema, fixture, or profile model.
 ## Architecture decisions
 
 - Backend conformance is an implementation-side verifier under
-  `implementations/python/packages/raes_conformance`. It is not a normative
+  `implementations/go/conformance`. It is not a normative
   artifact family under `contracts/`.
 - `contracts/fixtures/**/<contract-id>/{valid,invalid}/*.json` is the canonical
   fixture corpus. The runner may accept an override root for tests. The
@@ -164,14 +164,14 @@ schema, fixture, or profile model.
 - `contracts/profiles/backend/*.json` is the canonical backend capability
   profile corpus. Load profile-to-contract requirements from these artifacts.
   Do not copy them into a second in-code table.
-- Published payload validation must go through `raes_contracts.contracts`
-  `ContractModel` descendants, `schema_bundle()`, and the existing semantic
+- Published payload validation must go through `implementations/go/contract/admission`
+  rules, the published schemas, and the existing semantic
   diagnostics helpers.
-- Backend manifests must be rendered through
-  `raes_backend_protocols.manifest.backend_manifest_payload()`. They must be
+- Backend manifests must use the generated `binding.BackendManifestV2`
+  transport. They must be
   validated as `backend-manifest-v2`. The conformance suite must not
   reassemble manifest JSON by hand.
-- CLI entry points belong in the Typer-based `raes_cli` surface.
+- CLI entry points belong in `implementations/go/internal/adapter/cli`.
 - End-to-end proof tests for backend conformance should exercise the public
   runner or CLI. They should run against a full backend profile and the
   published fixture corpus. Seeded-corruption tests should mutate a temporary
@@ -183,31 +183,30 @@ schema, fixture, or profile model.
 Reuse these existing surfaces before you add anything new:
 
 - contract models and closed-world validation:
-  `raes_contracts.contracts.ContractModel`, `BackendManifestV2Model`,
+  `implementations/go/contract/admission`, `binding.BackendManifestV2`,
   runtime envelope models, plan models, and history event models
-- contract publication inventory: `schema_bundle()` and
+- contract publication inventory:
   `contracts/schema-publication-manifest.json`
-- contract-corpus resolution: `raes_contracts.corpus.corpus_family_root()` with
+- contract-corpus resolution: `implementations/go/internal/contract/corpus` with
   the `FIXTURES` and `PROFILES` family constants. With this seam, source
   checkouts and packaged installs resolve the same published corpus.
 - backend contract authority:
-  `raes_contracts.manifest_authority.BACKEND_SUPPORTED_CONTRACT_IDS` and
-  `validate_backend_supported_contract_versions()`
+  `implementations/go/contract/admission` and
+  `admission.CheckBackendContractVersions`
 - controlled vocabulary and concept-binding gates:
-  `raes_contracts.controlled_vocabularies`,
-  `raes_contracts.apparatus`, and the `BackendManifestV2Model` validators
-- manifest rendering: `raes_backend_protocols.manifest.backend_manifest_payload`
+  `implementations/go/contract/admission` and `implementations/go/contract/concept`
+- manifest rendering: `binding.BackendManifestV2`
 - participant capability declarations:
   `capabilities.participant_runtime.supported_participant_roles`,
   `supported_behavior_features`, and `supported_interaction_features`
-- runtime behavior probes: `compile_runtime_model()`, `plan()`,
-  `RuntimeControlPlane`, and `RuntimeTarget`
-- diagnostics: `raes_processor.models.Diagnostic` and `Severity`
+- runtime behavior probes: `processor.Compile`, `planning.Plan`,
+  `control.ControlPlane`, and `control.Target`
+- diagnostics: `diagnostic.Diagnostic` and `Severity`
 - participant-episode semantic invariants:
-  `iter_participant_episode_snapshot_violations()`
+  `implementations/go/internal/contract/runtimestate/episode.go`
 - verification workflow: `.ground-control.yaml`, `.gc/plan-rules.md`,
-  `tools/check_repo_policy.py`, `tools/check_requirement_governance.py`, and
-  `tools/verify_all.py`
+  `implementations/tooling/go/internal/verification/policy.go`, `implementations/tooling/go/governance/requirement_workflow.go`, and
+  `implementations/tooling/go/cmd/goverify`
 
 ## Security and runtime gates
 
@@ -217,15 +216,15 @@ The conformance path touches these gates:
   canonical repo roots select. Do not fetch remote fixtures. Do not execute
   fixture content.
 - Corpus path resolution: default fixture/profile roots must flow through
-  `raes_contracts.corpus`. Tests may pass explicit temporary override roots for
-  mutated corpora. Loaders must not add `Path(__file__).parents[N]`
+  `implementations/go/internal/contract/corpus`. Tests may pass explicit temporary override roots for
+  mutated corpora. Loaders must not add
   repo-root heuristics again.
 - Profile id and path validation: profile ids must pass the backend-profile id
-  grammar before path construction. Any caller-supplied `profiles_root`
-  resolution must stay confined to that root.
+  grammar before path construction. Any caller-supplied `Profiles` tree
+  must stay confined to its root.
 - Contract shape validation: all fixture, manifest, plan, status, result,
-  history, and snapshot payloads must pass the existing Pydantic contract
-  models. They must also pass the closed-world `extra="forbid"` behavior.
+  history, and snapshot payloads must pass the published schemas and the contract
+  admission rules. Both refuse an unknown member.
 - Manifest authority validation: `supported_contract_versions`,
   `concept_bindings`, capability vocabulary terms, and backend profile claims
   must resolve through existing authority helpers. They must not resolve
@@ -235,19 +234,18 @@ The conformance path touches these gates:
   vocabulary scopes on `capabilities.participant_runtime`. Backend-specific
   terms must use the governed `x-<owner>:<term>` extension format.
 - Participant capability evidence: standard API-405 claims must also have the
-  published contract surfaces that
-  `PARTICIPANT_RUNTIME_CAPABILITY_REQUIRED_CONTRACTS` requires. A manifest can
+  published contract surfaces that contract admission requires for the claim. A manifest can
   claim a role or feature without the runtime contract evidence surface that
   is necessary to check it. In that case, the conformance runner reports
   `conformance.unsupported-capability-claim`.
-- Control-plane probe validation: target probes must use `RuntimeControlPlane`
+- Control-plane probe validation: target probes must use `control.ControlPlane`
   and existing operation receipt/status/snapshot envelopes. They must not use
   backend native objects.
 - Error-envelope leakage: report failures as `Diagnostic` values with stable
-  codes and messages. Do not show raw tracebacks, environment variables,
+  codes and messages. Do not show raw error text, environment variables,
   bearer tokens, credentials, or backend-private object representations.
   Proof tests should assert stable `Diagnostic.code`, `contract_name`, and
-  structured addresses. They should not assert exact Pydantic prose.
+  structured addresses. They should not assert exact validator prose.
 - Host/OS exposure: CLI options may accept profile names and local roots. They
   must not require secrets or bearer tokens in process argv. Live-target
   authentication belongs in headers or process-local configuration.
@@ -258,13 +256,12 @@ The conformance path touches these gates:
 ## Extension boundary
 
 The seam is the published contract id and backend profile artifact. It is not
-a Python enum branch or hard-coded path. To add a backend profile or contract
+a code branch or hard-coded path. To add a backend profile or contract
 family, you should only need to add the contract schema/fixtures/profile
 artifact. Then register the matching validator once. You should not need to edit
 every call site.
 
-Keep the profile loader parameterized by `profiles_root`. Keep the fixture
-runner parameterized by `fixtures_root`. Then tests can use temporary corpora,
+Keep the `Profiles` and `Fixtures` trees of `conformance.Fixtures` as parameters. Then tests can use temporary corpora,
 and the default path stays the published `contracts/` tree.
 
 Participant capability declarations follow the same extension boundary. API-405
@@ -383,15 +380,14 @@ Avoid:
 
 The published backend capability profile JSONs under
 `contracts/profiles/backend/` are the single source of truth for the
-profile-to-contract mapping. `raes_contracts.backend_profiles.load_backend_profile`
-loads them through `BackendProfileModel`. This model is a closed-world
-`ContractModel`. It validates `required_contracts` against the authoritative
-`BACKEND_SUPPORTED_CONTRACT_IDS` set. The conformance runner reads its
+profile-to-contract mapping. `implementations/go/contract/profile`
+loads them as closed-world `backend-profile-v1` documents. The loader validates
+`required_contracts` against the contracts that a backend can declare. The conformance runner reads its
 required contract sets from those profiles. No second authority table lives in
 code.
 
 The canonical CLI surface is `raes conformance backend`. It is registered on
-the Typer `raes_cli` app next to `raes sdl` and `raes processor`. It accepts
+the `raes` command next to `raes sdl` and `raes processor`. It accepts
 `--profile`, `--fixtures-root`, and `--profiles-root` overrides. The defaults
 point at the canonical `contracts/` tree.
 
@@ -431,11 +427,12 @@ impose experimental collection on an SDL scenario with no such demand.
 Target conformance drives a provisioning/snapshot probe (issue #606). The probe
 proves that the target adapter accepts a plan, reports changed addresses, and
 mutates a snapshot. Thus the target does not pass on manifest shape alone.
+
 With a recording driver, this is hermetic adapter evidence, not native or guest
 realization. Native and guest certification require stronger observation
 gates that the backend distribution supplies. The probe needs a scenario to
-exercise, and it defaults to a generic linux-vm scenario
-(`_DEFAULT_CONFORMANCE_SCENARIO`).
+exercise, and it defaults to a generic linux-vm scenario.
+`TargetOptions.ReferenceSource` selects another scenario.
 
 The `target-snapshot` case validates the payload that the control plane's
 `/snapshot` route publishes, built by the same serializer (issue #1551). That
@@ -448,7 +445,7 @@ A single hard-coded scenario wrongly assumes that *every* backend can realize
 it. Fixed-topology emulation backends map OpenRAE nodes onto a pre-built
 environment. These backends and bounded simulation backends legitimately
 cannot realize an arbitrary scenario. But they still honor the provisioning
-contract. Thus `run_target_conformance` accepts an optional
+contract. Thus `Runner.CheckTarget` accepts an optional
 `reference_scenario` (issue #663). A backend or caller supplies a scenario
 inside its declared envelope.
 
@@ -493,11 +490,11 @@ records the repository-wide guardrails for this work.
 
 A target can declare `backend-materialization-attestation-v1` and
 `backend-runtime-descendants-v1`. For that target, the runner plans the probe
-with a new `PlanScope`. The scope binds `RuntimeTarget.name` and a fresh
+with a new `planning.Scope`. The scope binds the target name and a fresh
 `target-conformance-<id>` run identity. The control plane gets the matching
 `run:<id>` scope.
 
-The runner also supplies a `RunMaterializationArchive` in a private temporary
+The runner also supplies an `archive.Archive` in a private temporary
 directory. The runner removes the directory after every probe runtime closes.
 If a runtime cannot drain its backend calls, the directory stays and the runner
 raises the drain error. The report contains no archive path.
@@ -517,7 +514,7 @@ Targets without the attestation contract keep the unscoped probe. See the
 
 API-407 lets a backend declare governed participant information-flow features
 with a support strength. A declaration is not a realization. Thus
-`run_target_conformance` accepts an optional `participant_policy_harness`
+`Runner.CheckTarget` accepts an optional `TargetOptions.Policy` harness
 (issue #800).
 
 **The runner owns execution and the verdict.** The harness supplies
@@ -526,14 +523,14 @@ resolver of the deployment, and the participant, audience, policy, projection
 and state-cut coordinates. They also include the typed carriers, the operation
 kind, and the expected disposition. The harness supplies no control plane and no outcome.
 
-The runner constructs the real `RuntimeControlPlane` on the target under
+The runner constructs the real `control.ControlPlane` on the target under
 evaluation. It wraps the participant runtime of that target in a call counter.
 It invokes the typed boundary itself and derives every reported fact. A
 harness that could supply the execution object or the verdict could certify a
 backend that it never ran.
 
 The harness is a typed in-process option. It is
-never a module path, remote URL, or policy bag. Operation kinds, not backend
+never a remote URL, or policy bag. Operation kinds, not backend
 names, are the dispatch key of the runner.
 
 Each probe records a ledger that the runner derives. The ledger shows whether
@@ -583,7 +580,7 @@ stays `bounded-probe-success`. A case may reference the SEM-230
 `policy-noninterference` obligation that it attempted to falsify. That
 reference is not an assertion that the obligation holds.
 
-`validate_backend_conformance_report` runs before any report is serialized or
+`Checker.ValidateReport` runs before any report is serialized or
 persisted. It re-checks the report claim and every case binding against the
 catalog. It refuses a universal quantifier that only finite evidence backs. It
 refuses a `native_conformance` flag with no natively-executed case. It also
@@ -603,7 +600,7 @@ harness also supplies the transcript that the backend reports and a digest of
 backend-owned state. It does not supply an expected transcript, a realization
 owner, or provenance digests.
 
-The runner executes each point in its own `RuntimeControlPlane` on the
+The runner executes each point in its own `control.ControlPlane` on the
 instrumented target. It admits the action, replays it with the same key, and
 requests the participant status view at a governed delivery opportunity. It
 reads backend state before and after these operations. Each readback must
@@ -639,7 +636,7 @@ The [mixed-control test demonstration](mixed-control-demonstration.md) runs
 these probes with controlled test providers. It includes local evidence
 collection, a fresh process recollection, and an explicit capability matrix.
 
-`run_mixed_backend_conformance()` probes executable mixed-backend capability
+`Runner.CheckMixed` probes executable mixed-backend capability
 (issue #1017). The probe family drives the installed bridge, coordinator and
 readers of an admitted edge or native handoff through the shared runtime. It
 also drives repeated reusable-control cycles on one target. A declaration, a
@@ -648,7 +645,7 @@ method shape or a published fixture never passes a case.
 **The runner owns execution, expectations and the verdict.** The harness is a
 typed, in-process adapter of the trusted embedder. For each probe request, it
 realizes the requested backend condition and time cut. It then returns fresh
-configuration: the `MixedRuntimeBinding` with installed services, the primary
+configuration: the `control.MixedRuntimeBinding` with installed services, the primary
 target and the crossing policy resolver. The configuration also has a seeded
 control-plane store, the identity and the governed carriers. The harness supplies no expected outcome, stage fact,
 digest or verdict.
@@ -660,16 +657,10 @@ reads facts only from the runtime: operation status, the invocation ledger in
 the supplied store, and the composition, control and participant histories. The
 expected time comparison comes from the admitted time model.
 
-Each case is independently runnable. Select cases by identifier:
-
-```python
-from raes_conformance.conformance import backend_conformance_report_payload, run_mixed_backend_conformance
-
-report = run_mixed_backend_conformance(harness, cases=["edge-executes", "handoff-commits"])
-payload = backend_conformance_report_payload(report)
-```
-
-`MIXED_BACKEND_CASES` lists the catalog:
+Each case is independently runnable. `Runner.CheckMixed` takes the harness and
+the case identifiers, for example `edge-executes` and `handoff-commits`.
+`conformance.MixedCaseIDs` in `OpenRAE/runtime/implementations/go/runtime/conformance`
+lists the catalog:
 
 | Case | Passing result |
 | --- | --- |

@@ -24,10 +24,6 @@ Requirement inventory expansion. Repeatability and honest comparison require sto
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/random-stream-profile-v1.json`
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/random-stream-vector-v1.json`
 - IMPLEMENTS → CONFIG `contracts/profiles/random-stream/blake3-xof-v1.json`
-- TESTS → TEST `implementations/python/tests/test_random_stream_contracts.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_profile.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_vectors.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_collisions.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_run_integration.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_study_integration.py`
-- TESTS → TEST `implementations/python/tests/test_random_stream_determinism.py`
+- TESTS → TEST `implementations/go/internal/base/randstream/randstream_test.go`
+- TESTS → TEST `implementations/go/contract/admission/selection_test.go`
+- TESTS → TEST `implementations/go/contract/admission/scalar_test.go`

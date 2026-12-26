@@ -17,6 +17,9 @@ func (e *Validator) accountingRules() map[string]definition {
 }
 func runAccounting(i validation.Invocation) error {
 	v := i.Instance
+	if stringAt(v, "outcome_status") == outcomeSucceeded && !rowSetHas(at(v, "result_summaries"), "value_status", termReported) {
+		return invalid()
+	}
 	partial := stringAt(v, "record_state") == statusPartial
 	accounting := at(v, "execution_accounting")
 	if partial {
@@ -153,4 +156,13 @@ func accountingAttemptTime(v, run any) error {
 		}
 	}
 	return nil
+}
+
+func rowSetHas(rows any, field, expected string) bool {
+	for _, row := range object(rows) {
+		if stringAt(row, field) == expected {
+			return true
+		}
+	}
+	return false
 }

@@ -116,7 +116,7 @@ They give no current support guarantee:
 
 ## Limitations
 
-The [focused scenario test](../../implementations/python/tests/test_scenarios.py) parses and validates this file.
+The [focused scenario test](../../implementations/go/internal/sdl/authoring/semantic_corpus_test.go) parses and validates this file.
 It also compiles the participant handoff declarations.
 The example proves no TechVault coverage.
 It proves no purple-team benchmark coverage.

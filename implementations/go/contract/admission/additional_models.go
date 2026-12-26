@@ -1,9 +1,26 @@
 package admission
 
+// nestedOwnerRules gives the rules of definitions that the reference checks in
+// their own model. The parent rules use the same functions.
+func nestedOwnerRules() map[string]func(any) error {
+	return map[string]func(any) error{
+		"BackendOperationEffectsModel":            backendEffects,
+		"InjectBindingOutcomeModel":               injectBindingOutcome,
+		"PublicationLineageSourceModel":           lineageSource,
+		"RuntimeFactDeclarationModel":             factDeclaration,
+		"RuntimeFactSinkModel":                    factSink,
+		"SemanticProjectionPredicateProfileModel": projectionProfile,
+	}
+}
+
 func (e *Validator) additionalModel(name string, v any) (bool, error) {
+	if check := nestedOwnerRules()[name]; check != nil {
+		return true, check(v)
+	}
+	if kind := coordinateModelKinds()[name]; kind != "" {
+		return true, comparisonCoordinateOf(text(defaultMember(v, "artifact_kind", kind)), v)
+	}
 	switch name {
-	case "ScenarioCoordinateModel", "ModuleCoordinateModel", "TaskCoordinateModel", "RunCoordinateModel", "StudyCoordinateModel", "EvidenceSpecificationCoordinateModel", "ExternalConceptBindingsCoordinateModel":
-		return true, comparisonCoordinate(v)
 	case "OperationAdmissionContext":
 		return true, require(fieldsUnique(v, "authorization_scope"))
 	case "RandomStreamBoundedIntegerVectorCaseModel":
@@ -17,7 +34,7 @@ func (e *Validator) additionalModel(name string, v any) (bool, error) {
 	case "recursive-realization-constraint-v1", "RealizationConstraintDocument":
 		return true, require(len(rowSet(at(v, "scopes"), "field_pointer")) == len(array(at(v, "scopes"))))
 	case "RealizationScope":
-		return true, require(stringAt(v, "closure", "posture") != termUndefined)
+		return true, require(text(defaultMember(at(v, "closure"), "posture", termUndefined)) != termUndefined)
 	case "EnumDomain":
 		return true, uniqueJSONValues(at(v, "values"))
 	case "PlannedRealizationConstraintModel":
@@ -53,9 +70,9 @@ func (e *Validator) additionalModel(name string, v any) (bool, error) {
 	case "ObservationSelector":
 		return true, observationSelectorModel(v)
 	case "observation-demand-v1":
-		return true, require(len(rowSet(at(v, "rules"), "rule_id")) == len(array(at(v, "rules"))))
+		return true, observationDemandRules(v)
 	case "RealizedBindingProvenanceModel":
-		return true, require(stringAt(v, "descriptor", "target", "plane") == "scenario" || at(v, "configuration_digest") != nil)
+		return true, require(stringAt(v, "descriptor", "target", "plane") == planeScenario || at(v, "configuration_digest") != nil)
 	case "ReusableAssetFamilyTrustPolicyModel":
 		return true, reusableFamilyPolicy(v)
 	default:

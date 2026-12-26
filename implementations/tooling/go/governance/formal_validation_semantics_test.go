@@ -141,25 +141,16 @@ func TestFormalValidationRejectsInvalidProtocolAndExecutionJoins(t *testing.T) {
 	}
 }
 
-func TestFormalParticipantReferencesRequirePythonDefinitions(t *testing.T) {
+func TestFormalParticipantReferencesResolveInTheRetiredRecord(t *testing.T) {
 	t.Parallel()
-	root := t.TempDir()
-	testWrite(t, root, "fixture.py", []byte("def positive_case():\n    pass\n"))
-	testWrite(t, root, "fixture.txt", []byte("def positive_case():\n    pass\n"))
-	repo, err := openRepository(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = repo.root.Close() })
-	for _, ref := range []string{"fixture.py", "fixture.py::", "fixture.py::positive_case[0]", "fixture.txt::positive_case", "fixture.py::missing", "missing.py::positive_case"} {
-		if formalTestRef(repo, ref) {
+	const file = "implementations/python/tests/test_sem_208_participant_behavior.py"
+	const name = "test_hidden_truth_disclosure_is_separate_from_observable_projection"
+	for _, ref := range []string{file, file + "::", file + "::" + name + "[0]", "fixture.txt::" + name, file + "::missing", "missing.py::" + name, file + "::" + strings.Repeat("missing", 200)} {
+		if formalTestRef(ref) {
 			t.Errorf("invalid participant reference %q was admitted", ref)
 		}
 	}
-	if !formalTestRef(repo, "fixture.py::positive_case") || !formalTestRef(repo, "fixture.py::group::positive_case") {
-		t.Fatal("an existing Python function was not admitted")
-	}
-	if formalTestRef(repo, "fixture.py::"+strings.Repeat("missing", 200)) {
-		t.Fatal("a fabricated long function name was admitted")
+	if !formalTestRef(file+"::"+name) || !formalTestRef(file+"::group::"+name) {
+		t.Fatal("a recorded test function was not admitted")
 	}
 }

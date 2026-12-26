@@ -21,11 +21,4 @@ A simulation reference backend complements emulation by demonstrating portabilit
 
 ## Traceability
 
-- IMPLEMENTS → CONFIG `implementations/python/pyproject.toml` (Python package registration for the reference simulation backend)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/reference-simulation-backend.md` (Reference simulation backend operator documentation)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_conformance.py` (Reference simulation backend conformance tests)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_manifest.py` (Reference simulation backend manifest tests)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_provenance.py` (Reference simulation provenance tests)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_provisioner.py` (Reference simulation provisioner tests)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_realization.py` (Reference simulation realization tests)
-- TESTS → TEST `implementations/python/tests/test_reference_simulation_backend_registry.py` (Reference simulation backend registry tests)

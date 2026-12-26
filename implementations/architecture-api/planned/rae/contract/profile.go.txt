@@ -18,7 +18,7 @@ type ComparisonProfile struct {
 
 func (p *Profiles) ComparisonProfile(name string) (ComparisonProfile, error)
 
-const CurrentAssessmentRevision = "2026-10-31"
+const CurrentAssessmentRevision = "2026-12-25"
 
 type CompletenessProfile struct {
 	ID           string

@@ -21,17 +21,16 @@ Narrowed to the RAES semantic contract and analysis kernel consumed by Hub, env-
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_semantic_comparison.py` (GOV-904 semantic comparison contract and API tests)
+- TESTS → TEST `implementations/go/contract/admission/source_provenance_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-110-gov-904-semantic-diff-impact-analysis-preflight.md` (GOV-904 semantic comparison architecture preflight)
 - IMPLEMENTS → CONFIG `contracts/profiles/semantic-comparison/reference-v1.json` (GOV-904 governed semantic comparison profile)
 - IMPLEMENTS → SPEC `contracts/schemas/semantic-comparison/semantic-comparison-request-v1.json` (GOV-904 semantic comparison request contract)
 - IMPLEMENTS → SPEC `contracts/schemas/semantic-comparison/semantic-comparison-result-v1.json` (GOV-904 semantic comparison result contract)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/semantic_comparison.py` (GOV-904 portable semantic comparison contracts)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantic_comparison.py` (GOV-904 semantic comparison reference analyzer)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantic_comparison_adapters.py` (GOV-904 admitted artifact adapters)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantic_comparison_impact.py` (GOV-904 bounded impact traversal)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/semantic_comparison_projections.py` (GOV-904 owner-specific semantic projections)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/profile/comparison.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/comparison/subjects.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/comparison/document.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/comparison/impact.go`
 - IMPLEMENTS → GITHUB_ISSUE `110` (Issue 110: semantic diff and impact analysis)
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#110` (Machine-readable RAES semantic diff and impact analysis (GOV-904))
 
-- TESTS → TEST `implementations/python/tests/test_issue_1210_semantic_comparison.py` (Versioned presence, private data and observation comparisons)
+- TESTS → TEST `implementations/go/contract/admission/observation_normalization_test.go`

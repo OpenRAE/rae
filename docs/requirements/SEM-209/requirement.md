@@ -21,14 +21,15 @@ Requirement inventory expansion. Multi-participant behavior cannot remain portab
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_behavior.py` (Preserve interaction references under module namespaces)
-- TESTS → TEST `implementations/python/tests/test_act_612_relationship_integration.py` (Independent composed coordination references and endpoint agreement)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/references.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (SEM-209 participant interaction semantics tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-behavior-history-event-stream-v1.json` (Participant behavior history interaction provenance schema)
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (SDL action contract interaction declaration schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (SEM-209 cross-participant joint-action ordering conformance tests)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-209 interaction semantics)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/precedents.md` (SEM-209 lineage to participant-semantics primary literature)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (SEM-209 shared semantic integrity reference index)
-- TESTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle for SEM-209 interaction semantics)

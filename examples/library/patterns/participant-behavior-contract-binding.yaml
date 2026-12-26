@@ -4,7 +4,7 @@ id: participant-behavior-contract-binding
 surface: participant_behavior
 requirement_refs: [AUT-806]
 source_refs:
-  - implementations/python/tests/test_sem_208_participant_behavior.py
+  - implementations/go/internal/sdl/authoring/semantic_corpus_test.go
   - docs/explain/sdl/validation.md
 summary: Bind participant actions to governed action contracts and observation boundaries.
 intent: >
@@ -19,5 +19,5 @@ authoring_steps:
   - Add observation-boundaries and bind each agent boundary reference.
   - Keep sensitive information in hidden or evidence-only boundary rules.
 validation:
-  - command: parse_sdl_file
+  - command: sdl.ParseFile
     expected: agent actions and observation boundaries resolve to declared entries.

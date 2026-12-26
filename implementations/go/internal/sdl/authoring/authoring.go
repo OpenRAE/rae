@@ -164,6 +164,7 @@ type Document struct {
 	expanded         *Document
 	importOrigins    map[semanticOwner]importOrigin
 	modelData        []byte
+	defaulted        []byte
 	contract         string
 	data             []byte
 	source           *source.Document
@@ -185,6 +186,9 @@ func (d *Document) ModelJSON() []byte {
 	}
 	if d.expanded != nil {
 		return slices.Clone(d.expanded.modelBytes())
+	}
+	if d.Materialized() {
+		return slices.Clone(d.defaulted)
 	}
 	return slices.Clone(d.modelBytes())
 }

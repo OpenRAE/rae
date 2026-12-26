@@ -93,7 +93,7 @@ formatting, dry-run planning, and claim assessment.
 
 ## Validation
 
-`tools/check_agent_guidance.py` validates the profile shape. The policy gate runs it through the nox policy graph. CI fails if the profile drops a required category or uses an unknown audience. CI also fails if the profile duplicates an id or omits source references.
+`implementations/tooling/go/governance/guidance.go` validates the profile shape. The native policy lane runs it. CI fails if the profile drops a required category or uses an unknown audience. CI also fails if the profile duplicates an id or omits source references.
 
 This checker is structural. It does not prove every rule is complete. It keeps
 the profile consumable and prevents prompt-only guidance drift.

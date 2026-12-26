@@ -240,6 +240,9 @@ func (s *dslStudy) artifact(name string, regular bool) bool {
 			break
 		}
 	}
+	if _, retired := retiredFile(name); retired || !regular && retiredDirectory(name) {
+		return true
+	}
 	if !dslSafePath(s.repo, name) {
 		return false
 	}

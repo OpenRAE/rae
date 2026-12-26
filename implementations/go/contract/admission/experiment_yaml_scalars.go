@@ -40,9 +40,9 @@ func experimentScalar(node *yaml.Node) (any, error) {
 		return nil, nil //nolint:nilnil // YAML null is a valid scalar value.
 	case "!!bool":
 		switch strings.ToLower(node.Value) {
-		case "yes", "true", "on":
+		case "yes", termTrue, "on":
 			return true, nil
-		case "no", "false", "off":
+		case "no", termFalse, "off":
 			return false, nil
 		default:
 			return nil, experimentError(codeExperimentYAML)

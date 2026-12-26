@@ -39,7 +39,7 @@ func (r runner) stageSDL(ctx context.Context) stageResult {
 	return pass()
 }
 
-// goSDL runs Go in the staged module without services, Python or a workspace.
+// goSDL runs Go in the staged module without services or a workspace.
 func (r runner) goSDL(ctx context.Context, args ...string) ([]byte, stageResult) {
 	cmd := command(ctx, r.sdlModule(), "go", args...)
 	env := []string{}

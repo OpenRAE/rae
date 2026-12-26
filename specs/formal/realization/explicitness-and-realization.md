@@ -37,7 +37,7 @@ SEM-200 coverage table at `docs/explain/reference/shared-semantic-integrity.md`,
 is `active`. What is *enforced today* spans authoring through observation:
 
 - the apparatus-contract shape gates on backend
-  `RealizationSupportDeclaration` (the `EXACT_ONLY` ⇒ no constraint
+  `RealizationSupportDeclarationModel` (the `exact-only` ⇒ no constraint
   kinds rule, the at-least-one-kind-populated rule, the non-empty
   `disclosure_kinds` rule);
 - the JSON-schema conditional gate for the same shape rules on the
@@ -45,33 +45,33 @@ is `active`. What is *enforced today* spans authoring through observation:
 - the processor-vs-backend asymmetry: `ProcessorManifestV2Model`
   rejects any `realization_support` section, so the processor layer's
   non-realizing role is enforced structurally;
-- the closed-Pydantic SDL model boundary (`extra="forbid"`), which
+- the closed-world SDL model boundary, which
   fails closed on unknown keys at points the schema does not designate
   as realizable;
-- the SEM-218 classifier in `raes.explicitness`, invoked by
-  `SemanticValidator`, which tags authored SDL declarations as
+- the SEM-218 classifier in `implementations/go/internal/sdl/authoring`, invoked by
+  `sdl.Validate`, which tags authored SDL declarations as
   *exact*, *constrained*, or *open* for downstream consumers;
-- the typed `raes.realization_designation` authoring surface, which carries
+- the typed `implementations/go/sdl` authoring surface, which carries
   a scenario default and RFC 6901 scoped overrides using `closed`, `open`, or
   `unspecified`, resolved by semantic specificity rather than list order;
-- the instantiation downgrade rule in `instantiate_scenario`, which
+- the instantiation downgrade rule in `sdl.Instantiate`, which
   preserves authored explicitness metadata across parameter/default
   substitution without promoting substituted concrete values to false
   exact declarations;
-- the typed compiler emission in `compile_runtime_model`, which preserves
+- the typed compiler emission in `processor.Compile`, which preserves
   realizable demand in `CompiledRealizationRequirement` and the complete
   closed / open / constrained / exact boundary in
-  `CompiledRealizationAuthority` on the `RuntimeModel`;
-- the planner realization-support gate in `raes_processor.planner.plan`,
+  `realization.Authority` on the `RuntimeModel`;
+- the planner realization-support gate in `planning.Plan`,
   which matches each compiled exact / constrained / open requirement against the selected backend's `realization_support`.
   The gate rejects open demand unless
-  the selected domain explicitly declares `OPEN_REALIZATION`;
+  the selected domain explicitly declares `open-realization`;
 - the mandatory `ProvisioningPlan.realization_authority` handoff, which resolves delegation against the selected apparatus.
   It publishes a typed, value-free entry for every applicable registered concern, including closed omissions.
   It also publishes the selected realization-envelope identity;
 - the runtime non-approximation gate on backend adapters in
-  `raes_processor.planner.realization_authority_disclosure` (invoked from
-  `raes_runtime.backend_calls._call_backend_apply` for both in-process and control-plane execution).
+  `implementations/go/processor/planning` (invoked from
+  `OpenRAE/runtime/implementations/go/runtime/control` for both in-process and control-plane execution).
   The gate applies the same plan-owned authority that was admitted before mutation.
   It rejects a silent approximation with a
   `runtime.backend-contract-invalid` diagnostic before the backend snapshot is
@@ -92,36 +92,36 @@ The semantics rest on existing authority surfaces. Implementations MUST
 extend these rather than introduce parallel registries:
 
 - realization support modes:
-  `implementations/python/packages/raes_contracts/vocabulary.py`
+  `implementations/go/processor/manifest.go`
   (`RealizationSupportMode`)
 - apparatus declarations:
-  `implementations/python/packages/raes_contracts/apparatus.py`
-  (`RealizationSupportDeclaration`)
+  `implementations/go/contract`
+  (`RealizationSupportDeclarationModel`)
 - contract-model gates and generated JSON schema:
-  `implementations/python/packages/raes_contracts/contracts/`
+  `implementations/go/contract/admission`
   (`RealizationSupportDeclarationModel`)
 - processor and backend manifest payloads:
-  `implementations/python/packages/raes_processor/manifest.py`,
-  `implementations/python/packages/raes_backend_protocols/manifest.py`
+  `implementations/go/processor/manifest.go`,
+  `implementations/go/contract/admission/participant_runtime_capabilities.go`
 - native concept family for realization concerns:
   `contracts/concept-authority/concept-families-v1.json`
   (`realization-and-disclosure`)
 - shared SDL static semantics:
-  `implementations/python/packages/raes/validator/`
-  (`SemanticValidator`, `SDLValidationError`)
+  `implementations/go/internal/sdl/authoring`
+  (`sdl.Validate`, `SDLValidationError`)
 - scoped author designation and canonical scope resolution:
-  `implementations/python/packages/raes/realization_designation.py`
+  `implementations/go/sdl/metadata.go`
 - instantiation and revalidation:
-  `implementations/python/packages/raes/instantiate.py`
-  (`instantiate_scenario`, `SDLInstantiationError`)
+  `implementations/go/internal/sdl/authoring/instantiate.go`
+  (`sdl.Instantiate`, `SDLInstantiationError`)
 - runtime compilation and planning:
-  `implementations/python/packages/raes_processor/compiler/`,
-  `implementations/python/packages/raes_processor/semantics/planner.py`
+  `implementations/go/processor`,
+  `implementations/go/processor/planning/ordering.go`
 - runtime diagnostics, results, and snapshots:
-  `implementations/python/packages/raes_processor/models/`
+  `implementations/go/processor`
   (`Diagnostic`, runtime plan / result / snapshot models)
 - semantic profiles, controlled vocabularies, and reference models:
-  `specs/concept-authority/`, `implementations/python/packages/raes_contracts/`
+  `specs/concept-authority/`, `implementations/go/contract`
 
 ## Required semantics
 
@@ -148,13 +148,13 @@ The taxonomy and its **concrete classification authority** are binding. The
 incumbent classifier owns explicit leaf declarations. The scenario-root typed
 designation table owns inherited defaults only at realization points registered
 by the same SEM-218 concern authority. A scope default never turns an arbitrary
-missing model field into a realization point and never relaxes closed Pydantic
+missing model field into a realization point and never relaxes closed contract
 unknown-key rejection.
 
 Silence at any other point is **not** open realization. The SDL parser,
-`SemanticValidator`, instantiation, the compiler, and the runtime adapter layer have one rule for non-realizable points.
+`sdl.Validate`, instantiation, the compiler, and the runtime adapter layer have one rule for non-realizable points.
 They MUST treat unstated values at these points as a validation failure, not as permission to fill them in. This is the
-closed-world default for the ecosystem; the existing closed-Pydantic
+closed-world default for the ecosystem; the existing closed-world
 SDL model boundary (`extra="forbid"`) enforces it structurally today.
 
 ### Configurable scalar binding authority (issue #1481)
@@ -514,7 +514,7 @@ backend-contract diagnostic and MUST NOT replace the baseline snapshot.
 **I3 — Openness is explicit.** A backend MAY realize an underspecified concern only when both conditions hold:
 
 - The owning SDL schema or semantic rule explicitly designates that point as realizable.
-- The backend manifest declares per-domain `RealizationSupportMode` `OPEN_REALIZATION` covering that open concern.
+- The backend manifest declares per-domain `RealizationSupportMode` `open-realization` covering that open concern.
 
 When a legacy backend also publishes a finer realization envelope, its offered projection MUST subsume the compiled open request.
 This uses the canonical envelope relation.
@@ -523,10 +523,10 @@ Constrained declarations use the separately declared constrained support surface
 Outside designated points, silence is fail-closed.
 The authoring artifact MUST be rejected with a structured error instead of filled in.
 
-**I4 — Capability disclosure.** Every **backend** manifest MUST carry per-domain `RealizationSupportDeclaration` entries.
+**I4 — Capability disclosure.** Every **backend** manifest MUST carry per-domain `RealizationSupportDeclarationModel` entries.
 Each entry names:
 
-1. Support mode: `EXACT_ONLY`, `CONSTRAINED`, or `OPEN_REALIZATION`.
+1. Support mode: `exact-only`, `constrained`, or `open-realization`.
 2. Supported exact-requirement-kinds.
 3. Supported constraint-kinds.
 4. Disclosure kinds that the apparatus will emit.
@@ -542,21 +542,21 @@ Its manifest discloses processing features, not realization capabilities.
 Those features include compilation, planning, orchestration coordination, evaluation coordination, and related semantics.
 `ProcessorManifestV2Model` enforces this distinction by rejecting any `realization_support` section.
 
-The contract model MUST enforce on every `RealizationSupportDeclaration`:
+The contract model MUST enforce on every `RealizationSupportDeclarationModel`:
 
-- a declaration with `support_mode = EXACT_ONLY` MUST NOT carry any
+- a declaration with `support_mode = exact-only` MUST NOT carry any
   `supported_constraint_kinds`;
 - a declaration MUST carry at least one of `supported_constraint_kinds`
   or `supported_exact_requirement_kinds`;
 - `disclosure_kinds` MUST NOT be empty.
 
 These shape rules are I4's structural floor.
-`RealizationSupportDeclaration.__post_init__` and `RealizationSupportDeclarationModel._validate_realization_support` enforce them.
-The realization-support gate in `raes_processor.planner.plan` matches compiled exact-requirement-kinds against the selected backend's `realization_support`.
+The support declaration rules in `implementations/go/contract/admission` enforce them.
+The realization-support gate in `planning.Plan` matches compiled exact-requirement-kinds against the selected backend's `realization_support`.
 It uses `RuntimeModel.realization_requirements`.
 An unsupported exact requirement causes plan rejection before deployment.
 
-The `_validate_manifest` checks also enforce concrete provisioner, orchestrator, and evaluator capabilities.
+The planner manifest checks also enforce concrete provisioner, orchestrator, and evaluator capabilities.
 The rule is binding under this specification.
 
 **I5 — Provenance is preserved.** Values that enter snapshots, results,
@@ -597,10 +597,10 @@ substitute for that published contract.
 
 | Phase | Responsibility | Status |
 | --- | --- | --- |
-| Authoring | Source of declarations. The authoring layer is the only authority that may classify a construct as exact, constrained, or open. Downstream stages MUST treat that classification as immutable input. | active — closed Pydantic models, the leaf classifier, and the typed scenario/scoped `realization` designation surface carry author intent. They do not conflate it with apparatus capability. |
-| Validation | Apparatus declarations and SDL designation scopes are structurally and semantically validated. This includes canonical pointers, namespace ownership, and equal-specificity conflicts. | active — contract shape gates and `SemanticValidator` enforce both authorities fail closed. |
-| Instantiation | Parameter and default substitution may resolve open concerns and constrained surfaces. Substitution MUST NOT downgrade an exact declaration into a constrained or open one. It MUST NOT introduce an exact declaration that the author did not write. The concrete scenario MUST be revalidated after substitution. | active — `instantiate_scenario` preserves explicitness plus typed designation provenance and revalidates concrete content. |
-| Compilation | Lowers each declaration into a typed runtime requirement preserving class. Exact requirements carry their declared kind into the compiled representation. Constrained requirements carry the typed constraint surface. Open requirements are emitted as realizable slots tagged with the realization-and-disclosure family. Every compute node emits a separate compute-substrate requirement. | active — `compile_runtime_model` applies leaf precedence and retains realizable demand. It separately carries complete authority for closed, open, constrained, exact, legacy, and delegated concerns. |
+| Authoring | Source of declarations. The authoring layer is the only authority that may classify a construct as exact, constrained, or open. Downstream stages MUST treat that classification as immutable input. | active — closed contract models, the leaf classifier, and the typed scenario/scoped `realization` designation surface carry author intent. They do not conflate it with apparatus capability. |
+| Validation | Apparatus declarations and SDL designation scopes are structurally and semantically validated. This includes canonical pointers, namespace ownership, and equal-specificity conflicts. | active — contract shape gates and `sdl.Validate` enforce both authorities fail closed. |
+| Instantiation | Parameter and default substitution may resolve open concerns and constrained surfaces. Substitution MUST NOT downgrade an exact declaration into a constrained or open one. It MUST NOT introduce an exact declaration that the author did not write. The concrete scenario MUST be revalidated after substitution. | active — `sdl.Instantiate` preserves explicitness plus typed designation provenance and revalidates concrete content. |
+| Compilation | Lowers each declaration into a typed runtime requirement preserving class. Exact requirements carry their declared kind into the compiled representation. Constrained requirements carry the typed constraint surface. Open requirements are emitted as realizable slots tagged with the realization-and-disclosure family. Every compute node emits a separate compute-substrate requirement. | active — `processor.Compile` applies leaf precedence and retains realizable demand. It separately carries complete authority for closed, open, constrained, exact, legacy, and delegated concerns. |
 | Planning | Matches every compiled requirement against the candidate backend manifest and selected envelope. Structural node-kind support, compute-substrate mechanism constraints, and resolved backend authority remain separate. Unsupported demand MUST cause plan rejection before deployment. | active — support and envelope gates intersect author permission. Delegation is resolved with its source retained. The provisioning plan carries both the complete typed authority boundary and author substrate constraints. |
 | Execution | Backend realizers honor the compiled class. A runtime adapter MUST NOT silently broaden an exact requirement or add values at closed concerns. It MUST NOT silently narrow an open realization beyond its declared constraints. | active — before they accept a snapshot, direct-manager and control-plane execution validate plan-owned authority and envelope identity. They also validate backend support, typed bounds, and non-approximation. Operation-bearing plans are bound to trusted planner content. |
 | Observation | Known backend choices are reportable at the requested depth with honest provenance per I5. Independent capture, retention, and export follow the selected demand contract; author detail alone creates none. | active — admitted authority drives safe projection and value-free provenance. When readback is required, bound observations carry the selected value and reject missing, weak, stale, unbound, or out-of-domain evidence. |
@@ -613,29 +613,28 @@ realization status, are:
 
 - **SDL parser gate** — `${var}` substitution MUST NOT create or rename
   an exact-declaration identity (I1, I3). *Enforced today* by the
-  variable-key rejection rules in `raes.parser`.
+  variable-key rejection rules in `implementations/go/internal/sdl/authoring`.
 - **SDL model gate** — explicit-vs-open state MUST live in typed fields
   or structured extension surfaces, not untyped `dict` side channels
-  (I3). *Enforced today* by the closed Pydantic SDL models
+  (I3). *Enforced today* by the closed SDL models
   (`extra="forbid"`).
 - **Semantic validation gate** — exact declarations MUST be validated
   as exact; open realizable concerns MUST still be checked for shape,
   scope, and ambiguity (I1, I3). *Enforced today* by
-  `SemanticValidator` and `SDLValidationError`.
+  `sdl.Validate` and `SDLValidationError`.
 - **Apparatus-contract shape gate** — backend
-  `RealizationSupportDeclaration` declarations MUST satisfy the three
-  shape rules in I4 (`EXACT_ONLY` MUST NOT carry constraint kinds; at
+  `RealizationSupportDeclarationModel` declarations MUST satisfy the three
+  shape rules in I4 (`exact-only` MUST NOT carry constraint kinds; at
   least one of constraint-kinds or exact-requirement-kinds MUST be
   declared; `disclosure_kinds` MUST NOT be empty). Processor manifests
   MUST NOT carry `realization_support`. *Enforced today* by
-  `RealizationSupportDeclaration.__post_init__`,
-  `RealizationSupportDeclarationModel._validate_realization_support`,
+  the support declaration rules in `implementations/go/contract/admission`,
   the JSON-schema conditional gate, and the processor-manifest
   rejection rule.
 - **Instantiation gate** — substitution MUST NOT downgrade an exact
   declaration; concrete scenarios MUST be revalidated after
-  substitution (I1). *Enforced today* by `instantiate_scenario`,
-  `SDLInstantiationError`, and `raes.explicitness` deriving the
+  substitution (I1). *Enforced today* by `sdl.Instantiate`,
+  `SDLInstantiationError`, and `implementations/go/internal/sdl/authoring` deriving the
   instantiated explicitness map from the pre-substitution authored map.
 - **Compiler / planner gate** — compiled exact, constrained, and open requirements MUST be matched against the selected backend's `realization_support`.
   Unsupported kinds and unsupported open demand MUST
@@ -643,7 +642,7 @@ realization status, are:
   deployment (I1, I2, I4). *Enforced today* by the typed compiler
   emission on `RuntimeModel.realization_requirements` and the
   realization-support plus open-request envelope-subsumption gates in
-  `raes_processor.planner.plan`. Exact registered inventory concerns with a
+  `planning.Plan`. Exact registered inventory concerns with a
   required verification scope also fail with
   `realization.under-observed-exact-requirement` when the manifest capability
   is absent or weaker. An open registered concern with an authored structure
@@ -664,7 +663,7 @@ realization status, are:
   results, history, and evidence MUST carry provenance distinguishing
   author-declared, processor-derived, and backend-realized origins (I5).
   *Enforced today* by the `realization_provenance` ledger on the runtime
-  snapshot envelope (`RealizationProvenanceEntry` / `RealizationProvenanceEntryModel`).
+  snapshot envelope (`RealizationProvenanceEntryModel` / `RealizationProvenanceEntryModel`).
   The ledger records each realized concern's explicitness class, origin, and governing designation scope.
   It round-trips
   through the control-plane snapshot serializers and authenticated snapshot
@@ -688,7 +687,7 @@ is implementer reference rather than a binding rule.
 
 ## Extensibility seam
 
-The extensibility seam is the existing `RealizationSupportDeclaration`
+The extensibility seam is the existing `RealizationSupportDeclarationModel`
 on backend manifests plus the `realization-and-disclosure` native
 concept family. Future variation adds new exact-requirement-kinds, constraint-kinds, and disclosure-kinds as governed values on these surfaces.
 That variation is consumed through the same
@@ -697,16 +696,16 @@ branches or one-off planner heuristics are non-conforming.
 
 The governance of the surface is **staged**:
 
-- `RealizationSupportMode` is the only `RealizationSupportDeclaration`
-  field with a governed controlled vocabulary today (`EXACT_ONLY`,
-  `CONSTRAINED`, `OPEN_REALIZATION`); the contract model accepts those
+- `RealizationSupportMode` is the only `RealizationSupportDeclarationModel`
+  field with a governed controlled vocabulary today (`exact-only`,
+  `constrained`, `open-realization`); the contract model accepts those
   three values and rejects others.
 - `domain`, `supported_exact_requirement_kinds`,
   `supported_constraint_kinds`, and `disclosure_kinds` are currently
   validated only as non-empty strings (the `__post_init__` invariants
   and `RealizationSupportDeclarationModel` enforce shape, not value
   membership). The contract model at
-  `implementations/python/packages/raes_contracts/contracts/`
+  `implementations/go/contract/admission`
   declares each as `list[NonEmptyString]`; the controlled-vocabulary
   authority does not yet bind those slots.
 - Adding governed vocabularies for those four fields is normative
@@ -728,7 +727,7 @@ A SEM-218 realization MUST NOT:
 - treat the apparatus manifest's `realization_support` as a substitute
   for authoring semantics — the manifest discloses *capability*, not
   *intent*;
-- treat `OPEN_REALIZATION` as permission to ignore an exact author
+- treat `open-realization` as permission to ignore an exact author
   declaration that landed in the same domain;
 - treat missing data at a non-realizable point as equivalent to backend
   freedom — closed-world is the default;
@@ -750,20 +749,19 @@ The rules above are realized today by these existing surfaces; every
 invariant I1–I5 is enforced by named code.
 
 - I4 shape floor (backend manifests) — apparatus contract:
-  `implementations/python/packages/raes_contracts/apparatus.py`
-  (`RealizationSupportDeclaration.__post_init__` rejects empty kinds and
-  forbids `EXACT_ONLY` with `supported_constraint_kinds`).
+  `implementations/go/contract`
+  (`RealizationSupportDeclarationModel.__post_init__` rejects empty kinds and
+  forbids `exact-only` with `supported_constraint_kinds`).
 - I4 JSON-schema gate (backend manifests) —
-  `implementations/python/packages/raes_contracts/contracts/`
-  (`RealizationSupportDeclarationModel._validate_realization_support`
-  and the `__get_pydantic_json_schema__` conditional schema, exercised
-  by published `contracts/schemas/`).
+  `implementations/go/contract/admission`
+  (support declaration rules, and the conditional rules of the published
+  `contracts/schemas/`).
 - I4 processor-vs-backend asymmetry — `ProcessorManifestV2Model` in
-  `implementations/python/packages/raes_contracts/contracts/` rejects
+  `implementations/go/contract/admission` rejects
   any `realization_support` section; the generated processor schema has
   no `realization_support` property.
 - I4 backend-manifest payload boundary —
-  `implementations/python/packages/raes_backend_protocols/manifest.py`
+  `implementations/go/contract/admission/participant_runtime_capabilities.go`
   (sorted-kind serialization preserves the contract under
   canonicalization).
 - I3 concept-authority binding —
@@ -771,9 +769,9 @@ invariant I1–I5 is enforced by named code.
   (`realization-and-disclosure` family is the native authority for what
   may be realized at all).
 - I1, I3 fail-closed authoring / validation —
-  `implementations/python/packages/raes/explicitness.py`,
-  `implementations/python/packages/raes/validator/`,
-  `implementations/python/packages/raes/instantiate.py`
+  `implementations/go/internal/sdl/authoring/semantic_explicitness.go`,
+  `implementations/go/internal/sdl/authoring`,
+  `implementations/go/internal/sdl/authoring/instantiate.go`
   (closed-world validation, classifier output on validated scenarios,
   and substitution-downgrade metadata on instantiated scenarios).
 - I4 fail-closed evidence — invalid fixtures
@@ -782,37 +780,36 @@ invariant I1–I5 is enforced by named code.
   `contracts/fixtures/processor-manifest/processor-manifest-v2/invalid/hollow-realization-support.json`,
   `contracts/fixtures/processor-manifest/processor-manifest-v2/invalid/malformed-realization-support.json`.
 - I1, I2, I4 typed compiler emission + planner gate —
-  `raes_processor.compiler._compile_realization_requirements` emits
+  `implementations/go/processor` emits
   `RuntimeModel.realization_requirements`, and
-  `raes_processor.semantics.realization.realization_support_diagnostics`
-  (called from `raes_processor.planner.plan`) matches them against the
+  `implementations/go/processor/realization`
+  (called from `planning.Plan`) matches them against the
   backend's `realization_support`, rejecting unsupported kinds with a
-  `Diagnostic`. `realization_envelope_diagnostics` projects the offered
+  `Diagnostic`. `realizationEnvelopeDiagnostics` projects the offered
   envelope onto compiled open concern paths and calls the canonical
   `subsumes()` relation.
 - I2 runtime non-approximation gate —
-  `raes_processor.semantics.realization.realization_disclosure` (re-exported
-  through `raes_processor.planner`), invoked from `raes_runtime.backend_calls._call_backend_apply`.
+  `implementations/go/processor/realization` (re-exported
+  through `implementations/go/processor/planning`), invoked from `OpenRAE/runtime/implementations/go/runtime/control`.
   It compares each realized exact concern against the author declaration.
   It rejects a silent
   approximation with a `runtime.backend-contract-invalid` diagnostic before the
   backend snapshot is accepted.
 - I1–I4 portable process-resource-limit gate —
-  `raes.runtime_resource_limits`,
-  `raes_processor.compiler.realization_requirements`, and
-  `raes_processor.semantics.realization` preserve semantic identities and finite leaf domains.
+  `implementations/go/internal/sdl/authoring`,
+  `implementations/go/processor/realization` preserve semantic identities and finite leaf domains.
   They admit only typed apparatus resource/scope/value claims, and require configuration-scope guest observation.
   Runtime evaluation in
   `realization_runtime_evaluation` checks complete-set equality or constrained
   domain membership before accepting the snapshot.
-- I1–I5 compute-substrate separation — `raes.nodes`,
-  `raes.realization_designation`, compiler realization requirements, planner envelope admission, and runtime realization evaluation preserve four distinct values.
+- I1–I5 compute-substrate separation — `implementations/go/contract/admission`,
+  `implementations/go/sdl`, compiler realization requirements, planner envelope admission, and runtime realization evaluation preserve four distinct values.
   These are resource kind, authored mechanism constraint, apparatus claim, and independently observed selection. Reference OCI and libvirt drivers
   obtain their observation from daemon readback; the in-process reference mode
   discloses only its governed emulation extension.
 - I5 runtime provenance — the `realization_provenance` ledger
-  (`RealizationProvenanceEntry` in
-  `implementations/python/packages/raes_contracts/runtime_state.py`, published as
+  (`RealizationProvenanceEntryModel` in
+  `implementations/go/internal/contract/runtimestate/shared.go`, published as
   `RealizationProvenanceEntryModel` on the `runtime-snapshot-v1` envelope)
   records each realized concern's explicitness class and author-declared /
   processor-derived / backend-realized origin, and round-trips through the
@@ -820,41 +817,41 @@ invariant I1–I5 is enforced by named code.
 
 ## Tests
 
-- `implementations/python/tests/test_backend_manifest.py` —
+- `implementations/go/contract/admission/capability_models_test.go` —
   backend-manifest shape-gate rejection: hollow `realization_support`,
-  malformed declarations, `EXACT_ONLY` combined with
+  malformed declarations, `exact-only` combined with
   `supported_constraint_kinds` (I4 structural floor).
-- `implementations/python/tests/test_processor_manifest.py` —
-  `test_processor_manifest_v2_rejects_realization_support_section`
+- `contracts/fixtures/processor-manifest/processor-manifest-v2/invalid` —
+  the rejected `realization_support` section
   enforces the processor-vs-backend asymmetry (I4 scope).
-- `implementations/python/tests/test_runtime_contracts.py` —
+- `implementations/go/contract/admission/fixtures_test.go` —
   JSON-schema conditional gate for backend manifests and the assertion
   that the generated processor schema has no `realization_support`
   property (I4 shape + scope).
-- `implementations/python/tests/test_sem_218_explicitness.py` —
+- `implementations/go/contract/admission` —
   SDL-scenario classifier output for representative exact,
   constrained, and open declarations; instantiation substitution
   downgrade; and unclassifiable variable diagnostics.
-- `implementations/python/tests/test_sem_218_realization.py` —
+- `implementations/go/processor/manifest_test.go` —
   typed compiler emission preserving the class through compilation,
   and the planner realization-support gate rejecting an unsupported
   exact or constrained requirement kind.
-- `implementations/python/tests/test_sem_218_runtime_realization.py` —
+- `OpenRAE/runtime/implementations/go/runtime/control` —
   the runtime non-approximation gate rejecting a silently-weakened exact realization (I2).
   It also covers the `realization_provenance` ledger recorded for honoured concerns (I5).
   It also covers the rejection diagnostic naming the field path and kind but
   not the value, and the ledger's round-trip through snapshot persistence.
-- `implementations/python/tests/test_sem_218_realization_designation.py` —
+- `OpenRAE/runtime/implementations/go/runtime/control` —
   typed scenario/scoped designation parsing, both cascade override directions, explicit-leaf precedence, and delegation-versus-omission preservation.
   It also covers namespace isolation, canonical-pointer rejection, open-support planning,
   fine-envelope subsumption, governing-scope disclosure, authenticated
   persistence delivery, and schema/model differential coverage.
-- `implementations/python/tests/test_issue_1066_runtime_resource_limits.py` —
+- `OpenRAE/runtime/implementations/go/runtime/control` —
   portable model validation, semantic selector cross-references, exact /
   constrained / open compilation and apparatus admission, effective
   observation, complete-set runtime comparison, baseline retention,
   canonical ordering, and command redaction.
-- `implementations/python/tests/test_issue_1076_compute_realization.py` —
+- `OpenRAE/runtime/implementations/go/runtime/control` —
   portable compute authoring, strict-switch rejection, explicit legacy
   migration, exact and constrained mechanism planning, independent runtime
   observation binding, two native mechanisms, and out-of-domain rejection.
@@ -932,7 +929,7 @@ SDLs. The most directly relevant primary-source precedents are linked below:
   approximate a field. Reinforces I2.
 - **CACAO playbook-extensions, OpenC2 actuator profiles, and Sigma
   backend profiles** all share the same general shape with the
-  `RealizationSupportDeclaration` per-domain mode used here. SEM-218
+  `RealizationSupportDeclarationModel` per-domain mode used here. SEM-218
   adopts the shape and makes its semantics normative for OpenRAE.
 - **[Pham et al 2016 *CyRIS*](https://hdl.handle.net/10119/15062)**,
   **[Vykopal et al 2017 *KYPO*](https://www.scitepress.org/Papers/2017/64282/)**,

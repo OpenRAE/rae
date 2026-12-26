@@ -8,7 +8,7 @@ OpenRAE contracts. They do this with no side effects:
 - Profile data does not become executable.
 
 The reference contract and the offline admission engine are in
-`raes_contracts.domain_profiles`.
+`implementations/go/internal/contract/domainprofile`.
 
 This is a neutral contract seam. It does not add an SDL field. It does not
 migrate the legacy vocabulary of identity-domain profiles. It does not register
@@ -31,7 +31,7 @@ complete even when a public catalog does not have it. Namespace ownership comes
 from `DomainProfileNamespaceAdmissionModel`. It does not come from a name that
 the profile data gives for itself.
 
-`seal_domain_profile_definition()` calculates the definition digest from its
+`profile.DomainDefinitionDigest` calculates the definition digest from its
 semantic projection. The calculation does not refer to itself.
 `DomainProfileSchemaModel` binds the embedded schema to its schema ID,
 revision, and digest.
@@ -42,7 +42,7 @@ not prove support, execution, or observation.
 
 ## Offline resolution and admission
 
-`resolve_domain_profile_definition()` searches only the supplied
+`Profiles.ResolveDomainProfile` searches only the supplied
 `DomainProfileResolutionContextModel`. It reports these problems:
 
 - Namespace authorities that are not admitted or that collide.
@@ -54,14 +54,14 @@ not prove support, execution, or observation.
 It never searches the filesystem. It never uses environment variables, package
 entry points, or the network. It never falls back to a different revision.
 
-`admit_domain_profile_bindings()` resolves and negotiates the complete binding
+`Profiles.AdmitDomainBindings` resolves and negotiates the complete binding
 tree. It does this before a caller changes anything. Constraint bindings need
 support for structural and semantic validation. Typed reports need support for
 structural validation and typed reports.
 
 Callers can require more operations
 through `DomainProfileAdmissionPolicyModel`. A support row has data only. It
-cannot name a Python object, import path, command, callback, or package
+cannot name a program object, import path, command, callback, or package
 installer. Semantic handlers and interpreters stay caller code that is
 installed before the run. After admission, the exact semantic-contract
 coordinate selects them.

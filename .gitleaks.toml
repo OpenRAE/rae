@@ -22,7 +22,7 @@ same directory:
 3. `paths` restricts the exemption to the canonical vector directory and to the Go parity corpus
    -- the same field name/value shape placed anywhere else in the repository is still flagged.
 
-The Go parity corpus (implementations/go/internal/parity/testdata/) records these vectors for
+The Go parity corpus (implementations/tooling/go/internal/verification/testdata/parity/testdata/) records these vectors for
 module-local tests. The same rule and field scope applies to the whole corpus directory (#1779)
 and decoded CI recording blobs, before those public inputs are compressed.
 
@@ -37,7 +37,7 @@ non-target-ruled allowlists to `c.Allowlists`) so it is evaluated solely at the 
 `regexes` per match rather than pruning the whole file.
 
 The `paths` pattern is deliberately not anchored to the string start (`^`): the repo's own
-`noxfile.py` `hygiene` session scans through `--follow-symlinks`, which makes gitleaks match `paths`
+`hygiene` lane scans through `--follow-symlinks`, which makes gitleaks match `paths`
 against each file's *resolved absolute* filesystem path, not its repository-relative path. Anchoring
 on `^contracts/...` would never match `/home/.../worktree/contracts/...` and silently stop exempting the
 legitimate vectors under a symlink-following scan. Matching on a `/`-or-start-bounded segment instead
@@ -53,19 +53,11 @@ regexes = [
 ]
 paths = [
   '''(^|/)contracts/fixtures/random-stream-vectors/.*''',
-  '''(^|/)implementations/go/internal/parity/testdata/.*''',
+  '''(^|/)implementations/tooling/go/internal/verification/testdata/parity/testdata/.*''',
   '''(^|/)parity-inputs/blobs/[0-9a-f]{64}$''',
   '''(^|/)parity-decoded/[0-9a-f]{64}$''',
   '''(^|/)parity-corpus/.*''',
 ]
-
-[[allowlists]]
-description = "Issue #1350: exact synthetic DBOS workflow ID in the source-hashed experiment; not a credential. Other values, paths and scanner rules remain checked."
-targetRules = ["generic-api-key"]
-condition = "AND"
-regexTarget = "secret"
-regexes = ['''^dbos-r2-cancel$''']
-paths = ['''(^|/)docs/research/execution-architecture/experiments/probe_dbos\.py$''']
 
 [[allowlists]]
 description = "Issue #1779: the Go random-stream test keeps the derived key of the published zero-heavy-seed-and-address vector as a known answer. The key derives from the public all-zero seed of that vector and is not a credential. Other values, paths and scanner rules remain checked."
@@ -90,17 +82,9 @@ regexes = [
 paths = ['''(^|/)implementations/architecture\.json$''']
 
 [[allowlists]]
-description = "Issue #1896: public Go module checksums for the staged SDL build. The default rules exempt the same lines in go.sum. These values are published in the Go checksum database and are not credentials. Only a complete checksum line in this file is exempt from generic-api-key. Other text, paths and scanner rules remain checked."
+description = "Issue #1896: public Go module checksums for the SDL release. The default rules exempt the same lines in go.sum. These values are published in the Go checksum database and are not credentials. Only a complete checksum line in this file is exempt from generic-api-key. Other text, paths and scanner rules remain checked."
 targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
 regexes = ['''^\s*[a-z0-9][A-Za-z0-9./_~-]* v[0-9][0-9A-Za-z.+-]*(/go\.mod)? h1:[A-Za-z0-9+/]{43}=\s*$''']
 paths = ['''(^|/)implementations/tooling/release/sdl/sdl\.sum$''']
-
-[[allowlists]]
-description = "Issue #2180: upstream scramp documentation names the public XMPP SCRAM mechanism; this is a protocol name, not a credential."
-targetRules = ["generic-api-key"]
-condition = "AND"
-regexTarget = "match"
-regexes = ['''^auth mechanism="SCRAM-SHA-256-PLUS"$''']
-paths = ['''(^|/)implementations/tooling/licenses/notices/scramp/METADATA$''']

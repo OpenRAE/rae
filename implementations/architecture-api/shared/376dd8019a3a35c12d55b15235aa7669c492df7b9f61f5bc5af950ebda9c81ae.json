@@ -1,6 +1,0 @@
-[
-  "method *github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities func (github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities).Values() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability selected=func() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability",
-  "method github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities func (github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities).Values() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability selected=func() []github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability",
-  "type github.com/OpenRAE/rae/implementations/go/runtime/profile.Capability constraints[] string comparable=true",
-  "type github.com/OpenRAE/rae/implementations/go/runtime/profile.StoreCapabilities constraints[] struct{} unexported-fields=true comparable=false"
-]

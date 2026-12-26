@@ -11,9 +11,9 @@ const (
 	semanticFixtureNote = "docs/explain/reference/shared-semantic-integrity.md"
 	semanticFixtureADR  = "docs/decisions/adrs/adr-016-semantic-layer-scope-and-coverage-model.md"
 	semanticFixtureSpec = "specs/formal/objectives/README.md"
-	semanticFixtureTest = "implementations/python/tests/test_semantics_objectives.py"
-	semanticFixtureCore = "implementations/python/packages/widget/core.py"
-	semanticFixtureInit = "implementations/python/packages/widget/__init__.py"
+	semanticFixtureTest = "implementations/go/widget/check/objectives_test.go"
+	semanticFixtureCore = "implementations/go/widget/core/core.go"
+	semanticFixtureMod  = "implementations/go/go.mod"
 	semanticFixtureLink = "../../explain/reference/shared-semantic-integrity.md"
 	semanticFixtureHead = `# Shared Semantic Integrity
 
@@ -32,7 +32,7 @@ Another paragraph before the table.
 	semanticFixturePlanned   = "| Assessment semantics | SEM-206, DSL-110 | — | — | planned |"
 	semanticFixtureWhere     = "row 'Objective windows' (line 12): "
 	semanticFixtureSpecNeed  = " requires at least one existing non-test realizing artifact (spec/helper/code)"
-	semanticFixtureTestNeed  = " requires at least one existing test under implementations/python/tests/test_*.py"
+	semanticFixtureTestNeed  = " requires at least one existing Go test below implementations/"
 	semanticFixtureParse     = "coverage-model-parse"
 )
 
@@ -46,7 +46,8 @@ func semanticFixtureRepo(t *testing.T, body string) string {
 	testWrite(t, root, semanticFixtureNote, []byte(body))
 	testWrite(t, root, semanticFixtureADR, []byte("See `"+semanticFixtureNote+"`.\n"))
 	testWrite(t, root, semanticFixtureSpec, []byte("# Objective windows\n"))
-	testWrite(t, root, semanticFixtureTest, []byte("def test_objective():\n    assert True\n"))
+	testWrite(t, root, semanticFixtureTest, []byte("package check\n\nimport \"testing\"\n\nfunc TestObjective(t *testing.T) { t.Error(\"\") }\n"))
+	testWrite(t, root, semanticFixtureMod, []byte("module example.test/product\n"))
 	return root
 }
 
@@ -108,8 +109,8 @@ func TestSemanticCoverageNoteReference(t *testing.T) {
 			semanticFixtureRow("coverage-artifact-missing", "artifact path does not exist: specs/formal/objectives/nope.md"),
 			semanticFixtureRow("coverage-incomplete", "status 'active'"+semanticFixtureSpecNeed),
 		}},
-		{"artifact-unsupported", semanticFixtureSpec, "pyproject.toml", []Finding{
-			semanticFixtureRow("coverage-artifact-unsupported", "artifact 'pyproject.toml' looks like a path but is not under a supported root (specs/, implementations/, contracts/, docs/, tools/, examples/, Dockerfile, Makefile, noxfile.py)"),
+		{"artifact-unsupported", semanticFixtureSpec, "package.toml", []Finding{
+			semanticFixtureRow("coverage-artifact-unsupported", "artifact 'package.toml' looks like a path but is not under a supported root (specs/, implementations/, contracts/, docs/, tools/, examples/, Dockerfile, Makefile)"),
 			semanticFixtureRow("coverage-incomplete", "status 'active'"+semanticFixtureSpecNeed),
 		}},
 		{"artifact-escapes-root", semanticFixtureSpec, "specs/../../escape.md", []Finding{

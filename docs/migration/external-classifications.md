@@ -9,7 +9,7 @@ Target: `Current sdl-authoring-input-v1 plus external-concept-bindings/v1 sideca
 
 ## Before you start
 
-Use OpenRAE 11.0.2.
+Use the Go package `github.com/OpenRAE/rae/implementations/go/sdl`.
 Retain exact source bytes and existing sidecars.
 Supply independently pinned scheme snapshots.
 Supply explicit assertion dimensions.
@@ -22,7 +22,7 @@ It does not overwrite source or change runtime state.
 Issue #989 replaces historical domain-shaped SDL classification fields.
 Standalone `external-concept-bindings/v1` documents carry their assertions separately. The canonical SDL reader
 rejects those historical fields with `sdl.classification-migration-required`,
-including under `migration_policy="accept"`.
+including under `sdl.AcceptMigration`.
 Formatting syntax alone cannot supply the missing assertion context.
 
 The complete [inventory and conversion contract](../../specs/concept-authority/classification-migration.md)
@@ -36,24 +36,23 @@ It does not claim backward structural compatibility for the canonical reader.
 1. Retain the original source and all existing binding artifacts.
    Use canonical spelling and uncomposed authoring source.
    Supply concrete classification values. Convert modules individually and update their pinned import digests.
-2. Use `raes.classification_migration.legacy_classification_source_digest()`
+2. Use `sdl.LegacyClassificationDigest`
    to obtain the supported legacy source projection digest.
-3. Author a complete `ExternalConceptBindingDocumentModel`. For each legacy association, supply its exact native subject and source digest.
+3. Author a complete `external-concept-bindings/v1` document. For each legacy association, supply its exact native subject and source digest.
    Supply explicit scheme authority, revision, locator, digest, and concept ID.
    Supply all assertion dimensions. Include an `authoring-input` source reference with that digest.
    Put the association's JSON pointer in `ref_path`, for example `/nodes/web/vulnerabilities/0`. Do not replace a display key with a guessed
    concept id. Use the pinned source's actual id or an explicit authored map.
-4. Supply the exact local `ExternalConceptSchemeSnapshotModel` objects. The standard ATT&CK, ATLAS, and NIST adapters are optional helpers.
+4. Supply the exact local scheme snapshots. The standard ATT&CK, ATLAS, and NIST adapters are optional helpers.
    Conversion fetches no catalogue. For CWE, supply an independently pinned source
    context. The old `CWE-NNN` string does not identify a source revision.
-5. Call `migrate_sdl_classifications(source, bindings=document,
-   scheme_snapshots=snapshots, existing_binding_documents=existing,
-   policy=policy)`. Explicitly allow `declaration-removed` when removing
+5. Call `sdl.Migrate` with the operation profile `externalize-sdl-classifications/v1`.
+   Its `context` has `bindings`, `snapshots`, `existing`, and `policy`. Explicitly allow `declaration-removed` when removing
    vulnerability declarations. Allow `semantic-omission` only when intentionally
    omitting an unreferenced declaration. The normal default authorizes no loss.
-6. Check `result.succeeded`. On success, retain `result.output` and `result.report` together.
-   Keep every `result.binding_documents` entry with them. Render the
-   output with `raes.formatting.render_sdl_source()` and validate it normally.
+6. Check that `Scenario` is present. On success, retain `Scenario` and `Report` together.
+   Keep every `Bindings` entry with them. Render the
+   output with `sdl.RenderSource` and validate it normally.
    On refusal, no candidate SDL or sidecar is returned.
 
 ## Refusals and verification
@@ -73,7 +72,7 @@ Ambiguous coordinates refuse. They do not expand to the owning node.
 local scheme context. These codes use the `classification-migration.` prefix.
 Their bounded messages omit source values.
 
-Run `implementations/python/tests/test_classification_migration.py` for native projection, binding admission, and the transformation report.
+Run `implementations/go/contract/concept/bindings_test.go` for native projection, binding admission, and the transformation report.
 It also checks schema parity and the compatibility timeline. Source-catalog
 integrity retains the existing ATT&CK/ATLAS/NIST checks. Before publication, run the targeted checks for the converted artifact.
 Run full verification in CI.

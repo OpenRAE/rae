@@ -29,9 +29,7 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 - CONSTRAINS → SPEC `specs/formal/workflows/state-machine.md` (Workflow State Machine Spec)
 - CONSTRAINS → SPEC `specs/formal/runtime-contracts/workflow-results.md` (Workflow Result Contract Spec)
 - CONSTRAINS → DOCUMENTATION `docs/explain/sdl/validation.md` (SDL Validation Guide)
-- TESTS → TEST `implementations/python/tests/test_sdl_models.py` (SDL Workflow Model Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (SDL Parser Tests)
-- TESTS → TEST `implementations/python/tests/test_sdl_validator.py` (SDL Workflow Validation Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Runtime Workflow Contract Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Workflow Model Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime Planner Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`

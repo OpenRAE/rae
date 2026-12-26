@@ -144,7 +144,7 @@ follows the backend operation protocol's own rule.
 Readers resolve the sealed profile, resolution context, time-model declaration,
 shared transcript and their own time and composition readbacks through their
 owning authorities. They then call these pure validators from
-`raes_contracts.contracts`:
+`implementations/go/contract/admission`:
 
 1. `validate_mixed_backend_bindings()` requires exactly one matching binding
    for each edge active in an admitted phase. It requires one binding for each
@@ -271,7 +271,7 @@ Each new contract also has `invalid/` and `context-invalid/` examples. The
 binding's `bridge-as-reader` and `transfer-as-owner-reader` examples are
 invalid because they pin one service to two roles. Run the focused checks from
 the repository root with
-`uv run --project implementations/python --frozen --all-extras python -m pytest implementations/python/tests/test_issue_1371_mixed_backend_contracts.py -q`.
+`go -C implementations/go test ./contract/admission -run Mixed`.
 
 ## Runtime installation
 
@@ -355,7 +355,7 @@ Invariants:
 - No consumed effect runs twice.
 
 Runtime witnesses live in
-`implementations/python/tests/test_issue_1372_mixed_execution.py`.
+`OpenRAE/runtime/implementations/go/runtime/control`.
 
 ## Limits
 

@@ -8,11 +8,8 @@ import (
 func TestReleaseSourceDigestRetainsTheVersionDeclaration(t *testing.T) {
 	t.Parallel()
 
-	const python = "__version__ = \"12.0.0\"  # x-release-please-version\n"
 	const goSource = "package release\n\nconst version = \"12.0.0\" // x-release-please-version\n"
-	for _, spec := range []struct{ file, source string }{{pythonRelease, python}, {goRelease, goSource}} {
-		t.Run(spec.file, func(t *testing.T) { checkVersionDeclaration(t, spec.file, spec.source) })
-	}
+	checkVersionDeclaration(t, goRelease, goSource)
 }
 
 func checkVersionDeclaration(t *testing.T, name, source string) {

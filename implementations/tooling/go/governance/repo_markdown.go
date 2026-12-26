@@ -14,6 +14,17 @@ const repoChangelogPath = "CHANGELOG.md"
 
 const repoADRTemplate = adrDirectory + "/TEMPLATE.md"
 
+func repoReadText(r *repository, name string) (string, error) {
+	text, err := r.text(name)
+	if errors.Is(err, errNotUTF8) {
+		return "", policyInputError(name + " is not UTF-8 text")
+	}
+	if err != nil {
+		return "", repoPolicyError(name + " could not be read")
+	}
+	return text, nil
+}
+
 func repoExists(r *repository, name string) (bool, error) {
 	resolved, err := r.resolve(name)
 	if err != nil {
@@ -53,7 +64,7 @@ func repoChangelog(r *repository) ([]Finding, error) {
 
 func repoADRChecks(r *repository, policy *mapping, changed []string) ([]Finding, error) {
 	findings := []Finding{}
-	if repoADRChanged(changed) || slices.Contains(changed, "tools/policy/repo_policy.py") {
+	if repoADRChanged(changed) || slices.Contains(changed, repoPolicyConfig) {
 		problems, err := repoTemplate(r)
 		if err != nil {
 			return nil, err

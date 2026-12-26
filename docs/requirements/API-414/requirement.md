@@ -21,26 +21,22 @@ Primary-source refresh shows that participant behavior claims need explicit exte
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `304` (Declare and check participant tool-profile support)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/manifest.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_backend_protocols/participant_capabilities.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/conformance/target.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/manifests.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/participant_tool_support.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/processor_capabilities.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/manifest_authority.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/capabilities.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/manifest.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/participant_tool_support.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/__init__.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/core.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/reference.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/trial_compiler/compiler.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/trial_compiler/tool_support.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/trial_realization.py` (Tool-profile declaration and admission boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/manager_plan_admission.py` (Tool-profile declaration and admission boundary)
-- TESTS → TEST `implementations/python/tests/test_issue_304_tool_support.py` (Declared support, capacity, rejection, and evidence separation)
-- TESTS → TEST `implementations/python/tests/test_issue_1660_review_regressions.py` (Selected processor retained during refresh and rechecked before effects)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Declared support, capacity, rejection, and evidence separation)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/participant_runtime_capabilities.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/backend_manifest_projection.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_support_autonomous.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/participant_tool_capabilities.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_support.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/capability_authority.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/manifest_capability_joins.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/manifest.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/trial/entry_compile.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/trial/plan_compile.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/trial/support.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/run_provenance.go`
+- TESTS → TEST `implementations/go/conformance/report_vectors_test.go`
+- TESTS → TEST `implementations/go/processor/tool_support_reference_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/processor-manifest/processor-manifest-v2.json` (Portable tool-profile support declaration)
 - IMPLEMENTS → SPEC `contracts/schemas/backend-manifest/backend-manifest-v2.json` (Portable tool-profile support declaration)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-304-participant-tool-support.md` (Tool-profile support and compatibility)
@@ -48,8 +44,10 @@ Primary-source refresh shows that participant behavior claims need explicit exte
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/backend-conformance.md` (Tool-profile support and compatibility)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-6490c7fc0e9f0d9587f7e65bb5cc812594ad74ec66d362667e2433a858b8a548/manifest.json` (Current-source bounded evidence capture)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/captures/capture-d0248897f207f37e8f538ee2b9648dc10bbfd086bf49725ff19843ee8737463b/manifest.json` (Current-source bounded evidence capture)
-- TESTS → TEST `implementations/python/tests/test_issue_1628_trial_control_admission.py` (Manifest omission and normalized-digest preservation)
-- TESTS → TEST `implementations/python/tests/test_issue_1396_trial_replacement.py` (Manifest-bound trial identity and parent references)
+- TESTS → TEST `implementations/go/processor/trial/controls_test.go`
+- TESTS → TEST `implementations/go/contract/admission/cleanup_test.go`
+- TESTS → TEST `implementations/go/contract/admission/coverage_experiment_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_relation_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-f028e3196a4b3e8ff7b7621f6b7f8d3b54b43dc96646cc6eab5ce7607c217eb5/manifest.json` (Refactored-source bounded evidence capture)
 - DOCUMENTS → DOCUMENTATION `docs/research/formal-semantic-validation/captures/capture-832b5183f66e7bde6a973833145eae377dc93eae938579d3d0eb4bbada7b47a3/manifest.json` (Refactored-source bounded evidence capture)
 - DOCUMENTS → DOCUMENTATION `docs/research/specification-coverage/captures/capture-41a130a76cc3f34762cb4d93a7cbd80b29fc6ab688d4215dda55670783a17e6f/manifest.json` (Combined-source bounded evidence capture)

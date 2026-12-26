@@ -1,8 +1,10 @@
 package governance
 
 import (
+	"bytes"
 	"encoding/json"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -72,8 +74,57 @@ func workflowCase(body string) func(*testing.T, *toolingFixture) {
 
 const pinnedCheckout = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
 
+// graphArtifactID names a recorded image artifact with a complete graph. The
+// lock holds no such artifact.
+const graphArtifactID = "postgresql-runtime-test"
+
+// withGraphArtifact adds the recorded image to the lock and to its profile.
+func withGraphArtifact(t *testing.T, f *toolingFixture) {
+	t.Helper()
+	data, err := os.ReadFile("testdata/oci-graph-artifact.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var artifact map[string]any
+	if err := decoder.Decode(&artifact); err != nil {
+		t.Fatal(err)
+	}
+	f.edit(t, artifactLockPath, func(d map[string]any) { d["artifacts"] = append(fixtureList(d["artifacts"]), artifact) })
+	f.edit(t, artifactProfilesPath, func(d map[string]any) {
+		profile := linuxProfileEntry(d)
+		profile["supported_artifact_ids"] = append(fixtureList(profile["supported_artifact_ids"]), graphArtifactID)
+	})
+	rebindLockEvidence(t, f)
+}
+
+// rebindLockEvidence records the digest of the changed lock in the license
+// inventory.
+func rebindLockEvidence(t *testing.T, f *toolingFixture) {
+	t.Helper()
+	digest := licenseDigest(f.files[artifactLockPath])
+	f.edit(t, licenseInventoryPath, func(d map[string]any) {
+		for _, component := range fixtureList(d["components"]) {
+			for _, evidence := range fixtureList(fixtureMap(component)["provenance"]) {
+				if record := fixtureMap(evidence); record["path"] == artifactLockPath {
+					record["sha256"] = digest
+				}
+			}
+		}
+	})
+}
+
+func graphEdit(change func(map[string]any)) func(*testing.T, *toolingFixture) {
+	return func(t *testing.T, f *toolingFixture) {
+		t.Helper()
+		withGraphArtifact(t, f)
+		f.edit(t, artifactLockPath, change)
+	}
+}
+
 func ociPlatform(document map[string]any) map[string]any {
-	return firstPlatform(lockArtifact(document, "postgresql-runtime-test"))
+	return firstPlatform(lockArtifact(document, graphArtifactID))
 }
 
 func ociGraph(document map[string]any) map[string]any {
@@ -159,7 +210,7 @@ func lockCases() []toolingCase {
 			firstPlatform(lockArtifact(d, "vale"))["profile_ids"] = []any{"public-macos-arm64"}
 		}), rules: []string{"tooling-profile-platform"}},
 		{name: "profile support", mutate: profilesEdit(func(d map[string]any) {
-			profile := profileEntry(d, "public-linux-x86_64")
+			profile := linuxProfileEntry(d)
 			ids := []any{}
 			for _, id := range fixtureList(profile["supported_artifact_ids"]) {
 				if id != "vale" {
@@ -201,7 +252,7 @@ func lockCases() []toolingCase {
 			fixtureMap(firstPlatform(lockArtifact(d, "go"))["installed_identity"])["target"] = ""
 		}), rules: []string{"tooling-installed-identity-target"}},
 		{name: "unknown supported artifact", mutate: profilesEdit(func(d map[string]any) {
-			profile := profileEntry(d, "public-linux-x86_64")
+			profile := linuxProfileEntry(d)
 			profile["supported_artifact_ids"] = append(fixtureList(profile["supported_artifact_ids"]), "absent-a", "absent-b")
 		}), rules: []string{"tooling-profile-artifact"}},
 		{name: "missing dependency", mutate: lockEdit(func(d map[string]any) { firstPlatform(lockArtifact(d, "vale"))["dependencies"] = []any{"absent-tool"} }), rules: []string{"tooling-dependency-missing"}},
@@ -214,7 +265,7 @@ func lockCases() []toolingCase {
 			d["profiles"] = append(fixtureList(d["profiles"]), fixtureList(d["profiles"])[0])
 		}), rules: []string{"tooling-profile-duplicate"}},
 		{name: "profile alias", mutate: profilesEdit(func(d map[string]any) {
-			platform := fixtureMap(profileEntry(d, "public-linux-x86_64")["platform"])
+			platform := fixtureMap(linuxProfileEntry(d)["platform"])
 			platform["aliases"] = append(fixtureList(platform["aliases"]), "darwin-arm64")
 		}), rules: []string{"tooling-profile-alias"}},
 	}
@@ -222,32 +273,34 @@ func lockCases() []toolingCase {
 
 func ociCases() []toolingCase {
 	return []toolingCase{
-		{name: "graph missing", mutate: lockEdit(func(d map[string]any) { delete(ociPlatform(d), "oci_graph") }), rules: []string{"tooling-oci-graph-missing"}},
-		{name: "graph unpoliced", mutate: lockEdit(func(d map[string]any) {
+		{name: "graph admitted", mutate: withGraphArtifact},
+		{name: "graph missing", mutate: graphEdit(func(d map[string]any) { delete(ociPlatform(d), "oci_graph") }), rules: []string{"tooling-oci-graph-missing"}},
+		{name: "graph unpoliced", mutate: graphEdit(func(d map[string]any) {
 			firstPlatform(lockArtifact(d, "devcontainer-base-image"))["oci_graph"] = ociGraph(d)
 		}), rules: []string{"tooling-oci-graph-unpoliced"}},
-		{name: "graph index identity", mutate: lockEdit(func(d map[string]any) {
+		{name: "graph index identity", mutate: graphEdit(func(d map[string]any) {
 			fixtureMap(ociGraph(d)["index"])["digest"] = "sha256:" + strings.Repeat("a", 64)
 		}), rules: []string{"tooling-oci-index-identity"}},
-		{name: "graph layer arity", mutate: lockEdit(func(d map[string]any) {
+		{name: "graph layer arity", mutate: graphEdit(func(d map[string]any) {
 			graph := ociGraph(d)
 			graph["diff_ids"] = fixtureList(graph["diff_ids"])[1:]
 		}), rules: []string{"tooling-oci-layer-arity"}},
-		{name: "graph layer duplicate", mutate: lockEdit(func(d map[string]any) {
+		{name: "graph layer duplicate", mutate: graphEdit(func(d map[string]any) {
 			layers := fixtureList(ociGraph(d)["layers"])
 			layers[1] = layers[0]
 		}), rules: []string{"tooling-oci-layer-duplicate"}},
-		{name: "graph platform", mutate: lockEdit(func(d map[string]any) { ociGraph(d)["architecture"] = "arm64" }), rules: []string{"tooling-oci-platform-mismatch"}},
+		{name: "graph platform", mutate: graphEdit(func(d map[string]any) { ociGraph(d)["architecture"] = "arm64" }), rules: []string{"tooling-oci-platform-mismatch"}},
 		{name: "graph denied digest", mutate: func(t *testing.T, f *toolingFixture) {
 			t.Helper()
+			withGraphArtifact(t, f)
 			digest := ""
 			f.edit(t, artifactLockPath, func(d map[string]any) {
 				digest = strings.TrimPrefix(fixtureText(fixtureMap(ociGraph(d)["config"])["digest"]), "sha256:")
 			})
 			f.edit(t, artifactAdmissionPath, func(d map[string]any) { d["denied_digests"] = []any{digest} })
 		}, rules: []string{"tooling-digest-denied"}},
-		{name: "graph manifest duplicate", mutate: lockEdit(func(d map[string]any) {
-			artifact := lockArtifact(d, "postgresql-runtime-test")
+		{name: "graph manifest duplicate", mutate: graphEdit(func(d map[string]any) {
+			artifact := lockArtifact(d, graphArtifactID)
 			copied := map[string]any{}
 			maps.Copy(copied, firstPlatform(artifact))
 			copied["platform_id"] = "linux-arm64"
@@ -305,6 +358,11 @@ func workflowCases() []toolingCase {
 		{name: "retired secret scan", mutate: fileSet(".github/workflows/secret-scan.yml", header+"  ggshield:\n    permissions:\n      contents: read\n    steps:\n      - uses: docker://gitguardian/ggshield@sha256:"+strings.Repeat("a", 64)+"\n        env:\n          KEY: ${{ secrets.GITGUARDIAN_API_KEY }}\n"), rules: []string{ruleActionCreds}},
 		{name: "workflow credential env", mutate: workflowCase(header[:len(header)-6] + "env:\n  T: ${{ secrets.X }}\njobs:\n  a:\n    steps: []\n"), rules: []string{ruleActionCreds}},
 		{name: "secret word boundary", mutate: workflowCase(header + "  a:\n    env:\n      T: ${{ mysecrets.TOKEN }}\n    steps: []\n")},
+		{name: "merge group write permission", mutate: workflowCase("on: merge_group\npermissions: {}\njobs:\n  a:\n    permissions:\n      contents: write\n    steps: []\n"), rules: []string{ruleActionPerms}},
+		{name: "merge group credential", mutate: workflowCase("on: merge_group\npermissions: {}\njobs:\n  a:\n    steps:\n      - run: \"true\"\n        env:\n          T: ${{ secrets.TOKEN }}\n"), rules: []string{ruleActionCreds}},
+		{name: "target main job", mutate: workflowCase("on: pull_request_target\npermissions: {}\njobs:\n  a:\n    if: github.ref == 'refs/heads/main'\n    permissions:\n      contents: write\n    env:\n      T: ${{ secrets.TOKEN }}\n    steps: []\n"), rules: []string{ruleActionPerms, ruleActionCreds}},
+		{name: "index secret", mutate: workflowCase(header + "  a:\n    env:\n      T: ${{ secrets['TOKEN'] }}\n    steps: []\n"), rules: []string{ruleActionCreds}},
+		{name: "all secrets", mutate: workflowCase(header + "  a:\n    env:\n      T: ${{ toJSON(secrets) }}\n    steps: []\n"), rules: []string{ruleActionCreds}},
 		{name: "inherit secrets", mutate: workflowCase("on: push\npermissions: {}\njobs:\n  a:\n    uses: ./.github/workflows/zz-case.yml\n    secrets: inherit\n"), rules: []string{ruleActionCreds, "tooling-reusable-workflow"}},
 		{name: "persisted checkout", mutate: workflowCase(header + "  a:\n    steps:\n      - uses: " + pinnedCheckout + "\n"), rules: []string{ruleActionCreds}},
 		{name: "persisted checkout zero", mutate: workflowCase(header + "  a:\n    steps:\n      - uses: " + pinnedCheckout + "\n        with:\n          persist-credentials: 0\n"), rules: []string{ruleActionCreds}},
@@ -330,12 +388,13 @@ func containerCases() []toolingCase {
 		{name: "container user", mutate: func(_ *testing.T, f *toolingFixture) {
 			f.files[containerDockerfilePath] = append(f.files[containerDockerfilePath], []byte("\nuser root\n")...)
 		}, rules: []string{ruleContainerUser}},
-		{name: "unsafe build", mutate: fileReplace(containerDockerfilePath, "UV_PYTHON_DOWNLOADS=never", "UV_PYTHON_DOWNLOADS=auto"), rules: []string{"tooling-container-unsafe-build"}},
+		{name: "unsafe build", mutate: fileReplace(containerDockerfilePath, "GOTOOLCHAIN=local", "GOTOOLCHAIN=auto"), rules: []string{"tooling-container-unsafe-build"}},
 		{name: "container profile binding", mutate: profilesEdit(func(d map[string]any) {
 			hostProfile(d, "container-ubuntu-24.04-x86_64")["base_image_identity"] = "docker.io/library/debian:12"
 		}), rules: []string{"tooling-container-profile"}},
 		{name: "devcontainer unsafe runtime", mutate: devcontainerEdit(func(d map[string]any) { d["privileged"] = true }), rules: []string{ruleContainerRuntime, ruleContainerShape}},
-		{name: "devcontainer missing key", mutate: devcontainerEdit(func(d map[string]any) { delete(d, "remoteEnv") }), rules: []string{ruleContainerShape}},
+		{name: "devcontainer missing key", mutate: devcontainerEdit(func(d map[string]any) { delete(d, "containerUser") }), rules: []string{ruleContainerShape}},
+		{name: "devcontainer environment", mutate: devcontainerEdit(func(d map[string]any) { d["remoteEnv"] = map[string]any{"PATH": "/tmp"} }), rules: []string{ruleContainerRuntime, ruleContainerShape}},
 		{name: "devcontainer build", mutate: devcontainerEdit(func(d map[string]any) { fixtureMap(d["build"])["args"] = map[string]any{} }), rules: []string{ruleContainerShape}},
 		{name: "devcontainer command", mutate: devcontainerEdit(func(d map[string]any) { d["updateContentCommand"] = "make" }), rules: []string{ruleContainerShape}},
 		{name: "devcontainer uid", mutate: devcontainerEdit(func(d map[string]any) { d["updateRemoteUserUID"] = json.Number("1") }), rules: []string{ruleContainerShape}},
@@ -354,7 +413,7 @@ func containerCases() []toolingCase {
 
 func selectorCases() []toolingCase {
 	return []toolingCase{
-		{name: "selector drift", mutate: fileReplace("tools/tool_versions.py", "0.68.0", "0.67.0"), rules: []string{"tooling-selector-drift"}},
+		{name: "selector drift", mutate: fileReplace("implementations/go/go.mod", "go 1.27.5", "go 1.27.4"), rules: []string{"tooling-selector-drift"}},
 		{name: "selector unknown artifact", mutate: func(t *testing.T, f *toolingFixture) {
 			t.Helper()
 			f.edit(t, selectorBindingsPath, func(d map[string]any) {

@@ -30,7 +30,7 @@ func controlLifecycleInvalidates(lifecycle, operation, context any) bool {
 	default:
 		return false
 	}
-	scopes := map[string]any{termParticipant: at(scope, "participant_address"), termEpisode: at(scope, "episode_id"), "run": at(context, "run", "ref")}
+	scopes := map[string]any{termParticipant: at(scope, "participant_address"), termEpisode: at(scope, "episode_id"), kindRun: at(context, kindRun, "ref")}
 	value, known := scopes[stringAt(lifecycle, "target_kind")]
 	return !known || equal(value, at(lifecycle, "target_ref"))
 }

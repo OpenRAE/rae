@@ -11,8 +11,7 @@
     "allowed_spdx",
     "aliases",
     "allowed_with",
-    "prohibited_families",
-    "authorized_exceptions"
+    "prohibited_families"
   ],
   "properties": {
     "schema_version": {
@@ -87,123 +86,6 @@
       },
       "uniqueItems": true,
       "minItems": 1
-    },
-    "authorized_exceptions": {
-      "type": "array",
-      "maxItems": 2,
-      "uniqueItems": true,
-      "items": {
-        "oneOf": [
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "component_id",
-              "name",
-              "version",
-              "parent_component_id",
-              "allowed_configurations",
-              "expression",
-              "unmodified_required",
-              "expected_upstream_sha256",
-              "source_url",
-              "notice_required",
-              "authorization_ref"
-            ],
-            "properties": {
-              "component_id": {
-                "const": "native:temporalio:option-ext"
-              },
-              "name": {
-                "const": "option-ext"
-              },
-              "version": {
-                "const": "0.2.0"
-              },
-              "parent_component_id": {
-                "const": "temporalio"
-              },
-              "allowed_configurations": {
-                "const": [
-                  "distributed"
-                ]
-              },
-              "expression": {
-                "const": "MPL-2.0"
-              },
-              "unmodified_required": {
-                "const": true
-              },
-              "expected_upstream_sha256": {
-                "const": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
-              },
-              "source_url": {
-                "const": "https://github.com/soc/option-ext"
-              },
-              "notice_required": {
-                "const": true
-              },
-              "authorization_ref": {
-                "const": "issue-2180-user-authorized-mpl-2.0-option-ext"
-              }
-            }
-          },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "component_id",
-              "name",
-              "version",
-              "parent_component_id",
-              "allowed_configurations",
-              "expression",
-              "unmodified_required",
-              "expected_upstream_sha256",
-              "source_url",
-              "notice_required",
-              "authorization_ref"
-            ],
-            "properties": {
-              "component_id": {
-                "const": "native:temporalio:webpki-root-certs"
-              },
-              "name": {
-                "const": "webpki-root-certs"
-              },
-              "version": {
-                "const": "1.0.12"
-              },
-              "parent_component_id": {
-                "const": "temporalio"
-              },
-              "allowed_configurations": {
-                "const": [
-                  "distributed"
-                ]
-              },
-              "expression": {
-                "const": "CDLA-Permissive-2.0"
-              },
-              "unmodified_required": {
-                "const": true
-              },
-              "expected_upstream_sha256": {
-                "const": "293198dcebfb821155b5092ab94b5a82ff180eddd7241df3bd6e66a4ffd1a585"
-              },
-              "source_url": {
-                "const": "https://github.com/rustls/webpki-roots"
-              },
-              "notice_required": {
-                "const": true
-              },
-              "authorization_ref": {
-                "const": "issue-2180-user-authorized-cdla-permissive-2.0-webpki-root-certs"
-              }
-            }
-          }
-        ]
-      }
     }
   }
 }

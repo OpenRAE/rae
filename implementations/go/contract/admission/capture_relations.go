@@ -107,8 +107,8 @@ func (p *captureRelationProjection) project(input any) (any, error) {
 			return nil, invalid()
 		}
 		return map[string]any{
-			termDigest: transportValue{reflect.ValueOf(item.value.Digest), true},
-			"scenario": transportValue{reflect.ValueOf(json.RawMessage(item.value.Value.JSON())), true},
+			termDigest:    transportValue{reflect.ValueOf(item.value.Digest), true},
+			planeScenario: transportValue{reflect.ValueOf(json.RawMessage(item.value.Value.JSON())), true},
 		}, nil
 	case transportValue:
 		return p.transport.project(item)

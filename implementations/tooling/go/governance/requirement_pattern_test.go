@@ -69,7 +69,7 @@ func TestRequirementPatternConfigurationFailure(t *testing.T) {
 			branch := ""
 			_, err := Check(t.Context(), Request{
 				Tool: "requirement-governance", Root: dir, Branch: &branch,
-				RequirementUID: "GOV-001", Paths: []string{"implementations/example/a.py"},
+				RequirementUID: "GOV-001", Paths: []string{"implementations/example/a.go"},
 			})
 			if err == nil {
 				t.Fatal("unsupported configuration reached requirement evaluation")

@@ -1,0 +1,19 @@
+[
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Aligns github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect = \"aligns\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Ambiguous untyped string = \"ambiguous\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Annotates github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect = \"annotates\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Constrains github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect = \"constrains\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Refines github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect = \"refines\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.ResolvedCurrent untyped string = \"resolved-current\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Stale untyped string = \"stale\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.SubjectNotFound untyped string = \"subject-not-found\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Superseded untyped string = \"superseded\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.Unavailable untyped string = \"unavailable\"",
+  "const github.com/OpenRAE/rae/implementations/go/contract/concept.UnknownConcept untyped string = \"unknown-concept\"",
+  "func github.com/OpenRAE/rae/implementations/go/contract/concept.Load(schemas *github.com/OpenRAE/rae/implementations/go/contract/validation.Validator) (*github.com/OpenRAE/rae/implementations/go/contract/concept.Authority, error)",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/concept.Authority func (*github.com/OpenRAE/rae/implementations/go/contract/concept.Authority).AlignmentEffects() []github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffects selected=func() []github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffects",
+  "method *github.com/OpenRAE/rae/implementations/go/contract/concept.Authority func (*github.com/OpenRAE/rae/implementations/go/contract/concept.Authority).RequiredBindingEffects(profile github.com/OpenRAE/rae/implementations/go/contract/validation.Value, phase string) ([]github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffects, error) selected=func(profile github.com/OpenRAE/rae/implementations/go/contract/validation.Value, phase string) ([]github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffects, error)",
+  "package concept",
+  "type github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect constraints[] string comparable=true",
+  "type github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffects constraints[] struct{Surface string \"\" embedded=false; Scope string \"\" embedded=false; Family string \"\" embedded=false; Effects []github.com/OpenRAE/rae/implementations/go/contract/concept.BindingEffect \"\" embedded=false; Provenance string \"\" embedded=false; Authority string \"\" embedded=false; AuthorityReference string \"\" embedded=false; ExternalTypes []string \"\" embedded=false; Divergences []string \"\" embedded=false; ReviewScope string \"\" embedded=false} unexported-fields=false comparable=false"
+]

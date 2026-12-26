@@ -428,7 +428,7 @@ It verifies complete point coverage, owner admission, effective distinctness, an
 Comparison retains operative capability bounds, parameter derivations, and realization constraints.
 Prompt comparison uses pinned content and operative slot and scope, excluding provenance-only descriptor differences.
 
-`readmit_admitted_trial_plan()` compares a candidate with deterministic reconstruction from separately trusted original inputs.
+`trial.Readmit` compares a candidate with deterministic reconstruction from separately trusted original inputs.
 The public realizer checks authoring coordinates, bindings, typed records, and fixed selections without rerunning participant normalization.
 Plan-only reload establishes internal consistency, not agreement with unavailable original authority.
 See the [public example](../../../docs/explain/reference/typed-factorial-example.md).
@@ -737,7 +737,7 @@ freshness, run/episode/order scope, threshold priority, cadence, cooldown, and
 maximum interventions, then returns one sealed decision or bounded
 diagnostics. Another digest-bound evaluator remains a valid declaration but
 returns `unsupported`; it never falls back to the reference profile.
-`ADAPTIVE_THRESHOLD_PROFILE_DIGEST` publishes the exact supported profile
+`admission.AdaptiveThresholdProfileDigest` publishes the exact supported profile
 digest, and resolver support matches the complete id/version/digest tuple.
 
 Decision history is append-only. Each `DifficultyDecisionRecordModel` binds the policy id/version/digest, request fingerprint, prior and resulting history heads, and exact cut.
@@ -763,7 +763,7 @@ records belong to the archival run and fall inside its time window. Absence of
 this optional field preserves legacy fixed semantics. Study condition matching
 treats fixed, adaptive, and scaffolded as distinct treatments; every non-fixed
 study condition requires an analysis plan and explicit validity notes.
-`validate_experiment_difficulty_against_spec()` additionally binds a run to the
+`admission.ExperimentDifficultyContext` additionally binds a run to the
 canonical authoring-input digest, task, allocated condition, and exact admitted
 policy snapshot.
 
@@ -860,12 +860,12 @@ Ordinal overflow is refusal. Disjoint slot intervals prevent coordinate collisio
 selection uses the original row index; sample selection is addressed to the new
 coordinate. Only that entry is emitted; other entries and streams are unchanged.
 
-The child plan id is `derive_identity("replacement-plan", projection)`, where
+The child plan id is `identity("replacement-plan", projection)`, where
 the projection contains `profile="trial-compiler-replacement-v1"`,
 `root_plan_id`, `root_plan_digest`, `root_entry_id`, and `ordinal`. Entry/run and
 cleanup ids then use the existing acyclic algorithms with this new plan id.
 Parent/evidence linkage is sealed in the child digest without a child-to-parent
-digest cycle. Tests in `implementations/python/tests/test_issue_1396_trial_replacement.py`
+digest cycle. Tests in `implementations/go/contract/admission/coverage_experiment_evidence_test.go`
 show that the same inputs give the same identities.
 They show that the child digest binds
 the parent run, and that a different root plan gives different identities.

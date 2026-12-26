@@ -68,7 +68,9 @@ func (e *Validator) experimentValues(values []validation.Value, id string) ([]an
 }
 func (e *Validator) studyAnalysisRuns(plan any, runs []any, inputs TrialStudyInputs) ([]any, error) {
 	if len(inputs.ReplacementPlans) > 0 || countAt(plan, "replacement_policy", "max_replacements") > 0 {
-		return e.replacementStudyRuns(plan, inputs.ReplacementPlans, runs, inputs.CleanupReceipts)
+		accounting, err := e.replacementStudyRuns(plan, inputs.ReplacementPlans, runs, inputs.CleanupReceipts)
+
+		return accounting.runs, err
 	}
 	for _, run := range runs {
 		if stringAt(run, "run_status") == statusSuperseded {

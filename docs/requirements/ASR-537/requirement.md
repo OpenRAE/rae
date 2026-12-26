@@ -27,7 +27,6 @@ Shared action/observation interfaces and paired backend runs do not establish si
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#1019` (Reconcile mixed participant-control claims)
 - DOCUMENTS → DOCUMENTATION `docs/research/cross-backend-participant-control/demonstration-protocol.md` (ASR-537 cross-backend participant-control demonstration protocol)
 - DOCUMENTS → DOCUMENTATION `docs/research/cross-backend-participant-control/implementation-program.json` (Issue 813 machine-readable implementation program)
-- TESTS → TEST `implementations/python/tests/test_issue_813_cross_backend_participant_control_design.py` (Issue 813 structural acceptance gate)
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#813` (Design cross-backend participant control against simulation and cyber-range precedents)
 
 ## Current evidence boundary

@@ -14,6 +14,9 @@ retentions on principle. They are not cases of the old classification rule.
 Some checked surfaces already apply the corrected boundary. For these, this
 record does not change ADRs, schemas, contracts, or runtime models.
 
+The file paths are those of the audited revision. The Go cutover removed the
+Python files that it names.
+
 ## Boundary used
 
 The audit applies the rule that

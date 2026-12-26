@@ -23,6 +23,13 @@ import (
 
 const sourceLimit = 4 * 1024 * 1024
 
+// Terminal actions of a Go test event.
+const (
+	eventPass = "pass"
+	eventFail = "fail"
+	eventSkip = "skip"
+)
+
 type localPackage struct {
 	dir   string
 	files []string
@@ -415,12 +422,12 @@ func observedTests(data []byte, wanted []string) (completed, skipped []string, e
 	for _, name := range wanted {
 		test := seen[name]
 		switch test.terminal {
-		case "pass":
+		case eventPass:
 			completed = append(completed, test.packagePath+"."+name)
-		case "fail":
+		case eventFail:
 			completed = append(completed, test.packagePath+"."+name)
 			err = errors.New("a named test failed")
-		case "skip":
+		case eventSkip:
 			skipped = append(skipped, test.packagePath+"."+name)
 		default:
 			return completed, skipped, errors.New("a named test did not reach a terminal event")
@@ -437,7 +444,7 @@ func observeEvent(seen map[string]namedTest, wanted []string, event testEvent) e
 			return errors.New("unexpected test execution")
 		}
 		seen[event.Test] = namedTest{packagePath: event.Package}
-	case "pass", "skip", "fail":
+	case eventPass, eventSkip, eventFail:
 		if !started || prior.packagePath != event.Package || prior.terminal != "" {
 			return errors.New("unexpected test completion")
 		}

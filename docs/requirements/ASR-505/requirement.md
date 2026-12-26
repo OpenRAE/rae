@@ -22,16 +22,15 @@ Requirement inventory phase. Status audit deferred until the full canonical grap
 ## Traceability
 
 - IMPLEMENTS → SPEC `specs/formal/assurance-policy.yaml` (Classification-based assurance policy (canonical machine-readable mapping))
-- IMPLEMENTS → POLICY `tools/check_assurance_policy.py` (Structural gate validator for the classification-based assurance policy)
+- IMPLEMENTS → POLICY `implementations/tooling/go/governance/assurance_policy.go`
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-018-classification-based-assurance-policy.md` (ADR-018: Canonical Mapping for the Classification-Based Assurance Policy)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-007-lightweight-formal-methods-policy.md` (ADR-007: Lightweight Formal Methods Policy (FM0/FM1/FM2/FM3 ladder; pre-existing policy decision))
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/coding-standards.md` (Coding Standards: contributor-facing classification ladder reference)
 - IMPLEMENTS → DOCUMENTATION `docs/specs/formal.md` (Formal Specifications overview (FM Classification reference))
-- IMPLEMENTS → CONFIG `noxfile.py` (nox verification graph (wires the assurance-policy gate into policy/verify/hook sessions))
-- TESTS → TEST `implementations/python/tests/test_assurance_policy.py` (Unit tests for the assurance-policy validator (57 cases))
+- TESTS → TEST `implementations/tooling/go/governance/assurance_policy_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/trace_test.go`
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/fm-classification-ledger.yaml` (FM classification ledger for ADR-023 through ADR-058)
 - IMPLEMENTS → DOCUMENTATION `docs/decisions/adrs/TEMPLATE.md` (ADR template classification record fields)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity reference for FM classification ledger location and gate)
 - IMPLEMENTS → SPEC `specs/formal/assurance-fulfillment.yaml` (Per-subsystem assurance fulfillment map (delivered/waived artifacts per classified formal domain))
-- TESTS → TEST `implementations/python/tests/test_participant_runtime_invariants.py` (Participant runtime invariant oracle property tests)
 - DOCUMENTS → SPEC `specs/formal/participant-runtime/README.md` (Participant runtime invariant oracle predicate mapping)

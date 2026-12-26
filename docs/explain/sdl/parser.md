@@ -1,11 +1,11 @@
 # SDL parser behavior
 
-The parser (`raes.parser`) transforms raw YAML into a validated
+The parser (`implementations/go/internal/sdl/authoring`) transforms raw YAML into a validated
 `Scenario` object through `sdl-yaml/v1` decoding, source-marked safe
 composition, canonical-field validation, shorthand expansion, and typed model
 construction.
 
-Untrusted consumers use `parse_sdl_sources()`. See
+Untrusted consumers use `sdl.ParseSources`. See
 [Supplied-Source Parsing](supplied-source-parsing.md) and the
 [issue #1757 consumer-parse preflight](issue-1757-consumer-parse-preflight.md).
 
@@ -40,7 +40,7 @@ nodes:
 ```
 
 Ordinary parsing is strict. Callers doing a deliberate conversion can select
-`SDLMigrationPolicy.ACCEPT` or use `raes sdl format`; each recognized rewrite
+`sdl.AcceptMigration` or use `raes sdl format`; each recognized rewrite
 produces a source-ranged `sdl.noncanonical_field` or
 `sdl.noncanonical_merge` warning. The formatter emits strict, typed, longhand
 YAML and never invents identifier renames.
@@ -51,8 +51,8 @@ fatal `sdl.mapping_key_conflict`. Exact duplicates are also fatal in
 user-defined and native maps, but distinct valid declaration ids such as
 `web-app` and `web_app` remain distinct.
 
-The check runs over the composed YAML node graph before a Python dictionary is
-constructed, so it retains both authored spellings and source ranges. YAML
+The check runs over the composed YAML node graph before the parser builds a
+native mapping, so it retains both authored spellings and source ranges. YAML
 anchors remain supported. Strict parsing rejects a `<<` merge. Explicit
 migration accepts a `<<` merge only when all inherited and local effective keys
 are disjoint. The parser rejects cyclic aliases.
@@ -62,7 +62,7 @@ are disjoint. The parser rejects cyclic aliases.
 `sdl-yaml/v1` is UTF-8, exactly one YAML 1.2.2 document, and uses Core-schema
 scalar resolution. Explicit tags/directives, non-string keys, non-finite or
 non-JSON values, cyclic aliases, and resource-budget exhaustion fail before
-model construction. Unlike PyYAML's default YAML 1.1 resolver, `yes`, `no`,
+model construction. The YAML 1.1 words `yes`, `no`,
 `on`, and `off` remain strings. The normative rules and exact budgets are in
 `specs/sdl/document-model.md`.
 
@@ -141,67 +141,80 @@ their strict decoded object validates against it directly.
 3. **Mapping-key preflight** — reject exact/canonical collisions and migration syntax by default
 4. **Safe construction** — construct JSON-domain native values only after ambiguity checks
 5. **Typed normalization** — expand shorthands and normalize declared field values
-6. **Pydantic construction** — structural validation (types, ranges, required fields)
+6. **Model construction** — structural validation (types, ranges, required fields)
 7. **Module expansion** — resolve descriptor-bearing file-backed imports with explicit namespaces and one aggregate composition budget
 8. **Declaration indexing** — retain typed provenance, reject canonical-address collisions, and build aliases
 9. **Semantic validation** — exact cross-reference checks plus variable-reference checks (see [validation.md](validation.md))
 
-On success, the returned `Scenario` may still carry non-fatal advisories in `scenario.advisories` (for example, compute nodes without explicit `resources`).
+After success, `sdl.Validate` can still return non-fatal advisories (for example, for compute nodes without explicit `resources`).
 
 ## API
 
-```python
-import json
-from pathlib import Path
+```go
+package example
 
-from raes import parse_sdl, parse_sdl_file
-from raes import (
-    SDLMigrationPolicy,
-    admit_instantiated_scenario,
-    canonical_instantiated_sdl_digest,
-    canonical_sdl_digest,
-    format_sdl_source,
-    instantiate_scenario,
-    load_sdl_fragment,
+import (
+    "context"
+    "os"
+
+    "github.com/OpenRAE/rae/implementations/go/sdl"
+    "github.com/OpenRAE/rae/implementations/go/sdl/language"
 )
 
-# Parse from string
-scenario = parse_sdl(yaml_string)
+func inspect(ctx context.Context, source, legacy []byte) error {
+    options := sdl.DefaultParseOptions()
 
-# Parse from file
-scenario = parse_sdl_file(Path("scenario.yaml"))
+    // Parse from bytes. Parse from a file in an explicit directory.
+    scenario, err := sdl.Parse(source, options)
+    if err != nil {
+        return err
+    }
+    if _, err = sdl.ParseFile(os.DirFS("."), "scenario.sdl.yaml", options); err != nil {
+        return err
+    }
 
-# Structural validation only (skip cross-reference checks)
-scenario = parse_sdl(yaml_string, skip_semantic_validation=True)
+    // Structural validation only (skip cross-reference checks).
+    if _, err = sdl.AuthoredScenario(source, options); err != nil {
+        return err
+    }
 
-# Explicit legacy conversion; ordinary parsing remains strict.
-migrated = format_sdl_source(legacy_yaml)
-scenario = parse_sdl(legacy_yaml, migration_policy=SDLMigrationPolicy.ACCEPT)
+    // Explicit legacy conversion; ordinary parsing remains strict.
+    formatted, err := language.Format(sdl.SourceContext{Root: "old.sdl.yaml", RootBytes: legacy}, options)
+    if err != nil || formatted.Status == "invalid" {
+        return err
+    }
 
-# Versioned semantic identity requires successful semantic validation.
-digest = canonical_sdl_digest(parse_sdl(yaml_string))
+    // Versioned semantic identity requires successful semantic validation.
+    if _, err = sdl.CanonicalDigest(scenario); err != nil {
+        return err
+    }
 
-# Instantiation returns the closed portable artifact; direct JSON artifacts use
-# the same admission gate before compilation or snapshotting.
-concrete = instantiate_scenario(scenario, parameters={})
-restored = admit_instantiated_scenario(json.loads(concrete.model_dump_json()))
-snapshot_digest = canonical_instantiated_sdl_digest(restored)
-
-# Advanced authoring tools can preflight a fragment at its final address.
-nodes = load_sdl_fragment(
-    nodes_yaml,
-    mapping_keys="literal",
-    base_pointer="/nodes",
-)
+    // Instantiation returns the closed portable artifact. A snapshot passes
+    // the same admission gate before compilation.
+    concrete, err := sdl.Instantiate(scenario, nil)
+    if err != nil {
+        return err
+    }
+    snapshot, err := sdl.CanonicalBytes(concrete)
+    if err != nil {
+        return err
+    }
+    identity, err := sdl.CanonicalDigest(concrete)
+    if err != nil {
+        return err
+    }
+    _, err = sdl.AdmitSnapshotWithContext(ctx, snapshot, identity)
+    return err
+}
 ```
 
-Use `parse_sdl_file(...)` for SDL that uses top-level `imports:`. Import
-expansion is file-backed and deterministic, so in-memory `parse_sdl(...)`
-rejects module/import composition by design. This determinism is witnessed by
-`implementations/python/tests/test_pipeline_determinism.py`, which runs the
-`parse → instantiate → compile` pipeline twice over representative scenarios
-(including a module-import scenario) and under varied `PYTHONHASHSEED`, and
-asserts the compiled output is byte-identical.
+Use `sdl.ParseFile(...)` for SDL that uses top-level `imports:`. Import
+expansion is file-backed and deterministic, so in-memory `sdl.Parse(...)`
+rejects module/import composition by design. The tests
+`implementations/go/processor/determinism_test.go` show this determinism. They
+run the `parse → instantiate → compile` pipeline more than once over
+representative scenarios, including a module-import scenario. The compiled
+output is byte-identical.
 
 Top-level composition supports:
 
@@ -212,23 +225,32 @@ Top-level composition supports:
   - `raes.lock.json`
   - `raes-trust.yaml`
 
-`parse_sdl_file(...)` reads files by pathname and trusts the workspace policy.
-Do not use it for untrusted input. Use `parse_sdl_sources(...)` for that input:
+`sdl.ParseFile(...)` reads files by pathname and trusts the workspace policy.
+Do not use it for untrusted input. Use `sdl.ParseSources(...)` for that input:
 
-```python
-from raes import SDLImportError, parse_sdl_sources
+```go
+package example
 
-try:
-    scenario = parse_sdl_sources(
-        {
-            "sdl/pack.sdl.yaml": root_bytes,
-            "sdl/raes.lock.json": lock_bytes,
-            "sdl/kits/web/module.sdl.yaml": module_bytes,
-        },
-        "sdl/pack.sdl.yaml",
-    )
-except SDLImportError as exc:
-    print(exc.code)  # for example, sdl.import.digest-missing
+import (
+    "errors"
+
+    "github.com/OpenRAE/rae/implementations/go/sdl"
+)
+
+// importCode returns, for example, "sdl.import.digest-missing".
+func importCode(root, lock, module []byte) string {
+    _, err := sdl.ParseSources(map[string][]byte{
+        "sdl/pack.sdl.yaml":            root,
+        "sdl/raes.lock.json":           lock,
+        "sdl/kits/web/module.sdl.yaml": module,
+    }, "sdl/pack.sdl.yaml", sdl.DefaultParseOptions())
+
+    var refusal interface{ Code() string }
+    if errors.As(err, &refusal) {
+        return refusal.Code()
+    }
+    return ""
+}
 ```
 
 The operation reads only the supplied bytes. Each import at each depth must:
@@ -252,29 +274,31 @@ invalid, including when migration acceptance is enabled.
 
 ## Error types
 
-- `SDLParseError` — YAML syntax errors and structural validation failures:
-  - Mapping-key failures carry structured `.diagnostics` with stable code, JSON
-    Pointer, authored spellings, and source ranges.
+Each refusal is an error with a stable `Code()`, a `Category()`, and value-free
+text. Use `errors.As` to read them. `Diagnostics()` returns the findings.
+
+- **Source and structure:** YAML syntax errors and structural validation failures.
+  - Mapping-key diagnostics carry a stable code, a JSON Pointer, and source ranges.
   - Invalid declaration keys and scalar ids use `sdl.identifier.invalid` and do
     not echo the invalid spelling.
-  - Other typed-model failures use `sdl.model.invalid` with a control-escaped,
-    512-character-bounded domain message and no Pydantic input rendering.
-- `SDLImportError` — a subclass of `SDLParseError` for each import refusal; its
-  `.code` is an `SDLImportErrorCode` value, such as `sdl.import.lock-mismatch`
-  (see [ADR-119](../../decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md))
-- `SDLValidationError` — semantic validation failures (has `.errors` list with all issues)
+  - Other model failures use `sdl.model.invalid`. They do not echo the input.
+- **Import:** the code of each import refusal is an `sdl.import.*` value, such as
+  `sdl.import.lock-mismatch`
+  (see [ADR-119](../../decisions/adrs/adr-119-consumer-parse-of-supplied-sdl-sources.md)).
+- **Semantic:** the code is `sdl-semantic-invalid`. `Diagnostics()` lists all
+  issues.
 
 Imported-unit typed-model failures use the same bounded `sdl.model.invalid`
 diagnostics as root declarations, with the imported source file and field
-pointer. These cases also raise `SDLParseError` with a field diagnostic:
+pointer. These cases also return a field diagnostic:
 
 - a malformed import version constraint
 - a blank import version or module version
 - an import version or module version longer than 256 characters
 
 An imported unit with a removed scoring section gets the same ADR-073 error as a
-root document. `resolve_lock_records` and `raes sdl resolve` validate the root
-document as `parse_sdl_file` does before they resolve imports. They write no
+root document. `module.ResolveLock` and `raes sdl resolve` validate the root
+document as `sdl.ParseFile` does before they resolve imports. They write no
 lockfile for a root that this validation rejects.
 
 Authored behavior refs using the reserved `__private` segment fail before

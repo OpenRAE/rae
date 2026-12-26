@@ -20,8 +20,8 @@ Use [`TEMPLATE.md`](TEMPLATE.md) when drafting a new ADR.
 
 ## Principles
 
-- An **accepted** ADR's content is citable. The `policy` nox session
-  (`tools/check_adr_immutability.py`) compares each accepted ADR with the base
+- An **accepted** ADR's content is citable. The `adr-immutability`
+  policy check compares each accepted ADR with the base
   revision; [`adr-index.yaml`](adr-index.yaml) lists the accepted ADRs and stores
   no content digest. A substantive change to an accepted ADR is legitimate only
   as a new **superseding** ADR, or as a recorded **amendment** (a
@@ -178,7 +178,7 @@ adr-116-shared-exceptions-and-operational-logging
 | [011](adr-011-narrow-end-to-end-mvp-validation.md) | Narrow End-to-End MVP Validation | accepted | 2026-04-04 |
 | [012](adr-012-shared-concept-authority-and-aces-extension-discipline.md) | Shared Concept Authority and ACES Extension Discipline | accepted | 2026-04-05 |
 | [013](adr-013-participant-episode-lifecycle-boundaries.md) | Participant Episode Lifecycle Boundaries | accepted | 2026-04-11 |
-| [014](adr-014-nox-as-canonical-verification-graph.md) | nox as the Canonical Verification Graph | accepted | 2026-05-09 |
+| [014](adr-014-nox-as-canonical-verification-graph.md) | nox as the Canonical Verification Graph | superseded by ADR-127 | 2026-05-09 |
 | [015](adr-015-sdl-processor-layering-and-source-file-size-cap.md) | SDL-Processor Layering and Source-File Size Cap | accepted | 2026-05-10 |
 | [016](adr-016-semantic-layer-scope-and-coverage-model.md) | Semantic Layer Scope and Coverage Model (SEM-200) | accepted | 2026-05-10 |
 | [017](adr-017-conversation-surface-hardening.md) | Conversation Surface Hardening | accepted | 2026-05-17 |
@@ -266,7 +266,7 @@ adr-116-shared-exceptions-and-operational-logging
 | [100](adr-100-participant-crossing-bisimulation.md) | Proof-Bearing Participant-Crossing Bisimulation | accepted | 2026-07-29 |
 | [101](adr-101-adversarial-participant-flow-control.md) | Adversarial Participant Boundary Flow Control | accepted | 2026-07-30 |
 | [102](adr-102-mixed-cross-backend-participant-control.md) | Mixed Cross-Backend Participant Control | accepted | 2026-07-31 |
-| [103](adr-103-branch-aware-python-coverage-policy.md) | Branch-Aware Python Coverage Policy | accepted | 2026-08-13 |
+| [103](adr-103-branch-aware-python-coverage-policy.md) | Branch-Aware Python Coverage Policy | superseded by ADR-125 | 2026-08-13 |
 | [104](adr-104-runtime-control-plane-architecture.md) | Runtime Control-Plane Architecture | accepted | 2026-08-17 |
 | [105](adr-105-recursive-partial-description-semantics.md) | Recursive Partial Description Semantics | accepted | 2026-09-05 |
 | [106](adr-106-developer-package-and-artifact-management.md) | Developer Package and Artifact Management | accepted | 2026-09-05 |
@@ -280,14 +280,14 @@ adr-116-shared-exceptions-and-operational-logging
 | [114](adr-114-ifc-profile-variability-and-publication.md) | IFC Profile Variability and Publication | accepted | 2026-09-23 |
 | [115](adr-115-concrete-backends-owned-outside-raes.md) | Concrete Backends Are Owned Outside RAES | accepted | 2026-10-21 |
 | [116](adr-116-shared-exceptions-and-operational-logging.md) | Shared Exceptions and Operational Logging | accepted | 2026-10-28 |
-| [117](adr-117-ratcheted-structural-checks.md) | Ratcheted Structural Checks for Package Modules | accepted | 2026-10-30 |
+| [117](adr-117-ratcheted-structural-checks.md) | Ratcheted Structural Checks for Package Modules | superseded by ADR-126 | 2026-10-30 |
 | [118](adr-118-shared-primitives-and-injected-wall-clock.md) | Shared Primitives and an Injected Wall Clock | accepted | 2026-10-31 |
 | [119](adr-119-consumer-parse-of-supplied-sdl-sources.md) | Consumer Parse of Supplied SDL Sources | accepted | 2026-10-31 |
 | [120](adr-120-owned-and-admitted-typed-descriptor-profiles.md) | Owned and Admitted Typed Descriptor Profiles | accepted | 2026-10-31 |
-| [121](adr-121-strict-package-layers.md) | Strict Package Layers and a Schema Composition Root | accepted | 2026-10-31 |
+| [121](adr-121-strict-package-layers.md) | Strict Package Layers and a Schema Composition Root | superseded by ADR-126 | 2026-10-31 |
 | [122](adr-122-dev-merge-queue.md) | Merge Queue for the Dev Branch | accepted | 2026-11-11 |
 | [123](adr-123-shared-repository-tool-infrastructure.md) | Shared Infrastructure for the Repository Tools | accepted | 2026-11-29 |
 | [124](adr-124-consumer-software-licenses.md) | Consumer software licenses | accepted | 2026-12-21 |
 | [125](adr-125-go-engineering-standards.md) | Go Engineering Standards | accepted | 2026-10-31 |
 | [126](adr-126-go-architecture-model.md) | Go architecture model | accepted | 2026-10-31 |
-| [127](adr-127-go-native-verification-graph.md) | Go-native verification graph | proposed | 2026-12-08 |
+| [127](adr-127-go-native-verification-graph.md) | Go-native verification graph | accepted | 2026-12-08 |

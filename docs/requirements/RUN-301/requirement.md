@@ -24,5 +24,5 @@ Current state: implemented. A concrete instantiated scenario is needed so later 
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/runtime-architecture.md` (SDL Runtime Architecture)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/scenario-instantiation-request-v1.json` (Scenario Instantiation Request Schema)
 - CONSTRAINS → SPEC `contracts/schemas/sdl/instantiated-scenario-v1.json` (Instantiated Scenario Schema)
-- TESTS → TEST `implementations/python/tests/test_runtime_planner.py` (Runtime Planner Tests)
+- TESTS → TEST `implementations/go/processor/planning/capability_refusals_test.go`
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/scenario-instantiation-request-v1.json` (scenario-instantiation-request-v1 published schema)

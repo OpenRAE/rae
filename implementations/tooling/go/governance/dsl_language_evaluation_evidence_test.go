@@ -1,17 +1,8 @@
 package governance
 
 import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
 type languageEvaluationEvidenceCase struct {
@@ -149,23 +140,9 @@ func languageEvaluationRemove(object map[string]any, listKey, field, value strin
 
 func languageEvaluationCompareEvidence(t *testing.T, root, path string, rules []string) {
 	t.Helper()
-	var reference []Finding
-	interpreter := os.Getenv("GOVERNANCE_REFERENCE_PYTHON")
-	if interpreter != "" {
-		reference = languageEvaluationReferenceFindings(t, interpreter, root)
-		languageEvaluationCheckRules(t, "Python", reference, path, rules)
-	}
 	report, err := CheckResearch(t.Context(), ResearchRequest{Tool: languageEvaluationTestTool, Root: root})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if interpreter != "" && (len(reference) != 0 || len(report.Findings) != 0) {
-		// The Python binding validator iterates an unordered set of scope fields.
-		sortLanguageEvaluationBindingFindings(reference)
-		sortLanguageEvaluationBindingFindings(report.Findings)
-		if diff := cmp.Diff(reference, report.Findings); diff != "" {
-			t.Errorf("findings (-Python +Go):\n%s", diff)
-		}
 	}
 	wantExit := 0
 	if len(rules) != 0 {
@@ -175,21 +152,6 @@ func languageEvaluationCompareEvidence(t *testing.T, root, path string, rules []
 		t.Errorf("Go exit %d and text %q, want exit %d and empty text", report.ExitCode, report.Text, wantExit)
 	}
 	languageEvaluationCheckRules(t, "Go", report.Findings, path, rules)
-}
-
-func sortLanguageEvaluationBindingFindings(findings []Finding) {
-	const prefix = "analysis claim scope "
-	start := slices.IndexFunc(findings, func(finding Finding) bool {
-		return finding.RuleID == "dsl-evaluation-claim-binding" && strings.HasPrefix(finding.Message, prefix)
-	})
-	if start < 0 {
-		return
-	}
-	end := start
-	for end < len(findings) && findings[end].RuleID == "dsl-evaluation-claim-binding" && strings.HasPrefix(findings[end].Message, prefix) {
-		end++
-	}
-	slices.SortFunc(findings[start:end], func(a, b Finding) int { return strings.Compare(a.Message, b.Message) })
 }
 
 func languageEvaluationCheckRules(t *testing.T, checker string, findings []Finding, expectedPath string, rules []string) {
@@ -218,45 +180,4 @@ func languageEvaluationHasFinding(findings []Finding, rule, path string) bool {
 		}
 	}
 	return false
-}
-
-const languageEvaluationPython = `import sys
-from pathlib import Path
-from tools import check_dsl_language_evaluation as reference
-reference.REPO_ROOT = Path(sys.argv.pop(1))
-raise SystemExit(reference.main())
-`
-
-func languageEvaluationReferenceFindings(t *testing.T, interpreter, root string) []Finding {
-	t.Helper()
-	if !filepath.IsAbs(interpreter) {
-		t.Fatal("reference interpreter must be an absolute frozen environment path")
-	}
-	cmd := exec.CommandContext(t.Context(), interpreter, "-B", "-c", languageEvaluationPython, root, "--json") // #nosec G204 G702 -- Frozen interpreter and fixed reference entry point with a test root.
-	cmd.Dir = "../../../.."
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	var code int
-	if err := cmd.Run(); err != nil {
-		var exited *exec.ExitError
-		if !errors.As(err, &exited) {
-			t.Fatal(err)
-		}
-		code = exited.ExitCode()
-	}
-	if stderr.Len() != 0 {
-		t.Fatalf("reference stderr: %s", stderr.String())
-	}
-	var findings []Finding
-	if err := json.Unmarshal(stdout.Bytes(), &findings); err != nil {
-		t.Fatalf("decode reference findings: %v", err)
-	}
-	wantCode := 0
-	if len(findings) != 0 {
-		wantCode = 1
-	}
-	if code != wantCode {
-		t.Fatalf("reference exit %d, want %d for %d findings", code, wantCode, len(findings))
-	}
-	return findings
 }

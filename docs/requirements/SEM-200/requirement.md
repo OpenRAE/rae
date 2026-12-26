@@ -30,14 +30,14 @@ Current state: partially implemented. Semantic consistency is required so langua
 - CONSTRAINS → SPEC `specs/formal/workflows/README.md` (Workflow Semantics Overview)
 - CONSTRAINS → SPEC `specs/formal/planner/README.md` (Planner Graph Semantics Overview)
 - CONSTRAINS → SPEC `specs/formal/runtime-contracts/README.md` (Runtime Contract Semantics Overview)
-- TESTS → TEST `implementations/python/tests/test_fm2_semantics.py` (Cross-Stage FM2 Semantic Agreement Tests)
-- TESTS → TEST `implementations/python/tests/test_semantics_objectives.py` (Objective Semantics Tests)
-- TESTS → TEST `implementations/python/tests/test_semantics_planner.py` (Planner Semantics Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_models.py` (Runtime Model Semantics Tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Runtime Contract Validation Tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/processor/planning/planning_test.go`
+- TESTS → TEST `implementations/go/contract/admission/decision_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
 - DOCUMENTS → ADR `ADR-016` (Semantic Layer Scope and Coverage Model (SEM-200))
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared Semantic Integrity — guardrails note and live coverage model)
-- VERIFIES → CODE_FILE `tools/check_semantic_coverage.py` (Structural gate for the SEM-200 coverage model)
-- TESTS → TEST `implementations/python/tests/test_semantic_coverage.py` (Tests for the SEM-200 semantic-coverage structural gate (existence + integration + stub + report))
+- VERIFIES → CODE_FILE `implementations/tooling/go/governance/semantic_coverage.go`
+- TESTS → TEST `implementations/tooling/go/governance/semantic_coverage_reference_test.go`
 - TESTS → TEST `implementations/go/sdl/emitted_snapshot_test.go` (Check emitted Go snapshots with their schema and reader)
+- TESTS → TEST `implementations/go/processor/planning/objective_agreement_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `2130` (Check emitted Go snapshots against their own schema and public reader)

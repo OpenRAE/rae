@@ -2,21 +2,15 @@ schema_version: 1
 project: aces-sdl
 github_repo: OpenRAE/sdl
 workflow:
-  # Prepared native commands. #1804 replaces the active Python commands below.
-  # Provision the research observer and solver identities through GO_VERIFY_ARGS.
-  # test_command: 'make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout'
-  # completion_command: 'make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout'
-  # lint_command: 'make go-lint'
-  # format_command: 'make go-hygiene'
-  # policy_command: 'make go-policy'
-  # precommit_command: 'bash implementations/tooling/hooks/pre-commit'
   base_branch: go-cutover
-  test_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s verify-fast-feedback
-  completion_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s verify-fast-feedback
-  lint_command: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s lint
-  format_command: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s hygiene
-  policy_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" make policy
-  precommit_command: RAES_REQUIREMENT_UID="${RAES_REQUIREMENT_UID:-$(printenv A""CES_REQUIREMENT_UID)}" pre-commit run
+  # CI provisions the research observer and solver for the complete lanes.
+  # An operator passes their identities through GO_VERIFY_ARGS.
+  test_command: make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout
+  completion_command: make go-verify-changed GO_LOCAL_TRUST=-trusted-checkout
+  lint_command: make go-lint
+  format_command: make go-hygiene
+  policy_command: make go-policy
+  precommit_command: bash implementations/tooling/hooks/pre-commit
   # Schema 1 does not execute workflow.design. Preserve its native commands below.
   # canonical-verification.yml: go compiles and tests both modules, including
   # acceptance cases and architecture violation tests; go-architecture runs archcheck.
@@ -53,8 +47,8 @@ workflow:
 docs:
   adr_dir: docs/decisions/adrs/
 example_paths:
-  source: implementations/python/packages/
-  test: implementations/python/tests/
+  source: implementations/go/
+  test: implementations/go/
 requirements:
   uid_examples:
     - GOV-918
@@ -82,27 +76,11 @@ sonarcloud:
   organization: brad-edwards
 rules:
   plan_rules: .gc/plan-rules.md
-# Schema 1 does not read architecture.modules. Retain the original reference map.
+# Schema 1 does not read architecture.modules.
 # The active Go model and design view remain implementations/architecture.json
 # and docs/develop/go-architecture.md (ADR-126).
 # architecture:
 #   modules:
-#     - path: .
-#       implementations:
-#         - noxfile.py
-#         - tools/nox_support/test_lanes.py
-#         - tools/nox_support/runner.py
-#         - tools/nox_support/graph.py
-#         - tools/verification_plan.py
-#         - tools/check_adr_immutability.py
-#         - tools/check_identity_cutover.py
-#         - tools/vale_tool.py
-#         - tools/check_public_docs.py
-#       adrs:
-#         - docs/decisions/adrs/adr-009-normative-artifact-authority-and-repository-structure.md
-#         - docs/decisions/adrs/adr-014-nox-as-canonical-verification-graph.md
-#         - docs/decisions/adrs/adr-059-adr-amendment-policy-and-pin-gate.md
-#         - docs/decisions/adrs/adr-096-identity-cutover-and-historical-record-boundary.md
 #     - path: implementations/go
 #       implementations:
 #         - implementations/go/contract/admission/python_pattern.go
@@ -117,10 +95,11 @@ rules:
 #     - path: implementations/tooling/go
 #       implementations:
 #         - implementations/tooling/go/cmd/archcheck/main.go
-#         - tools/policy/common.py
-#         - tools/policy/repo_policy.py
+#         - implementations/tooling/go/governance/repo_policy.go
+#         - implementations/tooling/go/internal/verification/run.go
 #       adrs:
 #         - docs/decisions/adrs/adr-059-adr-amendment-policy-and-pin-gate.md
 #         - docs/decisions/adrs/adr-096-identity-cutover-and-historical-record-boundary.md
 #         - docs/decisions/adrs/adr-125-go-engineering-standards.md
 #         - docs/decisions/adrs/adr-126-go-architecture-model.md
+#         - docs/decisions/adrs/adr-127-go-native-verification-graph.md

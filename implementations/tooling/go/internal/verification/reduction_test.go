@@ -1,14 +1,11 @@
 package verification
 
 import (
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/OpenRAE/rae/implementations/tooling/go/arch"
 )
 
 func TestNativeCoverageReductionUsesCompleteNativeData(t *testing.T) {
@@ -97,38 +94,5 @@ func mutateNativeCoverage(t *testing.T, group, defect string) {
 				t.Fatal(err)
 			}
 		}
-	}
-}
-
-func TestCrossingCoverageFollowsItsObserver(t *testing.T) {
-	for name, tc := range map[string]struct {
-		module   string
-		packages []arch.Package
-		want     string
-	}{
-		"combined product": {productDir, []arch.Package{{Dir: crossingObserver}}, "true"},
-		"SDL product":      {productDir, []arch.Package{{Dir: productDir + "/sdl"}}, "false"},
-		"other module":     {toolingDir, []arch.Package{{Dir: crossingObserver}}, "false"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			dir := t.TempDir()
-			write(t, dir, tc.module+"/go.mod", "module example.org/sample\n")
-			write(t, dir, "implementations/tooling/go-coverage-reduce.sh", "printf %s \"${PRODUCT_COVERAGE}\" > \"${RUNNER_TEMP}/observed\"\n")
-			root, err := os.OpenRoot(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer func() { _ = root.Close() }()
-			evidence := t.TempDir()
-			r := runner{root: root, dir: dir, model: &arch.Model{Modules: []arch.Module{{Dir: tc.module}}, Packages: tc.packages},
-				reduction: reductionOptions{module: tc.module, evidence: evidence, revision: strings.Repeat("a", 40), groups: 1}}
-			if result := r.reduceCoverage(t.Context()); result.ExitCode != 0 {
-				t.Fatalf("reduction = %+v", result)
-			}
-			got, err := fs.ReadFile(os.DirFS(evidence), "observed")
-			if err != nil || string(got) != tc.want {
-				t.Fatalf("product coverage requirement = %q, %v; want %q", got, err, tc.want)
-			}
-		})
 	}
 }

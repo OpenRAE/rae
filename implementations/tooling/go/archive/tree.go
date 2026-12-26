@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"syscall"
@@ -214,7 +215,7 @@ func (a *admission) ensureParents(name string) error {
 }
 
 func (a *admission) admit(name string, header *tar.Header, content io.Reader) error {
-	if !portablePath(name, maxTreePathDepth) {
+	if !portablePath(name, maxTreePathDepth) || !filepath.IsLocal(name) {
 		return ErrUnsafeMember
 	}
 	if err := a.ensureParents(name); err != nil {

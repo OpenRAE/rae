@@ -88,94 +88,35 @@
     "docs/research/specification-coverage/captures/capture-e16d8caa1ac69acee4fc218d22fd5c47fefa36f42bed5e2a940c84346998d48b/snapshot.json": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/README.md": [
+    "implementations/go/cmd/researchobserve/behavioral_claims.go": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/counterexample_corpus.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/export.py": [
+    "implementations/go/cmd/researchobserve/behavioral_claims_test.go": [
       "SEM-232"
     ],
-    "implementations/formal/participant_crossing/machine_check_evidence.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/publication.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/reproduction.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/reproduction_attestation.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/reproduction_record.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/formal/participant_crossing/runtime_mapping_export.py": [
+    "implementations/go/contract/admission/behavioral_test.go": [
       "SEM-232"
     ],
-    "implementations/python/packages/raes_contracts/behavioral_relations.py": [
+    "implementations/go/contract/admission/crossing_opacity_boundary_test.go": [
       "SEM-232"
     ],
-    "implementations/python/packages/raes_contracts/scientific_completeness.py": [
+    "implementations/go/contract/profile/claims_test.go": [
       "SEM-232"
     ],
-    "implementations/python/tests/test_behavioral_relations.py": [
+    "implementations/go/contract/profile/completeness.go": [
       "SEM-232"
     ],
-    "implementations/python/tests/test_issue_811_participant_bisimulation_design.py": [
+    "implementations/tooling/go/cmd/crossingcheck": [
+      "ASR-535",
       "SEM-232"
     ],
-    "implementations/python/tests/test_issue_963_participant_opacity_proof.py": [
+    "implementations/tooling/go/cmd/prooftool/proof_test.go": [
       "SEM-232"
     ],
-    "implementations/python/tests/test_issue_964_participant_opacity_runtime.py": [
+    "implementations/tooling/go/governance/behavioral_claims_reference_test.go": [
       "SEM-232"
     ],
-    "implementations/python/tests/test_issue_972_mapping_export.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_record.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_975_reproduction_workflow.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_976_crossing_publication.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_976_evidence_identity.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_issue_976_reproduction_record.py": [
-      "SEM-232",
-      "ASR-535"
-    ],
-    "implementations/python/tests/test_scientific_scenario_completeness.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_sem_230_information_flow_control.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_sem_231_participant_predicate_opacity.py": [
-      "SEM-232"
-    ],
-    "implementations/python/tests/test_sem_233_adversarial_boundary_flow.py": [
+    "implementations/tooling/go/governance/scientific_completeness_reference_test.go": [
       "SEM-232"
     ],
     "specs/agent-guidance/agent-guidance.yaml": [

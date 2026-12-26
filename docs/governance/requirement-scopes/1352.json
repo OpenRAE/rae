@@ -40,15 +40,9 @@
     "docs/research/control-applicability/cases.md": [
       "SEM-235"
     ],
-    "implementations/python/tests/control_applicability_model.py": [
+    "implementations/tooling/go/governance/requirement_record_test.go": [
+      "API-424",
       "SEM-235"
-    ],
-    "implementations/python/tests/test_issue_1352_control_applicability.py": [
-      "SEM-235"
-    ],
-    "implementations/python/tests/test_issue_1352_governance.py": [
-      "SEM-235",
-      "API-424"
     ],
     "specs/concept-authority/participant-control.md": [
       "SEM-235"

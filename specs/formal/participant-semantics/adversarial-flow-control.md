@@ -258,7 +258,7 @@ The downstream runtime obligation owned by issue #1003 is to evaluate
 
 - after the last label, provenance, policy, authority, destination,
   participant, audience, capability, and state-cut resolution;
-- immediately before `RuntimeTarget` or a backend performs an external
+- immediately before `control.Target` or a backend performs an external
   mutation, tool action, callback, or persistent write; and
 - immediately before participant-facing or external serialization, streaming,
   delivery, error output, or other disclosure.
@@ -385,14 +385,14 @@ induces a receiver proposal. Controller, authority, provenance, effective
 labels, receiver admission, API-423 crossing, and final sink are checked at one
 exact cut. Handoff grants neither trust nor action admission.
 
-Every denied case records zero prohibited `RuntimeTarget` calls and zero
+Every denied case records zero prohibited `control.Target` calls and zero
 participant/external disclosure. Tests also inspect append-only histories,
 safe audit/error evidence, and replay.
 
 ## Bounded executable evidence
 
-`implementations/python/tests/sem233_boundary_flow_model.py` is a test-local finite interpretation of the revision-1 powerset algebra.
-Its companion `test_sem_233_adversarial_boundary_flow.py` exercises:
+`implementations/go/contract` is a test-local finite interpretation of the revision-1 powerset algebra.
+Its companion `implementations/go/cmd/researchobserve/behavioral_claims_test.go` exercises:
 
 - Closure, associativity, commutativity, idempotence, and monotonicity.
 - Traversal-order independence, coordinate independence, and conservative derivation.

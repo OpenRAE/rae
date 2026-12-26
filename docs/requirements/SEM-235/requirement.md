@@ -95,9 +95,11 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1354-ifc-profile-variability-preflight.md` (Architecture constraints and current support limits)
 - DOCUMENTS → DOCUMENTATION `docs/research/ifc-profile-variability/cases.md` (Worked cases and bounded evidence)
 - IMPLEMENTS → DOCUMENTATION `docs/migration/ifc-profile-variability.md` (Interpretation, conversion and adoption obligations)
-- TESTS → TEST `implementations/python/tests/ifc_profile_variability_model.py` (Finite design interpretation; not runtime enforcement)
-- TESTS → TEST `implementations/python/tests/test_issue_1354_ifc_profile_variability.py` (Owner, support and publication witnesses)
-- TESTS → TEST `implementations/python/tests/test_issue_1354_governance.py` (Real requirement ownership and scope evaluator)
+- TESTS → TEST `implementations/tooling/go/governance/requirement_record_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/variability_test.go` (Owner, support and publication witnesses)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/applicability_test.go` (Bounded semantic counterexamples)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_model_test.go` (Finite semantic oracle, not runtime realization)
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/control_test.go` (Domain, composition, effect and causal witnesses)
 
 - IMPLEMENTS → GITHUB_ISSUE `1352` (Applicability, dependency and effect semantic amendment)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/control-applicability-and-evaluation.md` (CA-01–CA-09 semantic contract; not runtime adoption)
@@ -105,9 +107,6 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1352-control-applicability-preflight.md` (Architecture guardrails)
 - DOCUMENTS → DOCUMENTATION `docs/research/control-applicability/cases.md` (Worked cases, clause map and evidence limits)
 - DOCUMENTS → DOCUMENTATION `docs/migration/control-applicability-and-evaluation.md` (Historical interpretation and adoption obligations)
-- TESTS → TEST `implementations/python/tests/control_applicability_model.py` (Finite applicability/evaluation oracle, reusing revision-1 typed satisfaction)
-- TESTS → TEST `implementations/python/tests/test_issue_1352_control_applicability.py` (Bounded semantic counterexamples)
-- TESTS → TEST `implementations/python/tests/test_issue_1352_governance.py` (Real ownership and requirement-scope consumer)
 
 - DOCUMENTS → GITHUB_ISSUE `1072` (API-424 consumes the existing semantic publication without changing its fulfillment boundary)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/modular-participant-control-contracts.md` (Published contract correspondence and nonclaims)
@@ -118,7 +117,6 @@ met before claiming those meanings across contracts, live state or history.
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1070-sem-235-architecture-preflight.md` (Issue #1070 semantic publication guardrails)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/composition.md` (Architectural composition contract PC-01 through PC-15)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/cases.md` (Worked examples and counterexamples)
-- TESTS → TEST `docs/research/modular-participant-control/check_design.py` (Bounded abstract-design falsification only)
 
 - IMPLEMENTS → GITHUB_ISSUE `1070` (Modular participant-control semantic publication)
 - IMPLEMENTS → SPEC `specs/formal/participant-semantics/modular-participant-control.md` (sem-235/rev1 formal semantic publication)
@@ -126,7 +124,4 @@ met before claiming those meanings across contracts, live state or history.
 - IMPLEMENTS → CONFIG `contracts/provenance/sdl-lineage-ledger-v2.json` (Exact SEM-235 semantic lineage)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (Source derivation and nonclaims)
 - IMPLEMENTS → CONFIG `tools/policy/requirement_order.yaml` (Bounded semantic-publication ownership)
-- TESTS → TEST `implementations/python/tests/sem235_modular_control_model.py` (Finite semantic oracle, not runtime realization)
-- TESTS → TEST `implementations/python/tests/test_sem_235_modular_control.py` (Domain, composition, effect and causal witnesses)
-- TESTS → TEST `implementations/python/tests/test_sem_235_governance.py` (Real publication ownership evaluator)
 - DOCUMENTS → DOCUMENTATION `docs/research/modular-participant-control/semantic-verification.md` (Clause mapping, cases and bounded evidence)

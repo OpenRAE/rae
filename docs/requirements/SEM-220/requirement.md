@@ -27,7 +27,8 @@ Primary-source refresh shows that participant decision surfaces vary materially 
 - DOCUMENTS → GITHUB_ISSUE `794` (Assess and design formal participant I/O control with information-flow and bisimulation semantics)
 - DOCUMENTS → DOCUMENTATION `docs/research/participant-io-control/requirement-disposition.md` (Issue #794 participant information-flow/control requirement disposition)
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-decision-surface-v1.json` (Participant decision-surface v1 published schema)
-- TESTS → TEST `implementations/python/tests/test_sem_220_participant_decision_surface.py` (SEM-220 participant decision-surface verification suite)
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/contract/admission/control_context_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (SEM-220 participant decision-surface lineage and nonclaims)
 - IMPLEMENTS → GITHUB_ISSUE `295` (Participant Decision-Surface Semantics (SEM-220))
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-decision-surface-v2.json` (participant-decision-surface-v2 published schema)

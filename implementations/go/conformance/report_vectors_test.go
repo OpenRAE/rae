@@ -121,3 +121,35 @@ func TestReportValidationMatchesRecordedVectors(t *testing.T) {
 		})
 	}
 }
+
+// A policy case binds its own claim. A valid report claim does not cover it.
+func TestPolicyCaseClaimsStayWithinFiniteEvidence(t *testing.T) {
+	checker, err := testChecker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := func(edit func(*Claim)) Report {
+		item := Case{Name: "withholding", Contract: "participant-crossing-occurrence-v1", Valid: true, Passed: true, Basis: HermeticLive}
+		result := Report{Profile: "provisioning-only", Passed: true, Cases: []Case{item}}
+		result.Claim = BoundedClaim(result.Profile, result.Cases, ClaimScope{Left: "backend-target:stub"})
+		claim := result.Claim
+		edit(&claim)
+		result.Cases[0].PolicyBinding = &ParticipantPolicyBinding{Obligation: "withholding", Claim: claim}
+		return result
+	}
+	for name, tc := range map[string]struct {
+		edit     func(*Claim)
+		accepted bool
+	}{
+		"finite cases":     {func(*Claim) {}, true},
+		"universal traces": {func(c *Claim) { c.QuantifierScope = "all-traces" }, false},
+		"unknown relation": {func(c *Claim) { c.RelationID = "noninterference-everywhere" }, false},
+		"unknown catalog":  {func(c *Claim) { c.TaxonomyRevision = "rev0" }, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := checker.ValidateReport(report(tc.edit)); (err == nil) != tc.accepted {
+				t.Errorf("ValidateReport() error = %v, want acceptance %v", err, tc.accepted)
+			}
+		})
+	}
+}

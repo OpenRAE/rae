@@ -40,7 +40,7 @@ func (e *Validator) controlBinding(v any) error {
 			return invalid()
 		}
 	}
-	for field, kind := range map[string]string{"profiles": termProfile, termEvidence: termEvidence, "limitations": "limitation"} {
+	for field, kind := range map[string]string{"profiles": termProfile, termEvidence: termEvidence, fieldLimits: "limitation"} {
 		if err := controlBindingReferences(v, field, kind); err != nil {
 			return err
 		}

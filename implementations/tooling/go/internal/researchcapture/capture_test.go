@@ -139,11 +139,6 @@ func TestRecordRetriesWithAnEmptySiblingDirectory(t *testing.T) {
 	if got := captureSuccess(t, root, record...); got != target {
 		t.Fatalf("record returned %q; want %q", got, target)
 	}
-	if python := os.Getenv(referencePython); python != "" {
-		if got := referenceCapture(t, python, "record", root, family, template, "", ""); got != target {
-			t.Fatalf("Python record returned %q; want %q", got, target)
-		}
-	}
 	if diff := cmp.Diff(before, captureGuardedFiles(t, root, testFormalFolder, target, receipt)); diff != "" {
 		t.Fatalf("retry changed retained files (-before +after):\n%s", diff)
 	}
@@ -332,7 +327,6 @@ func TestCaptureRejectsInvalidReplacementArtifacts(t *testing.T) {
 	manifest := readCaptureObject(t, root, template)
 	snapshot, analysis := text(manifest["snapshot_path"]), text(manifest["analysis_path"])
 	artifactPath := text(object(values(manifest["artifacts"])[0])["path"])
-	python := os.Getenv(referencePython)
 	for _, invalid := range []struct{ name, argument, message string }{
 		{"unknown ID", "unknown=" + artifactPath, "a replacement artifact must name one unique template artifact"},
 		{"outside checkout", artifactID + "=../outside.json", "replacement artifact path is unsafe, missing, or oversized"},
@@ -343,88 +337,8 @@ func TestCaptureRejectsInvalidReplacementArtifacts(t *testing.T) {
 				"--snapshot", snapshot, "--analysis", analysis, "--artifact", invalid.argument); got != invalid.message {
 				t.Fatalf("Go refused for the wrong reason: %q", got)
 			}
-			if python != "" {
-				if got := referenceCapture(t, python, "artifact-refusal", root, family,
-					template, snapshot, analysis, invalid.argument); got != invalid.message {
-					t.Fatalf("Python refused for the wrong reason: %q", got)
-				}
-			}
 		})
 	}
-}
-
-func TestCapturePublicationRequiresCleanDevAndUsesLiveSource(t *testing.T) {
-	t.Parallel()
-
-	root, family := newCaptureTestRoot(t, testCoverageFamily)
-	digest := writePythonSourceFixture(t, root)
-	captureGit(t, root, "init", "--initial-branch=dev", "--quiet")
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Record capture fixture base")
-	base := captureGit(t, root, "rev-parse", "HEAD")
-
-	target := recordCapturePublicationFixture(t, root, family, digest, base)
-	before := readCaptureFile(t, root, target)
-	captureRefused(t, root, "publish", family)
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Record source-bound fixture")
-
-	captureGit(t, root, "checkout", "--quiet", "-b", "feature")
-	captureRefused(t, root, "publish", family)
-	captureGit(t, root, "checkout", "--quiet", "--detach")
-	captureRefused(t, root, "publish", family)
-	captureGit(t, root, "checkout", "--quiet", "dev")
-
-	want := path.Join(testCoverageFolder, "publications", "v76.json")
-	if got := captureSuccess(t, root, "publish", family); got != want {
-		t.Fatalf("publish printed %q, want %q", got, want)
-	}
-	assertCapturePublication(t, root, want, target, before)
-
-	captureGit(t, root, "add", want)
-	captureGit(t, root, "commit", "--quiet", "-m", "Retain fixture receipt")
-	if got := captureSuccess(t, root, "publish", family); got != want {
-		t.Fatalf("publish retry printed %q, want %q", got, want)
-	}
-	writeCaptureFile(t, root, "implementations/python/packages/fixture.py", []byte("fixture = 2\n"))
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Change input source")
-	captureRefused(t, root, "publish", family)
-	assertCapturePublication(t, root, want, target, before)
-}
-
-func TestCapturePublicationRefusesEqualDatesWithDifferentPins(t *testing.T) {
-	t.Parallel()
-
-	root, family := newCaptureTestRoot(t, testCoverageFamily)
-	digest := writePythonSourceFixture(t, root)
-	captureGit(t, root, "init", "--initial-branch=dev", "--quiet")
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Record capture fixture base")
-	base := captureGit(t, root, "rev-parse", "HEAD")
-	recordCapturePublicationFixture(t, root, family, digest, base)
-	recordDifferentAnalysis(t, root, family, testCoverageFolder+"/"+testCoverageBundle, "prepared-snapshot.json", "prepared-analysis.json")
-	if message := captureRefused(t, root, "publish", family); message != "current research capture is ambiguous" {
-		t.Fatalf("publish refused for the wrong reason: %q", message)
-	}
-	if python := os.Getenv(referencePython); python != "" {
-		if message := referenceCapture(t, python, "publish-refusal", root, family); message != "current research capture is ambiguous" {
-			t.Fatalf("Python refused for the wrong reason: %q", message)
-		}
-	}
-	if _, err := os.Stat(filepath.Join(root, testCoverageFolder, "publications", "v76.json")); !os.IsNotExist(err) {
-		t.Fatalf("ambiguous capture allocated a receipt or failed to check it: %v", err)
-	}
-}
-
-func recordDifferentAnalysis(t *testing.T, root, family, template, snapshot, analysis string) {
-	t.Helper()
-	changed := readCaptureObject(t, root, analysis)
-	changed["fixture_note"] = "different analysis pins at the same instant"
-	writeCaptureFile(t, root, analysis, mustFixtureJSON(t, changed))
-	captureSuccess(t, root, "record", family, "--template", template, "--snapshot", snapshot, "--analysis", analysis)
-	captureGit(t, root, "add", ".")
-	captureGit(t, root, "commit", "--quiet", "-m", "Record a second observation with the same timestamp")
 }
 
 func TestCaptureDoesNotReportOutputFailuresAsRefusals(t *testing.T) {
@@ -442,67 +356,6 @@ func TestCaptureDoesNotReportOutputFailuresAsRefusals(t *testing.T) {
 type rejectedOutput struct{}
 
 func (rejectedOutput) Write([]byte) (int, error) { return 0, errors.New("seeded output failure") }
-
-func recordCapturePublicationFixture(t *testing.T, root, family, digest, base string) string {
-	t.Helper()
-
-	const snapshotFile = "prepared-snapshot.json"
-	const analysisFile = "prepared-analysis.json"
-	template := testCoverageFolder + "/" + testCoverageBundle
-	record := readCaptureObject(t, root, template)
-	snapshotPath, ok := record["snapshot_path"].(string)
-	if !ok {
-		t.Fatal("snapshot path is missing from fixture template")
-	}
-	analysisPath, ok := record["analysis_path"].(string)
-	if !ok {
-		t.Fatal("analysis path is missing from fixture template")
-	}
-	snapshot := readCaptureObject(t, root, snapshotPath)
-	snapshot["source_state"] = map[string]string{
-		"profile": "python-reference-source/v2", "base_revision": base, "checkout_state": "clean", "implementation_digest": digest,
-	}
-	snapshot["captured_at"] = "2026-03-01T00:00:00Z"
-	raw, err := json.Marshal(snapshot)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeCaptureFile(t, root, snapshotFile, raw)
-	writeCaptureFile(t, root, analysisFile, readCaptureFile(t, root, analysisPath))
-	return captureSuccess(t, root, "record", family, "--template", template, "--snapshot", snapshotFile, "--analysis", analysisFile)
-}
-
-func assertCapturePublication(t *testing.T, root, receipt, target string, original []byte) {
-	t.Helper()
-
-	want := map[string]any{"revision": "76.0.0", "capture_path": target, "capture_sha256": testFileDigest(original)}
-	if got := readCaptureObject(t, root, receipt); !cmp.Equal(got, want) {
-		t.Fatalf("publication receipt = %v; want %v", got, want)
-	}
-	if !bytes.Equal(original, readCaptureFile(t, root, target)) {
-		t.Fatal("publication changed the capture manifest")
-	}
-}
-
-func writePythonSourceFixture(t *testing.T, root string) string {
-	t.Helper()
-
-	pins := [][2]string{}
-	for _, file := range []struct{ path, contents string }{
-		{"implementations/python/packages/fixture.py", "fixture = 1\n"},
-		{"implementations/python/pyproject.toml", "[project]\nname = \"fixture\"\n"},
-		{"implementations/python/uv.lock", "version = 1\n"},
-	} {
-		data := []byte(file.contents)
-		writeCaptureFile(t, root, file.path, data)
-		pins = append(pins, [2]string{file.path, testFileDigest(data)})
-	}
-	raw, err := json.Marshal(pins)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return testFileDigest(raw)
-}
 
 func captureGit(t *testing.T, root string, args ...string) string {
 	t.Helper()

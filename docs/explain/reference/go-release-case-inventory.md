@@ -15,8 +15,8 @@ A group maps an invariant family; it does not claim that a Go archive has Python
 | Workflows and recovery | Protected tooling; exact-SHA canonical verifier; explicit producer success; separate signing and publication; original-byte retries |
 | Repository naming (#1414) | Checkout-free publisher uses repository-qualified GitHub API endpoints |
 
-Python extras, markers, CPython target selection, site-packages, uv, Hatch, and wheel projection remain Python controls.
-Their active release gates remain in place until #1804.
+Python extras, markers, CPython target selection, site-packages, uv, Hatch, and wheel projection have no Go equivalent.
+#1804 removed their release gates with the Python distribution.
 The release no longer publishes to PyPI (#2177).
 Go release support is explicitly Linux amd64 with CGO disabled and the reviewed toolchain.
 The runtime repository's release configuration belongs to #1895.

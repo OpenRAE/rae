@@ -22,5 +22,5 @@ Requirement inventory expansion. Mature language ecosystems require structured e
 ## Traceability
 
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/language-service.md` (SDL language-service tool documentation)
-- TESTS → TEST `implementations/python/tests/test_language_service.py` (SDL language-service helper tests)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (MCP language-service tool tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`

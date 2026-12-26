@@ -21,13 +21,17 @@ Current state: identified gap. The imported research consistently treats the par
 ## Traceability
 
 - IMPLEMENTS → GITHUB_ISSUE `300` (Authored exposure to participant decision surfaces)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/authored_participant_exposure_v2.py` (Compiled selection, ACT-620 disclosure and delivery agreement)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/models/decision_surface_v2.py` (Authored exposure at the existing v2 projection boundary)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/participant_behaviors.py` (Existing pinned participant and reusable control-context selections)
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_decision_surface.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_authored_exposure.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/sdl/control_context.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/decision.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_tools.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_behaviors.go`
 - IMPLEMENTS → SPEC `specs/sdl/participant-control-context.md` (Authored decision exposure and live authority boundaries)
-- TESTS → TEST `implementations/python/tests/test_dsl_125_authored_exposure.py` (Compiled-to-delivered trace and adversarial exposure cases)
-- TESTS → TEST `implementations/python/tests/test_dsl_118_control_context.py` (Existing scope and pin enforcement)
-- TESTS → TEST `implementations/python/tests/test_dsl_118_trial_control_context.py` (Existing admitted trial selection pins)
-- TESTS → TEST `implementations/python/tests/test_act_620_control_context_assets.py` (Existing content, lifecycle and authority checks)
+- TESTS → TEST `implementations/go/contract/admission/control_context_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
+- TESTS → TEST `implementations/go/contract/admission/configuration_control_boundaries_test.go`
+- TESTS → TEST `implementations/go/processor/participant_authored_exposure_test.go`
+- TESTS → TEST `implementations/go/sdl/control_context_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/issue-300-clause-mapping.md` (Acceptance mapping)
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/participant-decision-surface-v2-migration.md` (Compatibility and migration)

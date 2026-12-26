@@ -21,9 +21,10 @@ Requirement inventory expansion. Participant behavior depends on information bou
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (SEM-210 runtime conformance tests for participant-local visibility validation)
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity SEM-210 coverage row)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (Participant Semantics Formal Design)
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-022-participant-behavior-and-interaction-semantics.md` (ADR-022: Participant Behavior and Interaction Semantics)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (SEM-210 participant visibility leakage and disclosure tests)
-- TESTS → TEST `implementations/python/tests/test_participant_semantics_invariant_oracle.py` (Participant semantics invariant oracle for SEM-210 visibility semantics)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
+- TESTS → TEST `implementations/tooling/go/internal/formalmodel/progression_test.go` (Participant semantics invariant oracle for SEM-210 visibility semantics)

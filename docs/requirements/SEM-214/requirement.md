@@ -26,6 +26,6 @@ Requirement inventory expansion. Derived context views need normative meaning if
 - IMPLEMENTS → SPEC `specs/formal/runtime-contracts/participant-backend-contracts.md` (Participant backend context-view contract semantics)
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-060-participant-backend-facing-contract-surface.md` (ADR-060 participant backend-facing contract surface)
 - IMPLEMENTS → DOCUMENTATION `docs/explain/reference/shared-semantic-integrity.md` (Shared semantic integrity reference for SEM-214)
-- TESTS → TEST `implementations/python/tests/test_participant_backend_contracts.py` (Participant context-view contract and fixture tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime control-plane context-view tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (HTTP participant context-view and auth tests)
+- TESTS → TEST `implementations/go/contract/admission/capability_models_test.go`
+- TESTS → TEST `implementations/go/backend/stub/manifest_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`

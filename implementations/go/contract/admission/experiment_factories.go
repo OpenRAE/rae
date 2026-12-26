@@ -17,7 +17,7 @@ var experimentFactoryJSON = map[string]string{ //nolint:gochecknoglobals // Fixe
 	"DifficultyInterventionRecordModel":            `{"evidence_refs":[],"occurrence_refs":[]}`,
 	modelDifficultyPolicy:                          `{"actions":{},"observation_sources":{},"threshold_rules":{}}`,
 	"DifficultyRunProvenanceModel":                 `{"decisions":[],"interventions":[]}`,
-	"DifficultyVariantModel":                       `{"action_refs":[],"scaffold_refs":[],"selection_policy_refs":[]}`,
+	modelDifficultyVariant:                         `{"action_refs":[],"scaffold_refs":[],"selection_policy_refs":[]}`,
 	"ExecutionRetryPolicyModel":                    `{"compensation_refs":[],"reset_obligation_refs":[]}`,
 	"ExecutionPolicy":                              `{"retry":{"after_effect_policy":"disallow","compensation_refs":[],"max_attempts":1,"reset_obligation_refs":[]}}`,
 	"EffectiveExecutionPolicy":                     `{"evidence_requirements":{}}`,
@@ -60,7 +60,7 @@ var experimentFactoryJSON = map[string]string{ //nolint:gochecknoglobals // Fixe
 	"TimeDomainMappingDeclarationModel":            `{"scale":{"denominator":1,"numerator":1}}`,
 	"TimeModelDeclarationModel":                    `{"mappings":{},"progression_policies":{},"temporal_constraints":{}}`,
 	"TimeProgressionPolicyDeclarationModel":        `{"pacing_ratio":{"denominator":1,"numerator":1}}`,
-	"TrialCleanupReceiptModel":                     `{"obligation_results":{}}`,
+	modelTrialCleanupReceipt:                       `{"obligation_results":{}}`,
 	"TrialExecutionAttemptReferenceModel":          `{"operation_refs":[]}`,
 	"ValidationBasisDisclosureModel":               `{"diagnostic_refs":[],"evidence_refs":[],"limitations":[],"producer_refs":[]}`,
 	"ValidationGateResultModel":                    `{"diagnostic_refs":[],"evidence_refs":[]}`,
@@ -84,14 +84,14 @@ func experimentRootModel(id string) string {
 	switch id {
 	case "backend-manifest-v2":
 		return termBackendManifestV2Model
-	case "processor-manifest-v2":
+	case contractProcessor:
 		return termProcessorManifestV2Model
 	case "participant-implementation-manifest-v1":
 		return termParticipantImplementationManifestModel
 
 	case "admitted-trial-plan-v1":
 		return modelAdmittedTrialPlan
-	case "experiment-apparatus-context-v1":
+	case termExperimentApparatusContextV1:
 		return "ExperimentApparatusContextModel"
 	case "experiment-authoring-input-v1":
 		return modelExperimentSpec
@@ -99,7 +99,7 @@ func experimentRootModel(id string) string {
 		return "ExperimentBindingDescriptorSetModel"
 	case contractExperimentCapture:
 		return "ExperimentCaptureSpecModel"
-	case "experiment-derived-measure-v1":
+	case termExperimentDerivedMeasureV1:
 		return "ExperimentDerivedMeasureModel"
 	case "experiment-evidence-record-v1":
 		return modelExperimentEvidence
@@ -116,7 +116,7 @@ func experimentRootModel(id string) string {
 	case contractWorkflowStepDispatch:
 		return "WorkflowStepDispatch"
 	case termTrialCleanupReceiptV1:
-		return "TrialCleanupReceiptModel"
+		return modelTrialCleanupReceipt
 	}
 	return ""
 }

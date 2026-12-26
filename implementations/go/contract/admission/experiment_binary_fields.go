@@ -14,7 +14,7 @@ var experimentBinaryPaths = map[string]string{ //nolint:gochecknoglobals // Immu
 	"DifficultyPolicyRegistryModel":                "/default_policy_id",
 	"DifficultySourceDefinitionReferenceModel":     binaryReferencePaths,
 	"DifficultyThresholdRuleModel":                 "/action_id /observation_source_id /rule_id",
-	"DifficultyVariantModel":                       "/action_refs/* /description /scaffold_refs/* /selection_policy_refs/* /variant_id",
+	modelDifficultyVariant:                         "/action_refs/* /description /scaffold_refs/* /selection_policy_refs/* /variant_id",
 	"ExperimentAllocationPolicyModel":              "/policy_id /stochastic_control_ref",
 	"ExperimentApparatusConstraintModel":           "/notes/* /required_capabilities/*",
 	termExperimentArtifactRefModel:                 "/artifact_id /created_at /description /media_type /source /uri",

@@ -89,7 +89,7 @@ func augmentation(i validation.Invocation) error {
 }
 func augmentationClaims(v any, classifications map[string]bool) error {
 	if classifications["environment_visible"] {
-		portable := map[string]bool{kindApparatusContext: true, "capture-spec": true, "derived-measure": true, "evidence-record": true, termManifest: true, "measurement-channel": true, termProfile: true, kindRun: true, kindScenarioSnapshot: true, kindMaterializationAttestation: true}
+		portable := map[string]bool{kindApparatusContext: true, "capture-spec": true, "derived-measure": true, kindEvidenceRecord: true, termManifest: true, "measurement-channel": true, termProfile: true, kindRun: true, kindScenarioSnapshot: true, kindMaterializationAttestation: true}
 		found := false
 		for _, carrier := range array(at(v, "carrier_refs")) {
 			found = found || portable[stringAt(carrier, fieldRefKind)]

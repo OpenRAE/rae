@@ -1,0 +1,223 @@
+[
+ {
+  "contract": "semantic-projection-report-v1",
+  "definition": "SemanticProjectionPredicateProfileModel",
+  "document": {
+   "predicate_id": "observed",
+   "profile_id": "semantic-projection-observed-approximate-lossy/v1",
+   "profile_version": "1",
+   "profile_digest": "sha256:55e7fab920ef73fac53c44b0acd741f073c11919c8f74da13c89e336bd6ee0cd",
+   "producer_contract_id": "proposition-truth-result-v1",
+   "adapter_id": "observed-owner-adapter",
+   "adapter_version": "1",
+   "adapter_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "allow_approximate_bindings": true,
+   "allow_lossy_bindings": true,
+   "configuration_axis": "not-applicable",
+   "state_axis": "applicable",
+   "transformations_axis": "forbidden"
+  }
+ },
+ {
+  "contract": "runtime-fact-binding-plane-v1",
+  "definition": "RuntimeFactSinkModel",
+  "document": {
+   "sink_id": "sink.scan-target",
+   "action_contract_address": "participant.action-contract.scan",
+   "target_field": "scenario.identity",
+   "value_type": "string",
+   "allowed_source_kinds": [
+    "observation"
+   ],
+   "allowed_scope_kinds": [
+    "episode"
+   ],
+   "allowed_sensitivities": [
+    "internal"
+   ],
+   "max_age_seconds": 300,
+   "authority_refs": [
+    "policy.runtime-facts"
+   ],
+   "audience": "participant",
+   "absence_disposition": "fail"
+  }
+ },
+ {
+  "contract": "runtime-fact-binding-plane-v1",
+  "definition": "RuntimeFactDeclarationModel",
+  "document": {
+   "fact_id": "fact.credential-handle",
+   "value_type": "string",
+   "source_kind": "observation",
+   "sensitivity": "secret",
+   "visibility": {
+    "participant_addresses": [
+     "participant.behavior.red-agent"
+    ],
+    "workflow_addresses": [
+     "workflow.main"
+    ],
+    "operator_visible": true
+   },
+   "authority_refs": [
+    "policy.runtime-secrets"
+   ]
+  }
+ },
+ {
+  "contract": "sdl-lineage-ledger-v1",
+  "definition": "PublicationLineageSourceModel",
+  "document": {
+   "source_id": "living",
+   "kind": "publication",
+   "title": "Living documentation",
+   "version_or_edition": "documentation reviewed 2026-09-14",
+   "canonical_url": "https://example.org/documentation/",
+   "citation_ref": "living"
+  }
+ },
+ {
+  "contract": "sdl-lineage-ledger-v1",
+  "definition": "PublicationLineageSourceModel",
+  "document": {
+   "source_id": "living",
+   "kind": "publication",
+   "title": "Living documentation",
+   "version_or_edition": "documentation reviewed 2026-09-14",
+   "canonical_url": "https://github.com/owner/repo/blob/main/spec.md",
+   "citation_ref": "living"
+  }
+ },
+ {
+  "contract": "backend-operation-response-v1",
+  "definition": "BackendOperationEffectsModel",
+  "document": {
+   "effect": "partial",
+   "cessation_established": true,
+   "evidence_refs": [
+    {
+     "contract_id": "backend-materialization-attestation-v1",
+     "artifact_id": "artifact-1",
+     "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "residual_scope": [],
+   "residual_state": null
+  }
+ },
+ {
+  "contract": "backend-operation-response-v1",
+  "definition": "BackendOperationEffectsModel",
+  "document": {
+   "effect": "absent",
+   "cessation_established": true,
+   "evidence_refs": [
+    {
+     "contract_id": "backend-materialization-attestation-v1",
+     "artifact_id": "artifact-1",
+     "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "residual_scope": [
+    "node.vm1"
+   ],
+   "residual_state": {
+    "contract_id": "runtime-snapshot-v1",
+    "artifact_id": "artifact-1",
+    "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  }
+ },
+ {
+  "contract": "backend-operation-response-v1",
+  "definition": "BackendOperationEffectsModel",
+  "document": {
+   "effect": "complete",
+   "cessation_established": true,
+   "evidence_refs": [],
+   "residual_scope": [
+    "node.vm1"
+   ],
+   "residual_state": {
+    "contract_id": "runtime-snapshot-v1",
+    "artifact_id": "artifact-1",
+    "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  }
+ },
+ {
+  "contract": "backend-operation-response-v1",
+  "definition": "BackendOperationEffectsModel",
+  "document": {
+   "effect": "complete",
+   "cessation_established": true,
+   "evidence_refs": [
+    {
+     "contract_id": "backend-materialization-attestation-v1",
+     "artifact_id": "artifact-1",
+     "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "residual_scope": [
+    "node.vm1"
+   ],
+   "residual_state": {
+    "contract_id": "workflow-result-envelope-v1",
+    "artifact_id": "artifact-1",
+    "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  }
+ },
+ {
+  "contract": "backend-operation-response-v1",
+  "definition": "BackendOperationEffectsModel",
+  "document": {
+   "effect": "complete",
+   "cessation_established": true,
+   "evidence_refs": [
+    {
+     "contract_id": "backend-materialization-attestation-v1",
+     "artifact_id": "artifact-1",
+     "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+   ],
+   "residual_scope": [
+    "node.vm1",
+    "node.vm1"
+   ],
+   "residual_state": {
+    "contract_id": "runtime-snapshot-v1",
+    "artifact_id": "artifact-1",
+    "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+   }
+  }
+ },
+ {
+  "contract": "inject-occurrence-outcome-v1",
+  "definition": "InjectBindingOutcomeModel",
+  "document": {
+   "binding": {
+    "binding": "orchestration.inject-binding.host.release",
+    "node": "provision.node.host",
+    "instance": "host-1",
+    "revision": "realization-r1"
+   },
+   "effects": {
+    "effect": "complete",
+    "cessation_established": true,
+    "evidence_refs": [
+     {
+      "contract_id": "runtime-snapshot-v1",
+      "artifact_id": "host-1-effect-evidence-1",
+      "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     }
+    ],
+    "residual_scope": [],
+    "residual_state": null,
+    "external_fence": null
+   },
+   "readback": null
+  }
+ }
+]

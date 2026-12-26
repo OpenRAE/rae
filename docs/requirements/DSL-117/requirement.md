@@ -22,35 +22,35 @@ Primary-source refresh shows that tool-using participants require an explicit au
 
 - Participant-visible tools: a tool is a scenario `content` identity that a
   tool affordance names through its optional `tool_ref`. Declared content alone
-  makes no tool available to any participant. Parser: `raes/parser.py` builds
-  `ParticipantToolAffordance` (`raes/participant_behavior_specification.py`).
+  makes no tool available to any participant. Parser: `implementations/go/internal/sdl/authoring/authoring.go` builds
+  `ParticipantToolAffordance` (`implementations/go/contract/admission/sdl_models.go`).
   Schema: `$defs.ParticipantToolAffordance` in
   `contracts/schemas/sdl/sdl-authoring-input-v1.json` is closed. Validator:
-  `raes/validator/_participant_tool_affordances.py` resolves `tool_ref` through
+  `implementations/go/internal/sdl/authoring/semantic_affordances.go` resolves `tool_ref` through
   the declaration index and requires exactly one content declaration.
-  Composition: `raes/composition/_tool_affordance.py` rewrites a bare unit
+  Composition: `implementations/go/internal/sdl/authoring/rewrite.go` rewrites a bare unit
   content name through the import's content symbols and any other spelling,
   such as `content.<name>`, through its named symbols.
-  `raes/composition/_behavior.py` applies it to each affordance. Before that
+  `implementations/go/internal/sdl/authoring/rewrite.go` applies it to each affordance. Before that
   rewrite,
-  `raes/composition/_expand.py` rejects a unit `tool_ref` that the unit's own
+  `implementations/go/internal/sdl/authoring/imports.go` rejects a unit `tool_ref` that the unit's own
   declaration index finds ambiguous, with the standalone diagnostic. Authored
   private tool references and relations fail before expansion or parameter
   binding; generated private references remain valid. Compiler:
-  `raes_processor/compiler/participant_behaviors.py` emits the resolved
+  `implementations/go/processor/participant_behaviors.go` emits the resolved
   `provision.content.<name>` address.
 - Affordances: `behavior_specifications.<spec>.tool_affordances.<id>` binds
   non-empty action-contract and observation-boundary sets of its owning
   behavior specification, and each referenced observation boundary must
   classify the affordance ref explicitly. Parser: the same model. Schema: both
   relations are required. Validator:
-  `raes/semantics/participant_behavior/_tool_affordance.py` rejects relations
+  `implementations/go/internal/sdl/authoring/semantic_affordances.go` rejects relations
   that widen the specification, fall outside a selected participant's actions
   or boundaries, duplicate another relation, or lack a view classification.
-  Composition: `raes/composition/_tool_affordance.py` rewrites the relations
-  into the import's namespace, and `raes/composition/_behavior.py` maps each
+  Composition: `implementations/go/internal/sdl/authoring/rewrite.go` rewrites the relations
+  into the import's namespace, and `implementations/go/internal/sdl/authoring/rewrite.go` maps each
   affordance ref to its namespaced form.
-  `raes/composition/_sections.py` applies that map to the boundary's refs,
+  `implementations/go/internal/sdl/authoring/combine.go` applies that map to the boundary's refs,
   view rules and view transitions, so the classification follows the
   affordance. Compiler: one
   `participant.behavior-specification.<spec>.tool-affordance.<id>` record per
@@ -62,38 +62,36 @@ Primary-source refresh shows that tool-using participants require an explicit au
   `arguments`. The compiled affordance holds only action addresses; each one
   resolves to a compiled action contract whose `argument_shape_ref` starts with
   that address, and the affordance copies no argument data (issue-294
-  compilation boundary; ACT-622). Parser: `raes/parser.py` builds
-  `ParticipantInteractiveAccess` (`raes/agents.py`). Schema:
+  compilation boundary; ACT-622). Parser: `implementations/go/internal/sdl/authoring/authoring.go` builds
+  `ParticipantInteractiveAccess` (`implementations/go/contract/admission/sdl_models.go`). Schema:
   `$defs.ParticipantInteractiveAccess` is closed. Validator: the
-  interactive-access analyzer `raes/semantics/participant_interactive_access.py`,
-  run from `raes/validator/_content_objectives.py`, rejects non-compute
+  interactive-access analyzer `implementations/go/internal/sdl/authoring/semantic_access.go`,
+  run from `implementations/go/internal/sdl/authoring/semantic_behavior_specs.go`, rejects non-compute
   targets, accounts on another node or outside `starting_accounts`, and
   duplicate endpoints per participant. Composition:
-  `raes/composition/_behavior.py` namespaces targets and accounts. Compiler:
-  `raes_processor/compiler/participant_behaviors.py` carries each entry on the
+  `implementations/go/internal/sdl/authoring/rewrite.go` namespaces targets and accounts. Compiler:
+  `implementations/go/processor/participant_behaviors.go` carries each entry on the
   compiled participant behavior.
 - Interaction channels: `channel` is `ssh`, `rdp` or a typed domain-profile
-  binding. Any other string, in a root document or an imported unit, raises
-  `SDLParseError` with the file and the
+  binding. Any other string, in a root document or an imported unit, causes
+  a parse error with the file and the
   `/agents/<name>/interactive_access/<id>/channel` pointer. A typed channel
   must be owned by its own field
   ([ADR-120](../../decisions/adrs/adr-120-owned-and-admitted-typed-descriptor-profiles.md)).
-  Validator: `raes/descriptor_profiles.py` holds the host table and rejects
+  Validator: `implementations/go/internal/sdl/authoring/semantic_descriptors.go` holds the host table and rejects
   any other owner, and composition renames the owner with the participant.
   Compiler: the channel stays on the compiled access and enters
-  `RuntimeModel.descriptor_profile_bindings`. Planner:
-  `raes_processor/planner/descriptor_profiles.py` refuses the plan unless the
+  the descriptor profile bindings of the compiled model. Planner:
+  `implementations/go/processor/planning/profiles.go` refuses the plan unless the
   target's committed profile context admits the exact profile semantics.
-  Runtime plan admission in `raes_runtime/manager_plan_admission.py` repeats
-  the check. Endpoint
+  A conformant runtime repeats the check at plan admission. Endpoint
   uniqueness compares a typed channel by its profile coordinate.
 - Scope and availability constraints: an affordance is available only to the
   participants that its behavior specification selects by `participant_refs` or
   `participant_role_refs`, within its `authority_scope_refs`, and each of them
   must already hold the bound actions and boundaries. Action-contract
   preconditions and argument domains bound each invocation. Absence means no
-  availability. Validator: `select_participants` in
-  `raes/semantics/participant_behavior/_references.py` selects the
+  availability. Validator: `implementations/go/internal/sdl/authoring/semantic_affordances.go` selects the
   participants. Composition: role refs select across the composed scenario, so
   a role-scoped affordance must hold for every participant with that role in
   every import. Compiler: the specification's `participant_addresses` record
@@ -101,7 +99,7 @@ Primary-source refresh shows that tool-using participants require an explicit au
   Before rewriting, composition rejects ambiguous unit authority scopes using
   the same reference purpose and diagnostic as standalone validation.
 - Declaring or displaying a tool authorizes no invocation and proves no
-  execution. Runtime admission in `raes_runtime/participant_control.py` checks
+  execution. Runtime admission checks
   the compiled participant's own action set and requires an
   implementation-bound request. A participant whose observation boundary shows
   the tool, but who does not declare the bound action, is refused. A tool
@@ -125,7 +123,7 @@ the semantics and the migration.
 - A section-qualified `tool_ref` such as `content.scanner-package` was not
   rewritten. In composition, the imported affordance bound the importing
   scenario's content of the same name, or failed when there was none. In
-  `rename_sdl_declaration` (`raes/_transformation_rename.py`), which shares the
+  the declaration rename (`implementations/go/internal/sdl/authoring/transformation.go`), which shares the
   rewrite, renaming that content was refused with
   `artifact-transformation.target-invalid`. The ref now binds the unit's own
   content and is renamed with it. A `tool_ref` that names a non-content
@@ -167,40 +165,28 @@ Adjacent defects outside DSL-117 are tracked separately:
 
 ## Traceability
 
-- TESTS → TEST `implementations/python/tests/test_participant_interactive_access.py` (Participant interactive-access SDL and compiler tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/editor_complete_test.go`
 - IMPLEMENTS → PULL_REQUEST `807` (feat(sdl): add participant interactive access)
 - IMPLEMENTS → GITHUB_ISSUE `294` (Participant Tool And Affordance Semantics (SEM-219))
 - IMPLEMENTS → GITHUB_ISSUE `805` (SDL: authored participant interactive-access (SSH/RDP) declarations)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/parser.py` (SDL parse entry point and model-diagnostic wrapping)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/participant_behavior_specification.py` (Participant tool affordance model)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/agents.py` (Participant interactive-access model and closed channel vocabulary)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_propositions.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_models.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/rewrite.go`
 - IMPLEMENTS → SPEC `contracts/schemas/sdl/sdl-authoring-input-v1.json` (Published authoring schema for tool affordances and interactive access)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_participant_tool_affordances.py` (Tool identity resolution through scenario content)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantics/participant_behavior/_tool_affordance.py` (Affordance relation, widening, participant subset and view classification checks)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantics/participant_behavior/_references.py` (Participant and role selection for affordance availability)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/semantics/participant_interactive_access.py` (Interactive-access target, account and endpoint analyzer)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/validator/_content_objectives.py` (Semantic validation entry for participant tool and access checks)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_behavior.py` (Namespaced tool, affordance and access references for imports)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_expand.py` (Import-time rejection of ambiguous unit tool identities and behavior authority scopes)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_behavior_authoring.py` (Authored tool references reject reserved private namespace segments before composition and binding)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_sections.py` (Observation-boundary classification rewritten to the namespaced affordance refs)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/compiler/participant_behaviors.py` (Compiled tool affordance and interactive-access records)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/participant_control.py` (Runtime admission that a tool declaration does not bypass)
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/sdl_views.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_history_resources.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_behavior_specs.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_tools.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/participant_behaviors.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (Tool affordance and interactive-access authoring reference)
 - DOCUMENTS → SPEC `specs/formal/participant-semantics/README.md` (SEM-219 predicates and the DSL-117 interactive-access specialization)
 - IMPLEMENTS → GITHUB_ISSUE `298` (Verify participant tool authoring across composition and compilation)
-- TESTS → TEST `implementations/python/tests/test_issue_298_tool_authoring.py` (Standalone, twice-imported and local tool bindings through composition, declaration rename, compilation and runtime admission)
 - VERIFIES → SPEC `examples/scenarios/participant-tools/tool-kit.sdl.yaml` (Reusable tool unit that is also a valid standalone scenario)
 - VERIFIES → SPEC `examples/scenarios/participant-tools/twice-imported.sdl.yaml` (Two namespaced imports of one tool unit and a local tool affordance)
 - DOCUMENTS → DOCUMENTATION `examples/scenarios/participant-tools/README.md` (Concern-to-field mapping, import rules and limits)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-298-tool-authoring.md` (Tool composition decision, settled boundaries and migration)
-- TESTS → TEST `implementations/python/tests/test_issue_297_behavior_authoring.py` (Role-wide selection of a reusable tool binding and explicit participant refs)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (Single-file tool affordance parsing, validation, visibility and compilation)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (Runtime admission rejects an action outside the compiled participant behavior)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/_tool_affordance.py` (Imported tool_ref and affordance-relation rewrite)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/descriptor_profiles.py` (Typed channel host table, owner validation and target admission)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_processor/planner/descriptor_profiles.py` (Planning refusal of an unadmitted typed channel)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_runtime/manager_plan_admission.py` (Runtime refusal of an unadmitted typed channel)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/semantic_descriptors.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/planning/profiles.go`
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-120-owned-and-admitted-typed-descriptor-profiles.md` (Owned and admitted typed descriptor profiles)
-- TESTS → TEST `implementations/python/tests/test_issue_298_descriptor_profiles.py` (Typed channel owner, composition, planning and runtime admission)
-- TESTS → TEST `implementations/python/tests/test_issue_1208_profile_boundaries.py` (Typed channel keeps typing and grants no account authority)

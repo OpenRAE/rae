@@ -25,7 +25,7 @@ Requirement inventory expansion. Mature ecosystems need explicit validation-stre
 - IMPLEMENTS → SPEC `specs/formal/validation-admission-profiles/README.md` (Validation and admission profiles formal specification)
 - IMPLEMENTS → CONFIG `contracts/profiles/validation/validation-profile-catalog-v1.json` (Validation profile catalog v1)
 - IMPLEMENTS → SPEC `contracts/schemas/profiles/validation-profile-catalog-v1.json` (Published validation profile catalog schema v1)
-- TESTS → TEST `implementations/python/tests/test_validation_profiles.py` (Validation profile catalog tests)
+- TESTS → TEST `implementations/go/contract/admission/profiles_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-258-asr-511-layered-validation-profiles-preflight.md` (ASR-511 layered validation profiles design boundary)
 - DOCUMENTS → DOCUMENTATION `contracts/README.md` (Validation profile catalog contract documentation)
 - DOCUMENTS → DOCUMENTATION `contracts/schemas/README.md` (Published validation profile schema documentation)

@@ -16,6 +16,6 @@ These are fragment fixtures, not another top-level contract.
 
 The [experiment reference](../../../../specs/formal/experiment-core/README.md)
 defines the contract boundary.
-`test_sce_003_adaptive_difficulty.py::test_positive_boundary_unsupported_and_policy_violation_fixtures`
+`implementations/go/contract/admission`
 checks these four outcomes.
 Resolver selection does not perform the selected intervention.

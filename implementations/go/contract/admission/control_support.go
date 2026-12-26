@@ -59,7 +59,7 @@ func controlEffectiveSupport(v any) error {
 	if at(v, "installation") != nil && stringAt(v, "installation", termKind) != "installation" {
 		return invalid()
 	}
-	for field, kind := range map[string]string{termConstraints: termConstraint, "limitations": "limitation"} {
+	for field, kind := range map[string]string{termConstraints: termConstraint, fieldLimits: "limitation"} {
 		for _, ref := range array(at(v, field)) {
 			if stringAt(ref, termKind) != kind {
 				return invalid()

@@ -44,16 +44,16 @@ LilRAE 8.1.0.
 | --- | --- |
 | `raes_reference_backend` and all of its modules | LilRAE for local realization. `raes_backend_stubs` for test doubles. |
 | `raes_backend_libvirt` and all of its modules | No replacement in OpenRAE. |
-| `raes_operations.libvirt_evidence_run` | No replacement in OpenRAE. |
-| `raes_operations.techvault_live` | No replacement in OpenRAE. |
-| `raes_operations.cross_backend_corpus` | No replacement in OpenRAE. |
-| `raes_operations.realization_conformance` | `raes_conformance.conformance.run_target_conformance()` |
-| `raes_operations.deterministic_participant_fixtures` | No public replacement. The synthetic fixtures are now test-only. |
+| `OpenRAE/runtime/implementations/go/runtime/control` | No replacement in OpenRAE. |
+| `OpenRAE/runtime/implementations/go/runtime/control` | No replacement in OpenRAE. |
+| `OpenRAE/runtime/implementations/go/runtime/control` | No replacement in OpenRAE. |
+| `OpenRAE/runtime/implementations/go/runtime/control` | `OpenRAE/runtime/implementations/go/runtime/conformance` |
+| `OpenRAE/runtime/implementations/go/runtime/control` | No public replacement. The synthetic fixtures are now test-only. |
 | Private `raes_operations` evidence-run, TechVault cleanup, and corpus modules | No replacement in OpenRAE. |
-| `raes_operations.run_artifacts` helpers `portable_artifact_ref`, `run_artifact_path`, `serialize_run_artifact`, and `atomic_write_json_artifact` | No replacement in OpenRAE. |
-| `raes_conformance.conformance.reference_participant_opacity` | Supply a backend-owned harness to the generic participant-opacity runner in `raes_conformance.conformance.participant_opacity_probes`. |
+| `OpenRAE/runtime/implementations/go/runtime/archive` helpers `portable_artifact_ref`, `run_artifact_path`, `serialize_run_artifact`, and `atomic_write_json_artifact` | No replacement in OpenRAE. |
+| `OpenRAE/runtime/implementations/go/runtime/conformance` | Supply a backend-owned harness to the generic participant-opacity runner in `OpenRAE/runtime/implementations/go/runtime/conformance`. |
 
-`raes_operations.run_artifacts.RunMaterializationArchive` and
+`OpenRAE/runtime/implementations/go/runtime/archive` and
 `is_valid_run_id_label` stay. `RuntimeManager` and `RuntimeControlPlane` use
 the archive for protected materialization records.
 
@@ -76,7 +76,7 @@ source checkout:
 
 1. Install the OpenRAE release.
 2. Run `raes conformance backend --profile <profile>` for fixture conformance.
-3. Call `run_fixture_suite(profile=...)` from `raes_conformance.conformance`
+3. Call `run_fixture_suite(profile=...)` from `implementations/go/conformance`
    to check the published fixtures for a backend profile.
 4. Call `run_target_conformance(target)` with your own `RuntimeTarget` to
    check the runtime surface that your target declares.

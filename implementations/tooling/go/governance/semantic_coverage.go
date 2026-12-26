@@ -15,12 +15,11 @@ import (
 const (
 	semanticCoverageTool  = "semantic-coverage"
 	semanticCoverageADR   = "docs/decisions/adrs/adr-016-semantic-layer-scope-and-coverage-model.md"
-	semanticTestPrefix    = "implementations/python/tests/test_"
 	semanticActive        = "active"
 	semanticPartial       = researchPartial
 	semanticPlanned       = "planned"
 	semanticArtifactRoots = "specs/, implementations/, contracts/, docs/, tools/, examples/"
-	semanticArtifactFiles = "Dockerfile, Makefile, noxfile.py"
+	semanticArtifactFiles = "Dockerfile, Makefile"
 )
 
 func semanticStatuses() [3]string { return [3]string{semanticActive, semanticPartial, semanticPlanned} }
@@ -59,14 +58,18 @@ func semanticCoverageEvaluate(ctx context.Context, repo *repository, note string
 	if issue != "" {
 		return researchVerdict(repo, append(findings, finding("coverage-model-parse", issue, note)))
 	}
-	resolver, err := newSemanticCoverageImports(ctx, repo)
+	resolver, err := newSemanticCoverageImports(repo)
 	if err != nil {
 		return Report{}, err
 	}
 	for _, row := range rows {
 		findings = append(findings, row.check(repo)...)
 		if row.status == semanticActive {
-			findings = append(findings, resolver.integration(ctx, row)...)
+			problems, err := resolver.integration(ctx, row)
+			if err != nil {
+				return Report{}, err
+			}
+			findings = append(findings, problems...)
 		}
 	}
 	findings = append(findings, resolver.stubFindings()...)
@@ -154,13 +157,9 @@ func (row semanticCoverageRow) checkRealized(realizing, tests int) []Finding {
 		findings = append(findings, row.finding("coverage-incomplete", status+"existing non-test realizing artifact (spec/helper/code)"))
 	}
 	if row.status == semanticActive && tests == 0 {
-		findings = append(findings, row.finding("coverage-untested", status+"existing test under "+semanticTestPrefix+"*.py"))
+		findings = append(findings, row.finding("coverage-untested", status+"existing Go test below implementations/"))
 	}
 	return findings
-}
-
-func semanticFixturePath(token string) bool {
-	return strings.HasPrefix(token, semanticTestPrefix) && strings.HasSuffix(token, ".py")
 }
 
 func (row semanticCoverageRow) checkArtifacts(repo *repository) ([]Finding, int, int) {
@@ -172,7 +171,7 @@ func (row semanticCoverageRow) checkArtifacts(repo *repository) ([]Finding, int,
 			findings = append(findings, failure)
 		}
 		if exists {
-			if semanticFixturePath(token) {
+			if semanticTestPath(token) {
 				tests++
 			} else {
 				realizing++
@@ -186,7 +185,7 @@ func (row semanticCoverageRow) artifact(repo *repository, token string) (bool, F
 	top := strings.Split(semanticArtifactFiles, ", ")
 	roots := strings.Split(semanticArtifactRoots, ", ")
 	exact := slices.Contains(top, token)
-	extensions := strings.Fields(".py .md .rst .txt .yaml .yml .json .toml .ini .cfg .rego .sh .sql")
+	extensions := strings.Fields(".go .md .rst .txt .yaml .yml .json .toml .ini .cfg .rego .sh .sql")
 	pathLike := !strings.Contains(token, " ") && (strings.Contains(token, "/") || slices.Contains(extensions, filepath.Ext(token)))
 	if !exact && !pathLike {
 		return false, Finding{}
@@ -206,7 +205,7 @@ func (row semanticCoverageRow) artifact(repo *repository, token string) (bool, F
 }
 
 func semanticCoverageInventory(ctx context.Context, repo *repository, rows []semanticCoverageRow) (Report, error) {
-	resolver, err := newSemanticCoverageImports(ctx, repo)
+	resolver, err := newSemanticCoverageImports(repo)
 	if err != nil {
 		return Report{}, err
 	}
@@ -218,11 +217,15 @@ func semanticCoverageInventory(ctx context.Context, repo *repository, rows []sem
 		group := slices.DeleteFunc(slices.Clone(sorted), func(row semanticCoverageRow) bool { return row.status != status })
 		_, _ = fmt.Fprintf(&report, "## %s (%d)\n", status, len(group))
 		for _, row := range group {
+			reach, err := resolver.inventory(ctx, row)
+			if err != nil {
+				return Report{}, err
+			}
 			owners := strings.Join(row.owners, ", ")
 			if owners == "" {
 				owners = "—"
 			}
-			_, _ = fmt.Fprintf(&report, "  - %s [%s]: %d test(s), %d phase(s), %s\n", row.family, owners, len(row.tests()), len(row.phases), resolver.inventory(ctx, row))
+			_, _ = fmt.Fprintf(&report, "  - %s [%s]: %d test(s), %d phase(s), %s\n", row.family, owners, len(row.tests()), len(row.phases), reach)
 		}
 		report.WriteByte('\n')
 	}

@@ -1,6 +1,8 @@
 # Contract validation regression crosswalk
 
 This crosswalk covers issues #1780 and #1781.
+The reference columns name files and results of the removed Python implementation.
+The Go tests keep those results as recorded vectors.
 The published schemas remain the authority.
 The [rule inventory](contract-invariant-rules.json) specifies all annotated rules.
 The [source crosswalk](contract-predicate-sources.json) names their Go predicates and reference owners.
@@ -79,7 +81,7 @@ Tests name the specific failure or boundary in their subcases.
 | Missing rule, duplicate rule or typed nil context | `TestCompleteRegistry`, `TestRuleRegistrationAndPrivacy`, `TestTypedNilContextFailsBeforeCallingRule` |
 | No successful value after schema, rule, model or owner failure; reuse after refusal | `TestFullAdmissionInputFailuresLeaveNoValueAndRecover`, `TestFullAdmissionRequiresIndependentContextAndRecovers` |
 | Private payload and owner errors remain private | `TestRuleRegistrationAndPrivacy`, `TestCatalogIngressFailsClosed`, full-admission failure tests |
-| `tools/generate_contract_schemas.py`, `tools/check_generated_schemas.py`: exact published authority | `contractgen.TestGenerateAndDrift`, `TestGeneratorRejectsAuthorityAndPathErrors`, CI `contractgen -check`; Python authority generation stays unchanged |
+| `tools/generate_contract_schemas.py`, `tools/check_generated_schemas.py`: exact published authority | `contractgen.TestGenerateAndDrift`, `TestGeneratorRejectsAuthorityAndPathErrors`, CI `contractgen -check` |
 | Missing specification, missing output and unexpected output | `contractgen.TestMissingRuleSpecification`, `TestGeneratedNestedTypesAndCompleteOutput` |
 | `test_issue_1363_schema_parity.py`: every mixed-control declaration, delivery exclusivity and v2 carrier vector | `TestPublishedIdentityAndMixedControlDefects`: all source matrices, across all five published phase schemas and the v2 root |
 | `test_issue_1206_vocabulary_schema.py`: every identity field, closed runtime operation and malformed private engine | `TestPublishedIdentityAndMixedControlDefects`: exact published pointers and independent Python model/schema results; 765 vectors across both source files |
@@ -174,7 +176,7 @@ It did not require a production logic change.
 The tests are in `accounting_boundaries_test.go`, `catalog_boundaries_test.go`,
 `allocation_boundaries_test.go`, `apparatus_boundaries_test.go` and
 `associated_boundaries_test.go` under the admission package.
-Independent calls to the unchanged Python components confirmed 32 accounting,
+Independent calls to the Python components confirmed 32 accounting,
 manifest-subject, allocation, descriptor and artifact-budget cases.
 These component checks do not claim full admission for a partial test object.
 
@@ -200,18 +202,17 @@ Family admission adds the trusted records and model checks listed above.
 | `contracts/bundle.py` | Published bytes are the source; `contractgen.TestGenerateAndDrift` rejects changed authority, while `TestImmutableAdmission` prevents shared mutable results. |
 | `contracts/bundle_runtime.py` | Root and event-stream bindings follow all 148 entries; `binding.TestGeneratedRegistry` and `TestArrayRootAndBindingErrors` cover both forms. |
 | `contracts/schema_constraints.py` | Exact published constraints execute in the maintained engine. The 680 omission and selector vectors and 765 identity and mixed-control vectors retain source defects. |
-| `contracts/schema_factoring.py` | Go does not factor or regenerate the normative schemas. It embeds their exact bytes. `TestInstanceChecksUseOriginalApplicableSchemas` preserves compiled branch identity. The unchanged Python drift gate continues to check its own factoring algorithm. |
+| `contracts/schema_factoring.py` | Go does not factor or regenerate the normative schemas. It embeds their exact bytes. `TestInstanceChecksUseOriginalApplicableSchemas` preserves compiled branch identity. |
 | `contracts/schema_invariants.py` | `TestRuleSpecificationsKeepLocations` retains input paths and all annotations. `TestCompleteRegistry` binds every published key. Invalid declarations and unknown contracts fail in `TestLoadRejectsBrokenResources` and `TestRejectsUnknownInvariantReferences`. |
 | `contracts/validators.py` | Reference binding, nullable wrappers, wildcard paths, concept scopes, uniqueness and UCO coverage have named Go cases in the shared table. |
 | `corpus.py` | `corpus.TestPackagedCorpus` reads every resource without checkout lookup. Corrupt ZIP members fail in `TestRejectsCorruptArchives`. The installed-binary CI check runs from an empty directory. |
-| `tools/generate_contract_schemas.py` | The Python authority generator stays unchanged. Go `contractgen.Generate` consumes its publication entries and schemas; it cannot become a competing schema authority. |
-| `tools/check_generated_schemas.py` | Existing Python drift and schema-coverage gates remain required. Go `contractgen.Check` additionally detects missing, stale and extra derived outputs. |
+| `tools/generate_contract_schemas.py` | Go `contractgen.Generate` consumes its publication entries and schemas; it does not write a published schema. |
+| `tools/check_generated_schemas.py` | Go `contractgen.Check` detects missing, stale and extra derived outputs. `governance` keeps the publication and schema-coverage gates. |
 
 Python wheel construction, import aliases and package entry points have no Go runtime equivalent.
 The Go corpus check tests their relevant outcome: all normative resources work after installation.
-Python schema factoring remains an authority-generation operation.
-The Go port preserves its output instead of adding a second factoring implementation.
-Schema-coverage tooling remains the existing Python policy tool; this issue adds no alternate router.
+The published schemas are the authority, so Go has no schema factoring step.
+The embedded corpus keeps their exact bytes.
 The Go fixture tests independently scan the packaged contract inventory.
 
 The canonical workflow retains strict lint, repository analyzers, architecture,

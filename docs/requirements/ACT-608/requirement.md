@@ -26,6 +26,6 @@ Requirement inventory expansion. Participant behavior needs explicit mode distin
 - IMPLEMENTS → GITHUB_ISSUE `77` (Issue #77 - Participant behavior model)
 - IMPLEMENTS → SPEC `contracts/concept-authority/controlled-vocabularies-v1.json` (ACT-608 participant decision-surface mode vocabulary)
 - IMPLEMENTS → SPEC `contracts/fixtures/concept-authority/controlled-vocabularies-v1/valid/reference.json` (ACT-608 controlled-vocabulary reference fixture)
-- TESTS → TEST `implementations/python/tests/test_controlled_vocabularies.py` (ACT-608 behavior-mode governed-scope tests)
-- TESTS → TEST `implementations/python/tests/test_sem_208_participant_behavior.py` (ACT-608 participant behavior-mode parse/validate/compile tests)
+- TESTS → TEST `implementations/go/contract/concept/concept_test.go`
+- TESTS → TEST `implementations/go/internal/sdl/authoring/instantiate_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `208` (Issue #208 Participant Behavior Modes)

@@ -190,184 +190,37 @@
     "docs/research/specification-coverage/captures/capture-ef2c0de1d9459debb7d8016b4ff4a5c396b54a7dbd5e937279104b812922c13f/snapshot.json": [
       "API-409"
     ],
-    "implementations/python/packages/raes_contracts/associated_artifacts.py": [
+    "implementations/go/contract/admission/associated.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/contracts/_inject_occurrence_exports.py": [
+    "implementations/go/contract/admission/inject.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/contracts/inject_occurrence_schema.py": [
+    "implementations/go/contract/admission/observation_normalization.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_resolution.py": [
+    "implementations/go/contract/admission/participant_inject.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_inject_application.py": [
+    "implementations/go/contract/admission/participant_inject_test.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/observation_demand.py": [
+    "implementations/go/contract/admission/participant_model_bindings.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_contracts/observation_lifecycle.py": [
+    "implementations/go/go.mod": [
+      "API-409"
+    ],
+    "implementations/go/go.sum": [
+      "API-409"
+    ],
+    "implementations/go/processor/participant_support.go": [
       "DSL-142"
     ],
-    "implementations/python/packages/raes_processor/planner/core.py": [
-      "DSL-142"
-    ],
-    "implementations/python/packages/raes_processor/planner/mixed_control_admission.py": [
-      "DSL-142"
-    ],
-    "implementations/python/packages/raes_reference_backend/inject_execution.py": [
+    "implementations/tooling/go/go.mod": [
       "API-409"
     ],
-    "implementations/python/packages/raes_runtime/control_plane.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_api/_inject_routes.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_composition.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_configuration.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_injects.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_plan_authorization.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_postgresql_schema.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_record_migration.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/control_plane_store_records.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/inject_capture.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/inject_claims.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/inject_execution.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/inject_outcomes.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/inject_schedule.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/observation_admission.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/observation_execution.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/operation_provider_execution.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_effects.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_control_replay.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_crossing_egress.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_inject_application.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_inject_control.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_inject_delivery.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_inject_temporal.py": [
-      "API-409"
-    ],
-    "implementations/python/packages/raes_runtime/participant_view_serialization.py": [
-      "API-409"
-    ],
-    "implementations/python/tests/participant_inject_runtime_fixtures.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/reference_inject_integration_support.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/test_issue_1069_participant_control_durability.py": [
-      "API-409"
-    ],
-    "implementations/python/tests/test_issue_1359_runtime_api_trust_boundary.py": [
-      "API-409"
-    ],
-    "implementations/python/tests/test_issue_1368_control_inject_owner.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/test_issue_1368_delivery_contracts.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/test_issue_1368_inject_delivery.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/test_issue_1368_inject_delivery_http.py": [
-      "DSL-142"
-    ],
-    "implementations/python/tests/test_issue_1434_typed_runtime_domain.py": [
-      "API-409"
-    ],
-    "implementations/python/tests/test_reference_backend_docker_integration.py": [
-      "DSL-142"
-    ],
-    "implementations/python/uv.lock": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-arm64-cp314.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-arm64-cp314.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp311.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp311.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp312.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp312.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp313.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp313.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp314.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/linux-x86_64-cp314.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/macos-arm64-cp314.txt": [
-      "API-409"
-    ],
-    "implementations/tooling/python/smoke/macos-arm64-cp314.wheelhouse-manifest.json": [
-      "API-409"
-    ],
-    "implementations/tooling/python/uv.lock": [
+    "implementations/tooling/go/go.sum": [
       "API-409"
     ]
   }

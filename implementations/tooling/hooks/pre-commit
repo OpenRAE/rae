@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepared for #1804. The retained Python hook remains active until cutover.
+# Native commit hook. See docs/develop/native-verification.md for the installation.
 set -euo pipefail
 
 # Provision the scanner and configuration from the verifier's reviewed revision,

@@ -22,4 +22,4 @@ The SCN-010 SOC stack is heavily integrated by API keys, log-forwarding enrollme
 ## Traceability
 
 - DOCUMENTS → ADR `docs/decisions/adrs/adr-052-typed-runtime-relationship-subtypes.md` (ADR-052 Typed Runtime Relationship Subtypes)
-- TESTS → TEST `implementations/python/tests/test_runtime_forwarding_agent.py` (RelationshipForwardingEdge tests)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`

@@ -21,16 +21,13 @@ Narrowed to the RAES semantic transformation kernel; env-packs and Hub own pack 
 
 ## Traceability
 
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/composition/__init__.py` (AUT-810 composition and reference preservation)
 - DOCUMENTS → GITHUB_ISSUE `OpenRAE/rae#265` (Safe deterministic RAES artifact transformations (AUT-810))
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/transformations.py` (AUT-810 public artifact-transformation API)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_transformation_rename.py` (AUT-810 deterministic rename operation)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_transformation_remove.py` (AUT-810 policy-gated removal operation)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_transformation_portable.py` (AUT-810 portable-contract canonicalization and comparison)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes/_transformation_bindings.py` (AUT-810 concept-binding retargeting)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_contracts/contracts/artifact_transformations.py` (AUT-810 typed transformation report contract)
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/artifact_transformations.py` (AUT-810 transformation conformance surface)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/transformation.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/processor/analysis/synthesis.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/sdl/authoring/transformation_bindings.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/conformance/transformations.go`
 - IMPLEMENTS → SPEC `contracts/schemas/artifact-transformations/artifact-transformation-report-v1.json` (AUT-810 published transformation report schema)
 - IMPLEMENTS → PROOF `specs/formal/artifact-transformations/README.md` (AUT-810 semantic-preservation proof record)
-- TESTS → TEST `implementations/python/tests/test_artifact_transformations.py` (AUT-810 artifact-transformation verification suite)
+- TESTS → TEST `implementations/go/conformance/transformations_test.go`
+- TESTS → TEST `implementations/go/contract/concept/bindings_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `265` (Safe deterministic RAES artifact transformations (AUT-810))

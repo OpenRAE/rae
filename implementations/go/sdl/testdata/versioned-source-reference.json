@@ -1,0 +1,338 @@
+{
+ "sources": [
+  {
+   "name": "tagged",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: abstract\nrealization: {default: open}\nnodes: {host: {type: compute}}\n",
+   "revision": "",
+   "digest": "",
+   "canonical_digest": "sha256:48024b2a3e428a0a9990c7b540ea340b81a941abb085055af0ac79ab1881f06e",
+   "formatted": "name: abstract\nsemantic_revision: raes-progressive-semantics/v2\nnodes:\n  host:\n    type: compute\nrealization:\n  default: open\n",
+   "formatted_digest": "sha256:b40c6b919f070e0b665263b68d122cf057952225362f75ccd60d15caa186d579",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"name\":\"abstract\",\"nodes\":{\"host\":{\"type\":\"compute\"}},\"realization\":{\"default\":\"open\"},\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}"
+  },
+  {
+   "name": "tagged with revision",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: abstract\nrealization: {default: open}\nnodes: {host: {type: compute}}\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "",
+   "canonical_digest": "sha256:48024b2a3e428a0a9990c7b540ea340b81a941abb085055af0ac79ab1881f06e",
+   "formatted": "name: abstract\nsemantic_revision: raes-progressive-semantics/v2\nnodes:\n  host:\n    type: compute\nrealization:\n  default: open\n",
+   "formatted_digest": "sha256:b40c6b919f070e0b665263b68d122cf057952225362f75ccd60d15caa186d579",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"name\":\"abstract\",\"nodes\":{\"host\":{\"type\":\"compute\"}},\"realization\":{\"default\":\"open\"},\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}"
+  },
+  {
+   "name": "tagged with digest",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: abstract\nrealization: {default: open}\nnodes: {host: {type: compute}}\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:1c438e4365806ef8d0636bf46de7e4d45a374b9c50dd63a83b5056247177e66c",
+   "canonical_digest": "sha256:48024b2a3e428a0a9990c7b540ea340b81a941abb085055af0ac79ab1881f06e",
+   "formatted": "name: abstract\nsemantic_revision: raes-progressive-semantics/v2\nnodes:\n  host:\n    type: compute\nrealization:\n  default: open\n",
+   "formatted_digest": "sha256:b40c6b919f070e0b665263b68d122cf057952225362f75ccd60d15caa186d579",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"name\":\"abstract\",\"nodes\":{\"host\":{\"type\":\"compute\"}},\"realization\":{\"default\":\"open\"},\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}"
+  },
+  {
+   "name": "tagged with other digest",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: abstract\nrealization: {default: open}\nnodes: {host: {type: compute}}\n",
+   "revision": "",
+   "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "tagged with other revision",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: abstract\nrealization: {default: open}\nnodes: {host: {type: compute}}\n",
+   "revision": "future/v99",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged",
+   "source": "name: current\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged without digest",
+   "source": "name: current\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged with other digest",
+   "source": "name: current\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged with digest only",
+   "source": "name: current\n",
+   "revision": "",
+   "digest": "sha256:b3abe3863e73903bd84b682ce948a84efe098f1db4b3c205ba148ff47c3f5b79",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged current",
+   "source": "name: current\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:b3abe3863e73903bd84b682ce948a84efe098f1db4b3c205ba148ff47c3f5b79",
+   "canonical_digest": "sha256:79e5b9e8d5d01621c791d7a71d72ea134176c0d3382d85b9cd89f29e169213f4",
+   "formatted": "name: current\nsemantic_revision: raes-progressive-semantics/v2\n",
+   "formatted_digest": "sha256:c340bb300bd079e5efc4dda0a27efc505112f15c851ac8f0c97ccf46c687beb5",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"name\":\"current\",\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}"
+  },
+  {
+   "name": "untagged legacy",
+   "source": "name: current\n",
+   "revision": "raes-legacy-semantics/384e8b19",
+   "digest": "sha256:b3abe3863e73903bd84b682ce948a84efe098f1db4b3c205ba148ff47c3f5b79",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged future",
+   "source": "name: current\n",
+   "revision": "future/v99",
+   "digest": "sha256:b3abe3863e73903bd84b682ce948a84efe098f1db4b3c205ba148ff47c3f5b79",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged source profile",
+   "source": "name: current\n",
+   "revision": "sdl-yaml/v1",
+   "digest": "sha256:b3abe3863e73903bd84b682ce948a84efe098f1db4b3c205ba148ff47c3f5b79",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "carried legacy",
+   "source": "semantic_revision: raes-legacy-semantics/384e8b19\nname: x\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "carried null",
+   "source": "semantic_revision: null\nname: x\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "carried number",
+   "source": "semantic_revision: 2\nname: x\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "not a mapping",
+   "source": "- a\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "unknown field",
+   "source": "semantic_revision: raes-progressive-semantics/v2\nname: x\nextra: 1\n",
+   "revision": "",
+   "digest": "",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged migration spelling",
+   "source": "# comment\n---\nname: flow\nnodes:\n  b: {type: VM, os: {family: linux}, resources: {ram: 1 gib, cpu: 1}}\n  a: {type: Switch}\ninfrastructure: {b: 1, a: 1}\ndescription: \"caf\\u00e9 \\u2603\"\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:b0bf083129a330ff04d7b79bfdd91205feeb603d770c03697790871d6a7e9881",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "untagged shorthand",
+   "source": "---\n# comment\nname: flow\nnodes:\n  b: {type: compute, resources: {ram: 1 gib, cpu: 1}}\n  a: {type: switch}\ninfrastructure: {b: 1, a: 1}\ndescription: \"caf\\u00e9 \\u2603\"\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:151a90c97ea3e0585d5a4a5532aba35b85a5a80e64afab0836d0b26be3540a5d",
+   "canonical_digest": "sha256:fa852af6685af41a35cadf62fe78370534b18fc120806c9857a1547886d424a3",
+   "formatted": "name: flow\ndescription: \"caf\\xE9 \\u2603\"\nsemantic_revision: raes-progressive-semantics/v2\nnodes:\n  b:\n    type: compute\n    resources:\n      ram: 1073741824\n      cpu: 1\n  a:\n    type: switch\ninfrastructure:\n  b:\n    count: 1\n  a:\n    count: 1\n",
+   "formatted_digest": "sha256:92449f22fe116b49b80dcdb02b5a02e34dfd3a128cd44e17fec8951abc825ad6",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"description\":\"caf\u00e9 \u2603\",\"infrastructure\":{\"a\":{\"count\":1},\"b\":{\"count\":1}},\"name\":\"flow\",\"nodes\":{\"a\":{\"type\":\"switch\"},\"b\":{\"resources\":{\"cpu\":1,\"ram\":1073741824},\"type\":\"compute\"}},\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}"
+  },
+  {
+   "name": "untagged import",
+   "source": "name: root\nimports: [{path: child.yaml, namespace: child}]\n",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:03e74641961908ff7a897c73862fb3b4452e08dedb7ae627db484262712c0664",
+   "refusal": "SDLParseError"
+  },
+  {
+   "name": "examples/scenarios/cross-backend-minimal.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:11a4d8a3d4d39c5d93eae692d69e59355279dfdcf33864180067737acdddfdff",
+   "canonical_digest": "sha256:30734f08c42140f4b9654d657da309605adc8bbe1f8d2aa560fe3d360d50c967",
+   "formatted": "",
+   "formatted_digest": "sha256:68d72dbb81e1ad3ab5e08207d008434188c663399c616056444557ef01b826d8",
+   "path": "examples/scenarios/cross-backend-minimal.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/enterprise-identity-tenancy.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:15a8cfc9db142f48085c7631226730741d2793659f7b3aecb2c1f452c777900e",
+   "canonical_digest": "sha256:182456ef52a7e4e111dd2ed18e6ab8a9ad4e4ae9d30ab029e97e09d504cbdb93",
+   "formatted": "",
+   "formatted_digest": "sha256:f64129015527062ee32908703a18690ab98c0febf9679d1719c6c7c860c1a30c",
+   "path": "examples/scenarios/enterprise-identity-tenancy.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:ec8bcf4307db13ffce98334f0f542a04f35759fcafc0756874e5f98412a91d85",
+   "canonical_digest": "sha256:a92ef029933ee1b06f811f409da737b586adb843c026e30eec4da155387dd80b",
+   "formatted": "",
+   "formatted_digest": "sha256:a526e025f9d340781c205983dbdd656077e18b29fa48c2b53cdd46d27863cef5",
+   "path": "examples/scenarios/enterprise-participant-evidence-loop.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/guided-web-probe.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:9b7acc3f4c8a1731600ee6152e34e09d1d84e9bc12b45c9047e27092b8239b7e",
+   "canonical_digest": "sha256:7cb5e71b378fa2aae467e77623f0f23b42fd991751b40c52e84c52ab1ecd5cd7",
+   "formatted": "",
+   "formatted_digest": "sha256:af51c9acecfdc56d78a74e8d0a7d075fd1b9926116f943315d12851d00194a61",
+   "path": "examples/scenarios/guided-web-probe.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:144f39d33776b16b6057eb66038778d3446c8c6ae512b07774051abcb37e1e20",
+   "canonical_digest": "sha256:4f376c0c760ad9b1bd96422f5afda5408769bdb75303c440ff98a2073c2440dd",
+   "formatted": "",
+   "formatted_digest": "sha256:d9e715b606637e21430834fd66f9bfeb6292d31b657dcabe44338a987690136c",
+   "path": "examples/scenarios/hospital-ransomware-surgery-day.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/initial-service-state.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:daa4ef499b27d40ad880606be556793c9e1dc1f95972f7c3f0a03148ba0886d7",
+   "canonical_digest": "sha256:b9c530fc29ca9ec50f8584e07eab94892dcf25cb8711e827438ae8866d951449",
+   "formatted": "",
+   "formatted_digest": "sha256:1d2113c0714a398bdfc80b950c8fa28c093779499eb67a7a4e959cdcecfb8975",
+   "path": "examples/scenarios/initial-service-state.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/port-authority-surge-response.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:0d5497ec946b863e6985284ec487dde7d7f6bf710a985be51401ac0e5e79dc4f",
+   "canonical_digest": "sha256:23596f798d3d8fb663b30008bc1a58cf02fbf5986871aa9f613eb7d8ec325f04",
+   "formatted": "",
+   "formatted_digest": "sha256:44ae7a81bbc416d8ea5fcf0fd6f129c24be393ccf490350e666668217d29d44b",
+   "path": "examples/scenarios/port-authority-surge-response.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/reconciliation-demo-v1.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:20d82be186fe2d1a2498690a2132579d3323ae5393c13d1f7f4550ce6eb51c93",
+   "canonical_digest": "sha256:d351f702dce227764211b3314515e5f05e5c07183fef35a99c489b3030fe07be",
+   "formatted": "",
+   "formatted_digest": "sha256:6f23b1d247f483336fdbc9dfb8b5e2d9ccb0cf5b0377e89e4ad55fc6da999aad",
+   "path": "examples/scenarios/reconciliation-demo-v1.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/reconciliation-demo-v2.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:a2f61a76ef03da8d9abf163197a8ca8a7c2b522725eb89ac62ec8443263295dc",
+   "canonical_digest": "sha256:848fa9c2bce4d0008489ad1e0b4a21223266538ec990c7887d859e4dd814aa8e",
+   "formatted": "",
+   "formatted_digest": "sha256:9ccfbc4667860dc513adbbf8780fc21e2c45c96dc528feaa014247aa30429e03",
+   "path": "examples/scenarios/reconciliation-demo-v2.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/satcom-release-poisoning.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:cc29a410842ae0c4483f7809c74d639308046d0e8be8641898e4855639570572",
+   "canonical_digest": "sha256:8f4148ae20105fc4deab2df530c1e27d04c97da3c676210a661d0f8dfd48b44b",
+   "formatted": "",
+   "formatted_digest": "sha256:7f571797657490ef3a47412ff04fc00a5bd7f8620d18c669c19a87b22dc0bb8e",
+   "path": "examples/scenarios/satcom-release-poisoning.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-attacker-target.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:7971dfbc7cb0dd9dea753f880b56ef5bf34e340d52af7ec2f705c584b9cbb910",
+   "canonical_digest": "sha256:7a1ff2bf5d443bf2b678a106143b18db55e79789f0a81cbb44be3f1a50dabcbb",
+   "formatted": "",
+   "formatted_digest": "sha256:8351186bdee7bf2c1c7e7ce3ea5545591edd06a48215d4e3c07d9fafa1dc0d08",
+   "path": "examples/scenarios/techvault-attacker-target.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-bounded-native.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:e20e33b37b53a297d99c64315a8f004413c202b2ce3acb7b70acb523c85af34e",
+   "canonical_digest": "sha256:3e070666f70554208126e7bd2ef6885a3eb2ce0c46b0e0f0c02d9cb0845fce6f",
+   "formatted": "",
+   "formatted_digest": "sha256:8dd553017d118a9cbffa8a62d63e2152b1a6881e51b11f49c21e2065e8ca65e6",
+   "path": "examples/scenarios/techvault-bounded-native.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-defensive-min.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:116003d8297639f1ce4673454d1b2befd801b6d4fe802aecd8162ccd6d8933cd",
+   "canonical_digest": "sha256:4fa9b5fb26a698a96edbbace6c6b344e04b3e1e3ae614c06bdb367aa7989d1d6",
+   "formatted": "",
+   "formatted_digest": "sha256:c8f0030b0605ae818ff444110f237e90bef6560468c3db57ae41d2437b65068a",
+   "path": "examples/scenarios/techvault-defensive-min.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-enterprise-web.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:ad6b7716b393b23a64fa82700ef0d2b8d6d28c8347bee48e7f761c4c16791883",
+   "canonical_digest": "sha256:2cd0f69ad6998ab193c204c15d94966e83ed78c1c1fba1ac340829280898ad82",
+   "formatted": "",
+   "formatted_digest": "sha256:061f56c8296387fa72e74061914017e64f21fb9232c862346f4714d4ad7fcea0",
+   "path": "examples/scenarios/techvault-enterprise-web.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-guest-certified.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:d0b36ad3e29a07306fff509a7222c9c3ede27b9eb27504082725b143fbc8d04d",
+   "canonical_digest": "sha256:bf725a1669e0f2c036bb525acf49c1021f71241c188e24f4aebaf387bf648d84",
+   "formatted": "",
+   "formatted_digest": "sha256:f18a28f44ffc151d581feeb52b9c06b0d60c865af02afc930d7c728e2835329c",
+   "path": "examples/scenarios/techvault-guest-certified.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-observability-core.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:1bca57381915eed042e554cce17156704f53f1d622062ecafab733df57bc7bcb",
+   "canonical_digest": "sha256:f4ab7a8b82a8c6c4b65c95b71a4a92de8436fc1e56b4fb52aaeb3cc8cea0e27c",
+   "formatted": "",
+   "formatted_digest": "sha256:0211be73329c33018600b781678563fb084875a9a0fe302893b09f242694fc61",
+   "path": "examples/scenarios/techvault-observability-core.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault-operational.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:6cd9786805fe702b981634dc2859792da4090ab798d28e2c8edfa28300853762",
+   "canonical_digest": "sha256:a2b1b223c795ace49cfba50279f248fd216126e2d2e1e4938e2a3d74f0a3c76e",
+   "formatted": "",
+   "formatted_digest": "sha256:4df10cbb316fbf4080d02e3321182ed7ba24feb4d4496a4de29f32c3bf0bea88",
+   "path": "examples/scenarios/techvault-operational.sdl.yaml"
+  },
+  {
+   "name": "examples/scenarios/techvault.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:c20d7a4508879be88e04ec560bd454105ae57d2b03d4f050e7484428f2ef3ec4",
+   "canonical_digest": "sha256:c2f70e02de74573dde46fbf3d0c81801106020d7c5248a68e5865fab582d0670",
+   "formatted": "",
+   "formatted_digest": "sha256:b2db93266a419470ad22187cc1fe34dd954059427201cb648765013e10303534",
+   "path": "examples/scenarios/techvault.sdl.yaml"
+  },
+  {
+   "name": "docs/public/_static/examples/first-scenario.sdl.yaml",
+   "revision": "raes-progressive-semantics/v2",
+   "digest": "sha256:bf2b1416fa2117a7e0a49a616f480f9ceb6853db6d2080b5856b209e58ac70a5",
+   "canonical_digest": "sha256:a21fdbf3f95c4d419748570e4d1c6c566c04e710eca4c41eb44859298d3e541f",
+   "formatted": "",
+   "formatted_digest": "sha256:2fe2e61722c22e8db634f2416b6a2cef8142e863be927f679f590152821443dc",
+   "canonical": "{\"contract_id\":\"sdl-authoring-input-v1\",\"payload\":{\"description\":\"A small network with one Linux host.\",\"infrastructure\":{\"lab-network\":{\"count\":1,\"properties\":{\"cidr\":\"10.0.0.0/24\",\"gateway\":\"10.0.0.1\"}},\"web\":{\"count\":1,\"links\":[\"lab-network\"]}},\"name\":\"first-scenario\",\"nodes\":{\"lab-network\":{\"type\":\"switch\"},\"web\":{\"os\":\"linux\",\"resources\":{\"cpu\":1,\"ram\":2147483648},\"type\":\"compute\"}},\"semantic_revision\":\"raes-progressive-semantics/v2\"},\"profile\":\"raes-versioned-sdl/v1\",\"semantic_revision\":\"raes-progressive-semantics/v2\"}",
+   "path": "docs/public/_static/examples/first-scenario.sdl.yaml"
+  }
+ ]
+}

@@ -20,7 +20,7 @@ it. An effect acts for the principal whose operation admitted it.
 The caller that later requests dispatch does not replace that principal.
 
 API-424 now also publishes v2 selection/evaluation contracts and
-`ParticipantControlProviderV2` for per-crossing applicability and typed
+`backend.ParticipantControlProviderV2` for per-crossing applicability and typed
 dependency inputs. The admitted apparatus stays complete.
 Applicable slots form a separate set at one state cut.
 They require profile-owned coverage and explicit input support.
@@ -344,7 +344,7 @@ They also follow proposals, action arguments, handoffs, crossings, outputs, and 
 Authentication, approval, action admission, authorization, declassification,
 integrity endorsement, editing, and execution remain distinct.
 
-The reference enforcement point is immediately before `RuntimeTarget` performs
+The reference enforcement point is immediately before `control.Target` performs
 an external effect or before participant-facing or external data is
 serialized or delivered. A monitor score is evidence or advice, never
 authorization. Missing labels, provenance, profile support, or a stable state

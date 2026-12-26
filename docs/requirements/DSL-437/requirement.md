@@ -24,7 +24,6 @@ Ordinary user and automation activity improves range realism, but benign simulat
 - DOCUMENTS → GITHUB_ISSUE `861` (DSL-437 — Deterministic live activity policy and target bindings)
 - DOCUMENTS → GITHUB_ISSUE `1122` (Predecessor-bound wall-readback concurrency regression)
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-1122-dsl-437-wall-readback-concurrency-addendum.md` (Predecessor-bound wall-readback concurrency evidence)
-- TESTS → TEST `implementations/python/tests/test_dsl_437_benign_participant_execution.py` (Native participant scheduling, wall-paced advancement, and predecessor-bound readback)
 - CONSTRAINS → GITHUB_ISSUE `117` (Joint time semantics and language/runtime surfaces)
 - CONSTRAINS → GITHUB_ISSUE `118` (Time model contracts, conformance, and provenance)
 - CONSTRAINS → ADR `ADR-022` (Participant Behavior and Interaction Semantics)

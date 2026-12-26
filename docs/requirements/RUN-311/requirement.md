@@ -21,12 +21,12 @@ Primary-source refresh shows that participant-supporting runtimes commonly depen
 ## Traceability
 
 - IMPLEMENTS → ADR `docs/decisions/adrs/adr-013-participant-episode-lifecycle-boundaries.md` (ADR-013 Participant Episode Lifecycle Boundaries)
-- TESTS → TEST `implementations/python/tests/test_run_311_participant_episode_lifecycle.py` (RUN-311 participant episode lifecycle integrity tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_conformance.py` (Conformance fixture suite and semantic diagnostics coverage for RUN-311)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane.py` (TestParticipantEpisodeControlPlane lifecycle and rejection paths)
-- TESTS → TEST `implementations/python/tests/test_runtime_control_plane_api.py` (TestParticipantEpisodeHttpRoutes HTTP surface coverage)
-- TESTS → TEST `implementations/python/tests/test_runtime_manager.py` (Manager apply path coverage extended for participant runtime kwarg)
-- TESTS → TEST `implementations/python/tests/test_runtime_registry.py` (Registry shape validation for participant_runtime field)
+- TESTS → TEST `implementations/go/processor/participant_history_replay_test.go`
+- TESTS → TEST `implementations/go/internal/contract/runtimestate/vectors_test.go`
+- TESTS → TEST `implementations/go/conformance/fixtures_test.go`
+- TESTS → TEST `implementations/go/conformance/contract_test.go`
+- TESTS → TEST `implementations/go/processor/participant_decision_surface_test.go`
+- TESTS → TEST `implementations/go/backend/stub/evaluation_test.go`
 - IMPLEMENTS → GITHUB_ISSUE `599` (Issue 599 participant implementation action admission binding)
 - IMPLEMENTS → PULL_REQUEST `617` (PR 617 participant implementation action admission binding)
 - IMPLEMENTS → SPEC `contracts/schemas/control-plane/participant-episode-history-event-stream-v1.json` (participant-episode-history-event-stream-v1 published schema)

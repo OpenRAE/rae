@@ -24,4 +24,7 @@ This closes the gap between observability as part of the modeled world and obser
 - DOCUMENTS → SPEC `specs/formal/observability-evidence-plane.md` (Formal observability/evidence plane specification)
 - DOCUMENTS → DOCUMENTATION `specs/sdl/observability-and-evidence.md` (SDL observability and evidence authoring catalog)
 - IMPLEMENTS → SPEC `specs/formal/observability-evidence-plane.md` (Formal DSL-123 observability implementation coverage mapping)
-- TESTS → TEST `implementations/python/tests/test_dsl_123_scenario_native_observability.py` (DSL-123 scenario-native observability semantic validation tests)
+- TESTS → TEST `implementations/go/processor/participant_relation_bounds_test.go`
+- IMPLEMENTS → CODE_FILE `implementations/go/contract/admission/observability_planes.go`
+- TESTS → TEST `implementations/go/contract/admission/observability_planes_test.go`
+- TESTS → TEST `implementations/go/sdl/observability_refs_test.go`

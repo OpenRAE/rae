@@ -236,9 +236,9 @@ They are not occurrences in either kind of document.
 
 ### Local imports
 
-These Python helpers accept an optional `path`:
-`language_diagnostics`, `language_completions`, `language_references`, `language_format`, and `apply_structured_edit`.
-With it, local imports compose as in `parse_sdl_file()`.
+These operations accept an optional source path:
+`language.Diagnostics`, `language.Completions`, `language.Format`, `language.ApplyEdit`, and the `sdl_references` tool.
+With it, local imports compose as in `sdl.ParseFile`.
 Imported declarations complete, navigate, and validate under their namespaces.
 
 Importing a namespace twice reports the same collision.

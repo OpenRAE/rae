@@ -23,6 +23,7 @@ Requirement inventory expansion. Some ecosystem claims require executable behavi
 
 - DOCUMENTS → DOCUMENTATION `docs/decisions/issue-260-asr-512-executable-behavioral-validation-preflight.md` (ASR-512 behavioral validation architecture preflight)
 - IMPLEMENTS → GITHUB_ISSUE `OpenRAE/rae#260` (Executable Behavioral Validation (ASR-512))
-- IMPLEMENTS → CODE_FILE `implementations/python/packages/raes_conformance/behavioral_validation.py` (Executable behavioral validation probe support)
-- TESTS → TEST `implementations/python/tests/test_behavioral_validation_probes.py` (Behavioral validation probe tests)
+- IMPLEMENTS → CODE_FILE `implementations/go/internal/conformance/evidence/behavioral.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/assembly_vectors_test.go`
+- TESTS → TEST `implementations/go/internal/conformance/evidence/compare_vectors_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/research/behavioral-validation/traceability-matrix-asr-512.md` (ASR-512 behavioral validation traceability matrix)

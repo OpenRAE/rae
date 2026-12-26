@@ -89,7 +89,7 @@ canonical artifact-entry change MUST change the set digest.
 ## 4. Full conformance and byte binding
 
 Schema/model validation establishes structural validity only. Full conformance
-requires `validate_associated_artifact_manifest()` with:
+requires `admission.ValidateAssociatedManifest` with:
 
 - the validated manifest;
 - the concrete parent artifact; and
@@ -98,7 +98,7 @@ requires `validate_associated_artifact_manifest()` with:
 A generic `scenario` parent retains the id-only `Scenario` association
 contract. A `scenario-snapshot` concrete parent MUST be a semantically validated
 normalized `Scenario` or composed `ExpandedScenario`, matching the authoring
-phases admitted by `canonical_sdl_digest()`. An unvalidated authoring object or
+phases admitted by `sdl.CanonicalDigest`. An unvalidated authoring object or
 an `InstantiatedScenario` MUST NOT satisfy a scenario-snapshot parent reference.
 
 The validator MUST:

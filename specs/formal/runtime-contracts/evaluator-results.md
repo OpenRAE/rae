@@ -72,6 +72,6 @@ with `evaluation_started`. `ready` results must end with `evaluation_ready`, and
 
 ## Validation boundary
 
-Backends may hold richer internal evaluator state, but the manager only accepts
-the portable envelope and history defined here. Python typed models normalize
+Backends may hold richer internal evaluator state, but the control plane only accepts
+the portable envelope and history defined here. Typed Go values hold
 payloads after validation; they are not the backend-facing contract.

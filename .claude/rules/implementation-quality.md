@@ -7,8 +7,8 @@ paths:
 
 ## Implementation standards
 
-The path filter above does not select the current Python source tree.
-Use root `AGENTS.md` and the repository coding standards for current Python work.
+The path filter above does not select the Go source tree.
+Use root `AGENTS.md` and the repository coding standards for Go work.
 
 - Never take shortcuts. Implement features properly and completely.
   Use complete implementations and verify their behavior.

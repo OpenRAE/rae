@@ -114,6 +114,69 @@ func shippedLicenseFixture(t *testing.T) *toolingFixture {
 	return fixture
 }
 
+// TestLicenseInventoryOfTheRepository evaluates the recorded inventory, and
+// compares its module records with the reviewed terms.
+func TestLicenseInventoryOfTheRepository(t *testing.T) {
+	t.Parallel()
+	r := openLicenseCheckout(t)
+	if got := licenseFindings(r); len(got) != 0 {
+		t.Fatalf("findings = %v, want none", got)
+	}
+	var recorded licenseInventory
+	readCheckoutJSON(t, licenseInventoryPath, &recorded)
+	shipped, err := os.ReadFile(filepath.Join(checkoutRoot, "THIRD_PARTY_NOTICES.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	expressions := shippedLicenseExpressions()
+	for _, record := range recorded.Components {
+		if record.Scope != "consumer" || record.ID == licenseProduct {
+			continue
+		}
+		if want := strings.Join(expressions[record.Name], " AND "); want == "" || record.Expression != want || record.Selected != want {
+			t.Errorf("%s has the terms %q and %q, want %q", record.ID, record.Expression, record.Selected, want)
+		}
+		if !strings.Contains(string(shipped), "- `"+record.Name+"` "+record.Version+": ") {
+			t.Errorf("the shipped notices omit %s %s", record.Name, record.Version)
+		}
+		for _, notice := range record.Notices {
+			requireShippedNotice(t, string(shipped), notice.Path)
+		}
+	}
+}
+
+func requireShippedNotice(t *testing.T, shipped, path string) {
+	t.Helper()
+	text, err := os.ReadFile(filepath.Join(checkoutRoot, path)) // #nosec G304 -- A notice that the checkout records.
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(shipped, noticeText(string(text))) {
+		t.Errorf("the shipped notices omit the text of %s", path)
+	}
+}
+
+// noticeText removes the space at line ends, which the shipped file cannot hold.
+func noticeText(text string) string {
+	lines := strings.Split(strings.TrimSpace(text), "\n")
+	for i, line := range lines {
+		lines[i] = strings.TrimRight(line, " \t\r")
+	}
+	return strings.Join(lines, "\n")
+}
+
+// TestToolingPolicyEvaluatesTheLicenseInventory requires the license rules in
+// the repository policy check.
+func TestToolingPolicyEvaluatesTheLicenseInventory(t *testing.T) {
+	t.Parallel()
+	fixture := newToolingFixture(t)
+	fixture.edit(t, licenseInventoryPath, func(d map[string]any) { d["policy_sha256"] = licenseZeroDigest })
+	findings := goToolingFindings(t, fixture.write(t))
+	if len(findings) != 1 || findings[0].RuleID != "license-policy-binding" {
+		t.Fatalf("findings = %v, want only the policy binding", findings)
+	}
+}
+
 // TestLicenseFileDigestPermitsOnlyVersionChange covers the source files whose
 // version literal Release Please updates.
 func TestLicenseFileDigestPermitsOnlyVersionChange(t *testing.T) {

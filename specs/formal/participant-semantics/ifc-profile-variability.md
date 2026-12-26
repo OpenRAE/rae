@@ -176,7 +176,7 @@ per-obligation authority validation, capability negotiation, runtime/history
 readers and conformance.
 
 Use ADR-009/061's existing publication ledger,
-`schema_bundle()` parity and packaged corpus. A new JSON file or relaxed digest
+`contractgen -check` parity and packaged corpus. A new JSON file or relaxed digest
 check alone is insufficient. Stable breaking contracts require a new contract
 identity; draft mutability never permits silent semantic reinterpretation.
 

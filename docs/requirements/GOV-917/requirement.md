@@ -27,13 +27,13 @@ A shared concept authority is needed so ecosystem surfaces can point to the same
 - IMPLEMENTS → SPEC `specs/concept-authority/concept-authority.md` (Concept authority normative specification)
 - IMPLEMENTS → SPEC `contracts/concept-authority/concept-families-v1.json` (Authoritative concept family catalog)
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/concept-families-v1.json` (Concept families JSON Schema v1)
-- IMPLEMENTS → CODE_FILE `tools/generate_contract_schemas.py` (Schema generation routing for concept-families-v1)
-- TESTS → TEST `implementations/python/tests/test_concept_authority.py` (Concept authority catalog tests)
-- TESTS → TEST `implementations/python/tests/test_runtime_contracts.py` (Schema bundle and closed-world contract tests)
+- IMPLEMENTS → CODE_FILE `implementations/tooling/go/cmd/contractgen/main.go`
+- TESTS → TEST `implementations/tooling/go/governance/concept_authority_test.go`
+- TESTS → TEST `implementations/go/contract/admission/whole_file_evidence_test.go`
+- TESTS → TEST `implementations/go/contract/admission/evidence_binding_boundaries_test.go`
 - CONSTRAINS → ADR `docs/decisions/adrs/adr-032-directory-domain-identity-runtime-surface.md` (ADR-032: Directory and Domain Identity Runtime Surface)
-- TESTS → TEST `implementations/python/tests/test_sdl_parser.py` (Runtime identity authority parser and semantic reference tests)
-- TESTS → TEST `implementations/python/tests/test_scenarios.py` (Identity authority scenario example load coverage)
-- TESTS → TEST `implementations/python/tests/test_mcp_server.py` (SDL validation reference MCP documentation test)
+- TESTS → TEST `implementations/go/internal/sdl/authoring/semantic_corpus_test.go`
+- TESTS → TEST `implementations/go/internal/adapter/mcp/server_test.go`
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/lineage.md` (SDL identity authority lineage and literature basis)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/precedents.md` (SDL identity authority design precedents)
 - DOCUMENTS → DOCUMENTATION `docs/explain/sdl/sections.md` (SDL identity authority authoring reference)
@@ -44,5 +44,4 @@ A shared concept authority is needed so ecosystem surfaces can point to the same
 - DOCUMENTS → DOCUMENTATION `docs/index.md` (Documentation navigation for ADR-032 identity authority decision)
 - IMPLEMENTS → SPEC `contracts/concept-authority/uco-alignment-v1.json` (UCO alignment evidence catalog (uco-alignment-v1))
 - IMPLEMENTS → SPEC `contracts/schemas/concept-authority/uco-alignment-v1.json` (UCO alignment JSON Schema v1)
-- TESTS → TEST `implementations/python/tests/test_uco_alignment.py` (UCO alignment shape, coverage, version-pin, divergence and IRI tests)
 - IMPLEMENTS → GITHUB_ISSUE `486` (GOV-917: Canonical Concept Authority For Cyber-Domain Meaning)

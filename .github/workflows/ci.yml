@@ -13,26 +13,18 @@ on:
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
   pull_request:
     branches: [main, dev, go-cutover]
     paths-ignore:
       - CHANGELOG.md
       - .release-please-manifest.json
-      - implementations/python/packages/raes/_version.py
       - implementations/go/internal/base/release/release.go
   # The `dev` merge queue runs every required check again on the merge group
   # (#2026). Path filters do not apply to this event.
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
-    inputs:
-      refresh-parity-inputs:
-        description: Collect new public regression inputs for reviewed corpus promotion
-        required: false
-        default: false
-        type: boolean
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -99,7 +91,6 @@ jobs:
       # pushes, so the token below is never exposed to fork or Dependabot pull
       # request contexts. Only a user with write access can queue a merge group.
       sonar-enabled: true
-      refresh-parity-inputs: ${{ github.event_name == 'workflow_dispatch' && inputs.refresh-parity-inputs || false }}
       # Go race tests run before a merge into main: on pull requests to main,
       # main and tag pushes, and manual runs. Other pull requests, the dev merge
       # queue, and dev and go-cutover pushes run the coverage lanes only.
@@ -113,7 +104,7 @@ jobs:
   # and cannot turn a failed or skipped reusable job into success. A red quality
   # gate no longer blocks the `verify` context and vice versa (#935).
   verify:
-    needs: [canonical, runtime-supervision]
+    needs: canonical
     if: always()
     runs-on: ubuntu-24.04
     permissions:
@@ -122,209 +113,85 @@ jobs:
       - name: Preserve the required canonical verification status
         env:
           GATE_OUTCOME: ${{ needs.canonical.outputs.gate-outcome }}
-          EXECUTION_OUTCOME: ${{ needs.runtime-supervision.result }}
         run: |
           if [ "${GATE_OUTCOME}" != "success" ]; then
             echo "Canonical verification gate concluded with '${GATE_OUTCOME}'" >&2
             exit 1
           fi
-          if [ "${EXECUTION_OUTCOME}" != "success" ]; then
-            echo "Runtime execution integration did not pass" >&2
-            exit 1
-          fi
-
-  runtime-supervision:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    env:
-      GOTOOLCHAIN: local
-    services:
-      ledger:
-        # Disposable fixture credentials; no production data or identities.
-        image: docker.io/library/postgres@sha256:66aafa11cf15800a3c94763f7e11d1e7b2e37e5e84bc4ce027cb6e1e4bfaf4df
-        env:
-          POSTGRES_DB: rae_ledger
-          POSTGRES_USER: rae_ledger
-          POSTGRES_PASSWORD: integration-only
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U rae_ledger -d rae_ledger"
-          --health-interval 5s --health-timeout 5s --health-retries 12
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.4"
-          enable-cache: false
-      - name: Fetch and verify the locked Temporal test server
-        run: |
-          mkdir -p implementations/tooling/.cache/runtime-integration-inputs
-          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.bootstrap_profile fetch-inputs \
-            public-ubuntu-24.04-x86_64 implementations/tooling/.cache/runtime-integration-inputs --artifact-id temporal-cli-runtime-test
-          uv run --project implementations/tooling/python --frozen --no-default-groups python -m implementations.tooling.runtime_execution_ci \
-            implementations/tooling/.cache/runtime-integration-inputs/archives/temporal-cli-runtime-test/temporal_cli_1.9.1_linux_amd64.tar.gz \
-            implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
-      # The ledger witnesses run from the built wheel and its locked closure, not from the source tree.
-      - name: Check reviewed consumer license policy
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_tooling_artifact_policy --json
-      - name: Build the wheel and install it with the locked distributed closure
-        env:
-          CLOSURE_PROFILE: public-linux-x86_64-cp314-all-extras
-        run: |
-          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
-            build --profile "$CLOSURE_PROFILE" --out-dir "$RUNNER_TEMP/raes-dist"
-          wheels=("$RUNNER_TEMP"/raes-dist/openrae_sdl-*.whl)
-          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
-            smoke --profile "$CLOSURE_PROFILE" --candidate "${wheels[0]}" --environment "$RUNNER_TEMP/raes-installed"
-      - name: Test four isolated consumer configurations offline
-        env:
-          RAES_CONSUMER_ARTIFACT_DIR: ${{ runner.temp }}/raes-dist
-          RAES_CONSUMER_WHEELHOUSE: ${{ runner.temp }}/raes-consumer-wheelhouse
-        run: |
-          uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.python_closure \
-            materialize --profile public-linux-x86_64-cp314-all-extras --wheelhouse "$RAES_CONSUMER_WHEELHOUSE"
-          uv run --project implementations/python --frozen --group dev --extra distributed pytest \
-            implementations/python/tests/test_issue_2180_consumer_artifacts.py -m integration --no-cov
-      # These tools are added only after the clean consumer configuration checks.
-      # They execute repository witnesses and never enter the built distributions.
-      - name: Add locked repository test tools to the witness environment
-        run: >-
-          uv pip install --python "$RUNNER_TEMP/raes-installed/bin/python"
-          --requirements implementations/tooling/python/smoke/linux-x86_64-cp314.txt
-          --require-hashes --only-binary :all:
-      - name: Exercise actual delivery and ledger transactions from the installed wheel
-        working-directory: implementations/python
-        env:
-          RAES_EXECUTION_INTEGRATION: "1"
-          RAES_TEST_INSTALLED_DISTRIBUTION: "1"
-          RAES_TEST_PG_HOST: "127.0.0.1"
-          RAES_TEMPORAL_CLI: ${{ github.workspace }}/implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
-        run: >-
-          "$RUNNER_TEMP/raes-installed/bin/python" -I -m pytest -q -p no:cacheprovider --no-cov
-          -o "pythonpath=../.. tests" -m "integration or not integration"
-          tests/test_issue_2137_installed_distribution.py
-          tests/test_issue_2137_postgresql_native.py
-          tests/test_issue_1362_distributed_integration.py
-          tests/test_issue_1629_temporal_integration.py
-          tests/test_issue_1373_postgresql_history.py
-      - name: Install the locked Go toolchain
-        run: |
-          kit="${RUNNER_TEMP}/go-kit"
-          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${kit}")"
-          echo "${go_bin}" >> "${GITHUB_PATH}"
-      - name: Exercise Go Temporal delivery, ledger transactions, and replay
-        env:
-          RAES_GO_TEMPORAL_INTEGRATION: "1"
-          RAES_TEST_PG_HOST: "127.0.0.1"
-          RAES_TEST_TEMPORAL_ADDRESS: "127.0.0.1:7233"
-          RAES_TEMPORAL_CLI: implementations/tooling/.cache/runtime-integration-inputs/bin/temporal
-        run: |
-          "${RAES_TEMPORAL_CLI}" server start-dev --ip 127.0.0.1 --port 7233 --namespace default --headless \
-            --log-level warn > "${RUNNER_TEMP}/temporal-go.log" 2>&1 &
-          temporal_pid=$!
-          stop_temporal() {
-            kill "${temporal_pid}" 2>/dev/null || true
-            wait "${temporal_pid}" 2>/dev/null || true
-          }
-          trap stop_temporal EXIT
-          ready=false
-          for attempt in {1..60}; do
-            if "${RAES_TEMPORAL_CLI}" --address "${RAES_TEST_TEMPORAL_ADDRESS}" operator cluster health >/dev/null 2>&1; then
-              ready=true
-              break
-            fi
-            kill -0 "${temporal_pid}" 2>/dev/null || break
-            sleep 1
-          done
-          if [[ "${ready}" != true ]]; then
-            cat "${RUNNER_TEMP}/temporal-go.log"
-            exit 1
-          fi
-          go -C implementations/go test ./runtime/temporal -run '^TestTemporalReplay$' -count=1 -timeout=90s
-          go -C implementations/go test ./runtime/control -run '^TestTemporal((Ledger|Sequence)Delivery|OperationProcessLoss)$' -count=1 -timeout=180s
-          go -C implementations/go test ./runtime/store -run '^(TestRuntimeDecisionBatch|TestPostgreSQLCatalogRequiresTheConfiguredSchema|TestPostgreSQLIsolatesAndReopensLedgerSurfaces|TestPostgreSQLRefusesMiskeyedRuntimeDecision)$' -count=1 -timeout=90s
 
   fuzz:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
-      - name: Run fuzz session
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s fuzz
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Fuzz each target of every Go module
+        run: go -C implementations/tooling/go run ./cmd/goverify fuzz -repo-root "${GITHUB_WORKSPACE}"
 
-  # CPython 3.14 is the only supported interpreter, and the canonical graph runs
-  # the full suite on it. This job checks the exact runtime, then builds the
-  # wheel and sdist and installs both into clean environments (#1672).
+  # Install the public module and its commands from an empty module cache, use
+  # them through the public protocol, and build an external consumer.
   distribution:
-    name: CPython 3.14 compatibility
+    name: Go distribution compatibility
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      UV_PYTHON: "3.14.7"
-      RAES_EXPECTED_PYTHON: "3.14"
-      RAES_PYTHON_CLOSURE_PROFILE: public-linux-x86_64-cp314-all-extras
-      RAES_PYTHON_COMPATIBILITY_SMOKE_ONLY: "1"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
-      - name: Test exact interpreter and clean distribution
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s python-compatibility
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Install and use the module as a consumer
+        run: |
+          set -euo pipefail
+          go clean -modcache
+          test ! -e "${HOME}/go/pkg/mod"
+          bash implementations/tooling/release/sdl/distribution.sh "${GITHUB_WORKSPACE}" "${RUNNER_TEMP}/distribution"
 
-  # Gating OSV-scanner sweep over the Python dependency lockfile (issue #1098).
+  # Gating OSV-scanner sweep over each Go module lock (issue #1098).
   # Kept out of the hermetic `verify` graph because the scanner is networked.
   # Findings and scanner/setup errors both fail, with distinct diagnostics; the
   # report upload remains unconditional so either failure is reviewable.
   supply-chain:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
+      - name: Install the locked Go toolchain
+        run: |
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Run OSV-scanner (gating)
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s osv_scan
-      - name: Require a report for every scanned closure
-        run: uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.check_go_module_inventory --scan-reports
+        # The lane fails when a module has no lock or no valid report.
+        run: |
+          go -C implementations/tooling/go run ./cmd/goverify osv_scan -repo-root "${GITHUB_WORKSPACE}" \
+            -output-dir "${RUNNER_TEMP}/osv-reports"
       - name: Upload OSV-scanner report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: osv-scanner-report
-          path: |
-            implementations/python/osv-scanner-report.json
-            implementations/python/osv-scanner-tooling-report.json
-            implementations/python/osv-scanner-go-tooling-report.json
-            implementations/python/osv-scanner-go-report.json
+          path: ${{ runner.temp }}/osv-reports
           if-no-files-found: warn
 
   # The quality gate now runs inside the reusable graph (decoupled from the full
@@ -363,50 +230,31 @@ jobs:
             exit 1
           fi
 
-  # Advisory early-feedback lane (#935): static/lint/policy for the diff plus any
-  # directly changed pytest modules, using the fail-closed change selector. It is
-  # NOT a required check and never a merge gate; the full-suite shards inside the
-  # canonical graph remain authoritative.
+  # Advisory early-feedback lane (#935): policy, lint and the Go tests that the
+  # change selector binds to the diff. It is NOT a required check and never a
+  # merge gate; the canonical graph remains authoritative.
   fast-feedback:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     if: github.event_name == 'pull_request'
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOWORK: "off"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14.7"
-      - name: Install uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          enable-cache: false
-          version: "0.13.4"
-      - name: Fetch locked generic-tool inputs with the qualified client
+      - name: Install the locked Go toolchain
         run: |
-          mkdir .canonical-tool-inputs
-          uv run --project implementations/python --frozen python -m tools.bootstrap_profile fetch-inputs \
-            public-ubuntu-24.04-x86_64 .canonical-tool-inputs \
-            --artifact-id conftest --artifact-id gitleaks --artifact-id osv-scanner --artifact-id vale
-      - name: Install locked generic tools from local inputs
-        run: >-
-          uv run --project implementations/tooling/python --frozen --no-default-groups
-          python -m tools.bootstrap_profile
-          generic-tools --local-input-root .canonical-tool-inputs
-      - name: Resolve policy base and requirement UID
-        id: context
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BRANCH: ${{ github.head_ref }}
-        run: |
-          echo "base_rev=${BASE_SHA}" >> "${GITHUB_OUTPUT}"
-          REQ_UID="$(uv run --project implementations/tooling/python --frozen --no-default-groups python -m tools.requirement_context --branch "${BRANCH}")"
-          echo "uid=${REQ_UID}" >> "${GITHUB_OUTPUT}"
+          go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
+          echo "${go_bin}" >> "${GITHUB_PATH}"
       - name: Run advisory fast-feedback lane
         env:
-          RAES_REQUIREMENT_UID: ${{ steps.context.outputs.uid }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           RAES_REQUIREMENT_BRANCH: ${{ github.head_ref }}
           GC_BASE_URL: ${{ vars.GC_BASE_URL }}
         run: |
-          uv run --project implementations/tooling/python --frozen --no-default-groups nox -f noxfile.py -s verify-fast-feedback -- --base-rev "${{ steps.context.outputs.base_rev }}"
+          go -C implementations/tooling/go run ./cmd/goverify verify-fast-feedback -repo-root "${GITHUB_WORKSPACE}" \
+            -base-rev "${BASE_SHA}" -trusted-checkout

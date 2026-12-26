@@ -68,6 +68,16 @@ func bindingTargets(v any) error {
 	}
 	return require(unique(ids) && unique(targets))
 }
+
+// realizedBindingSet requires unique identities and targets of the bindings
+// that a run realized.
+func realizedBindingSet(realized any) error {
+	descriptors := make([]any, 0, len(array(realized)))
+	for _, binding := range array(realized) {
+		descriptors = append(descriptors, at(binding, "descriptor"))
+	}
+	return bindingTargets(descriptors)
+}
 func selectionIdentity(i validation.Invocation) error {
 	expected, err := expectedSelectionID(i.Instance)
 	if err != nil {

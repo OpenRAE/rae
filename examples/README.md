@@ -64,11 +64,11 @@ They do not admit, schedule, or run experiments.
 ## Reconciliation demonstration
 
 This is a planning demonstration for readers with a repository checkout.
-Use the frozen environment from [contributor setup](../CONTRIBUTING.md#set-up-the-repository).
+Use the [released `raes` executable](../docs/public/guides/cli.md).
 Run from the repository root:
 
 ```shell
-uv run --project implementations/python --frozen raes processor reconcile \
+raes processor reconcile \
   examples/scenarios/reconciliation-demo-v1.sdl.yaml \
   examples/scenarios/reconciliation-demo-v2.sdl.yaml \
   --format json
@@ -86,7 +86,7 @@ The result is deterministic and offline.
 The snapshot is synthetic assumed state, not backend readback or a durable checkpoint.
 The command applies, provisions, and starts nothing.
 The report omits resource payloads because they can contain authored credentials and content.
-See the [reconciliation tests](../implementations/python/tests/test_reconciliation_demonstration.py) for exact assertions.
+See the [reconciliation tests](https://github.com/OpenRAE/runtime/tree/dev/implementations/go/runtime/control) for exact assertions.
 
 ## Template and pattern library
 
@@ -137,36 +137,25 @@ These categories do not add `tasks`, `runs`, or `studies` sections to SDL.
 
 ## Validate the examples
 
-For checkout checks, use the [frozen development environment](../CONTRIBUTING.md#set-up-the-repository).
-Run this focused test module from the repository root:
+For checkout checks, use the [development environment](../CONTRIBUTING.md#set-up-the-repository).
+Run these focused tests from the repository root:
 
 ```shell
-uv run --project implementations/python --frozen pytest -c implementations/python/pyproject.toml implementations/python/tests/test_scenarios.py -q
+go -C implementations/go test ./sdl -run '^TestExample' -count=1
 ```
 
 Exit code `0` means the selected assertions passed.
 It does not mean that any backend realized the scenarios.
-The [schema tests](../implementations/python/tests/test_example_schema_conformance.py) separately check disk-backed scenarios and experiment inputs.
-
-For one scenario, run the file parser from the repository root:
-
-```shell
-uv run --project implementations/python --frozen python - <<'PY'
-from pathlib import Path
-from raes import parse_sdl_file
-
-scenario = parse_sdl_file(Path("examples/scenarios/port-authority-surge-response.sdl.yaml"))
-assert scenario.advisories == []
-PY
-```
-
-The command exits with code `0` and prints nothing.
-The assertion also checks advisories, which the semantic CLI success line does not report.
+The tests parse each scenario from disk and refuse any advisory.
+They also load each experiment input and check it against its published schema.
 
 Check the template and pattern catalogue:
 
 ```shell
-uv run --project implementations/python --frozen python tools/check_example_library.py
+go -C implementations/go build -o /tmp/researchobserve ./cmd/researchobserve
+go -C implementations/tooling/go run ./cmd/researchcheck -repo-root "$PWD" \
+  -tool example-library -observer-path /tmp/researchobserve \
+  -observer-sha256 "$(sha256sum /tmp/researchobserve | cut -d' ' -f1)"
 ```
 
 Exit code `0` with no output means the catalogue and validated bodies passed their checks.

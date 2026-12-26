@@ -39,7 +39,7 @@ It keeps collection coverage and content checks separate from byte integrity.
   A `valid/` or `context-invalid/` fixture leaves out derived fields, such as a
   self-digest (`plan_digest`, `entry_digest`) or a derived identifier
   (`selection_id`). Readers fill them with
-  `raes_contracts.contract_seals.seal_contract_fixture`, which computes each
+  `admission.SealFixture`, which computes each
   value the way the owning contract verifies it. An `invalid/` fixture stays as
   written, so it can test an absent or wrong derived value.
 - `profiles/` contains capability profiles, the governed validation-profile
@@ -84,10 +84,9 @@ The published schemas under `contracts/schemas/` are the **hand-governed
 normative authority**. Contract changes start with a reviewed published-schema edit.
 The review compares the change with the SDL prose specification.
 
-The reference implementation consumes that authority.
-Its `raes_schemas.schema_bundle()` interface produces a comparison bundle.
-`tools/check_generated_schemas.py` generates that bundle into a temporary directory.
-It checks exact equality with the published schemas and never overwrites them.
+The Go implementation consumes that authority.
+`contractgen` generates its bindings and its embedded corpus from the published files.
+`contractgen -check` compares the complete generated output and never changes the published files.
 
 A new schema adds one record under `schema-publication/entries/`.
 A schema change does not edit its record.
@@ -95,9 +94,9 @@ Git holds the schema history, and the pull request review covers the change. A
 schema **removal** adds an independent tombstone record (schema path + summary)
 under `schema-publication/tombstones/`.
 
-`tools/check_schema_publication.py --base-rev` refuses an incompatible change to a `stable` schema and a removal
+`policycheck -tool schema-publication -base-rev <revision>` refuses an incompatible change to a `stable` schema and a removal
 without a tombstone. This is the authority direction specified by ADR-009 §7.
-Optional generation of implementation bindings *from* the schemas is not implemented.
+The generated Go bindings follow the schemas. They do not define contract meaning.
 
 Current checked-in schemas are marked `draft` in the manifest. A `v1` or `v2`
 filename suffix identifies the schema lineage; it does not by itself promise a

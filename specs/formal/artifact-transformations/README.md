@@ -68,9 +68,9 @@ named owning canonicalization profile.
 ## Executable evidence
 
 - Unit, property, composition, reference, loss, concept-binding, and portable
-  contract coverage: `implementations/python/tests/test_artifact_transformations.py`
+  contract coverage: `implementations/go/conformance/transformations_test.go`
 - Nested service, runtime-family, and content-item reference renames:
-  `implementations/python/tests/test_issue_1573_rename_nested_references.py`
+  `implementations/go/internal/sdl/authoring`
 - Typed portable report: `contracts/schemas/artifact-transformations/artifact-transformation-report-v1.json`
 - Focused cases: `contracts/fixtures/artifact-transformations-v1/cases`
-- Case executor: `implementations/python/packages/raes_conformance/artifact_transformations.py`
+- Case executor: `implementations/go/conformance/transformations.go`

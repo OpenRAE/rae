@@ -199,7 +199,7 @@ func sealFields() map[string][]sealField {
 		"DomainProfileDefinitionModel": {{path: []string{"coordinate", termDefinitionDigest}, placeholder: placeholder, compute: validated(func(_ *sealContext, view map[string]any) (any, error) {
 			return domainProfileDefinitionDigest(view)
 		})}},
-		"AdmittedDomainProfileDefinitionModel": {{path: []string{"provenance", "source_digest"}, placeholder: placeholder, compute: validated(func(s *sealContext, _ map[string]any) (any, error) {
+		"AdmittedDomainProfileDefinitionModel": {{path: []string{"provenance", fieldSourceDigest}, placeholder: placeholder, compute: validated(func(s *sealContext, _ map[string]any) (any, error) {
 			return at(s.node, "definition", "coordinate", "definition_digest"), nil
 		})}},
 		"BackendRealizationEnvelopeModel": {
@@ -231,7 +231,7 @@ func sealFields() map[string][]sealField {
 		"SemanticComparisonResultModel": {{path: []string{"impact_scope_digest"}, placeholder: placeholder, compute: validated(func(s *sealContext, _ map[string]any) (any, error) {
 			return at(s.node, "impact_scope", "scope_digest"), nil
 		})}},
-		modelDifficultyPolicy: {{path: []string{"policy_digest"}, placeholder: placeholder, compute: viewSelfDigest("policy_digest")}},
+		modelDifficultyPolicy: {{path: []string{fieldPolicyDigest}, placeholder: placeholder, compute: viewSelfDigest("policy_digest")}},
 		"ParticipantConfigurationResultModel": {{path: []string{"configuration_digest"}, placeholder: placeholder, compute: validated(func(s *sealContext, _ map[string]any) (any, error) {
 			return expectedConfigurationDigest(s.node)
 		})}},
@@ -242,9 +242,9 @@ func sealFields() map[string][]sealField {
 			{path: []string{termProfileDigest}, placeholder: placeholder, compute: viewSelfDigest("profile_digest")},
 		},
 		"SemanticProjectionReportModel": {
-			{path: []string{"frame_digest"}, placeholder: placeholder, compute: viewDigest("frame")},
+			{path: []string{fieldFrameDigest}, placeholder: placeholder, compute: viewDigest("frame")},
 			{path: []string{termSummary, "frame_digest"}, placeholder: placeholder, compute: viewDigest("frame")},
-			{path: []string{"summary", "predicate_profile_digest"}, placeholder: placeholder, compute: validated(func(_ *sealContext, view map[string]any) (any, error) {
+			{path: []string{"summary", fieldPredicateDigest}, placeholder: placeholder, compute: validated(func(_ *sealContext, view map[string]any) (any, error) {
 				return at(view, "frame", "predicate_profile", "profile_digest"), nil
 			})},
 			{path: []string{"summary", "qualified_fraction"}, placeholder: "pending", compute: validated(func(_ *sealContext, view map[string]any) (any, error) {

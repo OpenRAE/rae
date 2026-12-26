@@ -198,121 +198,103 @@
     "examples/scenarios/participant-control-context/twice-imported.sdl.yaml": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_behavior_authoring.py": [
+    "implementations/go/contract/admission/configuration_control_boundaries_test.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_capability_constraints.py": [
+    "implementations/go/contract/admission/control_context_local.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_language_metadata.py": [
+    "implementations/go/contract/admission/control_context_record.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_mapping_scopes.py": [
+    "implementations/go/contract/admission/control_fold.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_module_symbols.py": [
+    "implementations/go/contract/admission/control_fold_targets.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/_reference_targetability.py": [
+    "implementations/go/contract/admission/control_local.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/agents.py": [
+    "implementations/go/contract/admission/control_occurrence.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/composition/_behavior.py": [
+    "implementations/go/contract/admission/control_occurrence_joins.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/composition/_control_context.py": [
+    "implementations/go/contract/admission/flow_bindings.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/composition/_expand.py": [
+    "implementations/go/contract/admission/flow_models.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/instantiate.py": [
+    "implementations/go/contract/admission/participant_configuration.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/participant_behavior_specification.py": [
+    "implementations/go/contract/admission/participant_models.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/participant_control_context.py": [
+    "implementations/go/contract/admission/sdl_models.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/scenario.py": [
+    "implementations/go/contract/admission/sdl_propositions.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes/validator/_content_objectives.py": [
+    "implementations/go/internal/sdl/authoring/combine.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/__init__.py": [
+    "implementations/go/internal/sdl/authoring/declarations.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/_bundle_access.py": [
+    "implementations/go/internal/sdl/authoring/editor_complete_test.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/_exports.py": [
+    "implementations/go/internal/sdl/authoring/editor_purposes.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/base.py": [
+    "implementations/go/internal/sdl/authoring/import_constraints.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/experiment_bindings.py": [
+    "implementations/go/internal/sdl/authoring/instantiate.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control.py": [
+    "implementations/go/internal/sdl/authoring/references.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_context.py": [
+    "implementations/go/internal/sdl/authoring/semantic_behavior_specs.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_occurrence_v2.py": [
+    "implementations/go/internal/sdl/authoring/semantic_control_context.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_occurrence_v2_policy.py": [
+    "implementations/go/internal/sdl/authoring/semantic_mixed.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_occurrence_v2_state.py": [
+    "implementations/go/internal/sdl/authoring/semantic_references.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_control_occurrence_v2_validation.py": [
+    "implementations/go/processor/participant_behaviors.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_flow_control.py": [
+    "implementations/go/processor/participant_tools.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/contracts/participant_manifests.py": [
+    "implementations/go/processor/projection.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_contracts/participant_configuration.py": [
+    "implementations/go/processor/trial/bindings.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_processor/compiler/participant_behaviors.py": [
+    "implementations/go/processor/trial/entry_compile.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_processor/models/behavior_resources.py": [
+    "implementations/go/processor/trial/plan_compile.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_processor/models/runtime_model.py": [
+    "implementations/tooling/go/governance/sdl_catalog_parity_reference_test.go": [
       "DSL-118"
     ],
-    "implementations/python/packages/raes_processor/trial_compiler/bindings.py": [
-      "DSL-118"
-    ],
-    "implementations/python/packages/raes_processor/trial_compiler/compiler.py": [
-      "DSL-118"
-    ],
-    "implementations/python/tests/fixtures/issue-1339-declaration-kinds.sdl.yaml": [
-      "DSL-118"
-    ],
-    "implementations/python/tests/test_dsl_118_control_context.py": [
-      "DSL-118"
-    ],
-    "implementations/python/tests/test_dsl_118_trial_control_context.py": [
-      "DSL-118"
-    ],
-    "implementations/python/tests/test_sdl_catalog_parity.py": [
-      "DSL-118"
-    ],
-    "implementations/python/tests/test_sdl_lineage.py": [
+    "implementations/tooling/go/governance/sdl_lineage_reference_test.go": [
       "DSL-118"
     ],
     "specs/sdl/README.md": [
@@ -328,9 +310,6 @@
       "DSL-118"
     ],
     "tools/policy/requirement_order.yaml": [
-      "DSL-118"
-    ],
-    "tools/sdl_catalog_parity/_expectations_2.py": [
       "DSL-118"
     ]
   }

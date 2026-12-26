@@ -56,7 +56,6 @@ func expectOracleMembers(t *testing.T, rules, universe []any, want ...int) {
 	}
 }
 
-// Regression cases in implementations/python/tests/test_issue_1201_partial_description.py.
 func TestPartialDescriptionReferenceMembership(t *testing.T) {
 	version := oracleRecordOf(oracleRequired("version", oracleAtom{"7.95"}))
 	software := oracleRecordOf(oracleRequired("nmap", version))
@@ -377,8 +376,8 @@ func TestPartialDescriptionReferenceBounds(t *testing.T) {
 		expectOracleError(t, err, "limit-exceeded")
 	})
 	t.Run("direct-input-shapes", func(t *testing.T) {
-		// test_source_and_model_budgets_include_direct_input_shapes in
-		// test_issue_1201_description_lifecycle.py also calls accepts directly.
+		// test_source_and_model_budgets_include_direct_input_shapes
+		// also calls accepts directly.
 		identity := strings.Repeat("é", 256)
 		oversizedIdentity := identity + "é"
 		validText := strings.Repeat("é", 4096)

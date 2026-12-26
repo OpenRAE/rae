@@ -19,5 +19,5 @@ authoring_steps:
   - Add objective and workflow references only after the target sections exist.
   - Validate with parse_sdl_file or the example-library policy checker.
 validation:
-  - command: uv run --project implementations/python --frozen python tools/check_example_library.py
+  - command: researchcheck -tool example-library
     expected: catalog and template bodies pass with no policy failures.

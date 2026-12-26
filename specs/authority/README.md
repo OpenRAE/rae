@@ -35,9 +35,9 @@ An artifact path is more specific than a root prefix.
 An explicit `normative_artifact_families[].artifact` entry classifies that exact file.
 The containing root supplies the default family for every other artifact.
 A new governed non-prose artifact needs one manifest entry and a focused test in
-[`test_authority_boundary.py`](../../implementations/python/tests/test_authority_boundary.py);
+[`authority_boundary_test.go`](../../implementations/tooling/go/governance/authority_boundary_test.go);
 no parallel list lives anywhere else in the repo.
-`tools/check_authority_boundary.py` validates each entry's shape, that the
+`implementations/tooling/go/governance/authority_boundary.go` validates each entry's shape, that the
 artifact exists under a normative authority root, and pins the canonical
 agent-guidance binding against silent drift.
 
@@ -47,7 +47,7 @@ agent-guidance binding against silent drift.
   — authority decision (immutable)
 - [ADR-019](../../docs/decisions/adrs/adr-019-normative-authority-boundary-manifest.md)
   — canonical-seam decision that governs the YAML
-- [`tools/check_authority_boundary.py`](../../tools/check_authority_boundary.py)
-  — structural gate; wired into `nox -s policy`
+- [`authority_boundary.go`](../../implementations/tooling/go/governance/authority_boundary.go)
+  — structural gate; wired into the `policy` verification stage
 - [`docs/explain/reference/normative-artifact-authority.md`](../../docs/explain/reference/normative-artifact-authority.md)
   — contributor-facing guardrails note

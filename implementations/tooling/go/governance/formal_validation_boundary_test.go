@@ -228,15 +228,6 @@ func seedFormalValidationTestBundle(t *testing.T) string {
 		formalValidationTestDir + "corpus/determinism-a.sdl.yaml",
 		formalValidationTestDir + "corpus/determinism-b.sdl.yaml",
 		"docs/decisions/issue-168-formal-semantic-validation-reachability-preflight.md",
-		"implementations/python/tests/test_sem_208_participant_behavior.py",
-		"implementations/python/tests/test_sem_211_participant_action_semantics.py",
-		"implementations/python/tests/test_run_308_concurrent_participant_execution.py",
-		"implementations/python/tests/test_participant_runtime_invariants.py",
-		"implementations/python/tests/test_sem_212_participant_attribution_semantics.py",
-		"implementations/python/tests/test_sem_215_participant_outcome_interpretation.py",
-		"implementations/python/tests/test_realization_honesty_conformance.py",
-		"implementations/python/tests/test_pipeline_determinism.py",
-		"implementations/python/tests/test_semantics_planner.py",
 		"specs/formal/workflows/state-machine.md",
 	}
 	for _, path := range fixtures {

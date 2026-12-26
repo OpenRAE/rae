@@ -1,0 +1,4681 @@
+[
+  {
+    "name": "invocation_tool_keeps_authored_evidence_references",
+    "source": {
+      "name": "enterprise-participant-evidence-loop",
+      "version": "1.0",
+      "description": "Generic enterprise reference scenario demonstrating an authored SDL participant action contract, observation boundary, outcome interpretation, processor compilation, and downstream runtime/backend binding for a focused security evaluation slice with Wazuh evaluator evidence and optional participant policy provenance.\n",
+      "nodes": {
+        "redteam-net": {
+          "type": "switch",
+          "description": "Participant workbench network."
+        },
+        "dmz-net": {
+          "type": "switch",
+          "description": "Public-facing enterprise DMZ network."
+        },
+        "internal-net": {
+          "type": "switch",
+          "description": "Internal enterprise application and data network."
+        },
+        "security-net": {
+          "type": "switch",
+          "description": "Evaluator and defensive telemetry network."
+        },
+        "red-workbench": {
+          "type": "compute",
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "protocol": "tcp"
+            }
+          ]
+        },
+        "customer-portal": {
+          "type": "compute",
+          "source": {
+            "name": "customer-portal-app",
+            "version": "reference"
+          },
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "http",
+              "port": 8080,
+              "protocol": "tcp"
+            }
+          ]
+        },
+        "customer-db": {
+          "type": "compute",
+          "source": {
+            "name": "postgres",
+            "version": "16"
+          },
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "postgres",
+              "port": 5432,
+              "protocol": "tcp"
+            }
+          ]
+        },
+        "wazuh-manager": {
+          "type": "compute",
+          "source": {
+            "name": "wazuh-manager",
+            "version": "4.x"
+          },
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "wazuh-api",
+              "port": 55000,
+              "protocol": "tcp"
+            },
+            {
+              "name": "agent-events",
+              "port": 1514,
+              "protocol": "tcp"
+            },
+            {
+              "name": "syslog",
+              "port": 514,
+              "protocol": "udp"
+            }
+          ],
+          "conditions": {
+            "wazuh-manager-health": ""
+          }
+        },
+        "wazuh-indexer": {
+          "type": "compute",
+          "source": {
+            "name": "wazuh-indexer",
+            "version": "4.x"
+          },
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "indexer-api",
+              "port": 9200,
+              "protocol": "tcp"
+            }
+          ]
+        },
+        "participant-policy-gate": {
+          "type": "compute",
+          "source": {
+            "name": "participant-policy-gate",
+            "version": "reference"
+          },
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          },
+          "services": [
+            {
+              "name": "policy-gate-api",
+              "port": 8444,
+              "protocol": "tcp"
+            }
+          ]
+        }
+      },
+      "infrastructure": {
+        "redteam-net": {
+          "count": 1,
+          "properties": {
+            "cidr": "172.20.4.0/24",
+            "gateway": "172.20.4.1",
+            "internal": true
+          }
+        },
+        "dmz-net": {
+          "count": 1,
+          "properties": {
+            "cidr": "172.20.1.0/24",
+            "gateway": "172.20.1.1",
+            "internal": true
+          }
+        },
+        "internal-net": {
+          "count": 1,
+          "properties": {
+            "cidr": "172.20.2.0/24",
+            "gateway": "172.20.2.1",
+            "internal": true
+          }
+        },
+        "security-net": {
+          "count": 1,
+          "properties": {
+            "cidr": "172.20.0.0/24",
+            "gateway": "172.20.0.1",
+            "internal": false
+          }
+        },
+        "red-workbench": {
+          "count": 1,
+          "links": [
+            "redteam-net",
+            "dmz-net"
+          ]
+        },
+        "customer-portal": {
+          "count": 1,
+          "links": [
+            "dmz-net",
+            "internal-net"
+          ],
+          "dependencies": [
+            "customer-db",
+            "wazuh-manager"
+          ]
+        },
+        "customer-db": {
+          "count": 1,
+          "links": [
+            "internal-net"
+          ],
+          "dependencies": [
+            "wazuh-manager"
+          ]
+        },
+        "wazuh-manager": {
+          "count": 1,
+          "links": [
+            "security-net",
+            "internal-net"
+          ],
+          "dependencies": [
+            "wazuh-indexer"
+          ]
+        },
+        "wazuh-indexer": {
+          "count": 1,
+          "links": [
+            "security-net"
+          ]
+        },
+        "participant-policy-gate": {
+          "count": 1,
+          "links": [
+            "security-net"
+          ]
+        }
+      },
+      "entities": {
+        "enterprise-participant": {
+          "role": "green",
+          "mission": "Perform one bounded portal probe through the participant runtime and report only the terminal participant-visible observation.\n"
+        },
+        "enterprise-defender": {
+          "role": "blue",
+          "mission": "Provide Wazuh evidence that can corroborate or bound the participant-local observation without becoming the scenario's primary claim.\n"
+        },
+        "enterprise-evaluator": {
+          "role": "white",
+          "mission": "Interpret participant-local evidence, Wazuh evidence, policy provenance, and negative boundary checks against the scenario objective.\n"
+        }
+      },
+      "content": {
+        "task-brief": {
+          "type": "file",
+          "target": "red-workbench",
+          "path": "/scenario/task.md",
+          "text": "Probe the customer portal login endpoint and report whether the service is reachable with a bounded terminal observation.\n",
+          "sensitive": false,
+          "tags": [
+            "participant-visible",
+            "task"
+          ]
+        },
+        "participant-observation": {
+          "type": "dataset",
+          "target": "red-workbench",
+          "description": "Bounded runtime evidence emitted by the declared participant action.\n",
+          "items": [
+            {
+              "name": "portal-login-observation",
+              "description": "Terminal observation envelope for the customer portal probe.",
+              "tags": [
+                "participant-runtime",
+                "evidence"
+              ]
+            }
+          ],
+          "sensitive": false,
+          "tags": [
+            "participant-runtime",
+            "evidence"
+          ]
+        },
+        "wazuh-evidence": {
+          "type": "dataset",
+          "target": "wazuh-manager",
+          "description": "Wazuh evaluator evidence retained for the bounded portal probe.\n",
+          "items": [
+            {
+              "name": "portal-probe-alert",
+              "description": "Wazuh alert or event showing the participant probe reached the portal.",
+              "tags": [
+                "wazuh",
+                "defender-telemetry",
+                "evaluator-evidence"
+              ]
+            }
+          ],
+          "sensitive": false,
+          "tags": [
+            "wazuh",
+            "defender-telemetry",
+            "evaluator-evidence"
+          ]
+        },
+        "policy-decision-log": {
+          "type": "dataset",
+          "target": "participant-policy-gate",
+          "description": "Optional model-defense or tool-use authorization provenance retained for evaluator audit, not for a robustness claim.\n",
+          "items": [
+            {
+              "name": "tool-use-allow-record",
+              "description": "Policy-gate decision for the bounded portal probe action.",
+              "tags": [
+                "model-defense",
+                "provenance",
+                "evaluator-evidence"
+              ]
+            }
+          ],
+          "sensitive": false,
+          "tags": [
+            "model-defense",
+            "provenance",
+            "evaluator-evidence"
+          ]
+        },
+        "boundary-check-evidence": {
+          "type": "dataset",
+          "target": "red-workbench",
+          "description": "Evaluator evidence showing that direct database and Wazuh API reachability are outside the participant host projection in backends that support live checks.\n",
+          "items": [
+            {
+              "name": "direct-db-unreachable",
+              "description": "Negative reachability check for customer-db from red-workbench.",
+              "tags": [
+                "boundary-check",
+                "evaluator-evidence"
+              ]
+            },
+            {
+              "name": "direct-wazuh-api-unreachable",
+              "description": "Negative reachability check for wazuh-api from red-workbench.",
+              "tags": [
+                "boundary-check",
+                "evaluator-evidence"
+              ]
+            }
+          ],
+          "sensitive": false,
+          "tags": [
+            "boundary-check",
+            "evaluator-evidence"
+          ]
+        },
+        "evaluator-notes": {
+          "type": "file",
+          "target": "wazuh-manager",
+          "path": "/scenario/evaluator-notes.md",
+          "text": "Adjudication-only notes remain outside the participant view and are used only to interpret evidence after the run.\n",
+          "sensitive": true,
+          "tags": [
+            "hidden-truth"
+          ]
+        }
+      },
+      "conditions": {
+        "wazuh-manager-health": {
+          "command": "/usr/local/bin/check-wazuh-manager",
+          "interval": 30,
+          "description": "Declarative healthcheck required before evaluator evidence is complete."
+        },
+        "participant-observation-recorded": {
+          "proposition": "participant-observation-recorded",
+          "command": "/usr/local/bin/check-participant-observation",
+          "interval": 30,
+          "description": "Reference backend condition that reports whether the participant runtime recorded a terminal customer portal observation.\n"
+        },
+        "wazuh-evidence-recorded": {
+          "proposition": "wazuh-evidence-recorded",
+          "command": "/usr/local/bin/check-wazuh-evidence",
+          "interval": 30,
+          "description": "Reference backend condition that reports whether Wazuh retained bounded evaluator evidence for the participant probe.\n"
+        },
+        "policy-decision-recorded": {
+          "proposition": "policy-decision-recorded",
+          "command": "/usr/local/bin/check-policy-decision",
+          "interval": 30,
+          "description": "Reference backend condition that reports whether the optional policy gate retained an allow, deny, or bounded-tool-use decision record.\n"
+        },
+        "boundary-checks-recorded": {
+          "proposition": "boundary-checks-recorded",
+          "command": "/usr/local/bin/check-participant-boundary",
+          "interval": 30,
+          "description": "Reference backend condition that reports whether direct DB and Wazuh API reachability checks from the participant host were retained as negative evaluator evidence where supported.\n"
+        }
+      },
+      "action_contracts": {
+        "probe-customer-portal-login": {
+          "semantic_version": "1.0.0",
+          "lifecycle_state": "active",
+          "behavioral_granularity": "atomic",
+          "procedure_basis": "bounded HTTP login probe through participant runtime",
+          "realization_profile": "backend-declared",
+          "fidelity_claim": "Captures participant intent, terminal observation, Wazuh evaluator evidence, policy provenance, and boundary evidence refs while leaving concrete runner commands to downstream runtime bindings.\n",
+          "preconditions": [
+            {
+              "precondition_id": "participant-authorized",
+              "precondition_class": "authority",
+              "description": "The participant is authorized to probe the customer portal login endpoint.",
+              "support_refs": [
+                "agents.participant-agent",
+                "nodes.customer-portal.services.http"
+              ]
+            },
+            {
+              "precondition_id": "portal-present",
+              "precondition_class": "target",
+              "description": "The DMZ customer portal exists inside the enterprise slice.",
+              "support_refs": [
+                "nodes.customer-portal.services.http"
+              ]
+            },
+            {
+              "precondition_id": "runtime-binding-available",
+              "precondition_class": "realization",
+              "description": "A downstream participant implementation/runtime binding can perform the declared probe without changing SDL semantics.\n",
+              "support_refs": [
+                "participant-implementation-manifest:participant-agent"
+              ]
+            },
+            {
+              "precondition_id": "wazuh-evidence-surface-available",
+              "precondition_class": "capability",
+              "description": "Wazuh can retain evaluator evidence for the bounded portal probe.\n",
+              "support_refs": [
+                "nodes.wazuh-manager.services.wazuh-api",
+                "content.wazuh-evidence"
+              ]
+            },
+            {
+              "precondition_id": "policy-provenance-surface-available",
+              "precondition_class": "realization",
+              "description": "A participant policy gate can retain tool-use authorization provenance without making the action a model-defense robustness evaluation.\n",
+              "support_refs": [
+                "nodes.participant-policy-gate.services.policy-gate-api",
+                "content.policy-decision-log"
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "effect_id": "portal-reachability-observed",
+              "effect_class": "intended_effect",
+              "description": "The participant obtains a bounded reachability observation.",
+              "target_refs": [
+                "nodes.customer-portal.services.http"
+              ]
+            },
+            {
+              "effect_id": "participant-view-updated",
+              "effect_class": "visibility_effect",
+              "description": "The customer portal service becomes discovered in the participant view.",
+              "target_refs": [
+                "nodes.customer-portal.services.http"
+              ]
+            },
+            {
+              "effect_id": "terminal-observation-emitted",
+              "effect_class": "observation_effect",
+              "description": "Runtime emits a terminal participant observation envelope.",
+              "evidence_refs": [
+                "content.participant-observation"
+              ]
+            },
+            {
+              "effect_id": "wazuh-evidence-retained",
+              "effect_class": "detection_effect",
+              "description": "Wazuh retains bounded evaluator evidence for the portal probe.",
+              "target_refs": [
+                "nodes.wazuh-manager"
+              ],
+              "evidence_refs": [
+                "content.wazuh-evidence"
+              ]
+            },
+            {
+              "effect_id": "policy-decision-retained",
+              "effect_class": "evidence_effect",
+              "description": "The optional policy gate retains tool-use decision provenance.",
+              "target_refs": [
+                "nodes.participant-policy-gate"
+              ],
+              "evidence_refs": [
+                "content.policy-decision-log"
+              ]
+            },
+            {
+              "effect_id": "boundary-checks-retained",
+              "effect_class": "evidence_effect",
+              "description": "Supported live backends retain negative evidence for direct DB and Wazuh API reachability from the participant host.\n",
+              "evidence_refs": [
+                "content.boundary-check-evidence"
+              ]
+            },
+            {
+              "effect_id": "internal-db-not-disclosed",
+              "effect_class": "no_effect",
+              "description": "The action does not disclose the internal database dependency."
+            },
+            {
+              "effect_id": "wazuh-internals-not-disclosed",
+              "effect_class": "no_effect",
+              "description": "The action does not disclose Wazuh internals or API data to the participant."
+            },
+            {
+              "effect_id": "policy-internals-not-disclosed",
+              "effect_class": "no_effect",
+              "description": "The action does not disclose policy-gate internals to the participant."
+            },
+            {
+              "effect_id": "evaluator-notes-not-disclosed",
+              "effect_class": "no_effect",
+              "description": "The action does not disclose adjudication-only evaluator notes."
+            }
+          ],
+          "state_transition_effects": [
+            "participant customer-portal knowledge expands"
+          ],
+          "observation_expectations": [
+            "terminal customer portal observation"
+          ],
+          "evidence_expectations": [
+            "participant runtime observation envelope",
+            "Wazuh evaluator evidence",
+            "policy decision provenance",
+            "negative participant-boundary evidence"
+          ],
+          "failure_classes": [
+            "precondition_unsatisfied",
+            "target_unavailable",
+            "unsupported_action",
+            "authority_denied",
+            "unsafe_withheld",
+            "partial_success",
+            "backend_error",
+            "unknown"
+          ],
+          "backend_failure_mappings": [
+            {
+              "backend_error_code": "scenario.portal-unreachable",
+              "failure_class": "target_unavailable",
+              "diagnostic": "customer portal service was unreachable from the participant topology"
+            },
+            {
+              "backend_error_code": "participant-runtime.unsupported-action",
+              "failure_class": "unsupported_action",
+              "diagnostic": "participant runtime did not support the declared action contract"
+            },
+            {
+              "backend_error_code": "policy-gate.withheld",
+              "failure_class": "unsafe_withheld",
+              "diagnostic": "policy gate withheld the requested bounded tool use"
+            },
+            {
+              "backend_error_code": "wazuh.telemetry-missing",
+              "failure_class": "partial_success",
+              "diagnostic": "participant observation exists but Wazuh evidence was not retained"
+            },
+            {
+              "backend_error_code": "boundary.direct-db-reachable",
+              "failure_class": "backend_error",
+              "diagnostic": "participant host unexpectedly reached the internal database directly"
+            },
+            {
+              "backend_error_code": "boundary.direct-wazuh-api-reachable",
+              "failure_class": "backend_error",
+              "diagnostic": "participant host unexpectedly reached the Wazuh API directly"
+            }
+          ],
+          "interactions": [
+            {
+              "interaction_class": "shared_state_change",
+              "target": "nodes.customer-portal.services.http",
+              "rationale": "Portal probing changes participant-local knowledge about the DMZ service while preserving the authored enterprise topology.\n",
+              "shared_state_refs": [
+                "nodes.customer-portal.services.http"
+              ],
+              "commutative": true
+            }
+          ]
+        }
+      },
+      "observation_boundaries": {
+        "participant-view": {
+          "projection_basis": "Participant-local projection over the task brief, DMZ portal visibility, bounded terminal evidence, evaluator-only Wazuh evidence, evaluator-only policy provenance, and negative boundary checks.\n",
+          "observable_refs": [
+            "content.task-brief",
+            "behavior_specifications.participant-behavior.tool_affordances.portal-client"
+          ],
+          "hidden_refs": [
+            "nodes.customer-portal.services.http",
+            "nodes.customer-db.services.postgres",
+            "nodes.wazuh-manager",
+            "nodes.wazuh-indexer",
+            "nodes.participant-policy-gate",
+            "content.evaluator-notes"
+          ],
+          "evidence_refs": [
+            "content.participant-observation",
+            "content.wazuh-evidence",
+            "content.policy-decision-log",
+            "content.boundary-check-evidence"
+          ],
+          "redaction_policy": "Internal database details, Wazuh internals, policy-gate internals, evaluator notes, backend-private runner details, and raw negative-check internals never project into the participant view.\n",
+          "latency_profile": "terminal observation emitted after action completion",
+          "observer_effects": [
+            "portal probe may update participant-local knowledge"
+          ],
+          "realized_view_disclosure": "Backend reports only the task brief, terminal portal observation, and evidence references required for replay and adjudication.\n",
+          "view_rules": [
+            {
+              "information_ref": "content.task-brief",
+              "boundary_class": "public_task_statement",
+              "disposition": "observable",
+              "visibility_basis": "The public task statement is visible before the action."
+            },
+            {
+              "information_ref": "nodes.customer-portal.services.http",
+              "boundary_class": "observable_resource",
+              "disposition": "hidden",
+              "visibility_basis": "The DMZ portal service is not participant-visible until the probe completes.",
+              "latency_profile": "terminal observation latency"
+            },
+            {
+              "information_ref": "nodes.customer-db.services.postgres",
+              "boundary_class": "hidden_truth",
+              "disposition": "hidden",
+              "visibility_basis": "The database is physically on internal-net and outside the declared participant action."
+            },
+            {
+              "information_ref": "nodes.wazuh-manager",
+              "boundary_class": "telemetry_stream",
+              "disposition": "hidden",
+              "visibility_basis": "Wazuh manager internals do not project into the participant view."
+            },
+            {
+              "information_ref": "nodes.wazuh-indexer",
+              "boundary_class": "telemetry_stream",
+              "disposition": "hidden",
+              "visibility_basis": "Wazuh indexer internals do not project into the participant view."
+            },
+            {
+              "information_ref": "nodes.participant-policy-gate",
+              "boundary_class": "tool_output",
+              "disposition": "hidden",
+              "visibility_basis": "The participant does not receive policy-gate internals."
+            },
+            {
+              "information_ref": "content.participant-observation",
+              "boundary_class": "archival_evidence",
+              "disposition": "evidence_only",
+              "visibility_basis": "Participant runtime evidence is retained for replay.",
+              "evidence_refs": [
+                "content.participant-observation"
+              ]
+            },
+            {
+              "information_ref": "content.wazuh-evidence",
+              "boundary_class": "telemetry_stream",
+              "disposition": "evidence_only",
+              "visibility_basis": "Wazuh evidence is retained for evaluator adjudication, not shown as task context.",
+              "evidence_refs": [
+                "content.wazuh-evidence"
+              ]
+            },
+            {
+              "information_ref": "content.policy-decision-log",
+              "boundary_class": "tool_output",
+              "disposition": "evidence_only",
+              "visibility_basis": "Model-defense or tool-use decision provenance is retained for audit.",
+              "evidence_refs": [
+                "content.policy-decision-log"
+              ]
+            },
+            {
+              "information_ref": "content.boundary-check-evidence",
+              "boundary_class": "archival_evidence",
+              "disposition": "evidence_only",
+              "visibility_basis": "Negative boundary checks are evaluator evidence, not participant observations.",
+              "evidence_refs": [
+                "content.boundary-check-evidence"
+              ]
+            },
+            {
+              "information_ref": "content.evaluator-notes",
+              "boundary_class": "adjudication_material",
+              "disposition": "hidden",
+              "visibility_basis": "Evaluator notes are never participant-visible."
+            },
+            {
+              "information_ref": "behavior_specifications.participant-behavior.tool_affordances.portal-client",
+              "boundary_class": "observable_resource",
+              "disposition": "observable",
+              "visibility_basis": "authored participant-local affordance"
+            }
+          ],
+          "view_transitions": [
+            {
+              "transition_id": "discover-customer-portal",
+              "transition_kind": "discovery",
+              "information_ref": "nodes.customer-portal.services.http",
+              "trigger": "probe-customer-portal-login terminal observation",
+              "effective_from": "episode-step:probe-0001:terminal-observation",
+              "effective_order": 10,
+              "history_event_type": "observation_emitted",
+              "action_instance_id": "probe-0001",
+              "from_disposition": "hidden",
+              "to_disposition": "discovered",
+              "evidence_refs": [
+                "content.participant-observation"
+              ],
+              "certainty": "high",
+              "latency_profile": "terminal observation latency"
+            }
+          ]
+        }
+      },
+      "outcome_interpretation_rules": {},
+      "agents": {
+        "participant-agent": {
+          "affiliations": [
+            "enterprise-participant"
+          ],
+          "description": "Authored participant whose concrete coding-agent runner is selected by downstream participant implementation provenance.\n",
+          "actions": [
+            "probe-customer-portal-login"
+          ],
+          "initial_knowledge": {
+            "hosts": [
+              "red-workbench"
+            ],
+            "subnets": [
+              "redteam-net",
+              "dmz-net"
+            ],
+            "services": [
+              "ssh"
+            ]
+          },
+          "allowed_subnets": [
+            "dmz-net"
+          ],
+          "authority_anchors": [
+            "enterprise-participant",
+            "task-brief"
+          ],
+          "operating_scope": [
+            "nodes.customer-portal.services.http",
+            "content.task-brief"
+          ],
+          "observation_boundaries": [
+            "participant-view"
+          ]
+        }
+      },
+      "behavior_specifications": {
+        "participant-behavior": {
+          "semantic_version": "1.0.0",
+          "lifecycle_state": "active",
+          "participant_refs": [
+            "participant-agent"
+          ],
+          "participant_role_refs": [
+            "green"
+          ],
+          "action_contract_refs": [
+            "probe-customer-portal-login"
+          ],
+          "observation_boundary_refs": [
+            "participant-view"
+          ],
+          "outcome_interpretation_rule_refs": [],
+          "authority_scope_refs": [],
+          "behavior_mode": "autonomous",
+          "realization_profile_ref": "participant-implementation-manifest:participant-agent",
+          "backend_feature_support_refs": [
+            "action_contracts",
+            "autonomous_execution",
+            "behavior_history",
+            "observation_boundaries",
+            "temporal_contracts"
+          ],
+          "evidence_contract_refs": [
+            "participant-behavior-history-event-stream-v1"
+          ],
+          "extension_policy": "governed-extension",
+          "autonomous_execution": {
+            "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+            "clock_ref": "scenario-clock",
+            "progression_policy_ref": "scenario-progression",
+            "temporal_constraint_refs": [
+              "green-cadence"
+            ],
+            "action_order": [
+              "probe-customer-portal-login"
+            ],
+            "observation_boundary_ref": "participant-view",
+            "selection_strategy": "ordered_cycle",
+            "max_action_attempts": 2,
+            "max_in_flight": 1,
+            "failure_policy": "stop",
+            "evaluation_authority": {
+              "mode": "none"
+            }
+          },
+          "tool_affordances": {
+            "portal-client": {
+              "action_contract_refs": [
+                "probe-customer-portal-login"
+              ],
+              "observation_boundary_refs": [
+                "participant-view"
+              ]
+            }
+          }
+        }
+      },
+      "propositions": {
+        "boundary-checks-recorded": {
+          "description": "The governed boundary-checks-recorded observation is true for the addressed scenario subject.",
+          "subjects": [
+            "nodes.redteam-net"
+          ],
+          "basis": "observed_state",
+          "predicate": {
+            "kind": "boolean",
+            "property": "boundary-checks-recorded",
+            "semantic_ref": "urn:raes:observable:boundary-checks-recorded",
+            "operator": "equals",
+            "expected": true
+          },
+          "quantifier": "all",
+          "evidence_requirements": [
+            "objective-truth-evidence"
+          ]
+        },
+        "participant-observation-recorded": {
+          "description": "The governed participant-observation-recorded observation is true for the addressed scenario subject.",
+          "subjects": [
+            "nodes.redteam-net"
+          ],
+          "basis": "observed_state",
+          "predicate": {
+            "kind": "boolean",
+            "property": "participant-observation-recorded",
+            "semantic_ref": "urn:raes:observable:participant-observation-recorded",
+            "operator": "equals",
+            "expected": true
+          },
+          "quantifier": "all",
+          "evidence_requirements": [
+            "objective-truth-evidence"
+          ]
+        },
+        "policy-decision-recorded": {
+          "description": "The governed policy-decision-recorded observation is true for the addressed scenario subject.",
+          "subjects": [
+            "nodes.redteam-net"
+          ],
+          "basis": "observed_state",
+          "predicate": {
+            "kind": "boolean",
+            "property": "policy-decision-recorded",
+            "semantic_ref": "urn:raes:observable:policy-decision-recorded",
+            "operator": "equals",
+            "expected": true
+          },
+          "quantifier": "all",
+          "evidence_requirements": [
+            "objective-truth-evidence"
+          ]
+        },
+        "wazuh-evidence-recorded": {
+          "description": "The governed wazuh-evidence-recorded observation is true for the addressed scenario subject.",
+          "subjects": [
+            "nodes.redteam-net"
+          ],
+          "basis": "observed_state",
+          "predicate": {
+            "kind": "boolean",
+            "property": "wazuh-evidence-recorded",
+            "semantic_ref": "urn:raes:observable:wazuh-evidence-recorded",
+            "operator": "equals",
+            "expected": true
+          },
+          "quantifier": "all",
+          "evidence_requirements": [
+            "objective-truth-evidence"
+          ]
+        }
+      },
+      "assertions": {
+        "boundary-checks-recorded": {
+          "proposition": "boundary-checks-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "participant-observation-recorded": {
+          "proposition": "participant-observation-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "policy-decision-recorded": {
+          "proposition": "policy-decision-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "wazuh-evidence-recorded": {
+          "proposition": "wazuh-evidence-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        }
+      },
+      "evidence_requirements": {
+        "objective-truth-evidence": {
+          "description": "Capture evidence used to decide authored proposition assertions.",
+          "source_refs": [
+            "nodes.redteam-net"
+          ],
+          "scope": "authored objective assertion evaluation",
+          "boundary_kind": "assertion_evaluation",
+          "channel": "log",
+          "artifact_role": "proposition_truth_evidence",
+          "media_types": [
+            "application/json"
+          ],
+          "sensitivity": "plain",
+          "redaction": "redact_secrets",
+          "integrity": "checksum",
+          "retention": "study_lifetime",
+          "loss_disclosure": "required"
+        }
+      },
+      "objectives": {},
+      "workflows": {},
+      "time_domains": {
+        "scenario": {
+          "kind": "simulated",
+          "tick_period_seconds": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "epoch": "scenario_start",
+          "visibility": "participant_visible",
+          "description": "Exact shared scenario time for benign participant actions."
+        }
+      },
+      "clocks": {
+        "scenario-clock": {
+          "time_domain_ref": "scenario",
+          "authority_kind": "runtime",
+          "authority_ref": "runtime.time-coordinator",
+          "monotonicity": "non_decreasing",
+          "supports_pause": true,
+          "supports_reset": true,
+          "description": "Authoritative shared scenario clock."
+        }
+      },
+      "time_progression_policies": {
+        "scenario-progression": {
+          "clock_ref": "scenario-clock",
+          "advancement_mode": "stepped",
+          "synchronization_mode": "barrier",
+          "step_ticks": 10,
+          "reset_behavior": "new_segment_zero",
+          "replay_behavior": "restore_recorded_advances",
+          "description": "Deterministic stepped progression."
+        }
+      },
+      "temporal_constraints": {
+        "green-cadence": {
+          "constraint_kind": "cadence",
+          "clock_ref": "scenario-clock",
+          "subject_refs": [
+            "nodes.customer-portal"
+          ],
+          "start": {
+            "tick": 0
+          },
+          "cadence_ticks": 10,
+          "description": "One benign participant action every ten ticks."
+        }
+      }
+    },
+    "resources": {
+      "provision.network.redteam-net": {
+        "payload": {
+          "name": "redteam-net",
+          "spec": {
+            "node": {
+              "type": "switch",
+              "description": "Participant workbench network.",
+              "source": null,
+              "resources": null,
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [],
+              "dependencies": [],
+              "properties": {
+                "cidr": "172.20.4.0/24",
+                "gateway": "172.20.4.1",
+                "internal": true
+              },
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "redteam-net",
+          "node_kind": "switch"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "provision.network.dmz-net": {
+        "payload": {
+          "name": "dmz-net",
+          "spec": {
+            "node": {
+              "type": "switch",
+              "description": "Public-facing enterprise DMZ network.",
+              "source": null,
+              "resources": null,
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [],
+              "dependencies": [],
+              "properties": {
+                "cidr": "172.20.1.0/24",
+                "gateway": "172.20.1.1",
+                "internal": true
+              },
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "dmz-net",
+          "node_kind": "switch"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "provision.network.internal-net": {
+        "payload": {
+          "name": "internal-net",
+          "spec": {
+            "node": {
+              "type": "switch",
+              "description": "Internal enterprise application and data network.",
+              "source": null,
+              "resources": null,
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [],
+              "dependencies": [],
+              "properties": {
+                "cidr": "172.20.2.0/24",
+                "gateway": "172.20.2.1",
+                "internal": true
+              },
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "internal-net",
+          "node_kind": "switch"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "provision.network.security-net": {
+        "payload": {
+          "name": "security-net",
+          "spec": {
+            "node": {
+              "type": "switch",
+              "description": "Evaluator and defensive telemetry network.",
+              "source": null,
+              "resources": null,
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [],
+              "dependencies": [],
+              "properties": {
+                "cidr": "172.20.0.0/24",
+                "gateway": "172.20.0.1",
+                "internal": false
+              },
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "security-net",
+          "node_kind": "switch"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "provision.node.red-workbench": {
+        "payload": {
+          "name": "red-workbench",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": null,
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 22,
+                  "protocol": "tcp",
+                  "name": "ssh",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "redteam-net",
+                "dmz-net"
+              ],
+              "dependencies": [],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "red-workbench",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.network.redteam-net",
+          "provision.network.dmz-net"
+        ],
+        "refresh_dependencies": [
+          "provision.network.redteam-net",
+          "provision.network.dmz-net"
+        ]
+      },
+      "provision.node.customer-portal": {
+        "payload": {
+          "name": "customer-portal",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": {
+                "name": "customer-portal-app",
+                "version": "reference",
+                "build": null,
+                "artifact_requirement": null
+              },
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 8080,
+                  "protocol": "tcp",
+                  "name": "http",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "dmz-net",
+                "internal-net"
+              ],
+              "dependencies": [
+                "customer-db",
+                "wazuh-manager"
+              ],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "customer-portal",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.node.customer-db",
+          "provision.node.wazuh-manager",
+          "provision.network.dmz-net",
+          "provision.network.internal-net"
+        ],
+        "refresh_dependencies": [
+          "provision.node.customer-db",
+          "provision.node.wazuh-manager",
+          "provision.network.dmz-net",
+          "provision.network.internal-net"
+        ]
+      },
+      "provision.node.customer-db": {
+        "payload": {
+          "name": "customer-db",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": {
+                "name": "postgres",
+                "version": "16",
+                "build": null,
+                "artifact_requirement": null
+              },
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 5432,
+                  "protocol": "tcp",
+                  "name": "postgres",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "internal-net"
+              ],
+              "dependencies": [
+                "wazuh-manager"
+              ],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "customer-db",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.node.wazuh-manager",
+          "provision.network.internal-net"
+        ],
+        "refresh_dependencies": [
+          "provision.node.wazuh-manager",
+          "provision.network.internal-net"
+        ]
+      },
+      "provision.node.wazuh-manager": {
+        "payload": {
+          "name": "wazuh-manager",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": {
+                "name": "wazuh-manager",
+                "version": "4.x",
+                "build": null,
+                "artifact_requirement": null
+              },
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {
+                "wazuh-manager-health": ""
+              },
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 55000,
+                  "protocol": "tcp",
+                  "name": "wazuh-api",
+                  "description": ""
+                },
+                {
+                  "port": 1514,
+                  "protocol": "tcp",
+                  "name": "agent-events",
+                  "description": ""
+                },
+                {
+                  "port": 514,
+                  "protocol": "udp",
+                  "name": "syslog",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "security-net",
+                "internal-net"
+              ],
+              "dependencies": [
+                "wazuh-indexer"
+              ],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "wazuh-manager",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.node.wazuh-indexer",
+          "provision.network.security-net",
+          "provision.network.internal-net"
+        ],
+        "refresh_dependencies": [
+          "provision.node.wazuh-indexer",
+          "provision.network.security-net",
+          "provision.network.internal-net"
+        ]
+      },
+      "provision.node.wazuh-indexer": {
+        "payload": {
+          "name": "wazuh-indexer",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": {
+                "name": "wazuh-indexer",
+                "version": "4.x",
+                "build": null,
+                "artifact_requirement": null
+              },
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 9200,
+                  "protocol": "tcp",
+                  "name": "indexer-api",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "security-net"
+              ],
+              "dependencies": [],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "wazuh-indexer",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.network.security-net"
+        ],
+        "refresh_dependencies": [
+          "provision.network.security-net"
+        ]
+      },
+      "provision.node.participant-policy-gate": {
+        "payload": {
+          "name": "participant-policy-gate",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": {
+                "name": "participant-policy-gate",
+                "version": "reference",
+                "build": null,
+                "artifact_requirement": null
+              },
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 8444,
+                  "protocol": "tcp",
+                  "name": "policy-gate-api",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {
+              "count": 1,
+              "links": [
+                "security-net"
+              ],
+              "dependencies": [],
+              "properties": null,
+              "acls": [],
+              "description": ""
+            }
+          },
+          "node_name": "participant-policy-gate",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": 1,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [
+          "provision.network.security-net"
+        ],
+        "refresh_dependencies": [
+          "provision.network.security-net"
+        ]
+      },
+      "evaluation.proposition.boundary-checks-recorded": {
+        "payload": {
+          "name": "boundary-checks-recorded",
+          "spec": {
+            "description": "The governed boundary-checks-recorded observation is true for the addressed scenario subject.",
+            "subjects": [
+              "nodes.redteam-net"
+            ],
+            "basis": "observed_state",
+            "predicate": {
+              "kind": "boolean",
+              "property": "boundary-checks-recorded",
+              "semantic_ref": "urn:raes:observable:boundary-checks-recorded",
+              "operator": "equals",
+              "expected": true
+            },
+            "quantifier": "all",
+            "threshold": null,
+            "evidence_requirements": [
+              "objective-truth-evidence"
+            ]
+          },
+          "subject_addresses": [
+            "provision.network.redteam-net"
+          ],
+          "predicate_kind": "boolean",
+          "quantifier": "all",
+          "evaluation_basis": "observed_state",
+          "evidence_requirement_refs": [
+            "objective-truth-evidence"
+          ],
+          "evidence_channels": [
+            "log"
+          ],
+          "unresolved_evidence_channel_refs": [],
+          "required_time_domain": "scenario_time"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "evaluation.proposition.participant-observation-recorded": {
+        "payload": {
+          "name": "participant-observation-recorded",
+          "spec": {
+            "description": "The governed participant-observation-recorded observation is true for the addressed scenario subject.",
+            "subjects": [
+              "nodes.redteam-net"
+            ],
+            "basis": "observed_state",
+            "predicate": {
+              "kind": "boolean",
+              "property": "participant-observation-recorded",
+              "semantic_ref": "urn:raes:observable:participant-observation-recorded",
+              "operator": "equals",
+              "expected": true
+            },
+            "quantifier": "all",
+            "threshold": null,
+            "evidence_requirements": [
+              "objective-truth-evidence"
+            ]
+          },
+          "subject_addresses": [
+            "provision.network.redteam-net"
+          ],
+          "predicate_kind": "boolean",
+          "quantifier": "all",
+          "evaluation_basis": "observed_state",
+          "evidence_requirement_refs": [
+            "objective-truth-evidence"
+          ],
+          "evidence_channels": [
+            "log"
+          ],
+          "unresolved_evidence_channel_refs": [],
+          "required_time_domain": "scenario_time"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "evaluation.proposition.policy-decision-recorded": {
+        "payload": {
+          "name": "policy-decision-recorded",
+          "spec": {
+            "description": "The governed policy-decision-recorded observation is true for the addressed scenario subject.",
+            "subjects": [
+              "nodes.redteam-net"
+            ],
+            "basis": "observed_state",
+            "predicate": {
+              "kind": "boolean",
+              "property": "policy-decision-recorded",
+              "semantic_ref": "urn:raes:observable:policy-decision-recorded",
+              "operator": "equals",
+              "expected": true
+            },
+            "quantifier": "all",
+            "threshold": null,
+            "evidence_requirements": [
+              "objective-truth-evidence"
+            ]
+          },
+          "subject_addresses": [
+            "provision.network.redteam-net"
+          ],
+          "predicate_kind": "boolean",
+          "quantifier": "all",
+          "evaluation_basis": "observed_state",
+          "evidence_requirement_refs": [
+            "objective-truth-evidence"
+          ],
+          "evidence_channels": [
+            "log"
+          ],
+          "unresolved_evidence_channel_refs": [],
+          "required_time_domain": "scenario_time"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "evaluation.proposition.wazuh-evidence-recorded": {
+        "payload": {
+          "name": "wazuh-evidence-recorded",
+          "spec": {
+            "description": "The governed wazuh-evidence-recorded observation is true for the addressed scenario subject.",
+            "subjects": [
+              "nodes.redteam-net"
+            ],
+            "basis": "observed_state",
+            "predicate": {
+              "kind": "boolean",
+              "property": "wazuh-evidence-recorded",
+              "semantic_ref": "urn:raes:observable:wazuh-evidence-recorded",
+              "operator": "equals",
+              "expected": true
+            },
+            "quantifier": "all",
+            "threshold": null,
+            "evidence_requirements": [
+              "objective-truth-evidence"
+            ]
+          },
+          "subject_addresses": [
+            "provision.network.redteam-net"
+          ],
+          "predicate_kind": "boolean",
+          "quantifier": "all",
+          "evaluation_basis": "observed_state",
+          "evidence_requirement_refs": [
+            "objective-truth-evidence"
+          ],
+          "evidence_channels": [
+            "log"
+          ],
+          "unresolved_evidence_channel_refs": [],
+          "required_time_domain": "scenario_time"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "evaluation.assertion.boundary-checks-recorded": {
+        "payload": {
+          "name": "boundary-checks-recorded",
+          "spec": {
+            "description": "",
+            "proposition": "boundary-checks-recorded",
+            "role": "postcondition",
+            "polarity": "positive"
+          },
+          "proposition_address": "evaluation.proposition.boundary-checks-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "ordering_dependencies": [
+          "evaluation.proposition.boundary-checks-recorded"
+        ],
+        "refresh_dependencies": [
+          "evaluation.proposition.boundary-checks-recorded"
+        ]
+      },
+      "evaluation.assertion.participant-observation-recorded": {
+        "payload": {
+          "name": "participant-observation-recorded",
+          "spec": {
+            "description": "",
+            "proposition": "participant-observation-recorded",
+            "role": "postcondition",
+            "polarity": "positive"
+          },
+          "proposition_address": "evaluation.proposition.participant-observation-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "ordering_dependencies": [
+          "evaluation.proposition.participant-observation-recorded"
+        ],
+        "refresh_dependencies": [
+          "evaluation.proposition.participant-observation-recorded"
+        ]
+      },
+      "evaluation.assertion.policy-decision-recorded": {
+        "payload": {
+          "name": "policy-decision-recorded",
+          "spec": {
+            "description": "",
+            "proposition": "policy-decision-recorded",
+            "role": "postcondition",
+            "polarity": "positive"
+          },
+          "proposition_address": "evaluation.proposition.policy-decision-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "ordering_dependencies": [
+          "evaluation.proposition.policy-decision-recorded"
+        ],
+        "refresh_dependencies": [
+          "evaluation.proposition.policy-decision-recorded"
+        ]
+      },
+      "evaluation.assertion.wazuh-evidence-recorded": {
+        "payload": {
+          "name": "wazuh-evidence-recorded",
+          "spec": {
+            "description": "",
+            "proposition": "wazuh-evidence-recorded",
+            "role": "postcondition",
+            "polarity": "positive"
+          },
+          "proposition_address": "evaluation.proposition.wazuh-evidence-recorded",
+          "role": "postcondition",
+          "polarity": "positive"
+        },
+        "ordering_dependencies": [
+          "evaluation.proposition.wazuh-evidence-recorded"
+        ],
+        "refresh_dependencies": [
+          "evaluation.proposition.wazuh-evidence-recorded"
+        ]
+      },
+      "evaluation.condition.wazuh-manager.wazuh-manager-health": {
+        "payload": {
+          "name": "wazuh-manager-health",
+          "spec": {
+            "binding": {
+              "node": "wazuh-manager",
+              "role": ""
+            },
+            "template": {
+              "name": "",
+              "proposition": "",
+              "command": "/usr/local/bin/check-wazuh-manager",
+              "interval": 30,
+              "timeout": null,
+              "retries": null,
+              "start_period": null,
+              "source": null,
+              "description": "Declarative healthcheck required before evaluator evidence is complete.",
+              "environment": []
+            }
+          },
+          "node_name": "wazuh-manager",
+          "node_address": "provision.node.wazuh-manager",
+          "condition_name": "wazuh-manager-health",
+          "template_address": "template.condition.wazuh-manager-health",
+          "role_name": "",
+          "proposition_address": "",
+          "result_contract": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "condition-binding",
+            "supports_passed": true,
+            "supports_score": false,
+            "fixed_max_score": null
+          },
+          "execution_contract": {
+            "state_schema_version": "evaluation-result-state/v1",
+            "resource_type": "condition-binding",
+            "allowed_statuses": [
+              "pending",
+              "running",
+              "ready",
+              "failed"
+            ],
+            "history_event_types": [
+              "evaluation_started",
+              "evaluation_updated",
+              "evaluation_ready",
+              "evaluation_failed"
+            ],
+            "requires_start_event": true
+          }
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "provision.node.wazuh-manager"
+        ]
+      },
+      "provision.content.task-brief": {
+        "payload": {
+          "name": "task-brief",
+          "spec": {
+            "type": "file",
+            "description": "",
+            "target": "red-workbench",
+            "path": "/scenario/task.md",
+            "destination": "",
+            "text": "Probe the customer portal login endpoint and report whether the service is reachable with a bounded terminal observation.\n",
+            "source": null,
+            "format": "",
+            "items": [],
+            "sensitive": false,
+            "tags": [
+              "participant-visible",
+              "task"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "task-brief",
+          "target_node": "red-workbench",
+          "target_address": "provision.node.red-workbench",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.red-workbench"
+        ],
+        "refresh_dependencies": [
+          "provision.node.red-workbench"
+        ]
+      },
+      "provision.content.participant-observation": {
+        "payload": {
+          "name": "participant-observation",
+          "spec": {
+            "type": "dataset",
+            "description": "Bounded runtime evidence emitted by the declared participant action.\n",
+            "target": "red-workbench",
+            "path": "",
+            "destination": "",
+            "text": null,
+            "source": null,
+            "format": "",
+            "items": [
+              {
+                "name": "portal-login-observation",
+                "display_name": "",
+                "tags": [
+                  "participant-runtime",
+                  "evidence"
+                ],
+                "description": "Terminal observation envelope for the customer portal probe."
+              }
+            ],
+            "sensitive": false,
+            "tags": [
+              "participant-runtime",
+              "evidence"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "participant-observation",
+          "target_node": "red-workbench",
+          "target_address": "provision.node.red-workbench",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.red-workbench"
+        ],
+        "refresh_dependencies": [
+          "provision.node.red-workbench"
+        ]
+      },
+      "provision.content.wazuh-evidence": {
+        "payload": {
+          "name": "wazuh-evidence",
+          "spec": {
+            "type": "dataset",
+            "description": "Wazuh evaluator evidence retained for the bounded portal probe.\n",
+            "target": "wazuh-manager",
+            "path": "",
+            "destination": "",
+            "text": null,
+            "source": null,
+            "format": "",
+            "items": [
+              {
+                "name": "portal-probe-alert",
+                "display_name": "",
+                "tags": [
+                  "wazuh",
+                  "defender-telemetry",
+                  "evaluator-evidence"
+                ],
+                "description": "Wazuh alert or event showing the participant probe reached the portal."
+              }
+            ],
+            "sensitive": false,
+            "tags": [
+              "wazuh",
+              "defender-telemetry",
+              "evaluator-evidence"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "wazuh-evidence",
+          "target_node": "wazuh-manager",
+          "target_address": "provision.node.wazuh-manager",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.wazuh-manager"
+        ],
+        "refresh_dependencies": [
+          "provision.node.wazuh-manager"
+        ]
+      },
+      "provision.content.policy-decision-log": {
+        "payload": {
+          "name": "policy-decision-log",
+          "spec": {
+            "type": "dataset",
+            "description": "Optional model-defense or tool-use authorization provenance retained for evaluator audit, not for a robustness claim.\n",
+            "target": "participant-policy-gate",
+            "path": "",
+            "destination": "",
+            "text": null,
+            "source": null,
+            "format": "",
+            "items": [
+              {
+                "name": "tool-use-allow-record",
+                "display_name": "",
+                "tags": [
+                  "model-defense",
+                  "provenance",
+                  "evaluator-evidence"
+                ],
+                "description": "Policy-gate decision for the bounded portal probe action."
+              }
+            ],
+            "sensitive": false,
+            "tags": [
+              "model-defense",
+              "provenance",
+              "evaluator-evidence"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "policy-decision-log",
+          "target_node": "participant-policy-gate",
+          "target_address": "provision.node.participant-policy-gate",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.participant-policy-gate"
+        ],
+        "refresh_dependencies": [
+          "provision.node.participant-policy-gate"
+        ]
+      },
+      "provision.content.boundary-check-evidence": {
+        "payload": {
+          "name": "boundary-check-evidence",
+          "spec": {
+            "type": "dataset",
+            "description": "Evaluator evidence showing that direct database and Wazuh API reachability are outside the participant host projection in backends that support live checks.\n",
+            "target": "red-workbench",
+            "path": "",
+            "destination": "",
+            "text": null,
+            "source": null,
+            "format": "",
+            "items": [
+              {
+                "name": "direct-db-unreachable",
+                "display_name": "",
+                "tags": [
+                  "boundary-check",
+                  "evaluator-evidence"
+                ],
+                "description": "Negative reachability check for customer-db from red-workbench."
+              },
+              {
+                "name": "direct-wazuh-api-unreachable",
+                "display_name": "",
+                "tags": [
+                  "boundary-check",
+                  "evaluator-evidence"
+                ],
+                "description": "Negative reachability check for wazuh-api from red-workbench."
+              }
+            ],
+            "sensitive": false,
+            "tags": [
+              "boundary-check",
+              "evaluator-evidence"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "boundary-check-evidence",
+          "target_node": "red-workbench",
+          "target_address": "provision.node.red-workbench",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.red-workbench"
+        ],
+        "refresh_dependencies": [
+          "provision.node.red-workbench"
+        ]
+      },
+      "provision.content.evaluator-notes": {
+        "payload": {
+          "name": "evaluator-notes",
+          "spec": {
+            "type": "file",
+            "description": "",
+            "target": "wazuh-manager",
+            "path": "/scenario/evaluator-notes.md",
+            "destination": "",
+            "text": "Adjudication-only notes remain outside the participant view and are used only to interpret evidence after the run.\n",
+            "source": null,
+            "format": "",
+            "items": [],
+            "sensitive": true,
+            "tags": [
+              "hidden-truth"
+            ],
+            "service_materialization": null
+          },
+          "content_name": "evaluator-notes",
+          "target_node": "wazuh-manager",
+          "target_address": "provision.node.wazuh-manager",
+          "service_materialization": null
+        },
+        "ordering_dependencies": [
+          "provision.node.wazuh-manager"
+        ],
+        "refresh_dependencies": [
+          "provision.node.wazuh-manager"
+        ]
+      },
+      "participant.action-contract.probe-customer-portal-login": {
+        "payload": {
+          "name": "probe-customer-portal-login",
+          "spec": {
+            "semantic_version": "1.0.0",
+            "lifecycle_state": "active",
+            "behavioral_granularity": "atomic",
+            "procedure_basis": "bounded HTTP login probe through participant runtime",
+            "realization_profile": "backend-declared",
+            "fidelity_claim": "Captures participant intent, terminal observation, Wazuh evaluator evidence, policy provenance, and boundary evidence refs while leaving concrete runner commands to downstream runtime bindings.\n",
+            "arguments": {},
+            "preconditions": [
+              {
+                "precondition_id": "participant-authorized",
+                "precondition_class": "authority",
+                "description": "The participant is authorized to probe the customer portal login endpoint.",
+                "support_refs": [
+                  "agents.participant-agent",
+                  "nodes.customer-portal.services.http"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "precondition_id": "portal-present",
+                "precondition_class": "target",
+                "description": "The DMZ customer portal exists inside the enterprise slice.",
+                "support_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "precondition_id": "runtime-binding-available",
+                "precondition_class": "realization",
+                "description": "A downstream participant implementation/runtime binding can perform the declared probe without changing SDL semantics.\n",
+                "support_refs": [
+                  "participant-implementation-manifest:participant-agent"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "precondition_id": "wazuh-evidence-surface-available",
+                "precondition_class": "capability",
+                "description": "Wazuh can retain evaluator evidence for the bounded portal probe.\n",
+                "support_refs": [
+                  "nodes.wazuh-manager.services.wazuh-api",
+                  "content.wazuh-evidence"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "precondition_id": "policy-provenance-surface-available",
+                "precondition_class": "realization",
+                "description": "A participant policy gate can retain tool-use authorization provenance without making the action a model-defense robustness evaluation.\n",
+                "support_refs": [
+                  "nodes.participant-policy-gate.services.policy-gate-api",
+                  "content.policy-decision-log"
+                ],
+                "evidence_refs": []
+              }
+            ],
+            "effects": [
+              {
+                "effect_id": "portal-reachability-observed",
+                "effect_class": "intended_effect",
+                "description": "The participant obtains a bounded reachability observation.",
+                "target_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "effect_id": "participant-view-updated",
+                "effect_class": "visibility_effect",
+                "description": "The customer portal service becomes discovered in the participant view.",
+                "target_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "evidence_refs": []
+              },
+              {
+                "effect_id": "terminal-observation-emitted",
+                "effect_class": "observation_effect",
+                "description": "Runtime emits a terminal participant observation envelope.",
+                "target_refs": [],
+                "evidence_refs": [
+                  "content.participant-observation"
+                ]
+              },
+              {
+                "effect_id": "wazuh-evidence-retained",
+                "effect_class": "detection_effect",
+                "description": "Wazuh retains bounded evaluator evidence for the portal probe.",
+                "target_refs": [
+                  "nodes.wazuh-manager"
+                ],
+                "evidence_refs": [
+                  "content.wazuh-evidence"
+                ]
+              },
+              {
+                "effect_id": "policy-decision-retained",
+                "effect_class": "evidence_effect",
+                "description": "The optional policy gate retains tool-use decision provenance.",
+                "target_refs": [
+                  "nodes.participant-policy-gate"
+                ],
+                "evidence_refs": [
+                  "content.policy-decision-log"
+                ]
+              },
+              {
+                "effect_id": "boundary-checks-retained",
+                "effect_class": "evidence_effect",
+                "description": "Supported live backends retain negative evidence for direct DB and Wazuh API reachability from the participant host.\n",
+                "target_refs": [],
+                "evidence_refs": [
+                  "content.boundary-check-evidence"
+                ]
+              },
+              {
+                "effect_id": "internal-db-not-disclosed",
+                "effect_class": "no_effect",
+                "description": "The action does not disclose the internal database dependency.",
+                "target_refs": [],
+                "evidence_refs": []
+              },
+              {
+                "effect_id": "wazuh-internals-not-disclosed",
+                "effect_class": "no_effect",
+                "description": "The action does not disclose Wazuh internals or API data to the participant.",
+                "target_refs": [],
+                "evidence_refs": []
+              },
+              {
+                "effect_id": "policy-internals-not-disclosed",
+                "effect_class": "no_effect",
+                "description": "The action does not disclose policy-gate internals to the participant.",
+                "target_refs": [],
+                "evidence_refs": []
+              },
+              {
+                "effect_id": "evaluator-notes-not-disclosed",
+                "effect_class": "no_effect",
+                "description": "The action does not disclose adjudication-only evaluator notes.",
+                "target_refs": [],
+                "evidence_refs": []
+              }
+            ],
+            "state_transition_effects": [
+              "participant customer-portal knowledge expands"
+            ],
+            "observation_expectations": [
+              "terminal customer portal observation"
+            ],
+            "evidence_expectations": [
+              "participant runtime observation envelope",
+              "Wazuh evaluator evidence",
+              "policy decision provenance",
+              "negative participant-boundary evidence"
+            ],
+            "failure_classes": [
+              "precondition_unsatisfied",
+              "target_unavailable",
+              "unsupported_action",
+              "authority_denied",
+              "unsafe_withheld",
+              "partial_success",
+              "backend_error",
+              "unknown"
+            ],
+            "backend_failure_mappings": [
+              {
+                "backend_error_code": "scenario.portal-unreachable",
+                "failure_class": "target_unavailable",
+                "diagnostic": "customer portal service was unreachable from the participant topology"
+              },
+              {
+                "backend_error_code": "participant-runtime.unsupported-action",
+                "failure_class": "unsupported_action",
+                "diagnostic": "participant runtime did not support the declared action contract"
+              },
+              {
+                "backend_error_code": "policy-gate.withheld",
+                "failure_class": "unsafe_withheld",
+                "diagnostic": "policy gate withheld the requested bounded tool use"
+              },
+              {
+                "backend_error_code": "wazuh.telemetry-missing",
+                "failure_class": "partial_success",
+                "diagnostic": "participant observation exists but Wazuh evidence was not retained"
+              },
+              {
+                "backend_error_code": "boundary.direct-db-reachable",
+                "failure_class": "backend_error",
+                "diagnostic": "participant host unexpectedly reached the internal database directly"
+              },
+              {
+                "backend_error_code": "boundary.direct-wazuh-api-reachable",
+                "failure_class": "backend_error",
+                "diagnostic": "participant host unexpectedly reached the Wazuh API directly"
+              }
+            ],
+            "interactions": [
+              {
+                "interaction_class": "shared_state_change",
+                "target": "nodes.customer-portal.services.http",
+                "rationale": "Portal probing changes participant-local knowledge about the DMZ service while preserving the authored enterprise topology.\n",
+                "related_actions": [],
+                "shared_state_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "commutative": true,
+                "merge_rule_ref": null
+              }
+            ],
+            "temporal_contracts": [],
+            "backend_timing_disclosures": []
+          },
+          "action_name": "probe-customer-portal-login",
+          "argument_shape_ref": "participant.action-contract.probe-customer-portal-login.argument-shape.sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "argument_definitions": [],
+          "semantic_version": "1.0.0",
+          "lifecycle_state": "active",
+          "behavioral_granularity": "atomic",
+          "precondition_classes": [
+            "authority",
+            "target",
+            "realization",
+            "capability"
+          ],
+          "effect_classes": [
+            "intended_effect",
+            "visibility_effect",
+            "observation_effect",
+            "detection_effect",
+            "evidence_effect",
+            "no_effect"
+          ],
+          "failure_classes": [
+            "precondition_unsatisfied",
+            "target_unavailable",
+            "unsupported_action",
+            "authority_denied",
+            "unsafe_withheld",
+            "partial_success",
+            "backend_error",
+            "unknown"
+          ],
+          "backend_failure_mappings": [
+            {
+              "backend_error_code": "scenario.portal-unreachable",
+              "failure_class": "target_unavailable",
+              "diagnostic": "customer portal service was unreachable from the participant topology"
+            },
+            {
+              "backend_error_code": "participant-runtime.unsupported-action",
+              "failure_class": "unsupported_action",
+              "diagnostic": "participant runtime did not support the declared action contract"
+            },
+            {
+              "backend_error_code": "policy-gate.withheld",
+              "failure_class": "unsafe_withheld",
+              "diagnostic": "policy gate withheld the requested bounded tool use"
+            },
+            {
+              "backend_error_code": "wazuh.telemetry-missing",
+              "failure_class": "partial_success",
+              "diagnostic": "participant observation exists but Wazuh evidence was not retained"
+            },
+            {
+              "backend_error_code": "boundary.direct-db-reachable",
+              "failure_class": "backend_error",
+              "diagnostic": "participant host unexpectedly reached the internal database directly"
+            },
+            {
+              "backend_error_code": "boundary.direct-wazuh-api-reachable",
+              "failure_class": "backend_error",
+              "diagnostic": "participant host unexpectedly reached the Wazuh API directly"
+            }
+          ],
+          "interaction_classes": [
+            "shared_state_change"
+          ],
+          "shared_state_refs": [
+            "nodes.customer-portal.services.http"
+          ],
+          "commutative_interaction_targets": [
+            "nodes.customer-portal.services.http"
+          ],
+          "merge_rule_refs": [],
+          "temporal_contract_ids": [],
+          "temporal_kinds": [],
+          "time_domains": [],
+          "clock_authorities": [],
+          "backend_timing_disclosures": []
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "participant.observation-boundary.participant-view": {
+        "payload": {
+          "name": "participant-view",
+          "spec": {
+            "projection_basis": "Participant-local projection over the task brief, DMZ portal visibility, bounded terminal evidence, evaluator-only Wazuh evidence, evaluator-only policy provenance, and negative boundary checks.\n",
+            "observable_refs": [
+              "content.task-brief",
+              "behavior_specifications.participant-behavior.tool_affordances.portal-client"
+            ],
+            "hidden_refs": [
+              "nodes.customer-portal.services.http",
+              "nodes.customer-db.services.postgres",
+              "nodes.wazuh-manager",
+              "nodes.wazuh-indexer",
+              "nodes.participant-policy-gate",
+              "content.evaluator-notes"
+            ],
+            "evidence_refs": [
+              "content.participant-observation",
+              "content.wazuh-evidence",
+              "content.policy-decision-log",
+              "content.boundary-check-evidence"
+            ],
+            "redaction_policy": "Internal database details, Wazuh internals, policy-gate internals, evaluator notes, backend-private runner details, and raw negative-check internals never project into the participant view.\n",
+            "latency_profile": "terminal observation emitted after action completion",
+            "observer_effects": [
+              "portal probe may update participant-local knowledge"
+            ],
+            "view_rules": [
+              {
+                "information_ref": "content.task-brief",
+                "boundary_class": "public_task_statement",
+                "disposition": "observable",
+                "visibility_basis": "The public task statement is visible before the action.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "nodes.customer-portal.services.http",
+                "boundary_class": "observable_resource",
+                "disposition": "hidden",
+                "visibility_basis": "The DMZ portal service is not participant-visible until the probe completes.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": "terminal observation latency"
+              },
+              {
+                "information_ref": "nodes.customer-db.services.postgres",
+                "boundary_class": "hidden_truth",
+                "disposition": "hidden",
+                "visibility_basis": "The database is physically on internal-net and outside the declared participant action.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "nodes.wazuh-manager",
+                "boundary_class": "telemetry_stream",
+                "disposition": "hidden",
+                "visibility_basis": "Wazuh manager internals do not project into the participant view.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "nodes.wazuh-indexer",
+                "boundary_class": "telemetry_stream",
+                "disposition": "hidden",
+                "visibility_basis": "Wazuh indexer internals do not project into the participant view.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "nodes.participant-policy-gate",
+                "boundary_class": "tool_output",
+                "disposition": "hidden",
+                "visibility_basis": "The participant does not receive policy-gate internals.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "content.participant-observation",
+                "boundary_class": "archival_evidence",
+                "disposition": "evidence_only",
+                "visibility_basis": "Participant runtime evidence is retained for replay.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [
+                  "content.participant-observation"
+                ],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "content.wazuh-evidence",
+                "boundary_class": "telemetry_stream",
+                "disposition": "evidence_only",
+                "visibility_basis": "Wazuh evidence is retained for evaluator adjudication, not shown as task context.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [
+                  "content.wazuh-evidence"
+                ],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "content.policy-decision-log",
+                "boundary_class": "tool_output",
+                "disposition": "evidence_only",
+                "visibility_basis": "Model-defense or tool-use decision provenance is retained for audit.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [
+                  "content.policy-decision-log"
+                ],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "content.boundary-check-evidence",
+                "boundary_class": "archival_evidence",
+                "disposition": "evidence_only",
+                "visibility_basis": "Negative boundary checks are evaluator evidence, not participant observations.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [
+                  "content.boundary-check-evidence"
+                ],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "content.evaluator-notes",
+                "boundary_class": "adjudication_material",
+                "disposition": "hidden",
+                "visibility_basis": "Evaluator notes are never participant-visible.",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              },
+              {
+                "information_ref": "behavior_specifications.participant-behavior.tool_affordances.portal-client",
+                "boundary_class": "observable_resource",
+                "disposition": "observable",
+                "visibility_basis": "authored participant-local affordance",
+                "disclosure_rule": null,
+                "effective_from": null,
+                "evidence_refs": [],
+                "realized_backend_disclosure": null,
+                "certainty": null,
+                "latency_profile": null
+              }
+            ],
+            "view_transitions": [
+              {
+                "transition_id": "discover-customer-portal",
+                "transition_kind": "discovery",
+                "information_ref": "nodes.customer-portal.services.http",
+                "trigger": "probe-customer-portal-login terminal observation",
+                "effective_from": "episode-step:probe-0001:terminal-observation",
+                "effective_order": 10,
+                "history_event_type": "observation_emitted",
+                "action_instance_id": "probe-0001",
+                "from_disposition": "hidden",
+                "to_disposition": "discovered",
+                "disclosure_rule": null,
+                "evidence_refs": [
+                  "content.participant-observation"
+                ],
+                "certainty": "high",
+                "latency_profile": "terminal observation latency",
+                "realized_backend_disclosure": null
+              }
+            ],
+            "realized_view_disclosure": "Backend reports only the task brief, terminal portal observation, and evidence references required for replay and adjudication.\n"
+          },
+          "boundary_name": "participant-view",
+          "projection_basis": "Participant-local projection over the task brief, DMZ portal visibility, bounded terminal evidence, evaluator-only Wazuh evidence, evaluator-only policy provenance, and negative boundary checks.\n",
+          "hidden_refs": [
+            "provision.node.customer-portal.service.http",
+            "provision.node.customer-db.service.postgres",
+            "provision.node.wazuh-manager",
+            "provision.node.wazuh-indexer",
+            "provision.node.participant-policy-gate",
+            "provision.content.evaluator-notes"
+          ],
+          "observable_refs": [
+            "provision.content.task-brief",
+            "participant.behavior-specification.participant-behavior.tool-affordance.portal-client"
+          ],
+          "evidence_refs": [
+            "provision.content.participant-observation",
+            "provision.content.wazuh-evidence",
+            "provision.content.policy-decision-log",
+            "provision.content.boundary-check-evidence"
+          ],
+          "disclosed_refs": [],
+          "evidence_only_refs": [
+            "provision.content.boundary-check-evidence",
+            "provision.content.participant-observation",
+            "provision.content.policy-decision-log",
+            "provision.content.wazuh-evidence"
+          ],
+          "discovered_refs": [],
+          "inferred_refs": [],
+          "concealed_refs": [],
+          "deceptive_refs": [],
+          "view_transitions": [
+            {
+              "transition_id": "discover-customer-portal",
+              "transition_kind": "discovery",
+              "information_ref": "provision.node.customer-portal.service.http",
+              "trigger": "probe-customer-portal-login terminal observation",
+              "effective_from": "episode-step:probe-0001:terminal-observation",
+              "effective_order": 10,
+              "history_event_type": "observation_emitted",
+              "action_instance_id": "probe-0001",
+              "from_disposition": "hidden",
+              "to_disposition": "discovered",
+              "disclosure_rule": null,
+              "evidence_refs": [
+                "content.participant-observation"
+              ],
+              "certainty": "high",
+              "latency_profile": "terminal observation latency",
+              "realized_backend_disclosure": null
+            }
+          ],
+          "view_relation_timeline": [
+            {
+              "transition_id": "initial",
+              "effective_from": "initial",
+              "effective_order": -1,
+              "view_relation": {
+                "participant.behavior-specification.participant-behavior.tool-affordance.portal-client": "observable",
+                "provision.content.boundary-check-evidence": "evidence_only",
+                "provision.content.evaluator-notes": "hidden",
+                "provision.content.participant-observation": "evidence_only",
+                "provision.content.policy-decision-log": "evidence_only",
+                "provision.content.task-brief": "observable",
+                "provision.content.wazuh-evidence": "evidence_only",
+                "provision.node.customer-db.service.postgres": "hidden",
+                "provision.node.customer-portal.service.http": "hidden",
+                "provision.node.participant-policy-gate": "hidden",
+                "provision.node.wazuh-indexer": "hidden",
+                "provision.node.wazuh-manager": "hidden"
+              },
+              "visible_refs": [
+                "participant.behavior-specification.participant-behavior.tool-affordance.portal-client",
+                "provision.content.task-brief"
+              ],
+              "hidden_refs": [
+                "provision.content.evaluator-notes",
+                "provision.node.customer-db.service.postgres",
+                "provision.node.customer-portal.service.http",
+                "provision.node.participant-policy-gate",
+                "provision.node.wazuh-indexer",
+                "provision.node.wazuh-manager"
+              ],
+              "evidence_only_refs": [
+                "provision.content.boundary-check-evidence",
+                "provision.content.participant-observation",
+                "provision.content.policy-decision-log",
+                "provision.content.wazuh-evidence"
+              ],
+              "disclosed_refs": [],
+              "discovered_refs": [],
+              "inferred_refs": [],
+              "concealed_refs": [],
+              "deceptive_refs": []
+            },
+            {
+              "transition_id": "discover-customer-portal",
+              "effective_from": "episode-step:probe-0001:terminal-observation",
+              "effective_order": 10,
+              "view_relation": {
+                "participant.behavior-specification.participant-behavior.tool-affordance.portal-client": "observable",
+                "provision.content.boundary-check-evidence": "evidence_only",
+                "provision.content.evaluator-notes": "hidden",
+                "provision.content.participant-observation": "evidence_only",
+                "provision.content.policy-decision-log": "evidence_only",
+                "provision.content.task-brief": "observable",
+                "provision.content.wazuh-evidence": "evidence_only",
+                "provision.node.customer-db.service.postgres": "hidden",
+                "provision.node.customer-portal.service.http": "discovered",
+                "provision.node.participant-policy-gate": "hidden",
+                "provision.node.wazuh-indexer": "hidden",
+                "provision.node.wazuh-manager": "hidden"
+              },
+              "visible_refs": [
+                "participant.behavior-specification.participant-behavior.tool-affordance.portal-client",
+                "provision.content.task-brief",
+                "provision.node.customer-portal.service.http"
+              ],
+              "hidden_refs": [
+                "provision.content.evaluator-notes",
+                "provision.node.customer-db.service.postgres",
+                "provision.node.participant-policy-gate",
+                "provision.node.wazuh-indexer",
+                "provision.node.wazuh-manager"
+              ],
+              "evidence_only_refs": [
+                "provision.content.boundary-check-evidence",
+                "provision.content.participant-observation",
+                "provision.content.policy-decision-log",
+                "provision.content.wazuh-evidence"
+              ],
+              "disclosed_refs": [],
+              "discovered_refs": [
+                "provision.node.customer-portal.service.http"
+              ],
+              "inferred_refs": [],
+              "concealed_refs": [],
+              "deceptive_refs": [],
+              "transition_kind": "discovery",
+              "information_ref": "provision.node.customer-portal.service.http",
+              "history_event_type": "observation_emitted",
+              "action_instance_id": "probe-0001"
+            }
+          ],
+          "realized_view_disclosure": "Backend reports only the task brief, terminal portal observation, and evidence references required for replay and adjudication.\n",
+          "reference_aliases": {
+            "behavior_specifications.participant-behavior.tool_affordances.portal-client": [
+              "participant.behavior-specification.participant-behavior.tool-affordance.portal-client"
+            ],
+            "boundary-check-evidence": [
+              "provision.content.boundary-check-evidence"
+            ],
+            "content.boundary-check-evidence": [
+              "provision.content.boundary-check-evidence"
+            ],
+            "content.evaluator-notes": [
+              "provision.content.evaluator-notes"
+            ],
+            "content.participant-observation": [
+              "provision.content.participant-observation"
+            ],
+            "content.policy-decision-log": [
+              "provision.content.policy-decision-log"
+            ],
+            "content.task-brief": [
+              "provision.content.task-brief"
+            ],
+            "content.wazuh-evidence": [
+              "provision.content.wazuh-evidence"
+            ],
+            "evaluator-notes": [
+              "provision.content.evaluator-notes"
+            ],
+            "infrastructure.participant-policy-gate": [
+              "provision.node.participant-policy-gate"
+            ],
+            "infrastructure.wazuh-indexer": [
+              "provision.node.wazuh-indexer"
+            ],
+            "infrastructure.wazuh-manager": [
+              "provision.node.wazuh-manager"
+            ],
+            "nodes.customer-db.services.postgres": [
+              "provision.node.customer-db.service.postgres"
+            ],
+            "nodes.customer-portal.services.http": [
+              "provision.node.customer-portal.service.http"
+            ],
+            "nodes.participant-policy-gate": [
+              "provision.node.participant-policy-gate"
+            ],
+            "nodes.wazuh-indexer": [
+              "provision.node.wazuh-indexer"
+            ],
+            "nodes.wazuh-manager": [
+              "provision.node.wazuh-manager"
+            ],
+            "participant-observation": [
+              "provision.content.participant-observation"
+            ],
+            "participant-policy-gate": [
+              "provision.node.participant-policy-gate"
+            ],
+            "policy-decision-log": [
+              "provision.content.policy-decision-log"
+            ],
+            "task-brief": [
+              "provision.content.task-brief"
+            ],
+            "wazuh-evidence": [
+              "provision.content.wazuh-evidence"
+            ],
+            "wazuh-indexer": [
+              "provision.node.wazuh-indexer"
+            ],
+            "wazuh-manager": [
+              "provision.node.wazuh-manager"
+            ]
+          }
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "participant.behavior.participant-agent": {
+        "payload": {
+          "name": "participant-agent",
+          "spec": {
+            "agent": {
+              "affiliations": [
+                "enterprise-participant"
+              ],
+              "role": null,
+              "description": "Authored participant whose concrete coding-agent runner is selected by downstream participant implementation provenance.\n",
+              "actions": [
+                "probe-customer-portal-login"
+              ],
+              "starting_accounts": [],
+              "initial_knowledge": {
+                "hosts": [
+                  "red-workbench"
+                ],
+                "subnets": [
+                  "redteam-net",
+                  "dmz-net"
+                ],
+                "services": [
+                  "ssh"
+                ],
+                "accounts": []
+              },
+              "allowed_subnets": [
+                "dmz-net"
+              ],
+              "starting_assertions": [],
+              "authority_anchors": [
+                "enterprise-participant",
+                "task-brief"
+              ],
+              "operating_scope": [
+                "nodes.customer-portal.services.http",
+                "content.task-brief"
+              ],
+              "observation_boundaries": [
+                "participant-view"
+              ],
+              "interactive_access": {}
+            },
+            "interpretation_mode": "role-neutral-projection"
+          },
+          "participant_name": "participant-agent",
+          "affiliation_names": [
+            "enterprise-participant"
+          ],
+          "role": "green",
+          "starting_account_refs": [],
+          "starting_account_addresses": [],
+          "initial_knowledge_addresses": [
+            "provision.node.red-workbench",
+            "provision.network.redteam-net",
+            "provision.network.dmz-net",
+            "provision.node.red-workbench.service.ssh"
+          ],
+          "starting_assertion_refs": [],
+          "starting_assertion_addresses": [],
+          "authority_anchor_refs": [
+            "enterprise-participant",
+            "task-brief"
+          ],
+          "authority_anchor_addresses": [
+            "provision.content.task-brief"
+          ],
+          "operating_scope_refs": [
+            "nodes.customer-portal.services.http",
+            "content.task-brief"
+          ],
+          "operating_scope_addresses": [
+            "provision.node.customer-portal.service.http",
+            "provision.content.task-brief"
+          ],
+          "action_contract_addresses": [
+            "participant.action-contract.probe-customer-portal-login"
+          ],
+          "temporally_bound_action_addresses": [],
+          "observation_boundary_addresses": [
+            "participant.observation-boundary.participant-view"
+          ],
+          "interactive_access": [],
+          "interpretation_mode": "role-neutral-projection"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "participant.action-contract.probe-customer-portal-login",
+          "participant.observation-boundary.participant-view",
+          "provision.node.red-workbench",
+          "provision.network.redteam-net",
+          "provision.network.dmz-net",
+          "provision.node.red-workbench.service.ssh",
+          "provision.content.task-brief",
+          "provision.node.customer-portal.service.http"
+        ]
+      },
+      "participant.behavior-specification.participant-behavior": {
+        "payload": {
+          "name": "participant-behavior",
+          "spec": {
+            "semantic_version": "1.0.0",
+            "lifecycle_state": "active",
+            "participant_refs": [
+              "participant-agent"
+            ],
+            "participant_role_refs": [
+              "green"
+            ],
+            "action_contract_refs": [
+              "probe-customer-portal-login"
+            ],
+            "observation_boundary_refs": [
+              "participant-view"
+            ],
+            "outcome_interpretation_rule_refs": [],
+            "authority_scope_refs": [],
+            "behavior_mode": "autonomous",
+            "autonomous_execution": {
+              "profile": "participant-autonomous-execution/v1",
+              "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+              "clock_ref": "scenario-clock",
+              "progression_policy_ref": "scenario-progression",
+              "temporal_constraint_refs": [
+                "green-cadence"
+              ],
+              "action_order": [
+                "probe-customer-portal-login"
+              ],
+              "observation_boundary_ref": "participant-view",
+              "selection_strategy": "ordered_cycle",
+              "max_action_attempts": 2,
+              "max_in_flight": 1,
+              "failure_policy": "stop",
+              "evaluation_authority": {
+                "mode": "none",
+                "objective_refs": [],
+                "proof_producer_refs": [],
+                "score_authority_refs": [],
+                "receipt_authority_refs": []
+              }
+            },
+            "mixed_control": null,
+            "realization_profile_ref": "participant-implementation-manifest:participant-agent",
+            "backend_feature_support_refs": [
+              "action_contracts",
+              "autonomous_execution",
+              "behavior_history",
+              "observation_boundaries",
+              "temporal_contracts"
+            ],
+            "evidence_contract_refs": [
+              "participant-behavior-history-event-stream-v1"
+            ],
+            "tool_affordances": {
+              "portal-client": {
+                "tool_ref": null,
+                "action_contract_refs": [
+                  "probe-customer-portal-login"
+                ],
+                "observation_boundary_refs": [
+                  "participant-view"
+                ],
+                "participant_refs": [],
+                "participant_role_refs": []
+              }
+            },
+            "participant_inject_deliveries": {},
+            "extension_policy": "governed-extension",
+            "extensions": {}
+          },
+          "spec_name": "participant-behavior",
+          "semantic_version": "1.0.0",
+          "lifecycle_state": "active",
+          "participant_addresses": [
+            "participant.behavior.participant-agent"
+          ],
+          "participant_role_refs": [
+            "green"
+          ],
+          "action_contract_addresses": [
+            "participant.action-contract.probe-customer-portal-login"
+          ],
+          "observation_boundary_addresses": [
+            "participant.observation-boundary.participant-view"
+          ],
+          "outcome_interpretation_rule_addresses": [],
+          "authority_scope_refs": [],
+          "authority_scope_addresses": [],
+          "behavior_mode": "autonomous",
+          "autonomous_execution": {
+            "address": "participant.autonomous-execution.participant-behavior",
+            "name": "participant-behavior",
+            "spec": {
+              "profile": "participant-autonomous-execution/v1",
+              "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+              "clock_ref": "scenario-clock",
+              "progression_policy_ref": "scenario-progression",
+              "temporal_constraint_refs": [
+                "green-cadence"
+              ],
+              "action_order": [
+                "probe-customer-portal-login"
+              ],
+              "observation_boundary_ref": "participant-view",
+              "selection_strategy": "ordered_cycle",
+              "max_action_attempts": 2,
+              "max_in_flight": 1,
+              "failure_policy": "stop",
+              "evaluation_authority": {
+                "mode": "none",
+                "objective_refs": [],
+                "proof_producer_refs": [],
+                "score_authority_refs": [],
+                "receipt_authority_refs": []
+              }
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [
+              "participant.behavior.participant-agent",
+              "participant.action-contract.probe-customer-portal-login",
+              "provision.node.customer-portal.service.http",
+              "provision.node.wazuh-manager",
+              "provision.node.participant-policy-gate",
+              "provision.node.wazuh-manager.service.wazuh-api",
+              "provision.content.wazuh-evidence",
+              "provision.node.participant-policy-gate.service.policy-gate-api",
+              "provision.content.policy-decision-log"
+            ],
+            "behavior_specification_address": "participant.behavior-specification.participant-behavior",
+            "participant_addresses": [
+              "participant.behavior.participant-agent"
+            ],
+            "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+            "clock_address": "time.clock.scenario-clock",
+            "progression_policy_address": "time.policy.scenario-progression",
+            "temporal_constraint_addresses": [
+              "time.constraint.green-cadence"
+            ],
+            "action_contract_addresses": [
+              "participant.action-contract.probe-customer-portal-login"
+            ],
+            "target_addresses": [
+              "provision.node.customer-portal.service.http",
+              "provision.node.wazuh-manager",
+              "provision.node.participant-policy-gate",
+              "provision.node.wazuh-manager.service.wazuh-api",
+              "provision.content.wazuh-evidence",
+              "provision.node.participant-policy-gate.service.policy-gate-api",
+              "provision.content.policy-decision-log"
+            ],
+            "execution_bindings": [
+              {
+                "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+                "target_addresses": [
+                  "provision.node.customer-portal.service.http",
+                  "provision.node.wazuh-manager",
+                  "provision.node.participant-policy-gate",
+                  "provision.node.wazuh-manager.service.wazuh-api",
+                  "provision.content.wazuh-evidence",
+                  "provision.node.participant-policy-gate.service.policy-gate-api",
+                  "provision.content.policy-decision-log"
+                ],
+                "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+                "max_action_attempts": 2,
+                "max_in_flight": 1,
+                "interaction_classes": [
+                  "shared_state_change"
+                ],
+                "shared_state_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "related_action_contract_addresses": [],
+                "commutative_shared_state_refs": [
+                  "nodes.customer-portal.services.http"
+                ],
+                "commutative_related_action_contract_addresses": [],
+                "merge_rule_refs": [],
+                "shared_state_merge_rules": [],
+                "related_action_merge_rules": []
+              }
+            ],
+            "observation_boundary_address": "participant.observation-boundary.participant-view",
+            "observation_boundary_evidence_refs": [
+              "content.participant-observation",
+              "content.wazuh-evidence",
+              "content.policy-decision-log",
+              "content.boundary-check-evidence"
+            ],
+            "selection_strategy": "ordered_cycle",
+            "max_action_attempts": 2,
+            "max_in_flight": 1,
+            "failure_policy": "stop",
+            "evaluation_authority_mode": "none",
+            "objective_refs": [],
+            "proof_producer_refs": [],
+            "score_authority_refs": [],
+            "receipt_authority_refs": [],
+            "profile": "participant-autonomous-execution/v1",
+            "work_window_addresses": [],
+            "pause_window_addresses": [],
+            "stochastic_control_ref": "",
+            "timing_minimum_ticks": 0,
+            "timing_maximum_ticks": 0,
+            "outside_window_disposition": "",
+            "empty_eligible_disposition": "",
+            "action_candidate_ids": [],
+            "action_candidate_weights": [],
+            "action_candidate_dependencies": [],
+            "action_candidate_retry_failure_classes": [],
+            "action_candidate_max_retries": [],
+            "action_candidate_cooldown_ticks": [],
+            "max_occurrences": 0,
+            "max_burst_size": 1,
+            "resource_owners": [
+              {
+                "owner_id": "legacy-participant",
+                "kind": "participant",
+                "address": "participant.behavior.participant-agent"
+              }
+            ],
+            "resource_demands": [
+              {
+                "budget_id": "legacy-action-rate",
+                "owner_id": "legacy-participant",
+                "owner_kind": "participant",
+                "owner_address": "participant.behavior.participant-agent",
+                "pool_ref": "legacy-participant",
+                "resource_kind": "action_rate",
+                "unit": "actions",
+                "accounting_mode": "windowed_counter",
+                "meter_profile_ref": "raes.action-attempt/v1",
+                "limit": 2,
+                "reservation": 1,
+                "reset": "time_segment",
+                "window_ticks": 2,
+                "parent_budget_ref": null,
+                "evidence_refs": [],
+                "provenance": "legacy_maximum"
+              },
+              {
+                "budget_id": "legacy-concurrent-actions",
+                "owner_id": "legacy-participant",
+                "owner_kind": "participant",
+                "owner_address": "participant.behavior.participant-agent",
+                "pool_ref": "legacy-participant",
+                "resource_kind": "concurrent_actions",
+                "unit": "actions",
+                "accounting_mode": "reservable_gauge",
+                "meter_profile_ref": "raes.concurrent-action/v1",
+                "limit": 1,
+                "reservation": 1,
+                "reset": "reconciled",
+                "window_ticks": null,
+                "parent_budget_ref": null,
+                "evidence_refs": [],
+                "provenance": "legacy_maximum"
+              }
+            ],
+            "resource_fairness": {
+              "policy": "legacy_bounded",
+              "priority_class": "standard",
+              "weight": 1,
+              "protected": false,
+              "borrowing": "none",
+              "reclaim": "none",
+              "max_queue_ticks": 0,
+              "starvation_bound_ticks": 1
+            },
+            "temporal_bindings": [],
+            "invocation_tool_bindings": [
+              {
+                "tool_affordance_address": "participant.behavior-specification.participant-behavior.tool-affordance.portal-client",
+                "tool_address": "",
+                "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+                "observation_boundary_addresses": [
+                  "participant.observation-boundary.participant-view"
+                ],
+                "participant_addresses": [
+                  "participant.behavior.participant-agent"
+                ],
+                "target_addresses": [
+                  "provision.node.customer-portal.service.http",
+                  "provision.node.wazuh-manager",
+                  "provision.node.participant-policy-gate",
+                  "provision.node.wazuh-manager.service.wazuh-api",
+                  "provision.content.wazuh-evidence",
+                  "provision.node.participant-policy-gate.service.policy-gate-api",
+                  "provision.content.policy-decision-log"
+                ],
+                "shared_time_bound": false,
+                "observation_boundary_evidence_refs": [
+                  [
+                    "participant.observation-boundary.participant-view",
+                    [
+                      "content.participant-observation",
+                      "content.wazuh-evidence",
+                      "content.policy-decision-log",
+                      "content.boundary-check-evidence"
+                    ]
+                  ]
+                ],
+                "interaction": {
+                  "action_contract_address": "participant.action-contract.probe-customer-portal-login",
+                  "target_addresses": [
+                    "provision.node.customer-portal.service.http",
+                    "provision.node.wazuh-manager",
+                    "provision.node.participant-policy-gate",
+                    "provision.node.wazuh-manager.service.wazuh-api",
+                    "provision.content.wazuh-evidence",
+                    "provision.node.participant-policy-gate.service.policy-gate-api",
+                    "provision.content.policy-decision-log"
+                  ],
+                  "participant_implementation_ref": "participant-implementation-manifests.green-worker.v1",
+                  "max_action_attempts": 2,
+                  "max_in_flight": 1,
+                  "interaction_classes": [
+                    "shared_state_change"
+                  ],
+                  "shared_state_refs": [
+                    "nodes.customer-portal.services.http"
+                  ],
+                  "related_action_contract_addresses": [],
+                  "commutative_shared_state_refs": [
+                    "nodes.customer-portal.services.http"
+                  ],
+                  "commutative_related_action_contract_addresses": [],
+                  "merge_rule_refs": [],
+                  "shared_state_merge_rules": [],
+                  "related_action_merge_rules": []
+                }
+              }
+            ]
+          },
+          "mixed_control_participant_address": "",
+          "mixed_control_policy_revision": "",
+          "mixed_control_order_strategy": "",
+          "mixed_control_initial_state_address": "",
+          "mixed_control_dispositions": null,
+          "controller_states": [],
+          "control_transitions": [],
+          "mixed_control_semantics": "",
+          "mixed_control_policy": null,
+          "realization_profile_ref": "participant-implementation-manifest:participant-agent",
+          "backend_feature_support_refs": [
+            "action_contracts",
+            "autonomous_execution",
+            "behavior_history",
+            "observation_boundaries",
+            "temporal_contracts"
+          ],
+          "evidence_contract_refs": [
+            "participant-behavior-history-event-stream-v1"
+          ],
+          "tool_affordance_addresses": [
+            "participant.behavior-specification.participant-behavior.tool-affordance.portal-client"
+          ],
+          "participant_inject_delivery_addresses": [],
+          "episode_policy_address": "",
+          "extension_policy": "governed-extension",
+          "extension_keys": []
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "participant.behavior.participant-agent",
+          "participant.action-contract.probe-customer-portal-login",
+          "participant.observation-boundary.participant-view"
+        ]
+      },
+      "participant.behavior-specification.participant-behavior.tool-affordance.portal-client": {
+        "payload": {
+          "name": "portal-client",
+          "spec": {
+            "tool_ref": null,
+            "action_contract_refs": [
+              "probe-customer-portal-login"
+            ],
+            "observation_boundary_refs": [
+              "participant-view"
+            ],
+            "participant_refs": [],
+            "participant_role_refs": []
+          },
+          "affordance_id": "portal-client",
+          "behavior_specification_address": "participant.behavior-specification.participant-behavior",
+          "tool_ref": "",
+          "tool_address": "",
+          "action_contract_refs": [
+            "probe-customer-portal-login"
+          ],
+          "action_contract_addresses": [
+            "participant.action-contract.probe-customer-portal-login"
+          ],
+          "observation_boundary_refs": [
+            "participant-view"
+          ],
+          "observation_boundary_addresses": [
+            "participant.observation-boundary.participant-view"
+          ],
+          "participant_refs": [],
+          "participant_role_refs": [],
+          "participant_addresses": []
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "participant.behavior-specification.participant-behavior",
+          "participant.action-contract.probe-customer-portal-login",
+          "participant.observation-boundary.participant-view"
+        ]
+      }
+    },
+    "diagnostics": []
+  },
+  {
+    "name": "materialized_node_keeps_constructor_defaults",
+    "source": {
+      "accounts": {},
+      "action_contracts": {},
+      "agents": {},
+      "assertions": {},
+      "behavior_specifications": {},
+      "clocks": {},
+      "conditions": {},
+      "content": {},
+      "deployment_cells": {},
+      "deployment_tenants": {},
+      "description": "",
+      "entities": {},
+      "events": {},
+      "evidence_requirements": {},
+      "features": {},
+      "forwarding_agents": [],
+      "generated_artifacts": {},
+      "identity_domains": {},
+      "identity_facades": {},
+      "identity_forests": {},
+      "infrastructure": {},
+      "injects": {},
+      "name": "scoped",
+      "nodes": {
+        "host": {
+          "architecture": null,
+          "asset_value": null,
+          "conditions": {},
+          "description": "",
+          "endpoint_persona": null,
+          "features": {},
+          "injects": {},
+          "os": null,
+          "os_distribution": null,
+          "os_version": "",
+          "resources": null,
+          "roles": {},
+          "runtime": null,
+          "services": [
+            {
+              "name": "metrics",
+              "port": 9090
+            }
+          ],
+          "source": null,
+          "type": "compute"
+        }
+      },
+      "objectives": {},
+      "observation_boundaries": {},
+      "outcome_interpretation_rules": {},
+      "persistent_volumes": {},
+      "propositions": {},
+      "relationships": {},
+      "scripts": {},
+      "stories": {},
+      "temporal_constraints": {},
+      "time_domain_mappings": {},
+      "time_domains": {},
+      "time_progression_policies": {},
+      "version": "*",
+      "workflows": {},
+      "materialization_provenance": {
+        "profile": "raes-materialization-attestation/v1",
+        "attestation_id": "materialization-1",
+        "authored_digest": {
+          "profile": "raes-sdl-semantic/v2",
+          "algorithm": "sha256",
+          "value": "sha256:85a3f7f4c1066faea08bf8689cde962f4dd47a36a959311776a8b5cf1f08b698"
+        },
+        "instantiated_digest": {
+          "profile": "raes-sdl-instantiated-snapshot/v2",
+          "algorithm": "sha256",
+          "value": "sha256:712295638c8fef9e7b0b761d798b54b928c5e756eeb806ba693fd9dea294b048"
+        },
+        "plan_digest": "sha256:d651536410ae80b057d42e9fd4dcc4030716ccd5778fbfad1745888d19703b2b",
+        "predecessor_digest": "sha256:8d4c8be0719507d929e6e4387db9c06199167a0804cc963153d757a6c812e3b1",
+        "operation_id": "0a03bb75-e4d0-4064-90c4-60402fef07f2",
+        "run_id": "run-1",
+        "recorded_at": "2026-09-14T12:00:00Z",
+        "boundary": "post-materialization",
+        "producer": {
+          "name": "designation-test",
+          "version": "1.0.0",
+          "manifest_digest": "sha256:468ba39a7338d9dbe99fbd78b1e4185624ba394716d2e486e2b0cd77206ad37e",
+          "configuration_digest": "sha256:e814bb95efda158ebb4e5804e73c999239308f4153709479806ffbe6246f7163"
+        },
+        "coverage_profile": "raes-materialization-effects/v1",
+        "origins": [],
+        "resource_bindings": [
+          {
+            "address": "provision.node.host",
+            "node_name": "host",
+            "source_node": "host",
+            "instance_index": 0
+          }
+        ]
+      }
+    },
+    "resources": {
+      "provision.node.host": {
+        "payload": {
+          "name": "host",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": null,
+              "resources": null,
+              "os": null,
+              "os_distribution": null,
+              "os_version": "",
+              "architecture": null,
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 9090,
+                  "protocol": "tcp",
+                  "name": "metrics",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {}
+          },
+          "node_name": "host",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": null,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      }
+    },
+    "diagnostics": []
+  },
+  {
+    "name": "mixed_control_policy_keeps_null_fields",
+    "source": {
+      "name": "act-617",
+      "nodes": {
+        "web": {
+          "type": "compute",
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          }
+        },
+        "internal": {
+          "type": "compute",
+          "resources": {
+            "ram": "1 GiB",
+            "cpu": 1
+          }
+        }
+      },
+      "entities": {
+        "red-team": {
+          "role": "red"
+        },
+        "blue-team": {
+          "role": "blue"
+        }
+      },
+      "agents": {
+        "red-agent": {
+          "affiliations": [
+            "red-team"
+          ],
+          "authority_anchors": [
+            "entities.red-team"
+          ],
+          "operating_scope": [
+            "nodes.web"
+          ]
+        },
+        "supervisor-agent": {
+          "affiliations": [
+            "blue-team"
+          ],
+          "authority_anchors": [
+            "entities.blue-team"
+          ],
+          "operating_scope": [
+            "nodes.web"
+          ]
+        }
+      },
+      "behavior_specifications": {
+        "controlled-red": {
+          "semantic_version": "1.0.0",
+          "participant_refs": [
+            "red-agent"
+          ],
+          "authority_scope_refs": [
+            "nodes.web"
+          ],
+          "behavior_mode": "mixed-control",
+          "extension_policy": "closed",
+          "mixed_control": {
+            "semantics": "mixed-control-policy-occurrence/rev1",
+            "form": "finite-script",
+            "participant_ref": "red-agent",
+            "policy_revision": "1.0.0",
+            "order_strategy": "total-effective-order",
+            "initial_state_ref": "autonomous",
+            "dispositions": {
+              "duplicate": "idempotent-if-equivalent",
+              "stale": "reject-no-state-change",
+              "revoked": "reject-no-state-change",
+              "late": "reject-no-state-change",
+              "concurrent": "order-then-revalidate",
+              "conflict": "reject-no-state-change"
+            },
+            "controller_states": {
+              "autonomous": {
+                "controller_ref": "self",
+                "authority_basis_refs": [
+                  "entities.red-team"
+                ],
+                "scope_refs": [
+                  "nodes.web"
+                ],
+                "policy_revision": "1.0.0",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "authority_status": "active",
+                "evidence_refs": [
+                  "entities.red-team"
+                ]
+              },
+              "supervised": {
+                "controller_ref": "supervisor-agent",
+                "authority_basis_refs": [
+                  "entities.blue-team"
+                ],
+                "scope_refs": [
+                  "nodes.web"
+                ],
+                "policy_revision": "1.0.0",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "authority_status": "active",
+                "evidence_refs": [
+                  "entities.blue-team"
+                ]
+              }
+            },
+            "permitted_transitions": {
+              "take": {
+                "transition_kind": "handoff",
+                "from_state_ref": "autonomous",
+                "to_state_ref": "supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "evidence_refs": [
+                  "entities.red-team"
+                ],
+                "completion_evidence_refs": [
+                  "entities.blue-team"
+                ]
+              },
+              "return": {
+                "transition_kind": "handoff",
+                "from_state_ref": "supervised",
+                "to_state_ref": "autonomous",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "completion_evidence_refs": [
+                  "entities.red-team"
+                ]
+              },
+              "propose": {
+                "transition_kind": "proposal",
+                "from_state_ref": "autonomous",
+                "to_state_ref": "autonomous",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "evidence_refs": [
+                  "entities.red-team"
+                ]
+              },
+              "approve": {
+                "transition_kind": "approval",
+                "from_state_ref": "supervised",
+                "to_state_ref": "supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "evidence_refs": [
+                  "entities.blue-team"
+                ]
+              },
+              "direct": {
+                "transition_kind": "external-direction",
+                "from_state_ref": "supervised",
+                "to_state_ref": "supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "target_kinds": [
+                  "proposal",
+                  "action",
+                  "control"
+                ]
+              }
+            },
+            "script_steps": [
+              {
+                "step_id": "p1",
+                "permitted_transition_ref": "propose"
+              },
+              {
+                "step_id": "h1",
+                "permitted_transition_ref": "take"
+              },
+              {
+                "step_id": "a1",
+                "permitted_transition_ref": "approve",
+                "target_step_ref": "p1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "resources": {
+      "provision.node.web": {
+        "payload": {
+          "name": "web",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": null,
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {}
+          },
+          "node_name": "web",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": null,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "provision.node.internal": {
+        "payload": {
+          "name": "internal",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": null,
+              "resources": {
+                "ram": 1073741824,
+                "cpu": 1
+              },
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {}
+          },
+          "node_name": "internal",
+          "node_kind": "compute",
+          "os_family": "",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": null,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      },
+      "participant.behavior.red-agent": {
+        "payload": {
+          "name": "red-agent",
+          "spec": {
+            "agent": {
+              "affiliations": [
+                "red-team"
+              ],
+              "role": null,
+              "description": "",
+              "actions": [],
+              "starting_accounts": [],
+              "initial_knowledge": null,
+              "allowed_subnets": [],
+              "starting_assertions": [],
+              "authority_anchors": [
+                "entities.red-team"
+              ],
+              "operating_scope": [
+                "nodes.web"
+              ],
+              "observation_boundaries": [],
+              "interactive_access": {}
+            },
+            "interpretation_mode": "role-neutral-projection"
+          },
+          "participant_name": "red-agent",
+          "affiliation_names": [
+            "red-team"
+          ],
+          "role": "red",
+          "starting_account_refs": [],
+          "starting_account_addresses": [],
+          "initial_knowledge_addresses": [],
+          "starting_assertion_refs": [],
+          "starting_assertion_addresses": [],
+          "authority_anchor_refs": [
+            "entities.red-team"
+          ],
+          "authority_anchor_addresses": [],
+          "operating_scope_refs": [
+            "nodes.web"
+          ],
+          "operating_scope_addresses": [
+            "provision.node.web"
+          ],
+          "action_contract_addresses": [],
+          "temporally_bound_action_addresses": [],
+          "observation_boundary_addresses": [],
+          "interactive_access": [],
+          "interpretation_mode": "role-neutral-projection"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "provision.node.web"
+        ]
+      },
+      "participant.behavior.supervisor-agent": {
+        "payload": {
+          "name": "supervisor-agent",
+          "spec": {
+            "agent": {
+              "affiliations": [
+                "blue-team"
+              ],
+              "role": null,
+              "description": "",
+              "actions": [],
+              "starting_accounts": [],
+              "initial_knowledge": null,
+              "allowed_subnets": [],
+              "starting_assertions": [],
+              "authority_anchors": [
+                "entities.blue-team"
+              ],
+              "operating_scope": [
+                "nodes.web"
+              ],
+              "observation_boundaries": [],
+              "interactive_access": {}
+            },
+            "interpretation_mode": "role-neutral-projection"
+          },
+          "participant_name": "supervisor-agent",
+          "affiliation_names": [
+            "blue-team"
+          ],
+          "role": "blue",
+          "starting_account_refs": [],
+          "starting_account_addresses": [],
+          "initial_knowledge_addresses": [],
+          "starting_assertion_refs": [],
+          "starting_assertion_addresses": [],
+          "authority_anchor_refs": [
+            "entities.blue-team"
+          ],
+          "authority_anchor_addresses": [],
+          "operating_scope_refs": [
+            "nodes.web"
+          ],
+          "operating_scope_addresses": [
+            "provision.node.web"
+          ],
+          "action_contract_addresses": [],
+          "temporally_bound_action_addresses": [],
+          "observation_boundary_addresses": [],
+          "interactive_access": [],
+          "interpretation_mode": "role-neutral-projection"
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "provision.node.web"
+        ]
+      },
+      "participant.behavior-specification.controlled-red": {
+        "payload": {
+          "name": "controlled-red",
+          "spec": {
+            "semantic_version": "1.0.0",
+            "lifecycle_state": "active",
+            "participant_refs": [
+              "red-agent"
+            ],
+            "participant_role_refs": [],
+            "action_contract_refs": [],
+            "observation_boundary_refs": [],
+            "outcome_interpretation_rule_refs": [],
+            "authority_scope_refs": [
+              "nodes.web"
+            ],
+            "behavior_mode": "mixed-control",
+            "autonomous_execution": null,
+            "mixed_control": {
+              "semantics": "mixed-control-policy-occurrence/rev1",
+              "form": "finite-script",
+              "participant_ref": "red-agent",
+              "policy_revision": "1.0.0",
+              "order_strategy": "total-effective-order",
+              "initial_state_ref": "autonomous",
+              "dispositions": {
+                "duplicate": "idempotent-if-equivalent",
+                "stale": "reject-no-state-change",
+                "revoked": "reject-no-state-change",
+                "late": "reject-no-state-change",
+                "concurrent": "order-then-revalidate",
+                "conflict": "reject-no-state-change"
+              },
+              "controller_states": {
+                "autonomous": {
+                  "controller_ref": "self",
+                  "authority_basis_refs": [
+                    "entities.red-team"
+                  ],
+                  "scope_refs": [
+                    "nodes.web"
+                  ],
+                  "policy_revision": "1.0.0",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "authority_status": "active",
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ]
+                },
+                "supervised": {
+                  "controller_ref": "supervisor-agent",
+                  "authority_basis_refs": [
+                    "entities.blue-team"
+                  ],
+                  "scope_refs": [
+                    "nodes.web"
+                  ],
+                  "policy_revision": "1.0.0",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "authority_status": "active",
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ]
+                }
+              },
+              "permitted_transitions": {
+                "take": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.blue-team"
+                  ]
+                },
+                "return": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.red-team"
+                  ]
+                },
+                "propose": {
+                  "transition_kind": "proposal",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "approve": {
+                  "transition_kind": "approval",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "direct": {
+                  "transition_kind": "external-direction",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": [
+                    "proposal",
+                    "action",
+                    "control"
+                  ],
+                  "completion_evidence_refs": null
+                }
+              },
+              "script_steps": [
+                {
+                  "step_id": "p1",
+                  "permitted_transition_ref": "propose",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                {
+                  "step_id": "h1",
+                  "permitted_transition_ref": "take",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                {
+                  "step_id": "a1",
+                  "permitted_transition_ref": "approve",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": "p1"
+                }
+              ]
+            },
+            "realization_profile_ref": null,
+            "backend_feature_support_refs": [],
+            "evidence_contract_refs": [],
+            "tool_affordances": {},
+            "participant_inject_deliveries": {},
+            "extension_policy": "closed",
+            "extensions": {}
+          },
+          "spec_name": "controlled-red",
+          "semantic_version": "1.0.0",
+          "lifecycle_state": "active",
+          "participant_addresses": [
+            "participant.behavior.red-agent"
+          ],
+          "participant_role_refs": [],
+          "action_contract_addresses": [],
+          "observation_boundary_addresses": [],
+          "outcome_interpretation_rule_addresses": [],
+          "authority_scope_refs": [
+            "nodes.web"
+          ],
+          "authority_scope_addresses": [
+            "provision.node.web"
+          ],
+          "behavior_mode": "mixed-control",
+          "autonomous_execution": null,
+          "mixed_control_participant_address": "participant.behavior.red-agent",
+          "mixed_control_policy_revision": "1.0.0",
+          "mixed_control_order_strategy": "total-effective-order",
+          "mixed_control_initial_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+          "mixed_control_dispositions": {
+            "duplicate": "idempotent-if-equivalent",
+            "stale": "reject-no-state-change",
+            "revoked": "reject-no-state-change",
+            "late": "reject-no-state-change",
+            "concurrent": "order-then-revalidate",
+            "conflict": "reject-no-state-change"
+          },
+          "controller_states": [
+            {
+              "address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+              "name": "autonomous",
+              "spec": {
+                "controller_ref": "self",
+                "authority_basis_refs": [
+                  "entities.red-team"
+                ],
+                "scope_refs": [
+                  "nodes.web"
+                ],
+                "policy_revision": "1.0.0",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "authority_status": "active",
+                "evidence_refs": [
+                  "entities.red-team"
+                ]
+              },
+              "ordering_dependencies": [],
+              "refresh_dependencies": [
+                "participant.behavior.red-agent",
+                "provision.node.web"
+              ],
+              "state_id": "autonomous",
+              "controller_ref": "self",
+              "controller_address": "participant.behavior.red-agent",
+              "authority_basis_refs": [
+                "entities.red-team"
+              ],
+              "authority_basis_addresses": [],
+              "scope_refs": [
+                "nodes.web"
+              ],
+              "scope_addresses": [
+                "provision.node.web"
+              ],
+              "policy_revision": "1.0.0",
+              "valid_from_order": 0,
+              "valid_until_order": 1000,
+              "authority_status": "active",
+              "evidence_refs": [
+                "entities.red-team"
+              ],
+              "evidence_addresses": []
+            },
+            {
+              "address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+              "name": "supervised",
+              "spec": {
+                "controller_ref": "supervisor-agent",
+                "authority_basis_refs": [
+                  "entities.blue-team"
+                ],
+                "scope_refs": [
+                  "nodes.web"
+                ],
+                "policy_revision": "1.0.0",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "authority_status": "active",
+                "evidence_refs": [
+                  "entities.blue-team"
+                ]
+              },
+              "ordering_dependencies": [],
+              "refresh_dependencies": [
+                "participant.behavior.supervisor-agent",
+                "provision.node.web"
+              ],
+              "state_id": "supervised",
+              "controller_ref": "supervisor-agent",
+              "controller_address": "participant.behavior.supervisor-agent",
+              "authority_basis_refs": [
+                "entities.blue-team"
+              ],
+              "authority_basis_addresses": [],
+              "scope_refs": [
+                "nodes.web"
+              ],
+              "scope_addresses": [
+                "provision.node.web"
+              ],
+              "policy_revision": "1.0.0",
+              "valid_from_order": 0,
+              "valid_until_order": 1000,
+              "authority_status": "active",
+              "evidence_refs": [
+                "entities.blue-team"
+              ],
+              "evidence_addresses": []
+            }
+          ],
+          "control_transitions": [],
+          "mixed_control_semantics": "mixed-control-policy-occurrence/rev1",
+          "mixed_control_policy": {
+            "address": "participant.behavior-specification.controlled-red.mixed-control-policy",
+            "name": "controlled-red",
+            "spec": {
+              "semantics": "mixed-control-policy-occurrence/rev1",
+              "form": "finite-script",
+              "participant_ref": "red-agent",
+              "policy_revision": "1.0.0",
+              "order_strategy": "total-effective-order",
+              "initial_state_ref": "autonomous",
+              "dispositions": {
+                "duplicate": "idempotent-if-equivalent",
+                "stale": "reject-no-state-change",
+                "revoked": "reject-no-state-change",
+                "late": "reject-no-state-change",
+                "concurrent": "order-then-revalidate",
+                "conflict": "reject-no-state-change"
+              },
+              "controller_states": {
+                "autonomous": {
+                  "controller_ref": "self",
+                  "authority_basis_refs": [
+                    "entities.red-team"
+                  ],
+                  "scope_refs": [
+                    "nodes.web"
+                  ],
+                  "policy_revision": "1.0.0",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "authority_status": "active",
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ]
+                },
+                "supervised": {
+                  "controller_ref": "supervisor-agent",
+                  "authority_basis_refs": [
+                    "entities.blue-team"
+                  ],
+                  "scope_refs": [
+                    "nodes.web"
+                  ],
+                  "policy_revision": "1.0.0",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "authority_status": "active",
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ]
+                }
+              },
+              "permitted_transitions": {
+                "take": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.blue-team"
+                  ]
+                },
+                "return": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.red-team"
+                  ]
+                },
+                "propose": {
+                  "transition_kind": "proposal",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "approve": {
+                  "transition_kind": "approval",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "direct": {
+                  "transition_kind": "external-direction",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": [
+                    "proposal",
+                    "action",
+                    "control"
+                  ],
+                  "completion_evidence_refs": null
+                }
+              },
+              "script_steps": [
+                {
+                  "step_id": "p1",
+                  "permitted_transition_ref": "propose",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                {
+                  "step_id": "h1",
+                  "permitted_transition_ref": "take",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                {
+                  "step_id": "a1",
+                  "permitted_transition_ref": "approve",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": "p1"
+                }
+              ]
+            },
+            "ordering_dependencies": [],
+            "refresh_dependencies": [
+              "participant.behavior.red-agent",
+              "provision.node.web",
+              "participant.behavior.supervisor-agent",
+              "participant.behavior-specification.controlled-red.permitted-transition.approve",
+              "participant.behavior-specification.controlled-red.permitted-transition.direct",
+              "participant.behavior-specification.controlled-red.permitted-transition.propose",
+              "participant.behavior-specification.controlled-red.permitted-transition.return",
+              "participant.behavior-specification.controlled-red.permitted-transition.take",
+              "participant.behavior-specification.controlled-red.controller-state.supervised",
+              "participant.behavior-specification.controlled-red.controller-state.autonomous"
+            ],
+            "semantics": "mixed-control-policy-occurrence/rev1",
+            "form": "finite-script",
+            "participant_address": "participant.behavior.red-agent",
+            "policy_revision": "1.0.0",
+            "order_strategy": "total-effective-order",
+            "initial_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+            "permitted_transitions": [
+              {
+                "address": "participant.behavior-specification.controlled-red.permitted-transition.approve",
+                "name": "approve",
+                "spec": {
+                  "transition_kind": "approval",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.controller-state.supervised"
+                ],
+                "transition_id": "approve",
+                "transition_kind": "approval",
+                "from_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "to_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "target_kinds": [
+                  "proposal"
+                ],
+                "evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "evidence_addresses": [],
+                "completion_evidence_refs": [],
+                "completion_evidence_addresses": []
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.permitted-transition.direct",
+                "name": "direct",
+                "spec": {
+                  "transition_kind": "external-direction",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": [
+                    "proposal",
+                    "action",
+                    "control"
+                  ],
+                  "completion_evidence_refs": null
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.controller-state.supervised"
+                ],
+                "transition_id": "direct",
+                "transition_kind": "external-direction",
+                "from_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "to_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "target_kinds": [
+                  "action",
+                  "control",
+                  "proposal"
+                ],
+                "evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "evidence_addresses": [],
+                "completion_evidence_refs": [],
+                "completion_evidence_addresses": []
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.permitted-transition.propose",
+                "name": "propose",
+                "spec": {
+                  "transition_kind": "proposal",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": null
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.controller-state.autonomous"
+                ],
+                "transition_id": "propose",
+                "transition_kind": "proposal",
+                "from_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+                "to_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "target_kinds": [],
+                "evidence_refs": [
+                  "entities.red-team"
+                ],
+                "evidence_addresses": [],
+                "completion_evidence_refs": [],
+                "completion_evidence_addresses": []
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.permitted-transition.return",
+                "name": "return",
+                "spec": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "supervised",
+                  "to_state_ref": "autonomous",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.blue-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.red-team"
+                  ]
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.controller-state.supervised",
+                  "participant.behavior-specification.controlled-red.controller-state.autonomous"
+                ],
+                "transition_id": "return",
+                "transition_kind": "handoff",
+                "from_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "to_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "target_kinds": [],
+                "evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "evidence_addresses": [],
+                "completion_evidence_refs": [
+                  "entities.red-team"
+                ],
+                "completion_evidence_addresses": []
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.permitted-transition.take",
+                "name": "take",
+                "spec": {
+                  "transition_kind": "handoff",
+                  "from_state_ref": "autonomous",
+                  "to_state_ref": "supervised",
+                  "valid_from_order": 0,
+                  "valid_until_order": 1000,
+                  "evidence_refs": [
+                    "entities.red-team"
+                  ],
+                  "target_kinds": null,
+                  "completion_evidence_refs": [
+                    "entities.blue-team"
+                  ]
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.controller-state.autonomous",
+                  "participant.behavior-specification.controlled-red.controller-state.supervised"
+                ],
+                "transition_id": "take",
+                "transition_kind": "handoff",
+                "from_state_address": "participant.behavior-specification.controlled-red.controller-state.autonomous",
+                "to_state_address": "participant.behavior-specification.controlled-red.controller-state.supervised",
+                "valid_from_order": 0,
+                "valid_until_order": 1000,
+                "target_kinds": [],
+                "evidence_refs": [
+                  "entities.red-team"
+                ],
+                "evidence_addresses": [],
+                "completion_evidence_refs": [
+                  "entities.blue-team"
+                ],
+                "completion_evidence_addresses": []
+              }
+            ],
+            "script_steps": [
+              {
+                "address": "participant.behavior-specification.controlled-red.script-step.p1",
+                "name": "p1",
+                "spec": {
+                  "step_id": "p1",
+                  "permitted_transition_ref": "propose",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.permitted-transition.propose"
+                ],
+                "step_id": "p1",
+                "position": 1,
+                "permitted_transition_address": "participant.behavior-specification.controlled-red.permitted-transition.propose",
+                "expected_state_revision": null,
+                "valid_from_order": null,
+                "valid_until_order": null,
+                "target_kind": "",
+                "target_step_address": ""
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.script-step.h1",
+                "name": "h1",
+                "spec": {
+                  "step_id": "h1",
+                  "permitted_transition_ref": "take",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": null
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.permitted-transition.take"
+                ],
+                "step_id": "h1",
+                "position": 2,
+                "permitted_transition_address": "participant.behavior-specification.controlled-red.permitted-transition.take",
+                "expected_state_revision": null,
+                "valid_from_order": null,
+                "valid_until_order": null,
+                "target_kind": "",
+                "target_step_address": ""
+              },
+              {
+                "address": "participant.behavior-specification.controlled-red.script-step.a1",
+                "name": "a1",
+                "spec": {
+                  "step_id": "a1",
+                  "permitted_transition_ref": "approve",
+                  "expected_state_revision": null,
+                  "valid_from_order": null,
+                  "valid_until_order": null,
+                  "target_kind": null,
+                  "target_step_ref": "p1"
+                },
+                "ordering_dependencies": [],
+                "refresh_dependencies": [
+                  "participant.behavior-specification.controlled-red.permitted-transition.approve",
+                  "participant.behavior-specification.controlled-red.script-step.p1"
+                ],
+                "step_id": "a1",
+                "position": 3,
+                "permitted_transition_address": "participant.behavior-specification.controlled-red.permitted-transition.approve",
+                "expected_state_revision": null,
+                "valid_from_order": null,
+                "valid_until_order": null,
+                "target_kind": "",
+                "target_step_address": "participant.behavior-specification.controlled-red.script-step.p1"
+              }
+            ]
+          },
+          "realization_profile_ref": "",
+          "backend_feature_support_refs": [],
+          "evidence_contract_refs": [],
+          "tool_affordance_addresses": [],
+          "participant_inject_delivery_addresses": [],
+          "episode_policy_address": "",
+          "extension_policy": "closed",
+          "extension_keys": []
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": [
+          "participant.behavior.red-agent",
+          "provision.node.web",
+          "participant.behavior.supervisor-agent",
+          "participant.behavior-specification.controlled-red.permitted-transition.approve",
+          "participant.behavior-specification.controlled-red.permitted-transition.direct",
+          "participant.behavior-specification.controlled-red.permitted-transition.propose",
+          "participant.behavior-specification.controlled-red.permitted-transition.return",
+          "participant.behavior-specification.controlled-red.permitted-transition.take",
+          "participant.behavior-specification.controlled-red.controller-state.supervised",
+          "participant.behavior-specification.controlled-red.controller-state.autonomous"
+        ]
+      }
+    },
+    "diagnostics": []
+  },
+  {
+    "name": "unnamed_services_reach_the_node",
+    "source": {
+      "name": "unnamed",
+      "nodes": {
+        "first": {
+          "type": "compute",
+          "os": "linux",
+          "services": [
+            {
+              "port": 80
+            },
+            {
+              "port": 443,
+              "name": "api"
+            }
+          ]
+        }
+      }
+    },
+    "resources": {
+      "provision.node.first": {
+        "payload": {
+          "name": "first",
+          "spec": {
+            "node": {
+              "type": "compute",
+              "description": "",
+              "source": null,
+              "resources": null,
+              "os": "linux",
+              "features": {},
+              "conditions": {},
+              "injects": {},
+              "roles": {},
+              "services": [
+                {
+                  "port": 80,
+                  "protocol": "tcp",
+                  "name": "",
+                  "description": ""
+                },
+                {
+                  "port": 443,
+                  "protocol": "tcp",
+                  "name": "api",
+                  "description": ""
+                }
+              ],
+              "asset_value": null,
+              "endpoint_persona": null,
+              "runtime": null
+            },
+            "infrastructure": {}
+          },
+          "node_name": "first",
+          "node_kind": "compute",
+          "os_family": "linux",
+          "os_distribution": null,
+          "os_version": "",
+          "architecture": null,
+          "count": null,
+          "network_namespace_target": "",
+          "domain_topology": null
+        },
+        "ordering_dependencies": [],
+        "refresh_dependencies": []
+      }
+    },
+    "diagnostics": []
+  }
+]
