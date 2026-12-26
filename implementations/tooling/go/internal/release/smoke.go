@@ -87,7 +87,7 @@ func smokeSandbox(binary string) []string {
 
 func exchangeMCP(stdin io.Writer, limited *io.LimitedReader, decoder *json.Decoder, version string) error {
 	encoder := json.NewEncoder(stdin)
-	requests := []string{`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}`, `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"sdl_overview","arguments":{}}}`}
+	requests := []string{`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-smoke","version":"1"}}}`, `{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"sdl_overview","arguments":{}}}`, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"raes_reference_manifests","arguments":{}}}`}
 	for i, request := range requests {
 		if _, checkErr := io.WriteString(stdin, request+"\n"); checkErr != nil {
 			return refuse(smokeFailedCode)
@@ -108,34 +108,52 @@ func exchangeMCP(stdin io.Writer, limited *io.LimitedReader, decoder *json.Decod
 	return nil
 }
 
+// checkSmokeReply checks one reply. The initialization reply has the version of
+// the MCP server. The reference manifests have the version of the release.
 func checkSmokeReply(step int, data []byte, version string) error {
-	if step == 0 {
-		var response struct {
-			ServerInfo struct {
-				Version string `json:"version"`
-			} `json:"serverInfo"`
-		}
-		if json.Unmarshal(data, &response) != nil || response.ServerInfo.Version != version {
-			return refuse("release-smoke-version-mismatch")
-		}
-		return nil
+	switch step {
+	case 0:
+		return checkSmokeServer(data)
+	case 1:
+		return checkSmokeTools(data)
 	}
-	if step == 1 {
-		var response struct {
-			Tools []struct {
-				Name string `json:"name"`
-			} `json:"tools"`
-		}
-		if json.Unmarshal(data, &response) != nil {
-			return refuse(smokeFailedCode)
-		}
-		for _, tool := range response.Tools {
-			if tool.Name == "sdl_overview" {
-				return nil
-			}
-		}
+	text, err := smokeToolText(data)
+	if err != nil || step == 2 {
+		return err
+	}
+	return checkSmokeRelease(text, version)
+}
+
+func checkSmokeServer(data []byte) error {
+	var response struct {
+		ServerInfo struct {
+			Version string `json:"version"`
+		} `json:"serverInfo"`
+	}
+	if json.Unmarshal(data, &response) != nil || response.ServerInfo.Version == "" {
 		return refuse(smokeFailedCode)
 	}
+	return nil
+}
+
+func checkSmokeTools(data []byte) error {
+	var response struct {
+		Tools []struct {
+			Name string `json:"name"`
+		} `json:"tools"`
+	}
+	if json.Unmarshal(data, &response) != nil {
+		return refuse(smokeFailedCode)
+	}
+	for _, tool := range response.Tools {
+		if tool.Name == "sdl_overview" {
+			return nil
+		}
+	}
+	return refuse(smokeFailedCode)
+}
+
+func smokeToolText(data []byte) (string, error) {
 	var response struct {
 		IsError bool `json:"isError"`
 		Content []struct {
@@ -144,7 +162,21 @@ func checkSmokeReply(step int, data []byte, version string) error {
 		} `json:"content"`
 	}
 	if json.Unmarshal(data, &response) != nil || response.IsError || len(response.Content) == 0 || response.Content[0].Type != "text" || response.Content[0].Text == "" {
-		return refuse(smokeFailedCode)
+		return "", refuse(smokeFailedCode)
+	}
+	return response.Content[0].Text, nil
+}
+
+func checkSmokeRelease(text, version string) error {
+	var manifests struct {
+		Processor struct {
+			Identity struct {
+				Version string `json:"version"`
+			} `json:"identity"`
+		} `json:"processor"`
+	}
+	if json.Unmarshal([]byte(text), &manifests) != nil || manifests.Processor.Identity.Version != version {
+		return refuse("release-smoke-version-mismatch")
 	}
 	return nil
 }

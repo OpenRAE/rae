@@ -67,7 +67,7 @@ The closure installation and existing conformance assertions retain their curren
 
 The SDL version owner accepts a linker-set build version.
 Its default remains the Release Please version until cutover.
-The smoke handshake checks the selected Go version.
+The smoke test checks the selected Go version through the `raes_reference_manifests` tool.
 
 The executable archive retains the Go standard-library license and the license and notice files of its linked modules.
 The builder reads these files from the verified toolchain and module cache before it executes the candidate.
