@@ -250,6 +250,14 @@ jobs:
         run: |
           go_bin="$(bash implementations/tooling/install-go.sh public-ubuntu-24.04-x86_64 "${RUNNER_TEMP}/go-kit")"
           echo "${go_bin}" >> "${GITHUB_PATH}"
+      - name: Require the sandbox of the selected native tests
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y bubblewrap util-linux apparmor-profiles
+          sudo apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
+          /usr/bin/bwrap --unshare-all --unshare-user --disable-userns --die-with-parent --new-session --clearenv \
+            --cap-drop ALL --ro-bind /usr /usr --ro-bind-try /lib /lib --ro-bind-try /lib64 /lib64 /usr/bin/true
       - name: Run advisory fast-feedback lane
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

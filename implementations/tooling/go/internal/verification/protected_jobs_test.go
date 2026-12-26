@@ -164,3 +164,21 @@ func installerOrder(steps []protectedStep) (install, candidate int) {
 	}
 	return install, candidate
 }
+
+// The fast feedback lane runs changed native tests, and those tests start the release sandbox.
+func TestFastFeedbackInstallsTheSandboxBeforeItRunsTests(t *testing.T) {
+	const profile = "apparmor_parser --replace /usr/share/apparmor/extra-profiles/bwrap-userns-restrict"
+	sandbox, lane := -1, -1
+	for i, step := range readGatedWorkflow(t, "../../../../../.github/workflows/ci.yml").Jobs["fast-feedback"].Steps {
+		if strings.Contains(step.Run, "bubblewrap") && strings.Contains(step.Run, profile) &&
+			strings.Contains(step.Run, "/usr/bin/bwrap --unshare-all --unshare-user --disable-userns") {
+			sandbox = i
+		}
+		if strings.Contains(step.Run, "verify-fast-feedback") {
+			lane = i
+		}
+	}
+	if sandbox < 0 || lane <= sandbox {
+		t.Errorf("sandbox step = %d, lane step = %d; want the sandbox before the lane", sandbox, lane)
+	}
+}
